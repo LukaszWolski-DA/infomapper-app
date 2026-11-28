@@ -295,6 +295,9 @@ report.
 5. **Conditions, the query line and the address.** "+ Condition" with its dialog, the chips (green, orange, ✕), the
    query line with Copy, the address (§ 5); `S40-04.spec.ts` (with "has no requirement(kind = Data quality rule)" and
    personal data, a reload, a link in a new tab).
+5a. **The `ui:check` false positive** (Łukasz, 28 November 2026; found in step 3): on its own `fix/` branch from `dev`,
+   after step 5 and before step 6. The check learns that the drawer covers the page under it where its scrim shows
+   (under 1,100 px). Its own PR into `dev`; Łukasz gives the merge command; then this branch takes `dev`.
 6. **The after checks.** `npm run ui:check` on the drawer and the filters (1,280, 1,440 and 1,920 px light and dark,
    390 px); the generated documents against `.data/ui-check/documents-before` (slice 37's compare); the bench on the
    local adapter and a local Postgres (a filtered search with facets and two conditions, the drawer for an entity with
@@ -469,6 +472,10 @@ PR 105's CI passed on step 2's commit `5e95748` (`check`, `migrations`, `smoke`)
 6. **Two `ui:check` screens added** to `scripts/ui-check.ts`: `catalog-drawer-lineage` (Customer) and
    `catalog-drawer-impact` (`customers.email_addr`), each scrolled to its section in the drawer.
 
+**Łukasz (28 November 2026):** the six deviations are accepted, including the two earlier tests changed with their
+reasons. They are Claude's technical calls, quoted at the closing. CI passed on `6bfb7d5` (`check`, `migrations`,
+`smoke`).
+
 **Tests:**
 - Unit: `tests/catalog-lineage-view.test.ts`, 11 tests: the layers' order and names, C3's nodes, DQ, C5, the limits on
   the big entity, Impact's layers, a reader without a role, the summary's forms. Lint and typecheck pass. `npm test`:
@@ -501,3 +508,98 @@ documents in both themes.
 | The drawer with Lineage and Impact, Customer (`catalogItemView`: one workspace's read, the details, the document state, Lineage, Impact) | 4.2 ms | 8.5 ms |
 | The same, "Performance test"'s entity with 200 attributes | 15.1 ms | 23.5 ms |
 | One entity's Lineage and Impact alone (200 attributes) | 0.4 ms | 0.4 ms |
+
+## Step 4: the facets (28 November 2026)
+
+PR 105's CI passed on step 3's commit `6bfb7d5` before this step's code. The `ui:check` fix is in the plan as step 5a
+(§ 10; Łukasz's prompt called the plan § 12).
+
+**What was built:**
+- **The facets** (`src/modules/infocatalog/domain/facets.ts`, pure):
+  - `workspaceFacetValues` gives each item's values:
+    - Classification: a table's or a column's, a built-in one by its code, an own one by its folded name; "Personal
+      data (PII)" when a name differs from its code.
+    - Status: mappings, dimensional mappings and requirements, under their group's name; source columns Missing and
+      Retired.
+    - System: a table's or a column's own, else through the lineage's `systemsOf`, for attributes, entities, mappings
+      and InfoCube's kinds (§ 2.8).
+    - Gaps: "No definition" for C6's kinds. "Not mapped" for an attribute, measure or key that does not count as mapped
+      or fed by the one rule (`countsAsMapped` with any mapping or feed), and for a column no mapping reads that is
+      neither "not needed" nor retired.
+  - `parseFilter` and `filtersOf` read the address's tokens (C7): `class:PII`, `class:~{name}`,
+    `status:mapping.review`, `system:{name}`, `gap:nodef`. They are normalised; malformed ones are dropped; at most 20.
+  - `facetAnswer` applies any within a facet and all across facets. A facet's counts take every other facet, the text,
+    the kind tab and the scope. A value no item in scope has is dropped.
+- **The search** (`search.ts`): `searchCatalog` takes the filter (`keep`), so the kind tabs' counts follow it;
+  `textMatches` gives what the facets count over.
+- **The server** (`catalogSearchView`): the facets only while the filters are open or one is set (§ 7). An unfiltered
+  search runs as in slice 39. The action takes `filters` and `panel`.
+- **The page** (`app/filters.tsx`, `catalog-page.tsx`):
+  - "Filters · {n} ▾" under the search field, the values ticked as plain text joined by " · ", and "Clear" (a status
+    reads "Mappings: In review").
+  - "Filters" opens the four chips. Each chip is the shared filter chip, "Name" or "Name: v1, v2 +n", opening a Radix
+    pop-over in `MENU_CONTENT`. Inside: its name, "Find a value" past 7 values, `Check` rows with their counts in bold
+    (Status under its groups), "Nothing to pick in these results.", "Ticked values: any of them" and "Clear".
+  - The address holds `f=` once per value. An answer whose filters the server cleaned writes its address again, and
+    so does a first page whose address held such values.
+  - `<main>` has `data-filters` for the specs.
+
+**Deviations, with their reasons:**
+1. **A value's longest text is 200 characters**, not § 5's 80. A source system's long name (S40-03's) is longer than 80,
+   and its value was dropped as malformed. 200 is the search field's own limit (`QUERY_MAX`).
+2. **Status is grouped in its pop-over** ("Mappings", "Requirements", "Dimensional mappings", "Source columns"). Mappings
+   and requirements both have "Draft". The summary line says the group too.
+3. **"Clear" on the line clears the filters only**, not the text or the kind tab (the prototype's clears all three).
+   The PRD names the filters.
+4. **The filters' line has a row of its own under 600 px**, above the scope's select. At 390 px its text was squeezed
+   beside the select (seen in `ui:check`'s first run).
+5. **An earlier unit test changed:** `src/modules/infocatalog/domain/view.test.ts`, whose states and addresses now have
+   `filters: []` (the state's new field). Its assertions are unchanged.
+6. **The filters' open state is the page's own**, not in the address. A reload or a link shows the values ticked in
+   the line, with the chips shut.
+
+**Tests:**
+- Unit: `tests/catalog-facets.test.ts`, 11 tests: each kind's values, "Not mapped" without a column marked not needed,
+  the tokens and the address, any and all, the counts, the tabs' counts, a value dropped. Lint and typecheck pass.
+  `npm test`: 231 files passed and 2 skipped; 2,753 tests passed and 18 skipped.
+- e2e, as single files: `e2e/slice-40/S40-03.spec.ts`, 5 tests:
+  - each chip with its values and counts, a tick, the line, the chip and the tab's count;
+  - a second chip's counts after the first, any within a chip, all across chips, and Clear;
+  - a reload, a link in a new tab, unknown and malformed values dropped;
+  - a scope change keeping "No definition" and dropping CRM;
+  - long names at 1,280 and 390 px.
+
+  The touched specs S39-01, S39-03, S39-04, S39-05, S40-01 and S40-02 ran as files: 41 passed. A first run of S40-03
+  failed on the long name (deviation 1); after the fix all 5 passed. No full run (C8).
+
+**`npm run ui:check -- --label s40-step4 --only catalog-filters --widths 1280,1920,390`**
+(`.data/ui-check/s40-step4-20261128-2221/`), two new screens:
+- `catalog-filters-open`: the filters open with Personal data and CRM ticked. 0 findings at every width and theme.
+- `catalog-filters-popover`: System's pop-over open. 1 overlap and 2 targets under 24 px at 1,280 and 1,920 px; at
+  390 px 0 overlaps and 2 small targets, 1 of them not spaced.
+  - The overlap is the pop-over's WEB box against the kind tab "Dimensional mappings" under the pop-over.
+  - The small targets are the pop-over's two 13 px check boxes. Their `Check` rows are the 24 px targets (D-89), and
+    each box is "not spaced" only because of a control of the page under the pop-over.
+
+  Both have the cause of step 3's finding: the check counts as covering only the canvas's overlay panel and dialogs,
+  not the drawer or a pop-over. **I propose that step 5a's fix also counts a Radix pop-over
+  (`[data-radix-popper-content-wrapper]`) as a cover**, for Łukasz to decide. The screenshots show the pop-over in both
+  themes and the line on its own row at 390 px.
+
+**The bench** (`npx tsx scripts/bench-catalog.ts`, local adapter, medians of 9; reference figures, no bar):
+
+| What | KB's size (5,626 items) | Four times (21,904 items) |
+| --- | --- | --- |
+| The page's search "a", unfiltered (unchanged path) | 36.3 ms | 135.0 ms |
+| The page's search "a", the filters open, none ticked | 94.4 ms | 289.2 ms |
+| The page's search "a", Personal data and two gaps | 82.2 ms | 375.4 ms |
+| The page's search "customer", Personal data and two gaps | 60.0 ms | 241.4 ms |
+| Split: every item's facet values, each workspace's lineage built | 26.8 ms | 81.5 ms |
+| Split: the facets' counts and the filter over every item | 13.6 ms | 61.4 ms |
+| Split: the text match for "a" | 0.9 ms | 2.8 ms |
+
+A filtered search costs about 60 ms more than an unfiltered one at KB's size, and 110 to 240 ms more at four times. The
+split shows where: the values (the lineage built per workspace and every item's systems) and the counts (four passes
+over every candidate). I did not optimise further (CLAUDE.md, The slice cycle, 6). On the preview a search was 0.84–0.86
+s with 0.43–0.60 s on the server (AD-41), so at four times KB a filtered search could pass 1 s. S40-05's bar is
+judged on the preview after the merge with the demo, which is far smaller; at KB's size the 60 ms leaves the margin.
