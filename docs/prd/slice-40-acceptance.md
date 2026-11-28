@@ -319,3 +319,96 @@ report.
   lights only those linked to the column (`lit.ts:206`).
 - A shared "Personal data" rule for tables (any column), if InfoMapper's own screens ever want the mark the catalog
   gets in § 6.
+
+### Łukasz's answers (28 November 2026)
+
+- **C1 to C8: option (a) each**, as recommended.
+  - **Łukasz's own:** C1 (a requirement concerns an item when its scope holds it, by Focus's rule, plus a column or a
+    table that a mapping reads into a scope attribute), C2 (Lineage follows mappings, calculations and dimensional
+    mappings to their ends, both ways), C3 (a dimension attribute's chip opens its own measure or key, else its fact or
+    dimension, resolved by InfoCube's contribution; no new kind or tab), C4 (the direct links' group becomes "Linked
+    requirements (n)") and C6 ("No definition" only for the kinds whose definition the modeller writes).
+  - **Claude's technical calls**, quoted for Łukasz's approval at the closing: C5 (InfoCube's kinds as InfoMapper's;
+    no Lineage or Impact for classifications and stereotypes), C7 (filter values in the address as codes and folded
+    names, never ids) and C8 (full runs in steps 6 and 8 only).
+- **The corrections in section 2 are accepted**, including: Traceability stays as it is and a test proves the same
+  answer; the port and the read do not change.
+- **The PRD's "requirements by D-31's coverage rule"** is read everywhere as the requirement's scope (C1).
+
+## Step 2: the lineage function (28 November 2026)
+
+No screen. The PRD's "requirements by D-31's coverage rule" is read as the scope (C1).
+
+**What was built:**
+- **`src/domain/model/lineage.ts`**, `lineageIndex(requirementIndex, { entities, relationships, sourceTables })`, built
+  once per workspace. It answers four questions for an item:
+  - `lineageOf(target)`: the tables, columns, logical attributes, entities, dimensional attributes and requirements; the
+    mappings and feeds it followed; the item itself (`self`); and `touched` (§ 2.5).
+  - `impactOf(target)`: attributes fed, calculated, dimensional, entities, relationships and requirements (§ 2.4); `null`
+    for a requirement or a relationship.
+  - `requirementsOf(target)`: C1.
+  - `systemsOf(target)`: for step 4's facet.
+
+  A target is an entity, attribute, source table, source column, mapping, feed, relationship, concept or requirement.
+  - **The reverse of the scope** is one map from each scope member to its requirements, built once from
+    `RequirementIndex.scope`. Focus's rule adds a mapping whose attribute is in scope; C1 adds the columns and tables
+    that mapping reads.
+  - **The paths (C2)** follow mappings, calculation inputs and feeds both ways. Calculation users and fed targets come
+    from the lookup, reversed once.
+- **The contribution** (`src/domain/catalog/contribution.ts`) gains three optional fields:
+  - `feeds(snapshot)`: InfoCube's `cubeCatalogFeeds`, `cubeRequirementFeeds` over its rows; none while InfoCube is off;
+  - `lineage(snapshot)`: `LineageKinds`, with `target(item)` and `ref(node)`. InfoMapper's own are
+    `coreLineageKinds` (`src/domain/catalog/lineage.ts`) and InfoCube's are `cubeLineageKinds`. A dimension attribute
+    opens its measure or key, else its fact or dimension (C3). Classifications and stereotypes have no target (C5).
+  - `documentsIncludingAnchors(state, anchors, viewer)`: InfoDocumenter's. It uses `documentsIncluding`'s rights and
+    entity and table rule (`scopeIncludesAnchors`, shared with `scopeIncludes`).
+- **The composition** (`src/compose/catalog.ts`):
+  - `catalogFeeds`;
+  - `catalogLineage(snapshot, requirements?)`: the index, an item's target and a node's ref. A document state's index
+    may be passed in, so the drawer builds no second one (§ 2.12);
+  - `catalogAnchorDocuments`.
+- **Traceability, the drawer and the catalog's search are unchanged.**
+
+**Deviations from the plan, with their reasons:**
+1. **The contribution needs an item → target mapping too**, not only the feeds and a node's reference. InfoCube's
+   measure and key items are keyed by their `cube_measure` and `cube_key` rows (`infocube/domain/catalog.ts:76-114`),
+   not by their attribute. So `lineage(snapshot)` gives both directions.
+2. **The function's input is the requirement index and three model lists**, not § 3's five parts. The index's lookup
+   already holds the calculation inputs and the feeds (`calculationInputs`, `feedsOf`), so `derivations` and the feeds
+   are not passed again.
+3. **A calculated attribute of a fact or a dimension is in the "Dimensional attributes" layer**, not in "Calculated
+   attributes". Each layer is one level: "Calculated attributes" holds logical ones only (demo: Fact Sales.net_amount
+   is dimensional).
+4. **No demo document holds a Traceability section.** So Q2's test builds Traceability (`buildTrace`, the matrix
+   layout) over three sets of input and compares every (requirement, attribute) pair with the lineage's
+   `requirementsOf`:
+   - the whole demo model;
+   - each of the demo's documents' own scopes, with "only in scope" on and off;
+   - "Performance test" with its requirement cards.
+
+   All three are equal.
+5. **`systemsOf` reads the sources upstream directly**, memoised per attribute, instead of a whole lineage per item.
+   The bench's first run gave 294.8 ms for every item at four times KB; after the change it is 34.6 ms. A unit test
+   checks that the answer equals the lineage's tables' systems for every item.
+6. **The bench's lineage figures are the local adapter's only.** The function is pure over the read, which is the same
+   on both adapters (the port is unchanged). No `BENCH_PG` run was made in this step.
+
+**Tests:**
+- `src/domain/model/lineage.test.ts`, 26 tests: each kind's lineage and impact, InfoCube on and off, calculated chains,
+  draft and in-review mappings, C1 at both levels, § 2.4, § 2.5, and the systems;
+- `tests/catalog-lineage.test.ts`, 17 tests: Q4's demo table through `catalogLineage`, the demo's lineage and impact,
+  C3 and C5 (every reference opens an item the catalog has), InfoCube off, the documents over several anchors equal
+  to the union of `documentsIncluding`, and Q2 on the demo and the large model.
+
+Lint and typecheck pass. `npm test`: 229 files passed and 2 skipped; 2,731 tests passed and 18 skipped (the contract
+suites without a database). No spec changed. No full run (C8).
+
+**The bench** (`npx tsx scripts/bench-catalog.ts`, local adapter, medians of 9 after a warm-up; reference figures, no
+bar):
+
+| What | KB's size (4 workspaces, 5,626 items) | Four times (10 workspaces, 21,904 items) |
+| --- | --- | --- |
+| The lineage's build for every workspace (requirement index with the feeds, lineage index, kinds) | 7.3 ms | 33.5 ms |
+| One entity's Lineage and Impact (200 attributes) | 0.4 ms | 0.4 ms |
+| Every item's requirements and systems (a filtered search's worst case) | 9.8 ms | 34.6 ms |
+| For comparison, slice 39's page search "customer" (`catalogSearchView`, unchanged) | 38.2 ms | 148.7 ms |
