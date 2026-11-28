@@ -7,7 +7,9 @@
 // heap growth of the three full runs 44915828042, 44909278968 and 44897852644, each part's retained heap under about
 // 1.2 GB, `docs/prd/chore-e2e-recut.md`; recut by chore e2e parts recut on the folder times, retained heap growth and
 // peaks above the retained heap of the full runs 45425975437, 45440728536, 45487488095 and 45563847036, eleven since
-// then, each part's expected peak at most about 1.5 GB, `docs/prd/chore-e2e-parts-recut.md`): each part runs with its own fresh dev server, so the server's heap, which grows about 6 MB per
+// then, each part's expected peak at most about 1.5 GB, `docs/prd/chore-e2e-parts-recut.md`; recut by chore e2e recut parts after
+// slice 39 on the same model over the full runs 46147574548, 46152508526 and 46172455028, the longest part about 12
+// minutes and every part's worst peak under about 1.5 GB, `docs/prd/chore-e2e-recut-parts.md`): each part runs with its own fresh dev server, so the server's heap, which grows about 6 MB per
 // test, never comes near Next.js's restart threshold, and in GitHub Actions the parts run side by side
 // (`.github/workflows/e2e.yml` reads this list). A part is a run of folders in Playwright's order (alphabetical), from
 // its first folder up to the next part's first; a folder added later falls into the part before it, a new slice into
@@ -24,7 +26,7 @@ import path from "node:path";
 export const POSTGRES_ONLY_FOLDERS: readonly string[] = ["slice-29"];
 
 /** The first folder of parts 2 to 11. */
-export const PART_STARTS = ["slice-02a", "slice-03b", "slice-06a", "slice-07c", "slice-10a", "slice-13", "slice-15c", "slice-21", "slice-25", "slice-27"] as const;
+export const PART_STARTS = ["slice-02a", "slice-04a", "slice-07a", "slice-08", "slice-10c", "slice-14a", "slice-16", "slice-23", "slice-26", "slice-30"] as const;
 export const PART_COUNT = PART_STARTS.length + 1;
 
 /** The folders under `e2e/` that part `part` (1-based) runs. */

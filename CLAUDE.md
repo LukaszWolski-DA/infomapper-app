@@ -1455,9 +1455,10 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
 - Never run `npm run e2e` while your own dev server runs: stop it first.
 - **The full run in eleven parts** (chore e2e reliability, P2 B; seven since chore CI e2e; eight since chore e2e eight
   parts; recut by chore recut e2e parts; nine since chore ninth e2e part; ten since chore e2e recut,
-  `docs/prd/chore-e2e-recut.md`; eleven since chore e2e parts recut, `docs/prd/chore-e2e-parts-recut.md`): `npm run e2e`
-  (`scripts/e2e.ts`) runs the folders in eleven parts (`e2e/parts.ts`, `PART_STARTS`: from `slice-02a`, `slice-03b`,
-  `slice-06a`, `slice-07c`, `slice-10a`, `slice-13`, `slice-15c`, `slice-21`, `slice-25`, `slice-27`;
+  `docs/prd/chore-e2e-recut.md`; eleven since chore e2e parts recut, `docs/prd/chore-e2e-parts-recut.md`; recut after
+  slice 39 by chore e2e recut parts, `docs/prd/chore-e2e-recut-parts.md`): `npm run e2e`
+  (`scripts/e2e.ts`) runs the folders in eleven parts (`e2e/parts.ts`, `PART_STARTS`: from `slice-02a`, `slice-04a`,
+  `slice-07a`, `slice-08`, `slice-10c`, `slice-14a`, `slice-16`, `slice-23`, `slice-26`, `slice-30`;
   `tests/e2e-parts.test.ts`),
   each with its own fresh dev server, one
   after another locally and side by side in CI, and merges their blob reports into one result (`playwright-report/`);
