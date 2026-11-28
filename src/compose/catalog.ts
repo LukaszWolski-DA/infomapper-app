@@ -3,7 +3,13 @@
 // layer nor InfoCatalog names a module. InfoCube gives its kinds; InfoDocumenter the documents that include an item.
 
 import { canvasesShowing } from "@/domain/catalog/canvases";
-import type { CatalogContribution, CatalogDocument, CatalogViewer } from "@/domain/catalog/contribution";
+import type { CatalogAnchors, CatalogContribution, CatalogDocument, CatalogViewer, LineageNode } from "@/domain/catalog/contribution";
+import type { CatalogRef } from "@/domain/catalog/details";
+import { coreLineageKinds } from "@/domain/catalog/lineage";
+import type { DocumentState } from "@/domain/document/state";
+import { lineageIndex, type LineageIndex, type LineageTarget } from "@/domain/model/lineage";
+import { buildRequirementIndex, type RequirementIndex } from "@/domain/model/requirement-index";
+import type { AttributeFeeds } from "@/domain/model/requirements";
 import { coreCatalogDetails, type CatalogDetails, type DetailsInput } from "@/domain/catalog/details";
 import { CORE_TABS, coreCatalogItems, type CatalogItem, type CatalogTab } from "@/domain/catalog/items";
 import type { CatalogRead } from "@/domain/catalog/read";
@@ -48,6 +54,61 @@ export function catalogDocuments(snapshot: WorkspaceSnapshot<ModuleTable>, item:
   if (!givers.length || !viewer.member) return [];
   const state = documentStateFor(snapshot);
   return givers.flatMap((c) => c.documentsIncluding!(state, item, viewer));
+}
+
+/**
+ * The modules' feeds of one workspace (slice 40, Q3): each contribution's own, joined (a module's feeds point to its own
+ * attributes, so two never meet on one attribute).
+ */
+export function catalogFeeds(snapshot: WorkspaceSnapshot<ModuleTable>): AttributeFeeds {
+  const out: Record<string, AttributeFeeds[string]> = {};
+  for (const c of CATALOG_CONTRIBUTIONS) Object.assign(out, c.feeds?.(snapshot) ?? {});
+  return out;
+}
+
+/** One workspace's lineage in the catalog (slice 40): the index, an item as its target, a node as the item it opens. */
+export interface CatalogLineage {
+  readonly index: LineageIndex;
+  readonly requirements: RequirementIndex;
+  /** Null for an item with no lineage (a classification, a stereotype: C5). */
+  readonly target: (item: CatalogItem) => LineageTarget | null;
+  /** Null for a node the catalog has no item for. */
+  readonly ref: (node: LineageNode) => CatalogRef | null;
+}
+
+/**
+ * The lineage of one workspace's snapshot (slice 40, S40-01, S40-02): the requirement index with the modules' feeds
+ * (Q3), or the one a document state already holds (`requirements`, § 2.12: the drawer builds no second index), and
+ * InfoMapper's and the modules' kinds (C3, C5). Pure.
+ */
+export function catalogLineage(snapshot: WorkspaceSnapshot<ModuleTable>, requirements?: RequirementIndex): CatalogLineage {
+  const index = requirements ?? buildRequirementIndex(snapshot.requirements, snapshot.requirementLinks, snapshot.model, catalogFeeds(snapshot));
+  const kinds = [coreLineageKinds(snapshot), ...CATALOG_CONTRIBUTIONS.flatMap((c) => (c.lineage ? [c.lineage(snapshot)] : []))];
+  return {
+    index: lineageIndex(index, snapshot.model),
+    requirements: index,
+    target: (item) => {
+      for (const k of kinds) {
+        const t = k.target(item);
+        if (t) return t;
+      }
+      return null;
+    },
+    ref: (node) => {
+      for (const k of kinds) {
+        const r = k.ref(node);
+        if (r) return r;
+      }
+      return null;
+    },
+  };
+}
+
+/** Slice 40 (§ 2.3): the documents that hold any of these entities or tables, as the viewer sees them (none without a role). */
+export function catalogAnchorDocuments(state: DocumentState<ModuleTable>, anchors: CatalogAnchors, viewer: CatalogViewer): CatalogDocument[] {
+  if (!viewer.member) return [];
+  const seen = new Set<string>();
+  return CATALOG_CONTRIBUTIONS.flatMap((c) => c.documentsIncludingAnchors?.(state, anchors, viewer) ?? []).filter((d) => !seen.has(d.id) && !!seen.add(d.id));
 }
 
 /** The licensed organizations whose catalog the person reads (none: no landing zone, no catalog, no "All apps"). */
