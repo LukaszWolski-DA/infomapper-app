@@ -1225,3 +1225,14 @@ decide.
 - **`SEGMENTED_BAR_TRACK` and `SEGMENTED_BAR_BUTTON` are unused** since the layer and notation switches moved into the
   canvas toolbar (they take `SEGMENTED_TRACK` and `SEGMENTED_BUTTON`); only `tests/ui-components.test.ts` reads them.
   A later cleanup removes both with their tests.
+
+## Slice 39's follow-ups (28 November 2026)
+
+- **A guard in `pg:seed`** like `devTargetRefusal`: today only `pg:kb`, `pg:accounts` and `pg:licence` refuse a target
+  other than infomapper-dev.
+- **The database's own search** (`unaccent` and trigram indexes) when a model outgrows a read per search; not now (the
+  step 1 measurement found matching and ranking a few milliseconds at four times KB's size).
+- **Context kinds as kind tabs:** projects, canvases, documents and baselines found by the search, as the prototype's
+  tabs have them (PRD section 9).
+- **The prototype's Display menu:** how the results are drawn (the plain rows of slice 39, or blocks) and the blocks'
+  dark styles.

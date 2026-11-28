@@ -126,7 +126,14 @@ placement leaving it 70 px; the top bar with the path (switchers up to 240 or 28
 full name), the working context (its label at least 40 px), Undo, Redo, the save pair and the account; the homes as
 pages up to 1,320 px (the project home in two columns, "Other projects", "Other workspaces in …"); InfoDocumenter's
 bar in one 48 px row; list rows whose name wins; the phone (no overlaps at 390 px); the canvas tabs on the tab variants,
-the guard without an exception.
+the guard without an exception. InfoCatalog is the third module (slice 39, D-91, AD-41), read only and without tables:
+an organization's `infocatalog` licence (no switch per workspace), and per workspace the switch "Shown in InfoCatalog to
+everyone in the organization" (off by default); with it sign-in opens the landing zone at `/` ("InfoLabs apps": two
+tiles) and the top bar has "All apps"; members (never guests) search at `/catalog` the workspaces where they have a role
+and those whose switch is on (every word, accents folded, five tiers, kind tabs with counts, the first 200); a drawer
+with the item's own address, the keyboard, its characteristics, connected items with "← Back" and its context (canvases,
+documents the reader would see); "Open in InfoMapper" with "← Back to InfoCatalog", or the no-role line with the owners.
+S39-03's 1 s bar is judged on `dev`'s preview after the merge (on `dev:pg` from the laptop a search takes 3 to 4 s).
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -482,8 +489,37 @@ list up to date in each sub-slice):
   - **Times in the browser's zone:** `src/ui/local-time.ts` (pure: `minuteText`, `timeToken` for a tree built on the
     server, `localTimes`), `src/ui/use-minute.ts` (the client hook) and `src/ui/local-minute.tsx` (a time with its
     same-width placeholder). A hook goes in a client file: Next.js refuses one in a file a server page imports.
+- **InfoCatalog's catalog index** (slice 39, C1): the port `catalog` (`readable`, `read`; both adapters through
+  `src/data/catalog.ts`), the rights `catalogReadable` in `src/domain/permissions.ts` (inside the adapter), the items,
+  folding, matching and ranking in `src/domain/catalog/`, the search in `src/modules/infocatalog/domain/search.ts`.
+  **A module's catalog part** is a `CatalogContribution` (`src/domain/catalog/contribution.ts`: its tables, tabs, items,
+  `documentsIncluding`), joined in `src/compose/catalog.ts` and applied after the port's read; the port never takes one.
+  **A later kind** gives its items there; **a later reader of the catalog** goes through the port, never its own filter of
+  workspaces. Since step 6:
+  - **The drawer's details** are InfoMapper's domain per kind (`src/domain/catalog/details.ts`, `coreCatalogDetails`:
+    characteristics, texts, the groups one step away, the first 50, `GROUP_LIMIT`), a module's through its
+    contribution's `details` (InfoCube's `cubeCatalogDetails`); every link names an item the catalog has. The chooser is
+    `canvasesShowing` (`src/domain/catalog/canvases.ts`: every anchor first, then part; projects in the order made, tabs
+    in order), the arrival `CatalogItem.open` (`?entity=`, `?row=`, `?map=`, `?rel=`, `?card=source:`, `?req=`, `?ext=`;
+    a classification or a stereotype the home's `?tab=conventions`). The relationship's sentences are
+    `src/domain/model/relationship-sentences.ts`, shared with the relationship panel. `catalogItemView` and
+    `offCanvasNotice` (`src/compose/catalog.ts`) read an item and the off-canvas toast's name on the server.
+  - **The routes:** `/` (`src/app/page.tsx`: the landing zone for a person who reads a catalog, `opensCatalog`, else the
+    redirect as before; `/?to=workspace` is "Open InfoMapper") and `/catalog` (`src/app/catalog/page.tsx`, its actions
+    `catalogSearchAction` and `catalogItemAction` with `withTiming`), both rendered through
+    `src/compose/catalog-pages.tsx` outside `AppShell`, under the platform's bar (`src/app/_components/platform-bar.tsx`);
+    `notFound()` without a readable catalog, for an unreadable `org` or `scope`, and for an item the person may not read.
+    The address is `?org=&q=&scope=&kind=&item={kind}:{workspaceId}:{id}` (`src/modules/infocatalog/domain/address.ts`,
+    `item.ts`), kept with `history.replaceState`.
+  - **The way back:** `src/ui/catalog-return.ts` (`im-catalog-return` in the tab's `sessionStorage`, `safeCatalogPath`:
+    only `/catalog` and its query) and `src/app/_components/catalog-back.tsx` in the navigation row. An arrival carries
+    `from=catalog`; with it `?req=` centres the requirement's card (`centerRequirement`), without it nothing changes. An
+    item on no canvas opens `/w/{ws}?gone=off-canvas&item={kind}:{id}` (the name read on the server, never in the address).
+  - **The drawer** is a shared component, `src/ui/components/drawer.tsx` (`Drawer`, `DRAWER_ROOM`, …); "All apps" is
+    `AllApps` in `top-bar.tsx` (`ShellData.allApps`).
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
+  A module without tables (InfoCatalog, slice 39) has nothing in the registry, no baseline flags and no cascades.
 
 **Writes (AD-23).**
 - Every write goes through the server (server actions or route handlers) and then through a `domain` command.
@@ -533,7 +569,8 @@ visual polish may improve, behaviour may not change without a decision.
 - **The check script** `npm run ui:check -- --label <name>` (`scripts/ui-check.ts`, pure rules in
   `scripts/lib/ui-check-rules.ts`, `tests/ui-check-rules.test.ts`): its own dev server on 127.0.0.1:3400
   (`.next-ui-check`) and its own data file, `.data/ui-check-db.json`, reset from the demo with long names on every run
-  (never the development or the demo file); every screen of its list at 1280, 1440 and 1920 px light and dark and at
+  (never the development or the demo file; since slice 39 InfoMate holds the `infocatalog` licence there, and the screens
+  include `landing`, `catalog-…` and `catalog-drawer-…`); every screen of its list at 1280, 1440 and 1920 px light and dark and at
   390 px light: overlaps, controls past the edge, text out of its control, words run together, targets under 24 px
   (WCAG 2.5.8's spacing), cut text, pages wider than the screen, and the kinds of control, into
   `.data/ui-check/<label>-<time>/` (`report.md`, `report.json`, screenshots). `--only a,b` (screens by prefix),
@@ -706,7 +743,9 @@ local adapter no pool is made.
     `e2e/settle.ts`: it never reseeds. Since slice 30 the contract suite has the writes too (`tests/contract/writes.test.ts`,
     in its own database `{name}_writes`: every kind of write on both adapters, the count rules and the undo history under
     concurrent writes), and the smoke set writes (`S30-smoke-writes.spec.ts`), **only against a database on this machine**
-    (F13): against `dev:pg` or the preview those specs skip. Slice 30's measurement (`S30-measure.spec.ts`, `MEASURE=1`)
+    (F13): against `dev:pg` or the preview those specs skip. Since slice 39 the smoke set's `signIn`
+    (`e2e/slice-29/helpers.ts`) goes on through the landing zone's "Open InfoMapper" when sign-in lands there (InfoMate
+    holds the licence on `infomapper-dev`; CI's stack holds none), so every smoke spec starts in a workspace as before. Slice 30's measurement (`S30-measure.spec.ts`, `MEASURE=1`)
     runs on `dev`'s preview; the Postgres-only specs stay in `e2e/slice-29` (the config's `testDir`, `POSTGRES_ONLY_FOLDERS`).
     Since slice 31 the measuring specs (S29-08, S30-measure) measure the demo by default, or the workspace
     `MEASURE_WORKSPACE` signed in with the account the variables named by `MEASURE_EMAIL_VAR` and `MEASURE_PASSWORD_VAR`
@@ -870,6 +909,7 @@ npm run pg:kb -- .data/backups/<copy of a backup>.json   # slice 31: KB from a b
 npm run pg:kb -- --remove     # slice 31: remove KB from infomapper-dev (people and other organizations stay)
 npm run pg:backup        # slice 31: KB's rows from infomapper-dev into a new .data/backups/pg/kb-<yyyymmdd-hhmm>.json (the local file's shape), counts only
 npm run pg:restore -- .data/backups/pg/kb-<yyyymmdd-hhmm>.json   # slice 31: KB back as that backup holds it; KB's undo histories emptied
+npm run pg:licence -- grant "<organization name>" infocatalog   # slice 39: a module's licence in infomapper-dev (devTargetRefusal, grant only, idempotent); on Łukasz's command only
 npx tsx scripts/kb-counts.ts .data/backups/<copy of a backup>.json   # slice 31: a read-only count of KB in a copy of a backup (counts and schema names only)
 npx tsx scripts/pg-auth-check.ts       # Auth on infomapper-dev: Data API off, sign-ups off, admin API, sign-in, getClaims
 npx tsx scripts/pg-snapshot-size.ts    # the editor's snapshot per workspace against Vercel's 4.5 MB
@@ -967,6 +1007,8 @@ SCREENS=<folder> npx playwright test e2e/slice-24/S24-screens.spec.ts           
 SCREENS=<folder> npx playwright test e2e/slice-23/S23-screens.spec.ts                     # slice 23: the Metadata conventions tab, the remove dialog, Settings' Model conventions, the new workspace's language; light and dark
 SCREENS=<folder> npx playwright test e2e/slice-22/S22-screens.spec.ts                     # slice 22: the unknown member's section (a value, a value that does not fit, off), Fact Sales' Dimensions; light and dark
 SCREENS=<folder> npx playwright test e2e/slice-10c/S10C-screens.spec.ts                   # slice 10c: copies in the panels, the delete, D-47's row, the paste item
+npx tsx scripts/bench-catalog.ts                              # slice 39: the catalog's read, index and search at KB's size and 4 x (BENCH_PG: a local Postgres too; reference figures, no bar)
+MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts S39-measure   # slice 39: InfoCatalog's timing with the demo accounts only (INFOMAPPER_TIMING=1 on the server); S39-03's bar is judged on the preview
 npx tsx scripts/bench-baselines.ts                            # slice 35: a baseline's content, size, comparison and taking, on the demo and Performance test (reference figures, no bar)
 SCREENS=<folder> npm run e2e -- e2e/slice-35/S35-screens.spec.ts                         # slice 35: the Baselines tab (owner, reader), Rename, Delete, Compare with a filter, beside the prototype's
 SCREENS=<folder> npm run e2e -- e2e/slice-36/S36-screens.spec.ts                         # slice 36: the editor from a baseline, the presets, a long changes section, Compare's "Make a document", the delete dialog's line, a gone baseline
@@ -1318,6 +1360,20 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   - read a line's pill and where it starts (`pillOf`, `pillCentre`, `pathStart`).
   A field located by its label matches the whole label: a role's label ("Role at the right end") contains the end's
   ("At the right end", S10A-10).
+
+  Slice 39's fixtures reseed the plain seed (`seed` "plain"), or with InfoDocumenter's demo (`seed` "docs", for the
+  drawer's documents); no seed grants `infocatalog` (C5), so a test grants it as test data (`grantCatalogLicence`). Its
+  helpers do the following:
+  - sign in to the landing zone or a workspace (`signInTo`, `signInWithOrganization`), read the landing zone, "All apps"
+    and the not-found page (`landing`, `allApps`, `notFoundPage`), the switch's box (`catalogBox`, `catalogCheck`,
+    `storedWorkspace`, `catalogEvents`);
+  - make S39-02's cases through the domain (`makeMember`, `workspaceWithoutAnna`, `addEntity`, `showInCatalog`,
+    `renameEntity`, `addPerformanceTest`, `inWorkspace`, `itemsOf`);
+  - search (`catalogUrl`, `searchField`, `searchFor`, `resultRows`, `resultNames`, `kindTab`, `scopeSelect`) and use the
+    drawer (`drawer`, `drawerIn`: until its right edge is the window's, `drawerName`, `drawerLink`, `factOf`, `itemRef`,
+    `rowNamed`, `openRow`, `expectDrawerAt`, `demoId`).
+  The page's `<main>` says which answer it shows (`data-query`, `data-kind`, `data-scope`, `data-item`): the address
+  changes before the answer arrives, so a spec waits for the answer, not the address.
 
   The undo history lives in the server's memory and is empty again after each reseed.
 - In development the canvas counts its commits in `window.__imCanvasCommits` (slice 2c): `S2C-12.spec.ts` checks that
