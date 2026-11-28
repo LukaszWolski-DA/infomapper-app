@@ -4,6 +4,9 @@
 // licence in the copy; Łukasz reads them all. Timed: `store.catalog.read` (the timing record, AD-37), the index
 // (`catalogIndexOf`: the items, folded once) and a search (`searchCatalog`). One warm-up, then 9 rounds; median, fastest,
 // slowest. Never reads a data file: everything is built in memory and written to a temporary copy.
+// Slice 40, step 2: the lineage (`catalogLineage`, `src/domain/model/lineage.ts`) over the same read, pure: its build for
+// every workspace, one entity's Lineage and Impact (the one with the most attributes), and every item's lineage target
+// asked for its requirements and systems (what a filtered search would ask of every item, step 4).
 // Run: npx tsx scripts/bench-catalog.ts
 //      BENCH_PG=postgres://user@127.0.0.1:<port>/<empty database> npx tsx scripts/bench-catalog.ts   (also Postgres;
 //      a database on this machine only, emptied first, never infomapper-dev)
@@ -12,7 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
-import { CATALOG_TABLES, catalogIndexOf, catalogSearchView } from "../src/compose/catalog";
+import { CATALOG_TABLES, catalogIndexOf, catalogLineage, catalogSearchView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
 import { STORE_SCHEMA } from "../src/compose/tables";
 import type { DevDb } from "../src/data/local/schema";
 import { SEED_IDS } from "../src/data/local/seed";
@@ -20,7 +23,8 @@ import { LARGE_IDS } from "../src/data/local/seed-large";
 import { createLocalDataStore } from "../src/data/local/store";
 import type { DataStore } from "../src/data/ports";
 import { newTimingRecord, setTimingSource, timedStore, timingSummary } from "../src/data/timing";
-import type { CatalogScope } from "../src/domain/catalog/read";
+import type { CatalogRead, CatalogScope } from "../src/domain/catalog/read";
+import type { ModuleTable } from "../src/domain/types";
 import { uuidv7 } from "../src/domain/ids";
 import { searchCatalog } from "../src/modules/infocatalog/domain/search";
 import { assertLocalDatabase, preparePostgres } from "../tests/contract/shared";
@@ -77,6 +81,35 @@ function model(workspaces: number): DevDb {
   return db as unknown as DevDb;
 }
 
+/** Slice 40, step 2: the lineage over one read (pure: the same on both adapters, so measured once). */
+async function measureLineage(read: CatalogRead<ModuleTable>): Promise<void> {
+  let lineages: CatalogLineage[] = [];
+  await time(`the lineage's build (${read.snapshots.length} workspaces: requirement index with the feeds, lineage index, kinds)`, () => (lineages = read.snapshots.map((s) => catalogLineage(s))));
+  // the entity with the most attributes, of the first workspace like "Performance test"
+  const i = read.snapshots.findIndex((s) => s.workspace.id === LARGE_IDS.workspace);
+  const snapshot = read.snapshots[i]!;
+  const counts = new Map<string, number>();
+  for (const a of snapshot.model.attributes) if (a.deleted_at === null) counts.set(a.entity_id, (counts.get(a.entity_id) ?? 0) + 1);
+  const [entityId, n] = [...counts].sort((a, b) => b[1] - a[1])[0]!;
+  const target = { kind: "entity" as const, id: entityId };
+  const l = lineages[i]!;
+  await time(`one entity's Lineage and Impact (${n} attributes)`, () => [l.index.lineageOf(target), l.index.impactOf(target)]);
+  const lineage = l.index.lineageOf(target)!;
+  console.log(`      lineage: ${lineage.tables.length} tables, ${lineage.columns.length} columns, ${lineage.attributes.length} attributes, ${lineage.requirements.length} requirements`);
+  const items = read.snapshots.map((s) => workspaceCatalogItems(s));
+  const total = items.reduce((x, xs) => x + xs.length, 0);
+  await time(`every item's requirements and systems (${total.toLocaleString("en")} items)`, () => {
+    let k = 0;
+    items.forEach((xs, w) => {
+      for (const it of xs) {
+        const t = lineages[w]!.target(it);
+        if (t) k += lineages[w]!.index.requirementsOf(t).length + lineages[w]!.index.systemsOf(t).length;
+      }
+    });
+    return k;
+  });
+}
+
 async function measure(side: string, raw: DataStore): Promise<void> {
   console.log(`  -- ${side}`);
   const store = timedStore(raw);
@@ -92,6 +125,7 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   let index = catalogIndexOf(once);
   await time(`the index (${once.snapshots.length} workspaces)`, () => (index = catalogIndexOf(once)));
   console.log(`    ${index.items.length.toLocaleString("en")} items`);
+  if (side === "local adapter") await measureLineage(once);
   for (const q of QUERIES) {
     let n = 0;
     await time(`search "${q}"`, () => (n = searchCatalog(index, q).counts.all!));
