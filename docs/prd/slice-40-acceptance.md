@@ -297,13 +297,20 @@ report.
    personal data, a reload, a link in a new tab).
 5a. **The `ui:check` false positive** (Łukasz, 28 November 2026; found in step 3): on its own `fix/` branch from `dev`,
    after step 5 and before step 6. The check learns that the drawer covers the page under it where its scrim shows
-   (under 1,100 px). Its own PR into `dev`; Łukasz gives the merge command; then this branch takes `dev`.
+   (under 1,100 px), **and that an open pop-over (a facet chip's list, Radix's `[data-radix-popper-content-wrapper]`)
+   covers the page under it** (Łukasz, 28 November 2026, after step 4). Its own PR into `dev`; Łukasz gives the merge
+   command; then this branch takes `dev`.
 6. **The after checks.** `npm run ui:check` on the drawer and the filters (1,280, 1,440 and 1,920 px light and dark,
    390 px); the generated documents against `.data/ui-check/documents-before` (slice 37's compare); the bench on the
    local adapter and a local Postgres (a filtered search with facets and two conditions, the drawer for an entity with
    many attributes, KB's size and four times); a full run.
 7. **Łukasz's acceptance** on `dev:pg` with the demo accounts (PRD § 6). No migration and no licence are needed:
    InfoMate holds `infocatalog` on `infomapper-dev` since slice 39's step 7a. **Stop** with what he saw.
+**After the merge, the filtered search's cost** (Łukasz, 28 November 2026, after step 4's bench): the preview measurement
+with the demo accounts includes a filtered search (`S39-measure`, extended); Łukasz checks a filtered search by hand on
+KB on the preview; if either misses the 1 s bar, a `fix/` branch cuts the costs step 4 found (the items' facet values,
+the counts; step 5 adds the items' layers for the conditions). No optimisation in the slice.
+
 8. **Close.** D-92, AD-42 (or AD-41's note) and the notes (D-31, D-91, AD-33, D-89) quoted in full; CLAUDE.md (the
    lineage function, the contribution's `feeds` and `documentsIncludingAnchors`, the address), `inventory-prototype-vs-app.md`,
    `known-limitations.md`, `ideas.md`; one full run on the final commit. Merge and tag `slice-40` only on Łukasz's
@@ -558,6 +565,12 @@ PR 105's CI passed on step 3's commit `6bfb7d5` before this step's code. The `ui
 6. **The filters' open state is the page's own**, not in the address. A reload or a link shows the values ticked in
    the line, with the chips shut.
 
+**Łukasz (28 November 2026):** deviations 1 to 6 are accepted, including `view.test.ts`' change. They are Claude's
+technical calls, quoted at the closing. Step 5a's fix also treats an open pop-over as a cover. The filtered search's
+cost is checked after the merge: the preview measurement with the demo accounts includes a filtered search, Łukasz
+checks one by hand on KB on the preview, and if either misses the 1 s bar a `fix/` branch cuts the items' values and
+the counts; no optimisation now (§ 10).
+
 **Tests:**
 - Unit: `tests/catalog-facets.test.ts`, 11 tests: each kind's values, "Not mapped" without a column marked not needed,
   the tokens and the address, any and all, the counts, the tabs' counts, a value dropped. Lint and typecheck pass.
@@ -603,3 +616,111 @@ split shows where: the values (the lineage built per workspace and every item's 
 over every candidate). I did not optimise further (CLAUDE.md, The slice cycle, 6). On the preview a search was 0.84–0.86
 s with 0.43–0.60 s on the server (AD-41), so at four times KB a filtered search could pass 1 s. S40-05's bar is
 judged on the preview after the merge with the demo, which is far smaller; at KB's size the 60 ms leaves the margin.
+
+## Step 5: the conditions, the query line and the address (28 November 2026)
+
+PR 105's CI passed on step 4's commit `e76a0a6` (`check`, `migrations`, `smoke`) before this step's commit.
+
+**What was built:**
+- **The conditions** (`src/modules/infocatalog/domain/conditions.ts`, pure):
+  - **The layers:** Has or Has no × a layer (Mapping; Requirement or rule; Relationship; Definition; Personal data) ×
+    an optional "where":
+    - a mapping's source system or status;
+    - a requirement's kind, status, priority or name (by its key);
+    - a relationship's other entity ("Related entity").
+  - **`workspaceItemLayers`:** what each item has in each layer, or null where the layer does not apply (§ 2.6):
+    - an entity's (a fact's, a dimension's) mappings are its attributes' (source mappings and InfoCube's feeds), and a
+      concept's are its entities';
+    - a column's and a table's mappings are those that read them;
+    - requirements are the lineage's `requirementsOf` (C1), so an entity has its attributes' and a column those of the
+      attributes it feeds;
+    - relationships are an entity's (an attribute's through its entity) by their other end;
+    - a definition counts only on C6's kinds;
+    - personal data is as § 6's table, the column's by the built-in `PII` classification.
+
+    Every value is any of the condition's; every condition and every facet must hold.
+  - **The tokens** (C7): `c={has|no}.{layer}[.{field}:{v1}|{v2}]`, fixed values by key, names folded. A malformed one is
+    dropped; at most 10 conditions of 10 values. A named value no item in scope has is dropped, and so is a condition
+    whose every value went.
+  - **The words:** `conditionLabel` ("Has no requirement or rule: kind Data quality rule"), and `queryLine`, the
+    prototype's form. An example: `kind = attribute AND workspace = "Retail Co – DWH" AND has personal data AND has no
+    requirement(kind = "Data quality rule")`. Several values read `in (…)`; a value is quoted unless it is one word.
+- **The server** (`catalogSearchView`): the conditions next to the facets. The facets' counts take the conditions too.
+  Each workspace's lineage is built once for both. While the filters are open the answer brings the dialog's named
+  values (`conditionOptions`) and the query line.
+- **The page** (`app/conditions.tsx`):
+  - **The chips:** under the facet chips, each condition a chip of two buttons, its text (which opens "Change the
+    condition") and ✕. Green with `--im-map` for "has", orange with `--im-warn` for "has no", at most 420 px, cut with
+    its full text as its title. "+ Condition" is a dashed chip.
+  - **The dialog:** the shared `Dialog`, "Add a condition" or "Change the condition", with the `Segmented` Has / Has no,
+    "Layer" and "Where" (`Select` in a `Field`; "Any {layer}", "{field} is…"), the values as `Check` rows ("No values
+    in these results."), the prototype's hint, Cancel and Add / Apply.
+  - **The query line:** "Query", the line in `<code>`, and "Copy" ("Query copied."; the text itself in the toast if the
+    clipboard refuses).
+  - **The filters' line** counts and says the conditions too, a "has no" one in orange. "Clear" clears the facets and
+    the conditions. The address holds `c=`, cleaned like `f=`. `<main>` has `data-conditions`.
+- **The shared look** (`src/ui/components/chip.tsx`, D-89): `conditionChipVariants`, `CONDITION_EDIT`,
+  `CONDITION_REMOVE` and `ADD_CONDITION`.
+
+**Deviations, with their reasons:**
+1. **A dimensional attribute's "mapping" is its dimensional mapping (feed),** its system its sources' and its status the
+   feed's. InfoCube's kinds count as InfoMapper's (C5), and a fact's attributes have no source mapping (AD-36).
+2. **The query line writes "has personal data"** where the PRD's example has a bare "personal data". Personal data is a
+   condition here, and every condition reads "has …" or "has no …" (the prototype's form). A facet's value is written
+   as `class = "Personal data (PII)"`, and the gaps as "has no definition" and "is not mapped".
+3. **The query line and the dialog's values come only while the filters are open,** as the prototype draws them.
+   Opening the filters also builds every item's layers for the dialog's values, so the open filters cost more than in
+   step 4 (bench below).
+4. **Earlier tests changed mechanically:** `view.test.ts`, the bench and the page's organization switch build states
+   with `conditions: []` (the state's new field). No assertion changed.
+
+**Tests:**
+- Unit: `tests/catalog-conditions.test.ts`, 12 tests:
+  - the tokens and the address;
+  - § 10's expected answers: attributes Customer.first_name, last_name, birth_date and Customer Address.street; columns
+    fname, lname, dob and street_line1; Customer and Customer Address as entities;
+  - each layer, and a column through C1;
+  - the kinds a condition cannot apply to, under "has" and "has no";
+  - dropped values, the label and the query line.
+
+  Lint and typecheck pass. `npm test`: 232 files passed and 2 skipped; 2,765 tests passed and 18 skipped.
+- e2e, as single files: `e2e/slice-40/S40-04.spec.ts`, 6 tests:
+  - personal data with "has no requirement(kind = Data quality rule)" on attributes: the chips' colours read against
+    the tokens, the orange line, the query line and Copy with the clipboard;
+  - a column through C1, a chip changed to "has", ✕;
+  - an entity with its attributes' requirements, and the facets with a condition;
+  - a kind a condition cannot apply to (classifications and requirements to 0);
+  - a reload, a link in a new tab, unknown values dropped;
+  - a long requirement name at 1,280 and 390 px.
+
+  The touched specs S40-01, S40-02, S40-03, S39-01, S39-03, S39-04 and S39-05 ran as files: 46 passed. A first run of
+  S40-04 failed one test: it expected "No definition" offered when the condition had already left only Customer, which
+  has a definition. A facet lists only values with items, as step 4 built it, so the spec was wrong. It now checks that
+  Gaps says "Nothing to pick in these results." No full run (C8).
+
+**`npm run ui:check -- --label s40-step5 --only catalog-conditions --widths 1280,1920,390`**
+(`.data/ui-check/s40-step5-20261128-2247/`), two new screens:
+- `catalog-conditions-open`: the filters open with "Has personal data" and "Has no requirement or rule: kind Data
+  quality rule, Business rule", and the query line. 0 findings at 1,280 and 1,920 px in both themes.
+  - At 390 px, **one "words run together"**: the second chip's cut text against its ✕. The check measures a text cut
+    with "…" by its whole width, past its clip. The screenshot shows the "…", 10 px of padding and the ✕'s edge. I read
+    it as the check's artifact, not a defect; it may go into step 5a's fix if Łukasz wants.
+- `catalog-conditions-dialog`: the dialog open with Requirement or rule, Kind, Data quality rule ticked. 0 overlaps;
+  5 check boxes under 24 px, every one spaced (WCAG 2.5.8's exception; their `Check` rows are the targets).
+
+**The bench** (`npx tsx scripts/bench-catalog.ts`, local adapter, medians of 9; reference figures, no bar):
+
+| What | KB's size (5,626 items) | Four times (21,904 items) |
+| --- | --- | --- |
+| The page's search "a", unfiltered (unchanged path) | 47.2 ms | 137.4 ms |
+| The filters open, none ticked (now with the conditions' layers) | 129.5 ms | 377.0 ms |
+| "a", Personal data and two gaps | 103.6 ms | 372.2 ms |
+| "a", two conditions (has personal data, has no requirement(kind = DQ rule)) | 91.5 ms | 339.5 ms |
+| "customer", two conditions | 74.4 ms | 299.2 ms |
+| "a", a facet and two conditions | 81.9 ms | 337.6 ms |
+| Split: every item's facet values | 25.1 ms | 70.7 ms |
+| Split: every item's layers for the conditions | 44.2 ms | 111.1 ms |
+
+A search with two conditions costs about 45 ms more than an unfiltered one at KB's size, and about 160 to 200 ms more
+at four times. The new part is every item's layers (111 ms at four times). It joins the costs to check after the merge
+(§ 10: the preview's filtered search, Łukasz's KB by hand, a `fix/` if either misses 1 s). No optimisation now.
