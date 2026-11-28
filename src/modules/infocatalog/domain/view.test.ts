@@ -32,16 +32,16 @@ describe("InfoCatalog's search page rules (slice 39, S39-03)", () => {
 
   it("reads the state from the address leniently and writes only what differs", () => {
     // slice 40 (S40-03): the state has the facet values ticked; none here
-    expect(stateOf({}, "o")).toEqual({ org: "o", q: "", scope: null, kind: ALL_TAB, item: null, filters: [] });
-    expect(stateOf({ q: "źródło", scope: A, kind: "attributes" }, "o")).toEqual({ org: "o", q: "źródło", scope: A, kind: "attributes", item: null, filters: [] });
-    expect(stateOf({ q: ["a", "b"], scope: "not-an-id", kind: "<script>" }, "o")).toEqual({ org: "o", q: "", scope: null, kind: ALL_TAB, item: null, filters: [] });
+    expect(stateOf({}, "o")).toEqual({ org: "o", q: "", scope: null, kind: ALL_TAB, item: null, filters: [], conditions: [] });
+    expect(stateOf({ q: "źródło", scope: A, kind: "attributes" }, "o")).toEqual({ org: "o", q: "źródło", scope: A, kind: "attributes", item: null, filters: [], conditions: [] });
+    expect(stateOf({ q: ["a", "b"], scope: "not-an-id", kind: "<script>" }, "o")).toEqual({ org: "o", q: "", scope: null, kind: ALL_TAB, item: null, filters: [], conditions: [] });
     expect(stateOf({ q: "x".repeat(300) }, "o").q).toHaveLength(200);
-    expect(addressOf({ org: "o", q: "", scope: null, kind: ALL_TAB, item: null, filters: [] })).toBe("/catalog?org=o");
-    expect(addressOf({ org: "o", q: "customer address", scope: A, kind: "attributes", item: null, filters: [] })).toBe(`/catalog?org=o&q=customer+address&scope=${A}&kind=attributes`);
+    expect(addressOf({ org: "o", q: "", scope: null, kind: ALL_TAB, item: null, filters: [], conditions: [] })).toBe("/catalog?org=o");
+    expect(addressOf({ org: "o", q: "customer address", scope: A, kind: "attributes", item: null, filters: [], conditions: [] })).toBe(`/catalog?org=o&q=customer+address&scope=${A}&kind=attributes`);
     // slice 39, step 6: an item's own address (C7); an odd reference is kept, so the page answers "not found"
     const item = `source_column:${A}:${A}`;
     expect(stateOf({ item }, "o").item).toBe(item);
-    expect(addressOf({ org: "o", q: "", scope: null, kind: ALL_TAB, item, filters: [] })).toBe(`/catalog?org=o&item=${encodeURIComponent(item)}`);
+    expect(addressOf({ org: "o", q: "", scope: null, kind: ALL_TAB, item, filters: [], conditions: [] })).toBe(`/catalog?org=o&item=${encodeURIComponent(item)}`);
     expect(stateOf({ item: "nonsense" }, "o").item).toBe("nonsense");
     expect(parseItemRef("nonsense")).toBeNull();
     expect(parseItemRef(item)).toEqual({ kind: "source_column", workspaceId: A, id: A });

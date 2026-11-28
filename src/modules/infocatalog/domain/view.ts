@@ -18,6 +18,18 @@ export interface CatalogState {
   readonly item: string | null;
   /** Slice 40 (S40-03, C7): the facet values ticked, as tokens (`facets.ts`). */
   readonly filters: readonly string[];
+  /** Slice 40 (S40-04, C7): the conditions, as tokens (`conditions.ts`). */
+  readonly conditions: readonly string[];
+}
+
+/** A condition as its chip shows it (S40-04): green for "has", orange for "has no". */
+export interface ConditionView {
+  readonly token: string;
+  readonly has: boolean;
+  readonly layer: string;
+  readonly field: string | null;
+  readonly values: readonly string[];
+  readonly label: string;
 }
 
 export interface CatalogRowView {
@@ -56,7 +68,31 @@ export interface CatalogView {
   readonly facets: readonly FacetView[] | null;
   /** The filters set, as the summary line says them. */
   readonly filterLabels: readonly FilterLabel[];
+  /** Slice 40 (S40-04): the conditions kept, in their order. */
+  readonly conditions: readonly ConditionView[];
+  /** The named values each condition field may take in scope (`{layer}.{field}`), while the filters are open. */
+  readonly conditionOptions: Readonly<Record<string, readonly { value: string; label: string }[]>> | null;
+  /** The whole filter as one line (S40-04); empty when nothing is set. */
+  readonly query: string;
 }
+
+/** A tab's kind in the query line ("kind = attribute"). */
+export const KIND_WORDS: Readonly<Record<string, string>> = {
+  entities: "entity",
+  attributes: "attribute",
+  relationships: "relationship",
+  concepts: "concept",
+  tables: "source table",
+  columns: "source column",
+  mappings: "mapping",
+  requirements: "requirement",
+  classes: "classification or stereotype",
+  facts: "fact",
+  dimensions: "dimension",
+  measures: "measure",
+  keys: "key",
+  "cube-mappings": "dimensional mapping",
+};
 
 const STATUS_WORDS: Readonly<Record<string, string>> = { review: "In review" };
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
@@ -84,7 +120,13 @@ export function catalogView(
   answer: CatalogAnswer,
   tabs: readonly CatalogTab[],
   scope: readonly CatalogWorkspace[],
-  filters: { readonly facets: readonly FacetView[] | null; readonly labels: readonly FilterLabel[] } = { facets: null, labels: [] },
+  filters: {
+    readonly facets: readonly FacetView[] | null;
+    readonly labels: readonly FilterLabel[];
+    readonly conditions?: readonly ConditionView[];
+    readonly conditionOptions?: CatalogView["conditionOptions"];
+    readonly query?: string;
+  } = { facets: null, labels: [] },
 ): CatalogView {
   const many = scope.length > 1;
   const names = new Map(scope.map((w) => [w.id, w]));
@@ -107,5 +149,17 @@ export function catalogView(
     };
   });
   const total = state.kind === ALL_TAB ? (state.q.trim() ? answer.counts[ALL_TAB] ?? 0 : 0) : answer.counts[state.kind] ?? 0;
-  return { state, tabs: tabCounts, rows, more: answer.more, total, many, facets: filters.facets, filterLabels: filters.labels };
+  return {
+    state,
+    tabs: tabCounts,
+    rows,
+    more: answer.more,
+    total,
+    many,
+    facets: filters.facets,
+    filterLabels: filters.labels,
+    conditions: filters.conditions ?? [],
+    conditionOptions: filters.conditionOptions ?? null,
+    query: filters.query ?? "",
+  };
 }

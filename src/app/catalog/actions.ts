@@ -17,7 +17,8 @@ async function search(input: CatalogState & { panel?: boolean }): Promise<{ ok: 
   const session = await getSession();
   if (!session || typeof input?.org !== "string") return { ok: false };
   const filters = Array.isArray(input.filters) ? input.filters.filter((f): f is string => typeof f === "string") : [];
-  const state = stateOf({ q: input.q, scope: input.scope ?? undefined, kind: input.kind, item: input.item ?? undefined, f: filters }, input.org);
+  const conditions = Array.isArray(input.conditions) ? input.conditions.filter((c): c is string => typeof c === "string") : [];
+  const state = stateOf({ q: input.q, scope: input.scope ?? undefined, kind: input.kind, item: input.item ?? undefined, f: filters, c: conditions }, input.org);
   const readable = await catalogReadableFor(session.user.id, session.unlocked);
   const view = await catalogSearchView(session.user.id, session.unlocked, readable, state, input.panel === true);
   return view ? { ok: true, view } : { ok: false };

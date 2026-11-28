@@ -1,8 +1,10 @@
 // InfoCatalog's state in its address (slice 39, C7): `/catalog?org=…&q=…&scope=…&kind=…`. Read leniently: a missing or
 // odd value reads as its default, so an edited address still opens a page (the rights decide what it shows). Slice 40
-// (S40-03, C7): the facet values ticked, `f=` once each (`facets.ts`' tokens); a malformed one is dropped.
+// (S40-03, S40-04, C7): the facet values ticked, `f=` once each (`facets.ts`' tokens), and the conditions, `c=` once
+// each (`conditions.ts`); a malformed one is dropped.
 
 import { isUuid } from "@/domain/ids";
+import { conditionsOf } from "./conditions";
 import { filtersOf } from "./facets";
 import { itemRefText, parseItemRef } from "./item";
 import { ALL_TAB } from "./search";
@@ -25,6 +27,7 @@ export function stateOf(params: Params, org: string): CatalogState {
     kind: kind && /^[a-z-]{1,40}$/.test(kind) ? kind : ALL_TAB,
     item: itemOf(one(params.item)),
     filters: filtersOf(all(params.f)),
+    conditions: conditionsOf(all(params.c)),
   };
 }
 
@@ -42,6 +45,7 @@ export function addressOf(state: CatalogState): string {
   if (state.scope) p.set("scope", state.scope);
   if (state.kind !== ALL_TAB) p.set("kind", state.kind);
   for (const f of state.filters) p.append("f", f);
+  for (const c of state.conditions) p.append("c", c);
   if (state.item) p.set("item", state.item);
   return `/catalog?${p.toString()}`;
 }

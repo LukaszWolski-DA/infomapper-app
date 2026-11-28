@@ -16,8 +16,20 @@ import type { CatalogRead } from "@/domain/catalog/read";
 import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import type { ModuleTable } from "@/domain/types";
 import { ALL_TAB, catalogIndex, searchCatalog, textMatches, type CatalogAnswer, type CatalogIndex } from "@/modules/infocatalog/domain/search";
-import { facetAnswer, workspaceFacetValues, type FacetValue } from "@/modules/infocatalog/domain/facets";
-import { catalogView, markText, shownTabs, type CatalogState, type CatalogView } from "@/modules/infocatalog/domain/view";
+import { facetAnswer, facetOf, itemKey, workspaceFacetValues, type FacetValue } from "@/modules/infocatalog/domain/facets";
+import {
+  conditionHolds,
+  conditionLabel,
+  conditionOptionsFor,
+  conditionToken,
+  keptConditions,
+  queryLine,
+  workspaceItemLayers,
+  type ConditionLayer,
+  type ConditionOptions,
+  type ItemLayers,
+} from "@/modules/infocatalog/domain/conditions";
+import { catalogView, KIND_WORDS, markText, shownTabs, type CatalogState, type CatalogView } from "@/modules/infocatalog/domain/view";
 import { OFF_CANVAS, offCanvasText, parseItemRef, type CatalogItemView } from "@/modules/infocatalog/domain/item";
 import { lineageViews } from "@/modules/infocatalog/domain/lineage-view";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
@@ -153,16 +165,40 @@ export async function catalogSearchView(
   if (!read) return null;
   const perWorkspace = read.snapshots.map((s) => [s, workspaceCatalogItems(s)] as const);
   const index = catalogIndex(perWorkspace.flatMap(([, items]) => items), tabs, read.snapshots.map((s) => s.workspace.id));
-  // slice 40 (§ 7): the facets only while the filters are open or one is set; an unfiltered search does nothing more
-  if (!panel && !state.filters.length) return catalogView(state, searchCatalog(index, state.q, state.kind), tabs, scope);
+  // slice 40 (§ 7): the facets and the conditions only while the filters are open or one is set; an unfiltered search
+  // does nothing more
+  if (!panel && !state.filters.length && !state.conditions.length) return catalogView(state, searchCatalog(index, state.q, state.kind), tabs, scope);
   const values = new Map<string, FacetValue[]>();
+  const layers = new Map<string, ItemLayers>();
+  const options: ConditionOptions = new Map();
+  const wantLayers = panel || state.conditions.length > 0;
   for (const [snapshot, items] of perWorkspace) {
     const lineage = catalogLineage(snapshot);
-    for (const [k, v] of workspaceFacetValues(snapshot, items, { index: lineage.index, lookup: lineage.requirements.lookup, target: lineage.target })) values.set(k, v);
+    const input = { index: lineage.index, lookup: lineage.requirements.lookup, target: lineage.target };
+    for (const [k, v] of workspaceFacetValues(snapshot, items, input)) values.set(k, v);
+    if (wantLayers) for (const [k, v] of workspaceItemLayers(snapshot, items, input, options)) layers.set(k, v);
   }
-  const facets = facetAnswer(values, textMatches(index, state.q, state.kind), state.filters);
-  const kept: CatalogState = { ...state, filters: facets.filters };
-  return catalogView(kept, searchCatalog(index, state.q, state.kind, undefined, facets.keep), tabs, scope, { facets: facets.facets, labels: facets.labels });
+  // S40-04: every condition and every facet must hold; the facets' counts take the conditions too
+  const conditions = keptConditions(state.conditions, options);
+  const holds = (item: CatalogItem) => conditions.every((c) => conditionHolds(layers.get(itemKey(item)), c));
+  const facets = facetAnswer(values, textMatches(index, state.q, state.kind).filter(holds), state.filters);
+  const kept: CatalogState = { ...state, filters: facets.filters, conditions: conditions.map(conditionToken) };
+  const workspace = state.scope ? scope.find((w) => w.id === state.scope)?.name ?? null : null;
+  const query = queryLine({
+    kind: state.kind === ALL_TAB ? null : KIND_WORDS[state.kind] ?? state.kind,
+    q: state.q,
+    workspace,
+    facets: facets.labels.map((l) => ({ ...l, facet: facetOf(l.token) })),
+    conditions,
+    options,
+  });
+  return catalogView(kept, searchCatalog(index, state.q, state.kind, undefined, (item) => facets.keep(item) && holds(item)), tabs, scope, {
+    facets: facets.facets,
+    labels: facets.labels,
+    conditions: conditions.map((c) => ({ token: conditionToken(c), has: c.has, layer: c.layer, field: c.field, values: c.values, label: conditionLabel(c, options) })),
+    conditionOptions: panel ? Object.fromEntries([...options.keys()].map((k) => [k, conditionOptionsFor(k.split(".")[0] as ConditionLayer, k.split(".")[1]!, options)])) : null,
+    query,
+  });
 }
 
 /** An item's details: InfoMapper's kinds, else the module whose kind it is. */
