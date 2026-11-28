@@ -15,7 +15,8 @@
 //
 // Slice 40 (S40-03): "Filters · {n} ▾" under the search field (`filters.tsx`) with the values ticked, "Clear", and, while
 // open, the four facets' chips. The values ticked are in the address (`f=`, C7); an answer the server cleaned of
-// values no item in scope has writes its own address.
+// values no item in scope has writes its own address. S40-04: the conditions' chips, "+ Condition" and the query line
+// with "Copy" under them, the conditions in the address too (`c=`).
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PlatformBar, type PlatformUser } from "@/app/_components/platform-bar";
@@ -34,6 +35,7 @@ import { addressOf } from "../domain/address";
 import { itemRefText, type CatalogItemView } from "../domain/item";
 import { ALL_TAB } from "../domain/search";
 import { scopeOptions, type CatalogRowView, type CatalogState, type CatalogView } from "../domain/view";
+import { ConditionChips, QueryLine } from "./conditions";
 import { FacetChips, FiltersLine } from "./filters";
 import { ItemDrawer } from "./item-drawer";
 
@@ -93,8 +95,8 @@ export function CatalogPage({ user, organization, organizations, view: first, se
       if (n !== asked.current || !r.ok) return;
       setView(r.view);
       // values no item in scope has are dropped by the server (C7): the address says what is shown
-      if (JSON.stringify(r.view.state.filters) !== JSON.stringify(state.filters)) {
-        stateNow.current = { state: { ...stateNow.current.state, filters: r.view.state.filters }, q: stateNow.current.q };
+      if (JSON.stringify([r.view.state.filters, r.view.state.conditions]) !== JSON.stringify([state.filters, state.conditions])) {
+        stateNow.current = { state: { ...stateNow.current.state, filters: r.view.state.filters, conditions: r.view.state.conditions }, q: stateNow.current.q };
         window.history.replaceState(null, "", addressNow());
       }
     });
@@ -150,8 +152,9 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   // slice 40 (C7): an address whose filter values the server dropped (malformed, or no item in scope has them) is
   // written again as what the page shows
   useEffect(() => {
-    if (JSON.stringify(new URLSearchParams(window.location.search).getAll("f")) !== JSON.stringify(first.state.filters)) window.history.replaceState(null, "", addressNow());
-  }, [first.state.filters, addressNow]);
+    const asked = new URLSearchParams(window.location.search);
+    if (JSON.stringify([asked.getAll("f"), asked.getAll("c")]) !== JSON.stringify([first.state.filters, first.state.conditions])) window.history.replaceState(null, "", addressNow());
+  }, [first.state.filters, first.state.conditions, addressNow]);
 
   // Esc closes the drawer; ↑ ↓ (or j k) move through the results and the drawer follows (outside a text field)
   const rows = view.rows;
@@ -197,6 +200,13 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     // opening asks for the facets' counts (an answer without filters has none)
     if (open && !view.facets) change({}, open);
   };
+  const copyQuery = () => {
+    const text = view.query;
+    void navigator.clipboard.writeText(text).then(
+      () => toast("Query copied."),
+      () => toast(text),
+    );
+  };
   const example = (text: string) => {
     setQ(text);
     change({ q: text });
@@ -239,7 +249,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
             data-testid="select-catalog-organization"
             className="w-auto max-w-[240px] max-[601px]:max-w-[110px]"
             value={organization.id}
-            onChange={(e) => window.location.assign(addressOf({ org: e.currentTarget.value, q: "", scope: null, kind: ALL_TAB, item: null, filters: [] }))}
+            onChange={(e) => window.location.assign(addressOf({ org: e.currentTarget.value, q: "", scope: null, kind: ALL_TAB, item: null, filters: [], conditions: [] }))}
           >
             {organizations.map((o) => (
               <option key={o.id} value={o.id}>
@@ -249,7 +259,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
           </Select>
         )}
       </PlatformBar>
-      <main data-testid="page-catalog" data-organization={organization.id} data-query={state.q} data-kind={state.kind} data-scope={state.scope ?? ""} data-filters={state.filters.join("|")} data-item={item?.ref ?? ""} className={cn("mx-auto w-full max-w-[1100px] px-6 pb-16 pt-9 max-[601px]:px-4", item && DRAWER_ROOM)}>
+      <main data-testid="page-catalog" data-organization={organization.id} data-query={state.q} data-kind={state.kind} data-scope={state.scope ?? ""} data-filters={state.filters.join("|")} data-conditions={state.conditions.join(";")} data-item={item?.ref ?? ""} className={cn("mx-auto w-full max-w-[1100px] px-6 pb-16 pt-9 max-[601px]:px-4", item && DRAWER_ROOM)}>
         <div className="relative">
           <svg viewBox="0 0 18 18" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 fill-none stroke-im-ink-3 stroke-[1.6]" aria-hidden>
             <circle cx="8" cy="8" r="5.5" />
@@ -268,7 +278,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
           />
         </div>
         <div className="flex min-h-[30px] flex-wrap items-center gap-2.5 pt-3">
-          <FiltersLine open={panel} labels={view.filterLabels} onToggle={togglePanel} onClear={() => change({ filters: [] })} />
+          <FiltersLine open={panel} labels={view.filterLabels} conditions={view.conditions} onToggle={togglePanel} onClear={() => change({ filters: [], conditions: [] })} />
           <Select
             size="sm"
             aria-label="Where to search"
@@ -284,7 +294,13 @@ export function CatalogPage({ user, organization, organizations, view: first, se
             ))}
           </Select>
         </div>
-        {panel && view.facets && <FacetChips facets={view.facets} onToggle={toggleFilter} onClearFacet={(f) => change({ filters: view.state.filters.filter((t) => !f.options.some((o) => o.token === t)) })} />}
+        {panel && view.facets && (
+          <>
+            <FacetChips facets={view.facets} onToggle={toggleFilter} onClearFacet={(f) => change({ filters: view.state.filters.filter((t) => !f.options.some((o) => o.token === t)) })} />
+            <ConditionChips view={view} onChange={(conditions) => change({ conditions })} />
+            <QueryLine query={view.query} onCopy={copyQuery} />
+          </>
+        )}
         <div role="tablist" aria-label="Kinds" data-testid="tabs-catalog-kinds" className={cn(tabsListVariants({ density: "panel" }), "mt-3 flex-wrap gap-x-3.5 border-b border-im-line max-[600px]:flex-nowrap")}>
           {view.tabs.map((t) => (
             <button

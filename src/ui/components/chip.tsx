@@ -56,6 +56,29 @@ export const linkChipVariants = cva(
   },
 )
 
+/**
+ * Slice 40 (S40-04; the prototype's `.pf-cond`): a condition, a chip of two buttons, its text (which changes it) and ✕
+ * (which removes it). Green with its edge for "has", orange for "has no"; 30 px tall, at most 420 px wide, radius 6.
+ */
+export const conditionChipVariants = cva("inline-flex h-[30px] max-w-[min(420px,100%)] items-stretch overflow-hidden rounded-[6px] border text-small font-medium", {
+  variants: {
+    has: {
+      true: "border-im-map bg-im-map-soft text-im-map",
+      false: "border-im-warn bg-im-warn-soft text-im-warn",
+    },
+  },
+  defaultVariants: { has: true },
+})
+/** The condition's text: a button that opens it for a change. */
+export const CONDITION_EDIT =
+  "min-w-0 truncate px-2.5 text-left outline-none hover:brightness-95 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-im-logical"
+/** The condition's ✕: a button that removes it, with an edge on its left (`.x`). */
+export const CONDITION_REMOVE =
+  "inline-grid min-w-target flex-none place-items-center border-l border-current/30 px-1.5 outline-none hover:brightness-95 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-im-logical"
+/** "+ Condition" (`.pf-fc.add`): the filter chip with a dashed edge in the accent. */
+export const ADD_CONDITION =
+  "inline-flex h-control-sm items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-im-logical bg-im-surface px-3 text-small font-medium text-im-logical outline-none hover:bg-im-logical-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-im-logical"
+
 function Chip({ className, tone, ...props }: React.ComponentProps<"span"> & VariantProps<typeof chipVariants>) {
   return <span data-slot="chip" className={cn(chipVariants({ tone }), className)} {...props} />
 }

@@ -14,26 +14,44 @@ import { Input } from "@/ui/components/input";
 import { MENU_CONTENT, MENU_HEAD } from "@/ui/components/menu";
 import { cn } from "@/ui/lib/utils";
 import type { FacetOption, FacetView, FilterLabel } from "../domain/facets";
+import type { ConditionView } from "../domain/view";
 
 /** A list longer than this gets "Find a value" (the prototype's). */
 const FIND_FROM = 7;
 export const NOTHING_TO_PICK = "Nothing to pick in these results.";
 export const ANY_OF_THEM = "Ticked values: any of them";
 
-/** "Filters · {n} ▾", the values ticked as plain text, "Clear". */
-export function FiltersLine({ open, labels, onToggle, onClear }: { open: boolean; labels: readonly FilterLabel[]; onToggle: () => void; onClear: () => void }) {
+/** "Filters · {n} ▾", the values ticked and the conditions as plain text (a "has no" orange, S40-04), "Clear". */
+export function FiltersLine({
+  open,
+  labels,
+  conditions,
+  onToggle,
+  onClear,
+}: {
+  open: boolean;
+  labels: readonly FilterLabel[];
+  conditions: readonly ConditionView[];
+  onToggle: () => void;
+  onClear: () => void;
+}) {
+  const n = labels.length + conditions.length;
+  const parts = [
+    ...labels.map((l) => ({ key: l.token, text: l.text, no: false })),
+    ...conditions.map((c) => ({ key: c.token, text: c.label.charAt(0).toLowerCase() + c.label.slice(1), no: !c.has })),
+  ];
   return (
     <div data-testid="line-catalog-filters" className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 max-[600px]:basis-full">
       <button type="button" data-testid="button-catalog-filters" aria-expanded={open} className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "-ml-2 px-2")} onClick={onToggle}>
-        Filters{labels.length ? ` · ${labels.length}` : ""} {open ? "▴" : "▾"}
+        Filters{n ? ` · ${n}` : ""} {open ? "▴" : "▾"}
       </button>
-      {labels.length > 0 && (
+      {n > 0 && (
         <>
           <span data-testid="text-catalog-filters" className="min-w-0 text-[12.5px] text-im-ink-2 [overflow-wrap:anywhere]">
-            {labels.map((l, i) => (
-              <span key={l.token}>
+            {parts.map((p, i) => (
+              <span key={p.key} className={cn(p.no && "text-im-warn")} data-no={p.no || undefined}>
                 {i > 0 && <span className="text-im-ink-3"> · </span>}
-                {l.text}
+                {p.text}
               </span>
             ))}
           </span>
