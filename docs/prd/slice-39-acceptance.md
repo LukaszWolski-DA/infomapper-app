@@ -385,8 +385,12 @@ Each step ends with lint, typecheck, `npm test`, the touched specs as single fil
    Piotr (C9). **Stop.**
 9. **Close.** D-91 and AD-41 and the notes (AD-05, AD-33, AD-35, D-58, D-89, D-90) quoted in full; CLAUDE.md (the third
    module, the extension point, the routes, `pg:licence`), `data-model-v2.md`, `inventory-prototype-vs-app.md`,
-   `known-limitations.md`, `ideas.md`, README; one full run on the final commit. Merge and tag `slice-39` only on
-   Łukasz's command; KB's licence a separate command when he decides.
+   `known-limitations.md`, `ideas.md`, README; the Postgres smoke set's sign-in helper (`landed` in
+   `e2e/slice-29/helpers.ts` accepts the landing zone, or the smoke specs open `/?to=workspace`; step 7b); one full run
+   on the final commit. Merge and tag `slice-39` only on Łukasz's command. **After the merge** (Łukasz, 28 November 2026,
+   step 7b's option (a)): `S39-measure` on `dev`'s preview with the demo accounts only, S39-03's 1 s bar judged there;
+   KB's licence, a separate command, only once the preview meets the bar; if it misses, option (b) (fewer round trips)
+   on a `fix/` branch from `dev` first.
 
 ### 13. Ideas (for `docs/ideas.md`, not in this slice)
 
@@ -931,6 +935,14 @@ the merge. Per the slice cycle (6) nothing was optimised; Łukasz decides.
 (`e2e/slice-29/helpers.ts`, `landed`, which waits for InfoMapper's top bar) stops at the landing zone for Łukasz and
 Anna when run against `dev:pg` or the preview. CI's smoke job is not affected (its local stack has no licence). To fix in
 the closing: `landed` accepts the landing zone, or the smoke specs open `/?to=workspace`.
+
+**Łukasz's decision (28 November 2026): option (a).** S39-03's 1 s bar is judged on the preview, where people work, not
+on `dev:pg` from the laptop.
+- After the merge into `dev`, `S39-measure` runs on `dev`'s preview with the demo accounts only (`MEASURE=1
+  PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts S39-measure`).
+- KB's organization gets InfoCatalog's licence only once the preview meets the bar.
+- If the preview misses it, the round trips are cut (option (b)) on a `fix/` branch from `dev`, with its own pull request,
+  before KB's licence.
 
 ## Step 8: Łukasz's acceptance (the list)
 
