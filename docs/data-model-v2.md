@@ -177,7 +177,7 @@ data file's format 12 gave every file an empty table.
 | --- | --- | --- | --- |
 | `id`, `version`, `created_*`, `updated_*`, `deleted_at` | | | standard (no `workspace_id`) |
 | `organization_id` | uuid | no | FK `organization` |
-| `module` | text | no | `infocube`, `infodoc` (slice 25); unique per organization among live rows |
+| `module` | text | no | `infocube`, `infodoc` (slice 25), `infocatalog` (slice 39, D-91: no switch per workspace; `workspace.catalog_shown` decides who else reads a workspace); unique per organization among live rows. Migration `20261127120000_infocatalog.sql` drops and adds the CHECK; online granted with `npm run pg:licence` (infomapper-dev only) |
 
 ### `organization_member`
 A person can belong to several organizations (AD-01).
@@ -212,6 +212,7 @@ One model with its people, settings and baselines (AD-01, AD-07 – AD-09).
 | `four_eyes` | boolean | no | author cannot approve own change (AD-06), default false |
 | `infocube` | boolean | no | InfoCube turned on by an owner or admin (slice 15a, C-7), default false; works only with the organization's licence; outside undo |
 | `infodoc` | boolean | no | InfoDocumenter turned on by an owner or admin (slice 25, AD-35), default false; turned on only with the organization's licence, off at any time (its documents are kept and hidden); outside undo. Migration `20261111120000_infodocumenter.sql`; the local data file's format 17 set it false everywhere |
+| `catalog_shown` | boolean | no | "Shown in InfoCatalog to everyone in the organization" (slice 39, D-91, AD-41), default false: with it on, every member of the organization (not a guest) reads the workspace in InfoCatalog without a role there; its members read it either way. Set by an owner or admin (`workspace.edit_settings`), on only with the organization's `infocatalog` licence, off at any time; never in an archived workspace; a change event, outside undo; not in a baseline's content (visibility, not model). Migration `20261127120000_infocatalog.sql`; no format step: the local adapter reads a workspace without it as false |
 | `archived_at` | timestamptz | yes | set = read-only (AD-09) |
 | `archived_by` | uuid | yes | |
 | `requirement_key_next` | integer | no | next number for `REQ-…`, default 101 |
@@ -822,6 +823,9 @@ way (C-4); InfoMapper's code never names them. The composition root (`src/compos
 local adapter (its rules) and with undo (in the history or outside it, its parents); the build fails when one is
 missing, and the AD-31 schema check reads the whole file through it (`ComposedDb`). In the local data file a module's
 table is absent until its first row; a module's tables are not part of the file's format.
+
+**InfoCatalog (slice 39, AD-41)** has no tables: it reads InfoMapper's and the modules' tables through the catalog port
+(`catalog.readable`, `catalog.read`), stores nothing and is in none of the registry's records.
 
 ### InfoCube: `cube_entity`
 Exactly one row per dimensional entity (spec, data model): its role in place of the stereotype (C-5), a fact's grain,

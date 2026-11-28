@@ -2150,3 +2150,30 @@ read, so at first "Now" is the same state as the rest of the document. After a s
 "Compared with", the editor asks the server for the comparisons again; their "Now" is then the model at that moment, which
 may hold others' changes that the rest of the preview shows only after a reload (step 1's F8). The document page always
 reads both from one moment.
+
+## InfoCatalog (slice 39, D-91, AD-41)
+
+### A search takes 3 to 4 seconds on `dev:pg`
+
+On `npm run dev:pg` a search, or an item in the drawer, takes about 3 to 4 s after the last keystroke (step 7b's
+measurement): every request makes 47 statements one after another (the session's and the rights' reads and the catalog's
+38), each a round trip of about 48 ms from the laptop to Supabase's Frankfurt. On a Postgres on the laptop the same
+search takes about 0.11 s. S39-03's 1 s bar is judged on `dev`'s preview, where people work (Łukasz, 28 November 2026):
+`e2e/slice-29/S39-measure.spec.ts` runs there after the merge with the demo accounts only; KB's organization gets the
+licence only once the preview meets the bar, and if it misses, the round trips are cut on a `fix/` branch first.
+
+### A change made in InfoMapper shows at the next search
+
+The catalog is read on each request: a change made in InfoMapper meanwhile shows in InfoCatalog at the next search or
+the next item opened, not in the results already on the screen. Live updates between windows are later work (AD-41,
+guardrail 5).
+
+### The drawer's "← Back" is lost on a reload
+
+The item's address replaces the current history entry, so the browser's Back leaves the catalog; the drawer's own
+"← Back" list lives in the page and is gone after a reload or a link opened in a new page.
+
+### Organizations not unlocked on the local adapter are not in the catalog
+
+On the local adapter the catalog, its organization select and the landing tile's count read only the organizations the
+session has unlocked with their passwords (D-58); online every organization of the person is open.

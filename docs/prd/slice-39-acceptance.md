@@ -1009,3 +1009,37 @@ demo accounts and the demo password; never KB's account. Expect each search to t
 
 **As Marek** (`m.lis@retailco.com`, Retail Co, which has no licence):
 24. Sign in: InfoMapper exactly as before, with no "All apps". `/catalog` answers "not found".
+
+**Łukasz's acceptance (28 November 2026, on `dev:pg` with the demo accounts): passed, no notes.** He followed the list:
+as Łukasz the landing zone, "All apps", the new workspace "Lighthouse Źródło programme", its switch off, the catalog, the
+scope, "/", the ranking, "zrodlo rekordu", the 200, the address and a reload, browsing, the drawer, the keyboard, "←
+Back", a new tab, the scrim, Open in InfoMapper and back, and REQ-101 on no canvas; as Anna the workspace not found, then
+with the switch on found with the no-role line, then with the switch off its item's address "not found"; as Kasia no
+landing zone and `/catalog` not found; as Marek InfoMapper as before and `/catalog` not found. Searches took about 3 to
+4 s on `dev:pg`, as step 7b expected (the bar is judged on the preview, step 7b's option (a)). Łukasz will test more
+broadly after the next slices. **"Lighthouse Źródło programme" stays in the demo data on `infomapper-dev`** as an
+acceptance leftover, its switch off.
+
+## Step 9: the closing (28 November 2026)
+
+**The decisions** (`docs/decisions.md`): D-91 (new, a section "InfoCatalog" after Baselines) with its note of the calls
+Łukasz made; AD-41 (new, after AD-40) with its note of Claude's technical calls, **for Łukasz's approval at the
+closing** (A1.2's guardrails, C1, C5, C7, C8, C10, and the accepted deviations of steps 2 to 6 that were Claude's);
+notes on AD-05, AD-33, AD-35 and D-58 (in their entries) and on D-89 and D-90 (lines of their own).
+
+**The other docs:** CLAUDE.md (the summary, the catalog's extension point with the details, the routes, the way back and
+the drawer, a module without tables, `ui:check`'s licence and screens, the smoke set's `signIn`, the bench and the
+measuring spec, slice 39's fixtures and helpers); `data-model-v2.md` (`organization_licence.module` with `infocatalog`,
+`workspace.catalog_shown`, InfoCatalog without tables); `inventory-prototype-vs-app.md` (InfoCatalog's section: done,
+later, the deliberate differences; "All apps" done); `known-limitations.md` (the `dev:pg` timing and the bar judged on the
+preview, a change shown at the next search, the drawer's "← Back" after a reload, the local adapter's unlocked
+organizations); `ideas.md` (§ 13's two, context kinds as tabs, the Display menu; lineage, impact and the rest are slice
+40, not ideas); README (the slice, the acceptance link, `pg:licence`, `licence.ts` for the three modules, the bench and
+the measuring spec).
+
+**The smoke set's sign-in** (step 7b's finding): `signIn` in `e2e/slice-29/helpers.ts` waits for the landing zone or the
+top bar and, on the landing zone, clicks its "Open InfoMapper" before `landed`. Chosen over `landed` accepting the landing
+zone because every smoke spec continues in a workspace (the switchers, `page-workspace-home`, the People tab): with a
+`landed` that stopped at the landing zone they would fail on the next step instead; and over opening `/?to=workspace` by
+address, because the click is what a person does and also checks the tile's button. `landed` itself is unchanged, so the
+local adapter's sign-in specs and the join and reset pages keep it. CI's smoke job holds no licence and takes the old path.

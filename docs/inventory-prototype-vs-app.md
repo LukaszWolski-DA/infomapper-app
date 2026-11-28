@@ -6,7 +6,7 @@ every item planned for 7b was removed, as slice 7b delivered it (`docs/prd/slice
 (27 October 2026) every item planned for 7c was removed, as slice 7c delivered it (`docs/prd/slice-07c-acceptance.md`); at
 slice 8's close (28 October 2026) "New organization" and the People tab's changes were updated, as slice 8 delivered
 them in their development form (`docs/prd/slice-08-acceptance.md`). At slice 10a's close (30 October 2026) its deliberate differences were added (`docs/prd/slice-10a-acceptance.md`); at slice 10b's close (30 October 2026) relationships between source tables on the canvas moved from "Still missing" to the deliberate differences (`docs/prd/slice-10b-acceptance.md`); at slice 10c's close (30 October 2026) copying an attribute was added to them (`docs/prd/slice-10c-acceptance.md`). At slice 12a's close (31 October 2026) deleting a project and Undo on the home pages were marked done, with their deliberate differences (`docs/prd/slice-12a-acceptance.md`). At slice 12b's close (1 November 2026) the canvas tiles' thumbnails and frame count were marked done, with their deliberate differences (`docs/prd/slice-12b-acceptance.md`). At slice 13's close (2 November 2026) the saving of fields was added to the deliberate differences (`docs/prd/slice-13-acceptance.md`). At slice 14a's close (3 November 2026) notes and frames joined them (`docs/prd/slice-14a-acceptance.md`); at slice 14b's close (3 November 2026) the canvas's rename in its tab and the warning on leaving a page (`docs/prd/slice-14b-acceptance.md`). At slice 15a's close (4 November 2026) the section InfoCube was added: the prototype was replaced in slice 15 by its version with the InfoCube module (`docs/prd/slice-15-infocube.md`, section 1), and 15a delivered its first part (`docs/prd/slice-15-acceptance.md`); at slice 15b's close (5 November 2026) the fact's and dimension's descriptions and role-playing dimensions were marked present, with their deliberate differences; at slice 15c's close (5 November 2026) dimensional mappings and "fed" coverage were marked present, with their deliberate differences. At slice 16's close (6 November 2026) the prototype was replaced by its version with the canvas menus (`docs/prd/slice-16-canvas-menus.md`), and its items 1 to 3 and 7 were marked present, with their deliberate differences (`docs/prd/slice-16-acceptance.md`). At slice 17's close (8 November 2026) the prototype was replaced by its version with the modelling ergonomics (`docs/prd/slice-17-modelling-ergonomics.md`), and its five items were marked present, with their deliberate differences (`docs/prd/slice-17-acceptance.md`, P1 to P12). At slice 18's close (8 November 2026) the prototype was replaced by its version with derivations (`docs/prd/slice-18-derivations.md`): calculated attributes and lookups were marked present, with their deliberate differences (`docs/prd/slice-18-acceptance.md`, P1 to P13). At slice 23's close (10 November 2026) the prototype was replaced by its version with the Metadata conventions tab (`docs/prd/slice-23-metadata-conventions.md`): the tab, Settings' "Model conventions" box and the language at a workspace's creation were marked present, with their deliberate differences (`docs/prd/slice-23-acceptance.md`). At slice 27's close (15 November 2026) the prototype was replaced by its version with the editor's resizable side panels (`docs/prd/slice-27-infodocumenter-figures.md`): InfoDocumenter's figures, the star diagram, the list of figures, the smallest names, the canvas's page outline and the resizable side panels were marked present, with their deliberate differences (`docs/prd/slice-27-acceptance.md`). The earlier inventory (15 October 2026,
-against `infomapper-model-prototype.html` at slice 4b-1's start) is in git history. At slice 35's close (24 November 2026) the prototype was replaced by its version with the Baselines tab (`docs/prd/slice-35-baselines.md`; 990,528 bytes): baselines were marked present, with their deliberate differences (`docs/prd/slice-35-acceptance.md`, sections 4 and 10); documents from a baseline stay planned (slice 36). At slice 36's close (25 November 2026) documents from a baseline were marked present, with their deliberate differences (`docs/prd/slice-36-acceptance.md`, section 10); the prototype is unchanged.
+against `infomapper-model-prototype.html` at slice 4b-1's start) is in git history. At slice 35's close (24 November 2026) the prototype was replaced by its version with the Baselines tab (`docs/prd/slice-35-baselines.md`; 990,528 bytes): baselines were marked present, with their deliberate differences (`docs/prd/slice-35-acceptance.md`, sections 4 and 10); documents from a baseline stay planned (slice 36). At slice 36's close (25 November 2026) documents from a baseline were marked present, with their deliberate differences (`docs/prd/slice-36-acceptance.md`, section 10); the prototype is unchanged. At slice 39's close (28 November 2026) InfoCatalog's entry and search were marked present, with their deliberate differences, and what slice 40 and InfoCatalog 2 and 3 bring was listed (`docs/prd/slice-39-acceptance.md`; the prototype unchanged, SHA-256 `74c70cd9…9029`).
 
 **How it was checked**
 - **The new prototype is the old one plus the source importer.** Slice 7a's step 1 compared the two files hunk by hunk
@@ -35,7 +35,8 @@ docs (some are repeated below where they explain an item).
 | Labels and notes | rich text in notes | known limitation |
 | Projects and workspace | workspace export, export and delete, duplicate, transfer | – |
 | Settings and roles | inviting people by e-mail (slice 8 adds them at once instead) | database (AD-04) |
-| The look and the layout (slices 37 and 38) | "All apps", "Proposals", InfoCatalog; a canvas in a second window | InfoCatalog's slices; the look **done** (slice 37, D-89), the layout **done** (slice 38, D-90) |
+| The look and the layout (slices 37 and 38) | "Proposals"; a canvas in a second window | InfoCatalog 3; the look **done** (slice 37, D-89), the layout **done** (slice 38, D-90); "All apps" **done** (slice 39, D-91) |
+| InfoCatalog | lineage and impact, facets, the query line, the lineage table, Markdown and CSV, the details window; catalog content; proposals; ✦ Ask | slice 40; InfoCatalog 2 and 3; entry and search **done** (slice 39, D-91) |
 | InfoDocumenter | logos, versions, links | idea (slice D); documents from a baseline and changes since a baseline **done** (slice 36, D-88) |
 
 ## Canvas
@@ -630,13 +631,45 @@ pair (D-84); "Generate version" not built (not in the app); one lifecycle card i
 others are not built); no panels' toggles on the homes (the panels there would be placeholders, B4); the switchers'
 titles start with the full name; "Other workspaces in …" without the client (a new read).
 
-**Not built, later:** "All apps" (`#tApps`), the "Proposals" tab and InfoCatalog (InfoCatalog's slices); a canvas in a
-second window.
+**Not built, later:** the "Proposals" tab (InfoCatalog 3); a canvas in a second window. "All apps" (`#tApps`) is built
+in slice 39 (D-91, InfoCatalog below).
 
 **Deliberate differences:** the dark values are written under Tailwind's `@variant dark`, not under
 `@media (prefers-color-scheme)` (D-85); the small button's text is 12 px, not 13 px (its width kept, S33-05, S6A-10);
 native selects and check boxes (F9); titles without shortcuts (A4, `docs/ideas.md`); from 1,001 to 1,300 px the top bar's
 tools were 7 px apart in slice 37 (8 px again since slice 38).
+
+## InfoCatalog (slice 39, D-91)
+
+The prototype's `PLAT` block and its `pf-` CSS (the sign-in card, `landing()`, `catalog()`, the Search tab, the drawer).
+Slice 39 built the entry and search (`docs/prd/slice-39-acceptance.md`): the landing zone with the licence, "All apps",
+who reads what and the workspace's switch, search across every layer with the kind tabs, the details drawer with the
+keyboard and "← Back", the item's address, Context (canvases and documents), Open in InfoMapper and "← Back to
+InfoCatalog".
+
+| Item | What it is | Where in the prototype | Planned |
+| --- | --- | --- | --- |
+| Lineage and Impact | the drawer's sections: where an item comes from and what it feeds | the drawer | slice 40 |
+| Facets, "has / has no", the query line | filters beside the search | the Search tab's filters row | slice 40 |
+| The lineage table, Markdown and CSV | the results as a lineage table; an export | the Search tab, the summary's buttons | slice 40 |
+| "Open in a window" | the drawer's item in a second window | the drawer's header | slice 40 |
+| The Display menu | how results are drawn (rows, blocks), dark styles of the blocks | the Search tab | idea |
+| Context kinds as tabs | projects, canvases, documents and baselines as kind tabs | the kind tabs | idea |
+| Catalog content | descriptions, examples, notes, stewards, owners, tags, completeness, "Catalog editors"; the tile's full third bullet | the drawer, the landing tile | InfoCatalog 2 |
+| Proposals | proposals to the modeller; InfoMapper's Proposals tab and inspector box | the drawer, InfoMapper's tabs | InfoCatalog 3 |
+| ✦ Ask | a question to an AI model | the search field | a separate decision (AD-41) |
+| The sign-in card | "One account for InfoMapper and InfoCatalog" | the sign-in page | – (the sign-in page is unchanged) |
+
+**Deliberate differences in slice 39:** who reads what is the PRD's, not the prototype's (the prototype lists only the
+member's workspaces and falls back to "Reader"): a member without a role reads a workspace whose switch is on, and sees
+"You have no role in {workspace}. Ask its owner for access: {owners}." in place of "Open in InfoMapper"; "All apps" stays
+in the top bar at every width, before the organization switcher (the prototype moves it to the navigation row below
+1,360 px, C6); the InfoCatalog tile's third bullet is "Where each item is used, on canvases and in documents"; the
+documents are in the drawer's Context (the prototype has them in Impact); a kind tab with no result is disabled, not
+hidden; "{n} more: narrow the search" below the first 200 (the prototype: "{n} results, the first 200 shown"); case and
+accents are folded ("zrodlo" finds "źródło"; the prototype folds neither); an item's address the person may not read is
+the app's not-found page; "{n} results" without the Markdown button; a classification or a stereotype opens the Metadata
+conventions tab.
 
 ## The app ahead of the prototype (slice 22)
 

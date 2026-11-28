@@ -62,9 +62,15 @@ export async function fillSignIn(page: Page, email: string, password: string = d
   await page.getByTestId("button-sign-in").click();
 }
 
-/** Signs in and waits until the app has left the start page. */
+/**
+ * Signs in and waits until InfoMapper's page can be used. A person who reads an organization's InfoCatalog lands on the
+ * landing zone (slice 39, on `infomapper-dev` since InfoMate's licence): the helper goes on through its "Open
+ * InfoMapper", as the person would, so every caller starts in a workspace as before. CI's stack holds no licence.
+ */
 export async function signIn(page: Page, email: string) {
   await fillSignIn(page, email);
   await expect(page).not.toHaveURL(/\/sign-in/);
+  await expect(page.getByTestId("page-landing").or(page.getByTestId("bar-top"))).toBeVisible();
+  if (await page.getByTestId("page-landing").isVisible()) await page.getByTestId("button-open-infomapper").click();
   await landed(page);
 }
