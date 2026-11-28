@@ -99,7 +99,12 @@ export function lineageIndex(index: RequirementIndex, model: LineageModel): Line
   const liveTables = model.sourceTables.filter((t) => t.deleted_at === null && l.tables.has(t.id));
   const tableOrder = new Map(liveTables.map((t, i) => [t.id, i]));
   const systemOf = new Map(liveTables.map((t) => [t.id, t.source_system_id]));
-  const columnOrder = new Map([...l.column.keys()].map((id, i) => [id, i]));
+  // columns by their table's order, then their place in it
+  const columnOrder = new Map(
+    [...l.column.values()]
+      .sort((a, b) => (tableOrder.get(a.source_table_id) ?? 0) - (tableOrder.get(b.source_table_id) ?? 0) || a.ordinal - b.ordinal)
+      .map((c, i) => [c.id, i]),
+  );
   const mappingOrder = new Map([...l.mapping.keys()].map((id, i) => [id, i]));
   const requirementOrder = new Map(index.requirements.map((r, i) => [r.id, i]));
   const relationships = model.relationships.filter((r) => r.deleted_at === null && l.entities.has(r.from_entity_id) && l.entities.has(r.to_entity_id));

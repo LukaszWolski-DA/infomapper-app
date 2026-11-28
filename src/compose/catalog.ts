@@ -18,6 +18,7 @@ import type { ModuleTable } from "@/domain/types";
 import { ALL_TAB, catalogIndex, searchCatalog, type CatalogAnswer, type CatalogIndex } from "@/modules/infocatalog/domain/search";
 import { catalogView, markText, shownTabs, type CatalogState, type CatalogView } from "@/modules/infocatalog/domain/view";
 import { OFF_CANVAS, offCanvasText, parseItemRef, type CatalogItemView } from "@/modules/infocatalog/domain/item";
+import { lineageViews } from "@/modules/infocatalog/domain/lineage-view";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
 import { getDataStore } from "@/data";
@@ -49,10 +50,10 @@ export function catalogIndexOf(read: CatalogRead<ModuleTable>): CatalogIndex {
 export const catalogSearch = (read: CatalogRead<ModuleTable>, query: string, tab?: string): CatalogAnswer => searchCatalog(catalogIndexOf(read), query, tab);
 
 /** The documents that include an item, as the viewer sees them in InfoMapper (C4); the document state is built once. */
-export function catalogDocuments(snapshot: WorkspaceSnapshot<ModuleTable>, item: CatalogItem, viewer: CatalogViewer): CatalogDocument[] {
+export function catalogDocuments(snapshot: WorkspaceSnapshot<ModuleTable>, item: CatalogItem, viewer: CatalogViewer, built?: DocumentState<ModuleTable>): CatalogDocument[] {
   const givers = CATALOG_CONTRIBUTIONS.filter((c) => c.documentsIncluding);
   if (!givers.length || !viewer.member) return [];
-  const state = documentStateFor(snapshot);
+  const state = built ?? documentStateFor(snapshot);
   return givers.flatMap((c) => c.documentsIncluding!(state, item, viewer));
 }
 
@@ -179,6 +180,16 @@ export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>,
   if (!details) return null;
   const member = snapshot.members.find((m) => m.user_id === userId) ?? null;
   const names = new Map(snapshot.people.map((p) => [p.id, p.display_name]));
+  const viewer = { userId, member };
+  // slice 40 (§ 2.12): the document state is built once, its requirement index read by the lineage too
+  const state = documentStateFor(snapshot);
+  const { lineage, impact } = lineageViews({
+    snapshot,
+    item,
+    lineage: catalogLineage(snapshot, state.requirements),
+    canvasesShowing: (anchors) => canvasesShowing(snapshot, { ...item, anchors, open: undefined }),
+    documentsIncluding: (anchors) => catalogAnchorDocuments(state, anchors, viewer),
+  });
   return {
     ref: refText,
     kind: item.kind,
@@ -191,7 +202,9 @@ export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>,
     marks: [...item.marks.map(markText), ...(workspace.archived ? [{ text: "Archived", tone: "plain" as const }] : [])],
     details,
     canvases: canvasesShowing(snapshot, item),
-    documents: catalogDocuments(snapshot, item, { userId, member }),
+    documents: catalogDocuments(snapshot, item, viewer, state),
+    lineage,
+    impact,
     owners: snapshot.members.filter((m) => m.role === "owner").map((m) => names.get(m.user_id) ?? "someone").sort((a, b) => a.localeCompare(b, "en")),
     homeTab: item.open && "tab" in item.open ? item.open.tab : null,
   };
