@@ -1043,3 +1043,16 @@ zone because every smoke spec continues in a workspace (the switchers, `page-wor
 `landed` that stopped at the landing zone they would fail on the next step instead; and over opening `/?to=workspace` by
 address, because the click is what a person does and also checks the tile's button. `landed` itself is unchanged, so the
 local adapter's sign-in specs and the join and reset pages keep it. CI's smoke job holds no licence and takes the old path.
+
+**Checks:** lint and typecheck clean; `npm test` 227 files passed and 2 skipped, 2,688 tests passed and 18 skipped.
+
+**The closing's full run:** [46172455028](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46172455028)
+on `56ac2e2ae377b006ed2cbb45ed9d5a37bf62d4df` (it contains `dev`'s head), 19 min 18 s: **965 passed, 0 failed, 0 flaky,
+16 skipped, 0 expected failures**. Parts' times (the jobs) 11:07, 13:03, 11:36, 12:36, 10:56, 9:55, 9:17, 13:52, 5:28,
+4:56, 18:05; heap peaks 1,368, 1,159, 1,352, 1,281, 1,528, **1,736 (part 6)**, 1,488, 1,251, 1,505, 1,369, 1,440 MB
+(limits 7,898 to 8,039 MB), no restart. A later commit that changes only Markdown in `docs/` keeps this run valid.
+
+**The recut rule** (CLAUDE.md, "The full run in eleven parts"): on the last three full runs (steps 6, 7 and this one)
+part 11, the last, with `e2e/slice-39`, took 18:14, 17:22 and 18:05 (median 18:05); the next longest by median is part
+8 (13:52). It is the longest by about four minutes, so the rule asks for a recut of `PART_STARTS`. Not done here: the
+parts are shared infrastructure, and earlier recuts had their own `chore/` branch; proposed as one after the merge.
