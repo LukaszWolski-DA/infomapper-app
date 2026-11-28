@@ -408,6 +408,23 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         }
       },
     })),
+    // slice 40, step 5: two conditions (has, has no) with the query line, and the condition dialog open
+    ...(["open", "dialog"] as const).map((what) => ({
+      id: `catalog-conditions-${what}`,
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&kind=attributes&c=has.pii&c=no.requirement.kind%3Adq_rule%7Cbusiness_rule`,
+      ready: '[data-testid="row-catalog-result"]',
+      then: async (page: Page) => {
+        await page.getByTestId("button-catalog-filters").click();
+        await page.getByTestId("line-catalog-query").waitFor();
+        if (what === "dialog") {
+          await page.getByTestId("button-catalog-add-condition").click();
+          const d = page.getByTestId("dialog-catalog-condition");
+          await d.getByTestId("select-condition-layer").selectOption("requirement");
+          await d.getByTestId("select-condition-field").selectOption("kind");
+          await d.locator('[data-testid="check-condition-value"][data-value="dq_rule"]').check();
+        }
+      },
+    })),
     // slice 37, step 6: the Markdown dialog and the list of section types
     {
       id: "editor-markdown",
