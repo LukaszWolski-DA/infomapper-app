@@ -71,4 +71,32 @@ count stays eleven.
 
 ## 4. The results
 
-The full run on this branch is in section 4 once it has run.
+**The full run:** [46181118649](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46181118649) on
+`cd6d411c1e2077f3ed4e791c927c33a0a53fc653`, 14 min 12 s (19:25:42 to 19:39:54 UTC): **965 passed, 0 failed, 0 flaky, 16
+skipped, 0 expected failures**, the same tests as before. Each part had one server, with no restart.
+
+| Part | Before: folders | Before: job, heap peak | After: folders | After: job (tests' time), heap peak |
+| --- | --- | --- | --- | --- |
+| 1 | `fixes` to `slice-01b` | 11:07, 1,368 MB | `fixes` to `slice-01b` | 11:19 (575 s), 1,174 MB |
+| 2 | `slice-02a` to `slice-03a` | 13:03, 1,159 MB | `slice-02a` to `slice-03b` | **13:05** (683 s), 1,304 MB |
+| 3 | `slice-03b` to `slice-05a` | 11:36, 1,352 MB | `slice-04a` to `slice-06b` | 10:31 (544 s), 1,601 MB |
+| 4 | `slice-06a` to `slice-07b` | 12:36, 1,281 MB | `slice-07a` to `slice-07c` | 10:11 (509 s), 1,608 MB |
+| 5 | `slice-07c` to `slice-09` | 10:56, 1,528 MB | `slice-08` to `slice-10b` | 8:13 (417 s), **1,729 MB** |
+| 6 | `slice-10a` to `slice-12b` | 9:55, **1,736 MB** | `slice-10c` to `slice-13` | 7:40 (357 s), 1,516 MB |
+| 7 | `slice-13` to `slice-15b` | 9:17, 1,488 MB | `slice-14a` to `slice-15d` | 11:45 (581 s), 1,431 MB |
+| 8 | `slice-15c` to `slice-20` | 13:52, 1,251 MB | `slice-16` to `slice-22` | 10:53 (544 s), 1,651 MB |
+| 9 | `slice-21` to `slice-24` | 5:28, 1,505 MB | `slice-23` to `slice-25` | 5:06 (226 s), 1,374 MB |
+| 10 | `slice-25` to `slice-26` | 4:56, 1,369 MB | `slice-26` to `slice-28` | 9:00 (420 s), 1,085 MB |
+| 11 | `slice-27` to `slice-39` | **18:05**, 1,440 MB | `slice-30` to `slice-39` | 10:06 (513 s), 1,366 MB |
+
+"Before" is the closing run of slice 39, 46172455028 on `56ac2e2`, 19 min 18 s. The heap limits were 7,898 to 8,039 MB in
+both runs.
+
+**What changed:**
+- **Time:** the longest part is now part 2, 13:05, not part 11, 18:05. The run's wall clock fell from 19:18 to 14:12. The
+  last part (10:06) has about three minutes before it is the longest, so the next slices can join it.
+- **Heap:** every peak is under the rule's "about 2 GB": the highest is part 5's 1,729 MB, against 1,736 MB (part 6)
+  before. Part 6 went down to 1,516 MB. The peaks the model expected (at most about 1,480 MB) were low by up to about
+  300 MB in parts 3, 4, 5 and 8. A peak includes garbage not yet collected (CLAUDE.md, "Heap peaks"), and one run's
+  peaks vary by that much (part 6 measured 1,198, 1,689 and 1,736 MB on the old cut). So the heap is as before, not
+  lower; the gain of this recut is the time.
