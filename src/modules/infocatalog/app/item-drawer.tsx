@@ -4,7 +4,8 @@
 // impact, Markdown, "Open in a window" and the catalog's own content): the header (kind, name, path, workspace, marks,
 // "From InfoMapper · read only"), "Open in InfoMapper" or, without a role, who to ask; the texts; the characteristics;
 // the items one step away, each opening in the same drawer ("← Back" returns); the context (the canvases that show it,
-// the documents that include it as the reader sees them). Read only.
+// the documents that include it as the reader sees them). Read only. Slice 40 (S40-01, S40-02): Lineage and Impact
+// after the characteristics, their nodes opening in the same drawer.
 
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -13,12 +14,13 @@ import type { CatalogCanvas } from "@/domain/catalog/canvases";
 import type { CatalogFact, CatalogLink } from "@/domain/catalog/details";
 import { buttonVariants } from "@/ui/components/button";
 import { chipVariants } from "@/ui/components/chip";
-import { DRAWER_HEADING, DRAWER_INLINE_LINK, DRAWER_LINK } from "@/ui/components/drawer";
+import { DRAWER_HEADING, DRAWER_INLINE_LINK, DRAWER_LINK, LINEAGE_ARROW, LINEAGE_DQ, LINEAGE_LAYER, LINEAGE_LAYER_NAME, LINEAGE_MORE, lineageNodeVariants } from "@/ui/components/drawer";
 import { IconButton } from "@/ui/components/icon-button";
 import { keepCatalogReturn } from "@/ui/catalog-return";
 import { LocalMinute } from "@/ui/local-minute";
 import { cn } from "@/ui/lib/utils";
 import { noRoleText, OFF_CANVAS, type CatalogItemView } from "../domain/item";
+import { IMPACT_NOTE, LINEAGE_NOTE, NO_IMPACT, NO_LINEAGE, type LineageChip, type LineageLayer } from "../domain/lineage-view";
 
 export const FROM_INFOMAPPER = "From InfoMapper · read only";
 
@@ -116,6 +118,50 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
         </Section>
       )}
 
+      {item.lineage && (
+        <Section title="Lineage" note={LINEAGE_NOTE} testId="section-drawer-lineage">
+          {item.lineage.layers.length ? (
+            <div className="flex flex-col gap-0.5">
+              {item.lineage.layers.map((l, i) => (
+                <div key={l.key} className="contents">
+                  {i > 0 && (
+                    <div aria-hidden className={LINEAGE_ARROW}>
+                      ↓
+                    </div>
+                  )}
+                  <Layer layer={l} item={item} onOpen={onOpen} leave={leave} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p data-testid="text-lineage-empty" className="m-0 text-im-ink-3">
+              {NO_LINEAGE}
+            </p>
+          )}
+        </Section>
+      )}
+
+      {item.impact && (
+        <Section title="Impact" note={IMPACT_NOTE} testId="section-drawer-impact">
+          {item.impact.layers.length ? (
+            <>
+              <p data-testid="text-impact-summary" className="m-0 mb-2 text-im-ink-2">
+                <Summary objects={item.impact.total} layers={item.impact.layers.length} />
+              </p>
+              <div className="flex flex-col gap-1.5">
+                {item.impact.layers.map((l) => (
+                  <Layer key={l.key} layer={l} item={item} onOpen={onOpen} leave={leave} />
+                ))}
+              </div>
+            </>
+          ) : (
+            <p data-testid="text-impact-empty" className="m-0 text-im-ink-3">
+              {NO_IMPACT}
+            </p>
+          )}
+        </Section>
+      )}
+
       {details.groups.map((g) => (
         <Section key={g.title} title={g.title} testId="section-drawer-group">
           <div className="flex flex-col gap-1">
@@ -170,6 +216,72 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
         </Section>
       )}
     </div>
+  );
+}
+
+/** `impactSummary`'s sentence with its numbers bold (the prototype's `.pf-impsum`). */
+function Summary({ objects, layers }: { objects: number; layers: number }) {
+  return (
+    <>
+      If it changes, <b>{objects.toLocaleString("en")}</b> {objects === 1 ? "object" : "objects"} in <b>{layers.toLocaleString("en")}</b> {layers === 1 ? "layer" : "layers"} may be affected.
+    </>
+  );
+}
+
+/** One layer of Lineage or Impact: its name and count, its first nodes, "+{n} more". */
+function Layer({ layer, item, onOpen, leave }: { layer: LineageLayer; item: CatalogItemView; onOpen: (link: CatalogLink) => void; leave: () => void }) {
+  return (
+    <div data-testid="row-lineage-layer" data-layer={layer.key} className={LINEAGE_LAYER}>
+      <div className={LINEAGE_LAYER_NAME}>
+        {layer.title} <b data-testid="text-lineage-count">{layer.count.toLocaleString("en")}</b>
+      </div>
+      <div className="flex min-w-0 flex-wrap gap-1">
+        {layer.chips.map((c) => (
+          <Node key={c.key} chip={c} item={item} onOpen={onOpen} leave={leave} />
+        ))}
+        {layer.more > 0 && (
+          <span data-testid="text-lineage-more" className={LINEAGE_MORE}>
+            +{layer.more.toLocaleString("en")} more
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** A node: a button that opens its item in the drawer, a link to a canvas (with a role) or a document, else a mark. */
+function Node({ chip, item, onOpen, leave }: { chip: LineageChip; item: CatalogItemView; onOpen: (link: CatalogLink) => void; leave: () => void }) {
+  const body = (
+    <>
+      {chip.dq && <span className={LINEAGE_DQ}>DQ rule</span>}
+      <span className="min-w-0">{chip.label}</span>
+    </>
+  );
+  const common = { "data-testid": "node-lineage", "data-key": chip.key, "data-current": chip.current ? "true" : undefined };
+  if (chip.ref) {
+    const ref = chip.ref;
+    return (
+      <button type="button" {...common} data-kind={ref.kind} data-id={ref.id} aria-current={chip.current || undefined} className={lineageNodeVariants({ look: chip.look, current: !!chip.current, opens: true })} onClick={() => onOpen({ ref, name: chip.label })}>
+        {body}
+      </button>
+    );
+  }
+  if (chip.canvas && item.workspace.hasRole)
+    return (
+      <Link href={canvasLinkOf(item.workspaceId, chip.canvas)} {...common} onClick={leave} className={lineageNodeVariants({ look: chip.look, opens: true })}>
+        {body}
+      </Link>
+    );
+  if (chip.document)
+    return (
+      <Link href={documentHref(item.workspaceId, chip.document.id)} {...common} onClick={leave} className={lineageNodeVariants({ look: chip.look, opens: true })}>
+        {body}
+      </Link>
+    );
+  return (
+    <span {...common} className={lineageNodeVariants({ look: chip.look })}>
+      {body}
+    </span>
   );
 }
 

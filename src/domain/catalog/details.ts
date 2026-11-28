@@ -106,7 +106,7 @@ export function coreCatalogDetails(snapshot: WorkspaceSnapshot<ModuleTable>, ite
   const inputsOf = (mappingId: Uuid) => m.mappingInputs.filter((i) => i.mapping_id === mappingId).map((i) => i.source_column_id);
   const requirementsOf = (target: keyof Pick<RequirementLink, "entity_id" | "attribute_id" | "mapping_id" | "source_table_id" | "source_column_id">, id: Uuid) =>
     k.group(
-      "Requirements",
+      "Linked requirements",
       snapshot.requirementLinks.filter((l) => l[target] === id).map((l) => {
         const r = snapshot.requirements.find((x) => x.id === l.requirement_id);
         return k.link("requirement", l.requirement_id, r ? STATUS_NAMES[r.status] : undefined);
