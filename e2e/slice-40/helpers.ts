@@ -41,3 +41,34 @@ export async function expectNoSidewaysScroll(page: Page, what: string) {
   expect(await drawer(page).evaluate((e) => e.scrollWidth - e.clientWidth), `${what}: the drawer`).toBeLessThanOrEqual(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${what}: the page`).toBeLessThanOrEqual(0);
 }
+
+// ---- step 4: the facets (S40-03) ----
+
+export const filtersButton = (page: Page) => page.getByTestId("button-catalog-filters");
+export const facetChip = (page: Page, facet: string) => page.locator(`[data-testid="button-catalog-facet"][data-facet="${facet}"]`);
+export const facetPopover = (page: Page) => page.getByTestId("popover-catalog-facet");
+export const facetValue = (page: Page, token: string) => facetPopover(page).locator(`[data-testid="check-facet-value"][data-token="${token}"]`);
+/** A value's count in the open pop-over (its label's `<b>`). */
+export const facetCount = async (page: Page, token: string) =>
+  Number((await facetPopover(page).locator("label").filter({ has: page.locator(`[data-token="${token}"]`) }).getByTestId("text-facet-count").textContent())!.replace(/,/g, ""));
+export const filtersText = (page: Page) => page.getByTestId("text-catalog-filters");
+
+/** Waits until the page shows the answer for these filters (its `<main>`'s `data-filters`). */
+export async function expectFilters(page: Page, tokens: readonly string[]) {
+  await expect(page.getByTestId("page-catalog")).toHaveAttribute("data-filters", tokens.join("|"));
+}
+
+/** Opens a chip's pop-over (the filters open first), ticks a value and waits for the answer. */
+export async function tick(page: Page, facet: string, token: string, expected: readonly string[]) {
+  if (!(await facetChip(page, facet).isVisible())) await filtersButton(page).click();
+  await facetChip(page, facet).click();
+  // the box shows what the answer ticks, so a click (Playwright's check() would expect it ticked at once)
+  await facetValue(page, token).click();
+  await expectFilters(page, expected);
+  await page.keyboard.press("Escape");
+  await expect(facetPopover(page)).toHaveCount(0);
+}
+
+/** A kind tab's count. */
+export const tabCount = async (page: Page, kind: string) =>
+  Number((await page.locator(`[data-testid="tab-catalog-kind"][data-kind="${kind}"]`).textContent())!.replace(/^\D+/, "").replace(/,/g, ""));
