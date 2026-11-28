@@ -3,7 +3,8 @@
 // k) move through the results and the drawer follows; Esc closes it. Every item has its own address ("not found" for one
 // the person may not read). The header (kind, name, path, workspace, marks, "From InfoMapper · read only"); the
 // characteristics; the items one step away, each opening in the same drawer with "← Back"; the context (the canvases that
-// show it, the documents that include it as the reader sees them, never someone's private one). No Lineage or Impact.
+// show it, the documents that include it as the reader sees them, never someone's private one). No Lineage or Impact
+// until slice 40, which adds them (S40-01, S40-02; their own specs in e2e/slice-40/).
 
 import { readDb } from "../../src/data/local/file";
 import { E2E_DB } from "../config";
@@ -53,9 +54,9 @@ test("S39-04: a click opens the drawer from the right; on 1,280 px the results m
   await expect(drawer(page).getByTestId("text-drawer-path")).toContainText("Customer");
   await expect(factOf(page, "Level")).toHaveText("Logical");
   await expect(drawer(page).getByTestId("section-drawer-text").first()).toContainText("A person or organisation that buys from us.");
-  // no Lineage or Impact sections
-  await expect(drawer(page)).not.toContainText("Lineage");
-  await expect(drawer(page)).not.toContainText("Impact");
+  // slice 40 (S40-01, S40-02) adds Lineage and Impact after the characteristics; e2e/slice-40/ checks them
+  await expect(drawer(page).getByTestId("section-drawer-lineage")).toBeVisible();
+  await expect(drawer(page).getByTestId("section-drawer-impact")).toBeVisible();
   // the item's address; the row is the current one
   await expect(page).toHaveURL(new RegExp(`[?&]item=${encodeURIComponent(ref)}`));
   await expect(rowNamed(page, "entity", "Customer")).toHaveAttribute("aria-current", "true");
