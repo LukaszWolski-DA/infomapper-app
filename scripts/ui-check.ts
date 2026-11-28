@@ -375,6 +375,25 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         });
       },
     })),
+    // slice 40, step 3: the drawer's Lineage (Customer, InfoCube on) and Impact (a column up to the documents), each
+    // scrolled into view in the drawer
+    ...([
+      ["lineage", "customer", "entity", "Customer"],
+      ["impact", "email_addr", "source_column", "email_addr"],
+    ] as const).map(([section, q, kind, name]) => ({
+      id: `catalog-drawer-${section}`,
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&q=${q}&scope=${ids.ws}`,
+      ready: '[data-testid="row-catalog-result"]',
+      then: async (page: Page) => {
+        await page.locator(`[data-testid="row-catalog-result"][data-kind="${kind}"]`).filter({ has: page.getByTestId("text-result-name").getByText(name, { exact: true }) }).first().click();
+        await page.locator('[data-testid="details-catalog-item"]:not([aria-busy])').waitFor();
+        await page.waitForFunction(() => {
+          const d = document.querySelector('[data-testid="drawer-catalog"]');
+          return !!d && Math.round(d.getBoundingClientRect().right) === window.innerWidth;
+        });
+        await page.getByTestId(`section-drawer-${section}`).evaluate((e) => e.scrollIntoView({ block: "start" }));
+      },
+    })),
     // slice 37, step 6: the Markdown dialog and the list of section types
     {
       id: "editor-markdown",

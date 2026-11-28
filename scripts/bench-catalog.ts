@@ -15,7 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
-import { CATALOG_TABLES, catalogIndexOf, catalogLineage, catalogSearchView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
+import { CATALOG_TABLES, catalogIndexOf, catalogItemView, catalogLineage, catalogSearchView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
 import { STORE_SCHEMA } from "../src/compose/tables";
 import type { DevDb } from "../src/data/local/schema";
 import { SEED_IDS } from "../src/data/local/seed";
@@ -137,6 +137,26 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   if (process.env.INFOMAPPER_DATA !== "postgres" && !process.env.INFOMAPPER_DEV_DB?.includes("im-bench-catalog-")) throw new Error("The bench's store must be its temporary copy.");
   for (const q of ["customer", "a"]) {
     await time(`the page's search "${q}" (catalogSearchView)`, () => catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null }));
+  }
+  // slice 40, step 3: the drawer's request (catalogItemView: the read of one workspace, the details, the document state
+  // once, Lineage and Impact), for Customer (the demo, InfoCube on) and the entity of "Performance test" with the most attributes
+  const big = (() => {
+    const s = once.snapshots.find((x) => x.workspace.id === LARGE_IDS.workspace)!;
+    const counts = new Map<string, number>();
+    for (const a of s.model.attributes) if (a.deleted_at === null) counts.set(a.entity_id, (counts.get(a.entity_id) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1])[0]!;
+  })();
+  const retail = once.snapshots.find((x) => x.workspace.id === SEED_IDS.wsRetailDwh);
+  const customer = retail?.model.entities.find((e) => e.name === "Customer" && e.model_level === "logical");
+  const drawers: [string, string][] = [[`the entity with ${big[1]} attributes`, `entity:${LARGE_IDS.workspace}:${big[0]}`]];
+  if (retail && customer) drawers.unshift(["Customer", `entity:${retail.workspace.id}:${customer.id}`]);
+  for (const [label, ref] of drawers) {
+    let lineage = 0;
+    await time(`the drawer with Lineage and Impact, ${label} (catalogItemView)`, async () => {
+      const v = await catalogItemView(SEED_IDS.userLukasz, unlocked, readable, SEED_IDS.orgInfoMate, ref);
+      lineage = (v?.lineage?.layers.length ?? 0) + (v?.impact?.layers.length ?? 0);
+    });
+    console.log(`      ${lineage} layers`);
   }
 }
 
