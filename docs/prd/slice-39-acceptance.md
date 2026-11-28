@@ -1056,3 +1056,41 @@ on `56ac2e2ae377b006ed2cbb45ed9d5a37bf62d4df` (it contains `dev`'s head), 19 min
 part 11, the last, with `e2e/slice-39`, took 18:14, 17:22 and 18:05 (median 18:05); the next longest by median is part
 8 (13:52). It is the longest by about four minutes, so the rule asks for a recut of `PART_STARTS`. Not done here: the
 parts are shared infrastructure, and earlier recuts had their own `chore/` branch; proposed as one after the merge.
+
+## After the merge: the measurement on `dev`'s preview (28 November 2026)
+
+**How:** `e2e/slice-29/S39-measure.spec.ts`, unchanged, against `dev`'s preview at `51cca5b` (the merge), through the
+Protection Bypass for Automation that `playwright.pg.config.ts` sends (the secret from `.env.postgres.local`, no trace
+recorded), from the laptop's headless Chromium: `MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config
+playwright.pg.config.ts S39-measure`. The demo accounts only (`lukasz@infomate.pl`, `anna.nowak@infomate.pl`), nothing
+written, no switch or Vercel variable changed; 2 tries discarded, then 7 counted, as in step 7b. "Shown" is from the
+action (the last keystroke, which includes the search's 150 ms wait, or the click) until the answer is on the screen.
+The pages' timing records came back, so `INFOMAPPER_TIMING` is on in the preview; the server actions' own lines are in
+Vercel's logs only and were not read.
+
+| What | Shown, median (fastest–slowest) | The action's request, median | Step 7b on `dev:pg`, shown | 1 s bar |
+| --- | --- | --- | --- | --- |
+| Łukasz: "customer" as typed | **859 ms** (835–879) | 430 ms | 3,998 ms | met |
+| Łukasz: "a" as typed | **862 ms** (847–2,381) | 460 ms | 4,072 ms | met (2 of 7 over) |
+| Łukasz: "customer number" as typed | **862 ms** (834–2,388) | 596 ms | 3,952 ms | met (3 of 7 over) |
+| Anna: "customer" as typed | **845 ms** (831–869) | 474 ms | 2,940 ms | met |
+| Anna: "a" as typed | **849 ms** (833–1,866) | 477 ms | 3,098 ms | met (1 of 7 over) |
+| Anna: "customer number" as typed | **839 ms** (831–849) | 440 ms | 2,925 ms | met |
+| Łukasz: an item in the drawer | 440 ms (406–545) | 371 ms | 3,152 ms | (no bar) |
+| Anna: an item in the drawer | 552 ms (546–595) | 412 ms | 3,168 ms | (no bar) |
+| Łukasz: the landing zone | 629 ms (465–1,410) | | 4,309 ms | (no bar) |
+| Łukasz: the first search page | 585 ms (490–645) | | 3,840 ms | (no bar) |
+| Łukasz: Open in InfoMapper (the canvas page) | 1,188 ms (662–1,769) | | 5,774 ms | (no bar) |
+
+The pages' timing records (medians): the landing zone 48 statements, 242 ms read; the first search page 47 statements,
+232 ms read (about 4 ms a statement, against about 48 ms from the laptop on `dev:pg`); the canvas page 124 statements,
+286 ms read.
+
+**Verdict: the preview meets S39-03's 1 s bar as a person sees it.** Every search's median, from the last keystroke to
+the answer on the screen, is 839 to 862 ms, for both accounts and all three searches; that includes the 150 ms wait
+before the search is sent. 6 of the 42 counted search tries were over 1 s (1,347 to 2,388 ms), each with a request of
+731 to 1,972 ms against the usual 400 to 600 ms; they fell on "a" and "customer number" and were not repeated in order,
+so they read as the preview's occasional slow answers, not as a search's cost (not diagnosed further). The drawer, the
+landing zone and the first search page answer in 0.4 to 0.6 s. Compared with `dev:pg`, every figure is 3.5 to 7 times
+faster: the round trips that dominated there (step 7b) cost about a tenth online. Per AD-41, KB's licence may now be
+granted on Łukasz's decision; no round trips need cutting first.
