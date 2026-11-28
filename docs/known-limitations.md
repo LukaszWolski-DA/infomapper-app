@@ -2161,6 +2161,19 @@ measurement): every request makes 47 statements one after another (the session's
 search takes about 0.11 s. S39-03's 1 s bar is judged on `dev`'s preview, where people work (Łukasz, 28 November 2026):
 `e2e/slice-29/S39-measure.spec.ts` runs there after the merge with the demo accounts only; KB's organization gets the
 licence only once the preview meets the bar, and if it misses, the round trips are cut on a `fix/` branch first.
+**Measured on 28 November 2026:** the preview meets the bar (every search's median 839 to 862 ms from the last
+keystroke, an item in the drawer 0.4 to 0.6 s; `slice-39-acceptance.md`, "After the merge"); `dev:pg` stays slow for
+the reason above.
+
+### `scripts/preview-probe.ts` answers "fetch failed" against the preview (28 November 2026)
+
+`npx tsx scripts/preview-probe.ts <dev's preview> /sign-in` failed three times with "fetch failed" (the probe prints
+only the error's message, not its cause). A throwaway script of the same shape, the same `loadPgEnv`, the same secret
+(32 plain characters, no whitespace) and the same header, against the same address, answered 200 (region `arn1`),
+and without the header the preview answers 302 to Vercel's login, so the secret and the protection work. The cause is
+not found: the probe differs only in building the address with `new URL(path, base)` and in its loop. The measuring
+specs do not use the probe (Playwright sends the header itself, `playwright.pg.config.ts`), so the measurement is not
+affected. A later fix prints the error's `cause` (its code and message, never a header) to tell what fails.
 
 ### A change made in InfoMapper shows at the next search
 
