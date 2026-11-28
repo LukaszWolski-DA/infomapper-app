@@ -393,6 +393,9 @@ No screen. The PRD's "requirements by D-31's coverage rule" is read as the scope
 6. **The bench's lineage figures are the local adapter's only.** The function is pure over the read, which is the same
    on both adapters (the port is unchanged). No `BENCH_PG` run was made in this step.
 
+**Łukasz (28 November 2026):** the six deviations are accepted. They are Claude's technical calls, quoted at the
+closing.
+
 **Tests:**
 - `src/domain/model/lineage.test.ts`, 26 tests: each kind's lineage and impact, InfoCube on and off, calculated chains,
   draft and in-review mappings, C1 at both levels, § 2.4, § 2.5, and the systems;
@@ -412,3 +415,89 @@ bar):
 | One entity's Lineage and Impact (200 attributes) | 0.4 ms | 0.4 ms |
 | Every item's requirements and systems (a filtered search's worst case) | 9.8 ms | 34.6 ms |
 | For comparison, slice 39's page search "customer" (`catalogSearchView`, unchanged) | 38.2 ms | 148.7 ms |
+
+## Step 3: the drawer's Lineage and Impact (28 November 2026)
+
+PR 105's CI passed on step 2's commit `5e95748` (`check`, `migrations`, `smoke`) before this step's code.
+
+**What was built:**
+- **The drawer's view** (`src/modules/infocatalog/domain/lineage-view.ts`, pure, built on the server by
+  `catalogItemView`):
+  - `lineageViews` gives Lineage's layers (Source tables, Source columns, Attributes, Entities, Dimensional attributes
+    while InfoCube is on, Requirements and rules) and Impact's layers (Attributes fed, Calculated attributes,
+    Dimensional attributes, Entities, Relationships, Requirements and rules, Canvases, Documents), with the summary's
+    total. Each layer has its count, its first 12 (Lineage) or 10 (Impact) nodes and how many more.
+  - Each node has its name and the item it opens (`ref`), the item itself marked current, and "DQ rule".
+  - The names are the prototype's: "{system} · {table}", "{table}.{column}", "{Entity}.{attribute}" (a dimension
+    attribute's "{Dim}.{attribute}", C3), "{key} {name}", "{from} {label} {to}".
+  - The texts: "Lineage" with "source → model → requirement"; "Impact" with "what depends on this"; "If it changes,
+    {n} objects in {m} layers may be affected." (one object, one layer); "Nothing feeds or uses it yet."; "Nothing
+    depends on it yet.".
+- **`catalogItemView`** builds the document state once (§ 2.12). Its requirement index feeds the lineage
+  (`catalogLineage(snapshot, state.requirements)`), and the state serves Context's documents and Impact's
+  (`catalogAnchorDocuments`). Impact's canvases come from `canvasesShowing` over the item's own anchors and the
+  affected entities.
+- **The drawer** (`item-drawer.tsx`): Lineage and Impact come after Characteristics and before the connected items.
+  - Each layer is a grid: its name and count in 124 px, its nodes beside it; under 600 px the name stands above them.
+    Lineage has ↓ between its layers.
+  - A node with an item is a button that opens it in the same drawer ("← Back" as before).
+  - A canvas is a link with `from=catalog` for a reader with a role, else a plain name. A document is a link.
+- **The look** is new shared parts in `src/ui/components/drawer.tsx` (D-89): `lineageNodeVariants` (physical,
+  logical, requirement and dashed context edges; `current`; at least 24 px tall), `LINEAGE_LAYER`,
+  `LINEAGE_LAYER_NAME`, `LINEAGE_ARROW`, `LINEAGE_MORE` and `LINEAGE_DQ`, from the prototype's `pf-lay`, `pf-node`,
+  `pf-arr`, `pf-more` and `pf-dq`.
+- **C4:** the direct links' group is "Linked requirements (n)" (`details.ts`).
+
+**Deviations, with their reasons:**
+1. **Earlier tests that changed:**
+   - `e2e/slice-39/S39-04.spec.ts:56-58` asserted "no Lineage or Impact sections" (slice 39's rule). It now asserts
+     that both sections are there.
+   - `tests/catalog-drawer.test.ts:70` reads the group "Linked requirements" (C4).
+
+   Step 1's table expected neither change: I had not found S39-04's assertion.
+2. **Order inside a layer:**
+   - Requirements are in the Requirements tab's order (by kind, then key: the requirement index's), not by key. So
+     REQ-210, a data requirement, stands before REQ-103, a DQ rule.
+   - Columns are sorted by their table, then their ordinal (`lineage.ts`). Before, they came in the order the rows
+     were stored, which put `web_users.email` before `customers.fname`.
+3. **One node per canvas in Impact**, even when the canvas is in two projects. The link opens it in the first project
+   that shows it, as Context's order does.
+4. **A relationship node opens only on the logical level.** A fact's or a dimension's relationships have no catalog item
+   (slice 39, C2), so their nodes are plain names.
+5. **The e2e fixtures** are new (`e2e/slice-40/fixtures.ts`): `seed` "full" by default (the demo with the star and the
+   documents, `addSeedDemoData`), so that REQ-210's chain and Impact's documents are there.
+6. **Two `ui:check` screens added** to `scripts/ui-check.ts`: `catalog-drawer-lineage` (Customer) and
+   `catalog-drawer-impact` (`customers.email_addr`), each scrolled to its section in the drawer.
+
+**Tests:**
+- Unit: `tests/catalog-lineage-view.test.ts`, 11 tests: the layers' order and names, C3's nodes, DQ, C5, the limits on
+  the big entity, Impact's layers, a reader without a role, the summary's forms. Lint and typecheck pass. `npm test`:
+  230 files passed and 2 skipped; 2,742 tests passed and 18 skipped.
+- e2e, as single files on the local adapter:
+  - `e2e/slice-40/S40-01.spec.ts`, 7 tests: Customer; REQ-210 through the star; a requirement and a column; the big
+    entity's "+{n} more"; nothing; a reader without a role; long names at 1,280 and 390 px.
+  - `S40-02.spec.ts`, 5 tests: a column up to the canvases and the documents; Customer with InfoCube on; Order
+    Line.quantity; a reader without a role; no Impact for a requirement, a relationship or a classification, and
+    "Nothing depends on it yet.".
+  - The touched earlier specs `S39-03`, `S39-04` and `S39-05`.
+
+  All 29 passed in one run. A first run of S40-01 failed 2 tests on order (deviation 2); after the fix all 7 passed.
+  No full run (C8).
+
+**`npm run ui:check -- --label s40-step3 --only catalog-drawer --widths 1280,1920,390`**
+(`.data/ui-check/s40-step3-20261128-2138/`): the four drawer screens at 1,280 and 1,920 px, light and dark, and 390 px
+light. 0 overlaps, 0 text out of its control, 0 controls past the edge, 0 small targets and 0 cut text everywhere.
+**One "words run together"** at 390 px on `catalog-drawer-lineage`: the node `customers.fname` against the kind tab
+"Attributes" of the search page under the drawer. At 390 px the drawer covers the whole page, but the check knows only
+the canvas's overlay side panel as something that covers (CLAUDE.md, "The check script"). So it is a false positive of
+the check, not of the drawer. The rule is shared infrastructure: I propose a `fix/` branch (the drawer as a cover where
+its scrim shows), not this slice. The screenshots show the layers, the ↓, the DQ tag and the dashed canvases and
+documents in both themes.
+
+**The drawer's bench** (`npx tsx scripts/bench-catalog.ts`, local adapter, medians of 9; reference figures):
+
+| What | KB's size | Four times |
+| --- | --- | --- |
+| The drawer with Lineage and Impact, Customer (`catalogItemView`: one workspace's read, the details, the document state, Lineage, Impact) | 4.2 ms | 8.5 ms |
+| The same, "Performance test"'s entity with 200 attributes | 15.1 ms | 23.5 ms |
+| One entity's Lineage and Impact alone (200 attributes) | 0.4 ms | 0.4 ms |
