@@ -5,6 +5,7 @@ import type { CatalogMark, CatalogTab } from "@/domain/catalog/items";
 import type { DefinitionLine, TextRange } from "@/domain/catalog/match";
 import type { Uuid } from "@/domain/ids";
 import type { CatalogOrganization, CatalogWorkspace } from "@/domain/permissions";
+import type { FacetView, FilterLabel } from "./facets";
 import { ALL_TAB, type CatalogAnswer } from "./search";
 
 /** The address's state (C7): the organization, the words, the scope (a workspace, or the whole organization) and the tab. */
@@ -15,6 +16,8 @@ export interface CatalogState {
   readonly kind: string;
   /** The item open in the drawer (`{kind}:{workspaceId}:{id}`), or none. */
   readonly item: string | null;
+  /** Slice 40 (S40-03, C7): the facet values ticked, as tokens (`facets.ts`). */
+  readonly filters: readonly string[];
 }
 
 export interface CatalogRowView {
@@ -49,6 +52,10 @@ export interface CatalogView {
   readonly total: number;
   /** Whether more than one workspace is in scope (the Workspace column). */
   readonly many: boolean;
+  /** Slice 40 (S40-03): the four facets with their values and counts, while the filters are open or one is set; else null. */
+  readonly facets: readonly FacetView[] | null;
+  /** The filters set, as the summary line says them. */
+  readonly filterLabels: readonly FilterLabel[];
 }
 
 const STATUS_WORDS: Readonly<Record<string, string>> = { review: "In review" };
@@ -72,7 +79,13 @@ export function shownTabs(tabs: readonly (CatalogTab & { on?: (w: CatalogWorkspa
   return tabs.filter((t) => !t.on || scope.some(t.on));
 }
 
-export function catalogView(state: CatalogState, answer: CatalogAnswer, tabs: readonly CatalogTab[], scope: readonly CatalogWorkspace[]): CatalogView {
+export function catalogView(
+  state: CatalogState,
+  answer: CatalogAnswer,
+  tabs: readonly CatalogTab[],
+  scope: readonly CatalogWorkspace[],
+  filters: { readonly facets: readonly FacetView[] | null; readonly labels: readonly FilterLabel[] } = { facets: null, labels: [] },
+): CatalogView {
   const many = scope.length > 1;
   const names = new Map(scope.map((w) => [w.id, w]));
   const tabCounts: CatalogTabView[] = [{ key: ALL_TAB, label: "All", count: answer.counts[ALL_TAB] ?? 0 }, ...tabs.map((t) => ({ key: t.key, label: t.label, count: answer.counts[t.key] ?? 0 }))];
@@ -94,5 +107,5 @@ export function catalogView(state: CatalogState, answer: CatalogAnswer, tabs: re
     };
   });
   const total = state.kind === ALL_TAB ? (state.q.trim() ? answer.counts[ALL_TAB] ?? 0 : 0) : answer.counts[state.kind] ?? 0;
-  return { state, tabs: tabCounts, rows, more: answer.more, total, many };
+  return { state, tabs: tabCounts, rows, more: answer.more, total, many, facets: filters.facets, filterLabels: filters.labels };
 }

@@ -7,17 +7,19 @@ import { catalogItemView, catalogReadableFor, catalogSearchView, stateOf, type C
 import { getSession } from "../_lib/session";
 import { withTiming } from "../_lib/timing";
 
-export async function catalogSearchAction(input: CatalogState): Promise<{ ok: true; view: CatalogView } | { ok: false }> {
+/** `panel` (slice 40, S40-03): the filters are open, so the answer brings the facets' values and counts. */
+export async function catalogSearchAction(input: CatalogState & { panel?: boolean }): Promise<{ ok: true; view: CatalogView } | { ok: false }> {
   // slice 39, step 7b (AD-37): with INFOMAPPER_TIMING=1 one log line of numbers per search (no id, word or name)
   return withTiming(() => search(input), (summary, r) => console.log(`timing ${JSON.stringify({ route: "catalog-search", ok: r.ok, ...summary })}`));
 }
 
-async function search(input: CatalogState): Promise<{ ok: true; view: CatalogView } | { ok: false }> {
+async function search(input: CatalogState & { panel?: boolean }): Promise<{ ok: true; view: CatalogView } | { ok: false }> {
   const session = await getSession();
   if (!session || typeof input?.org !== "string") return { ok: false };
-  const state = stateOf({ q: input.q, scope: input.scope ?? undefined, kind: input.kind, item: input.item ?? undefined }, input.org);
+  const filters = Array.isArray(input.filters) ? input.filters.filter((f): f is string => typeof f === "string") : [];
+  const state = stateOf({ q: input.q, scope: input.scope ?? undefined, kind: input.kind, item: input.item ?? undefined, f: filters }, input.org);
   const readable = await catalogReadableFor(session.user.id, session.unlocked);
-  const view = await catalogSearchView(session.user.id, session.unlocked, readable, state);
+  const view = await catalogSearchView(session.user.id, session.unlocked, readable, state, input.panel === true);
   return view ? { ok: true, view } : { ok: false };
 }
 

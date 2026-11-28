@@ -15,7 +15,8 @@ import { CORE_TABS, coreCatalogItems, type CatalogItem, type CatalogTab } from "
 import type { CatalogRead } from "@/domain/catalog/read";
 import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import type { ModuleTable } from "@/domain/types";
-import { ALL_TAB, catalogIndex, searchCatalog, type CatalogAnswer, type CatalogIndex } from "@/modules/infocatalog/domain/search";
+import { ALL_TAB, catalogIndex, searchCatalog, textMatches, type CatalogAnswer, type CatalogIndex } from "@/modules/infocatalog/domain/search";
+import { facetAnswer, workspaceFacetValues, type FacetValue } from "@/modules/infocatalog/domain/facets";
 import { catalogView, markText, shownTabs, type CatalogState, type CatalogView } from "@/modules/infocatalog/domain/view";
 import { OFF_CANVAS, offCanvasText, parseItemRef, type CatalogItemView } from "@/modules/infocatalog/domain/item";
 import { lineageViews } from "@/modules/infocatalog/domain/lineage-view";
@@ -132,7 +133,14 @@ const TAB_SOURCES: readonly (CatalogTab & { on?: (w: CatalogWorkspace) => boolea
  * there, one catalog read and the search; null when the person may not read the organization or the workspace (the page
  * answers "not found"). A tab that is not shown in the scope reads as "All".
  */
-export async function catalogSearchView(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], asked: CatalogState): Promise<CatalogView | null> {
+export async function catalogSearchView(
+  userId: Uuid,
+  unlocked: ReadonlySet<Uuid>,
+  readable: readonly CatalogOrganization[],
+  asked: CatalogState,
+  /** Slice 40 (S40-03, § 7): the filters are open, so the facets' values and counts are wanted even with none set. */
+  panel = false,
+): Promise<CatalogView | null> {
   const organization = readable.find((o) => o.id === asked.org);
   if (!organization) return null;
   const scope = asked.scope ? organization.workspaces.filter((w) => w.id === asked.scope) : organization.workspaces;
@@ -143,8 +151,18 @@ export async function catalogSearchView(userId: Uuid, unlocked: ReadonlySet<Uuid
     ? await getDataStore(STORE_SCHEMA).catalog.read(userId, unlocked, { organizationId: organization.id, workspaceId: asked.scope }, CATALOG_TABLES)
     : { organization, snapshots: [] };
   if (!read) return null;
-  const index = catalogIndex(read.snapshots.flatMap(workspaceCatalogItems), tabs, read.snapshots.map((s) => s.workspace.id));
-  return catalogView(state, searchCatalog(index, state.q, state.kind), tabs, scope);
+  const perWorkspace = read.snapshots.map((s) => [s, workspaceCatalogItems(s)] as const);
+  const index = catalogIndex(perWorkspace.flatMap(([, items]) => items), tabs, read.snapshots.map((s) => s.workspace.id));
+  // slice 40 (§ 7): the facets only while the filters are open or one is set; an unfiltered search does nothing more
+  if (!panel && !state.filters.length) return catalogView(state, searchCatalog(index, state.q, state.kind), tabs, scope);
+  const values = new Map<string, FacetValue[]>();
+  for (const [snapshot, items] of perWorkspace) {
+    const lineage = catalogLineage(snapshot);
+    for (const [k, v] of workspaceFacetValues(snapshot, items, { index: lineage.index, lookup: lineage.requirements.lookup, target: lineage.target })) values.set(k, v);
+  }
+  const facets = facetAnswer(values, textMatches(index, state.q, state.kind), state.filters);
+  const kept: CatalogState = { ...state, filters: facets.filters };
+  return catalogView(kept, searchCatalog(index, state.q, state.kind, undefined, facets.keep), tabs, scope, { facets: facets.facets, labels: facets.labels });
 }
 
 /** An item's details: InfoMapper's kinds, else the module whose kind it is. */
