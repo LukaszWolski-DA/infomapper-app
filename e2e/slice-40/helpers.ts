@@ -72,3 +72,31 @@ export async function tick(page: Page, facet: string, token: string, expected: r
 /** A kind tab's count. */
 export const tabCount = async (page: Page, kind: string) =>
   Number((await page.locator(`[data-testid="tab-catalog-kind"][data-kind="${kind}"]`).textContent())!.replace(/^\D+/, "").replace(/,/g, ""));
+
+// ---- step 5: the conditions and the query line (S40-04) ----
+
+export const conditionChips = (page: Page) => page.getByTestId("chip-catalog-condition");
+export const conditionDialog = (page: Page) => page.getByTestId("dialog-catalog-condition");
+export const queryText = (page: Page) => page.getByTestId("text-catalog-query");
+
+/** Waits until the page shows the answer for these conditions (its `<main>`'s `data-conditions`). */
+export async function expectConditions(page: Page, tokens: readonly string[]) {
+  await expect(page.getByTestId("page-catalog")).toHaveAttribute("data-conditions", tokens.join(";"));
+}
+
+/** Adds a condition through the dialog (the filters open first) and waits for the answer. */
+export async function addCondition(page: Page, o: { has: boolean; layer: string; field?: string; values?: readonly string[] }, expected: readonly string[]) {
+  if (!(await page.getByTestId("button-catalog-add-condition").isVisible())) await page.getByTestId("button-catalog-filters").click();
+  await page.getByTestId("button-catalog-add-condition").click();
+  const d = conditionDialog(page);
+  await expect(d).toBeVisible();
+  await d.getByTestId("seg-condition-has").getByRole("button", { name: o.has ? "Has" : "Has no", exact: true }).click();
+  await d.getByTestId("select-condition-layer").selectOption(o.layer);
+  if (o.field) {
+    await d.getByTestId("select-condition-field").selectOption(o.field);
+    for (const v of o.values ?? []) await d.locator(`[data-testid="check-condition-value"][data-value="${v}"]`).check();
+  }
+  await d.getByTestId("button-condition-save").click();
+  await expect(d).toHaveCount(0);
+  await expectConditions(page, expected);
+}
