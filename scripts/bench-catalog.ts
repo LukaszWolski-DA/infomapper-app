@@ -26,7 +26,8 @@ import { newTimingRecord, setTimingSource, timedStore, timingSummary } from "../
 import type { CatalogRead, CatalogScope } from "../src/domain/catalog/read";
 import type { ModuleTable } from "../src/domain/types";
 import { uuidv7 } from "../src/domain/ids";
-import { searchCatalog } from "../src/modules/infocatalog/domain/search";
+import { searchCatalog, textMatches } from "../src/modules/infocatalog/domain/search";
+import { facetAnswer, workspaceFacetValues, type FacetValue } from "../src/modules/infocatalog/domain/facets";
 import { assertLocalDatabase, preparePostgres } from "../tests/contract/shared";
 import { seedRows } from "./lib/seed-rows";
 
@@ -97,6 +98,19 @@ async function measureLineage(read: CatalogRead<ModuleTable>): Promise<void> {
   const lineage = l.index.lineageOf(target)!;
   console.log(`      lineage: ${lineage.tables.length} tables, ${lineage.columns.length} columns, ${lineage.attributes.length} attributes, ${lineage.requirements.length} requirements`);
   const items = read.snapshots.map((s) => workspaceCatalogItems(s));
+  // slice 40, step 4: the facets' parts over the same read (pure): every item's values, then the counts and the keep
+  let values = new Map<string, FacetValue[]>();
+  await time("the facets' values of every item (workspaceFacetValues, with each workspace's lineage built)", () => {
+    values = new Map();
+    read.snapshots.forEach((s, w) => {
+      const l = catalogLineage(s);
+      for (const [k, v] of workspaceFacetValues(s, items[w]!, { index: l.index, lookup: l.requirements.lookup, target: l.target })) values.set(k, v);
+    });
+  });
+  const all = items.flat();
+  await time("the facets' counts and the filter (facetAnswer over every item, two facets ticked)", () => facetAnswer(values, all, ["class:PII", "gap:unmapped", "gap:nodef"]));
+  const cIndex = catalogIndexOf(read);
+  await time('the text match for "a" (textMatches)', () => textMatches(cIndex, "a"));
   const total = items.reduce((x, xs) => x + xs.length, 0);
   await time(`every item's requirements and systems (${total.toLocaleString("en")} items)`, () => {
     let k = 0;
@@ -136,7 +150,22 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   const readable = await store.catalog.readable(SEED_IDS.userLukasz, unlocked);
   if (process.env.INFOMAPPER_DATA !== "postgres" && !process.env.INFOMAPPER_DEV_DB?.includes("im-bench-catalog-")) throw new Error("The bench's store must be its temporary copy.");
   for (const q of ["customer", "a"]) {
-    await time(`the page's search "${q}" (catalogSearchView)`, () => catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null }));
+    await time(`the page's search "${q}" (catalogSearchView)`, () => catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters: [] }));
+  }
+  // slice 40, step 4: a filtered search (every workspace's lineage and facet values, the facets' counts): the filters
+  // open with none ticked, then with two facets ticked (Personal data, and "Not mapped" or "No definition")
+  const filtered: [string, string, string[]][] = [
+    ["a, the filters open, none ticked", "a", []],
+    ["a, Personal data and a gap", "a", ["class:PII", "gap:unmapped", "gap:nodef"]],
+    ["customer, Personal data and a gap", "customer", ["class:PII", "gap:unmapped", "gap:nodef"]],
+  ];
+  for (const [label, q, filters] of filtered) {
+    let shown = 0;
+    await time(`the page's filtered search: ${label} (catalogSearchView)`, async () => {
+      const v = await catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters }, true);
+      shown = v?.total ?? 0;
+    });
+    console.log(`      ${shown.toLocaleString("en")} results`);
   }
   // slice 40, step 3: the drawer's request (catalogItemView: the read of one workspace, the details, the document state
   // once, Lineage and Impact), for Customer (the demo, InfoCube on) and the entity of "Performance test" with the most attributes

@@ -394,6 +394,20 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.getByTestId(`section-drawer-${section}`).evaluate((e) => e.scrollIntoView({ block: "start" }));
       },
     })),
+    // slice 40, step 4: the filters open with two values ticked, and a chip's pop-over open over them
+    ...(["open", "popover"] as const).map((what) => ({
+      id: `catalog-filters-${what}`,
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&kind=columns&f=class%3APII&f=system%3Acrm`,
+      ready: '[data-testid="row-catalog-result"]',
+      then: async (page: Page) => {
+        await page.getByTestId("button-catalog-filters").click();
+        await page.getByTestId("row-catalog-facets").waitFor();
+        if (what === "popover") {
+          await page.locator('[data-testid="button-catalog-facet"][data-facet="system"]').click();
+          await page.getByTestId("popover-catalog-facet").waitFor();
+        }
+      },
+    })),
     // slice 37, step 6: the Markdown dialog and the list of section types
     {
       id: "editor-markdown",
