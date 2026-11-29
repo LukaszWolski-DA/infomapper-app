@@ -1243,8 +1243,9 @@ decide.
   C1, AD-42's function). Today it lights only those linked to the column (`lit.ts`).
 - **A shared "Personal data" rule for tables** (any column classified PII), if InfoMapper's own screens ever want the
   mark the catalog's condition reads.
-- **`allowedDevOrigins` for `127.0.0.1`** on its own `fix/` branch after the merge (Łukasz's note in step 7;
-  `docs/known-limitations.md`).
+- **Lineage's and Impact's chips drawn lazily** (or only when scrolled to): the 200-attribute entity's drawer takes
+  926 ms on `dev`'s preview, about half of it drawing in the browser after a 414 ms request (`slice-40-acceptance.md`,
+  "After the merge").
 - **The e2e parts:** part 11 (slice 40's folder joined it) peaked at 1,853 MB in step 6's full run, near the 2 GB at
   which CLAUDE.md's rule adds a part or recuts; the next slice's folder is a candidate for a twelfth part or a recut.
 - **The PRD's "Left for later":** slice 41 (the lineage table, Markdown and CSV, the details window); InfoCatalog 2

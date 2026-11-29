@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
   // sign-in's password included, slice 31's acceptance). Not `logging: false`: the request lines and the browser's
   // warnings stay, and a failing e2e run's server.log is read for them (tests/dev-logging.test.ts).
   logging: { serverFunctions: false },
+  // fix/dev-origin-127 (slice 40's acceptance): `next dev` allows only `localhost` and the host it was started with, so a
+  // page opened at http://127.0.0.1:3000 had its development resources (/_next/hmr) blocked, was never hydrated, and its
+  // sign-in form only reloaded. The development server alone reads this; `next build` and `next start` ignore it.
+  allowedDevOrigins: ["127.0.0.1"],
   experimental: {
     turbopackFileSystemCacheForDev: !e2eServer,
     // The proxy (src/proxy.ts) buffers request bodies up to this size; an import's upload may be up to 25 MB (slice 7a,
