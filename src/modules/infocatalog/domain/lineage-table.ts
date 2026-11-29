@@ -70,6 +70,15 @@ export const SHOW_KEYS = ["types", "status", "classes"] as const;
 export type ShowKey = (typeof SHOW_KEYS)[number];
 export const SHOW_LABELS: Readonly<Record<ShowKey, string>> = { types: "Data types", status: "Statuses", classes: "Classifications" };
 export const GAPS_LABEL = "Only rows with a gap";
+/** Its tooltip (Łukasz, step 2's deviation 7). */
+export const GAPS_TITLE = "A missing source table, column, mapping, entity or attribute.";
+
+/**
+ * Łukasz, step 2's deviation 7: a gap is a break in the chain from the source to the model. Only these columns make a
+ * gap when ticked and empty; a requirement, a concept, a relationship, a related entity, a dimensional attribute and the
+ * workspace never do (uncovered attributes are slice 40's "Has no requirement" condition).
+ */
+export const GAP_COLUMNS: ReadonlySet<ColumnKey> = new Set(["table", "col", "map", "entity", "attr"]);
 
 /** Correction 8: the tab opened by itself. */
 export const DEFAULT_COLUMNS: readonly PickKey[] = QUICK_PICKS[0]!.columns;
@@ -439,7 +448,7 @@ function workspaceRows(w: TableWorkspace, input: TableInput, columns: readonly C
     const key = `${snapshot.workspace.id}¦${cells.map((c) => (c.ref ? `${c.ref.kind}:${c.ref.id}:${c.text}` : c.text)).join("¦")}`;
     if (seen.has(key)) return;
     seen.add(key);
-    const gap = columns.some((k, i) => k !== "ws" && k !== "relEnt" && !cells[i]!.text && !cells[i]!.na);
+    const gap = columns.some((k, i) => GAP_COLUMNS.has(k) && !cells[i]!.text && !cells[i]!.na);
     rows.push({ key, workspaceId: snapshot.workspace.id, gap, cells });
   };
 

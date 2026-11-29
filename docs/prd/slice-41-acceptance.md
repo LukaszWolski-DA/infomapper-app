@@ -436,3 +436,16 @@ lineage):
 **Checks:** `npm run lint`, `npm run typecheck` and `npm test` pass. Slice 34's specs as single files, nothing else
 running (`npm run e2e -- e2e/slice-34/<file>`): S34-01 7 passed, S34-02 3 passed, S34-03 2 passed; S34-screens runs only
 with `SCREENS` set and ran no test. No full run in this step (C8).
+
+### Łukasz's answers to step 2 (29 November 2026)
+
+- **Deviations 1 to 6** are accepted as proposed: the page's rows without the export details and with short references,
+  measured again in step 3 (1); every word of the row filter in some cell, folded, as the search (2); a concept takes
+  both levels (3); a table's or a column's requirements from its own links (4); the dimensional calculations' reverse
+  stays in `lineage-table.ts` (5); the row's key with each cell's item and text (6).
+- **Deviation 7 is changed: a gap is a break in the chain from the source to the model.** A row is a gap only when a
+  ticked Source table, Source column, Mapping, Entity or Attribute cell is empty. Requirement or rule, Concept,
+  Relationship, Related entity, Dimensional attribute and Workspace never make a gap: an attribute without a requirement
+  is no gap, and uncovered attributes are found with slice 40's "Has no requirement" condition and "Start from: Search
+  results". A whole-entity requirement's source cells stay "not a gap". The tooltip of "Only rows with a gap" reads "A
+  missing source table, column, mapping, entity or attribute." (`GAP_COLUMNS`, `GAPS_TITLE` in `lineage-table.ts`.)

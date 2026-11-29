@@ -16,6 +16,8 @@ import {
   COLUMN_LABELS,
   columnsFor,
   DEFAULT_COLUMNS,
+  GAP_COLUMNS,
+  GAPS_TITLE,
   lineageTableRows,
   opensTable,
   PICKABLE,
@@ -221,6 +223,19 @@ describe("narrowing, gaps, the filter and the sort (S41-02)", () => {
     expect(shown.has("Customer")).toBe(true);
     expect(shown.has("Sales Order")).toBe(true);
     expect(shown.has("Product")).toBe(false);
+  });
+
+  it("makes a gap only of a break from the source to the model (Łukasz, step 2's deviation 7)", () => {
+    expect([...GAP_COLUMNS].sort()).toEqual(["attr", "col", "entity", "map", "table"]);
+    expect(GAPS_TITLE).toBe("A missing source table, column, mapping, entity or attribute.");
+    const t = lineageTableRows(input([retail], { columns: ["entity", "attr", "dim", "req", "rel", "concept"] }));
+    // no requirement, no relationship, no dimensional attribute: never a gap while entity and attribute are there
+    const noReq = t.rows.filter((r) => r.cells[t.columns.indexOf("req")]!.text === "" && r.cells[t.columns.indexOf("attr")]!.text !== "");
+    expect(noReq.length).toBeGreaterThan(0);
+    expect(noReq.every((r) => !r.gap)).toBe(true);
+    // an unmapped attribute is one
+    const src = lineageTableRows(input([retail], { columns: ["col", "map", "entity", "attr"] }));
+    expect(src.rows.some((r) => r.gap && r.cells[src.columns.indexOf("attr")]!.text !== "" && r.cells[src.columns.indexOf("col")]!.text === "")).toBe(true);
   });
 
   it("counts the gaps, keeps only them with Only rows with a gap, filters by every word folded", () => {
