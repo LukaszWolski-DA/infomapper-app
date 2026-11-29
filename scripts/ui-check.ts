@@ -401,6 +401,16 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       ready: '[data-testid="row-lineage"]',
     },
     { id: "catalog-lineage-empty", path: `/catalog?org=${SEED_IDS.orgInfoMate}&tab=lineage&cols=`, ready: '[data-testid="box-table-empty"]' },
+    // slice 41, step 4: the export dialog over the table (its Markdown, the preview and the line)
+    {
+      id: "catalog-export",
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&tab=lineage&cols=table%2Ccol%2Cmap%2Centity%2Cattr%2Creq`,
+      ready: '[data-testid="row-lineage"]',
+      then: async (page: Page) => {
+        await page.locator('[data-testid="button-export"][data-what="table"][data-format="md"]').click();
+        await page.getByTestId("dialog-export").waitFor();
+      },
+    },
     // slice 40, step 4: the filters open with two values ticked, and a chip's pop-over open over them
     ...(["open", "popover"] as const).map((what) => ({
       id: `catalog-filters-${what}`,
