@@ -298,7 +298,9 @@ report.
 5a. **The `ui:check` false positive** (Łukasz, 28 November 2026; found in step 3): on its own `fix/` branch from `dev`,
    after step 5 and before step 6. The check learns that the drawer covers the page under it where its scrim shows
    (under 1,100 px), **and that an open pop-over (a facet chip's list, Radix's `[data-radix-popper-content-wrapper]`)
-   covers the page under it** (Łukasz, 28 November 2026, after step 4). Its own PR into `dev`; Łukasz gives the merge
+   covers the page under it** (Łukasz, 28 November 2026, after step 4), **and that a text cut with an ellipsis inside
+   its clip is not "words run together" with the control beside it when the visible gap is at least the rule's minimum**
+   (Łukasz, 29 November 2026, after step 5). Its own PR into `dev`; Łukasz gives the merge
    command; then this branch takes `dev`.
 6. **The after checks.** `npm run ui:check` on the drawer and the filters (1,280, 1,440 and 1,920 px light and dark,
    390 px); the generated documents against `.data/ui-check/documents-before` (slice 37's compare); the bench on the
@@ -673,6 +675,10 @@ PR 105's CI passed on step 4's commit `e76a0a6` (`check`, `migrations`, `smoke`)
    step 4 (bench below).
 4. **Earlier tests changed mechanically:** `view.test.ts`, the bench and the page's organization switch build states
    with `conditions: []` (the state's new field). No assertion changed.
+
+**Łukasz (29 November 2026):** deviations 1 to 4 are accepted. They are Claude's technical calls, quoted at the
+closing. Step 5a's fix also treats a text cut with an ellipsis inside its clip as apart from the control beside it, when
+the visible gap is at least the rule's minimum (the cut chip at 390 px).
 
 **Tests:**
 - Unit: `tests/catalog-conditions.test.ts`, 12 tests:
