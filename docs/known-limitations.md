@@ -2186,14 +2186,6 @@ guardrail 5).
 The item's address replaces the current history entry, so the browser's Back leaves the catalog; the drawer's own
 "← Back" list lives in the page and is gone after a reload or a link opened in a new page.
 
-### Signing in at `127.0.0.1:3000` fails silently in development (29 November 2026)
-
-On `npm run dev` and `npm run dev:pg`, the sign-in page opened at `http://127.0.0.1:3000` only reloads when the form is
-sent: Next.js blocks its development resources from that origin ("Blocked cross-origin request to Next.js dev resource
-/_next/hmr from 127.0.0.1"), so the page is never hydrated. `http://localhost:3000` works. Seen in slice 40's
-acceptance; a `fix/` branch after the merge adds `127.0.0.1` to `allowedDevOrigins` (development only). Production and
-the preview are not affected.
-
 ### A filtered search costs more than a plain one (slice 40)
 
 With the filters open, a facet ticked or a condition set, the search builds every item's facet values, its layers for
