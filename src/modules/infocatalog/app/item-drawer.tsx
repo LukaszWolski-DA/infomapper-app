@@ -132,7 +132,7 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
           testId="section-drawer-lineage"
           action={
             onTable && (
-              <button type="button" data-testid="button-lineage-table" className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "ml-auto px-2 normal-case tracking-normal")} onClick={() => onTable()}>
+              <button type="button" data-testid="button-lineage-table" className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "flex-none px-2")} onClick={() => onTable()}>
                 {OPEN_AS_TABLE}
               </button>
             )
@@ -323,11 +323,21 @@ function CanvasName({ c }: { c: CatalogCanvas }) {
 function Section({ title, note, testId, action, children }: { title: string; note?: string; testId?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section data-testid={testId} className="mt-[18px]">
-      <h4 className={DRAWER_HEADING}>
-        {title}
-        {note && <span className="font-medium normal-case tracking-normal">{note}</span>}
-        {action}
-      </h4>
+      {action ? (
+        // slice 41: the section's action beside its heading, not in it (the heading keeps its text)
+        <div className="mb-1.5 flex items-center gap-2">
+          <h4 className={cn(DRAWER_HEADING, "mb-0 min-w-0 flex-1")}>
+            {title}
+            {note && <span className="font-medium normal-case tracking-normal">{note}</span>}
+          </h4>
+          {action}
+        </div>
+      ) : (
+        <h4 className={DRAWER_HEADING}>
+          {title}
+          {note && <span className="font-medium normal-case tracking-normal">{note}</span>}
+        </h4>
+      )}
       {children}
     </section>
   );

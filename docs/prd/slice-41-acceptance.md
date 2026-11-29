@@ -449,3 +449,63 @@ with `SCREENS` set and ran no test. No full run in this step (C8).
   is no gap, and uncovered attributes are found with slice 40's "Has no requirement" condition and "Start from: Search
   results". A whole-entity requirement's source cells stay "not a gap". The tooltip of "Only rows with a gap" reads "A
   missing source table, column, mapping, entity or attribute." (`GAP_COLUMNS`, `GAPS_TITLE` in `lineage-table.ts`.)
+
+## Step 3: the "Lineage table" tab (29 November 2026)
+
+**Commits:**
+
+| Commit | What it holds |
+| --- | --- |
+| `479076cb7dc9e2d1dea14825c44907da3cedac6c` | Łukasz's answers to step 2; a gap is a break from the source to the model (`GAP_COLUMNS`, `GAPS_TITLE`), with a unit test |
+| `4dcf1854a24c859dad9dcb7657495b8527ae4571` | `catalogTableView` (the composition root) and `catalogTableAction` (`withTiming`, route `catalog-table`); `table-view.ts` (the page's rows: the first 500 without the export details, short keys, each cell's item as `{kind}:{id}` and the row's workspace by its place); the search's facets and conditions as one function (`filtersOver`) shared with the table's "Search results"; `stateFromInput` (both actions read the browser's state as the address is read, so the search keeps the tab and the table) |
+| `059b638b95346d0440702a7c2f633e2b08da0513` | The tab (`app/lineage-table.tsx`, the page's tabs and wiring), the drawer's "Open as a table" and "+{n} more", the shared `src/ui/components/data-table.tsx` (frame, sticky header, `SortHeader`, the gap cell and row, the cell button) and the tabs' `bar` variant; `e2e/slice-41/` (fixtures, helpers, S41-01, S41-02); S40-01 changed |
+| `1c30cebc6de201dbb9fb4bd329d4daf3664a16a0` | `ui:check`'s screens `catalog-lineage` and `catalog-lineage-empty` (added; run across the sizes in step 6) |
+| `e7574b1e562f4492c505d33bc5014f3d8f523eff` | The bench measures the table's request and the page's answer |
+
+**The gaps after deviation 7** (the bench's model, everything in the scope):
+
+| | Before (step 2) | After |
+| --- | --- | --- |
+| KB's size, Full path | 4,089 of 4,306 | **3,589** of 4,306 |
+| KB's size, every column | 6,262 of 6,264 | **4,742** of 6,264 |
+| four times, Full path | 16,185 of 17,014 | 14,209 of 17,014 |
+| four times, every column | 24,628 of 24,630 | 18,680 of 24,630 |
+
+Most of the remaining gaps are "Performance test"'s attributes that no mapping fills (its generator maps a part of them).
+
+**The page's answer** (`catalogTableView`'s JSON, everything in the scope, the first 500 rows with the picker's entities):
+181 KB with Full path and 320 KB with every column at KB's size (step 2's rows: 457 and 768 KB); 214 and 354 KB at four
+times (the entities' list grows with the scope).
+
+**The server's request** (`catalogTableView`: the rights, the read, every workspace's lineage, the rows, the first 500;
+medians of 9, everything in the scope):
+
+| | Local adapter | Local Postgres |
+| --- | --- | --- |
+| KB's size, Full path | 55 ms | 135 ms |
+| KB's size, every column | 80 ms | 157 ms |
+| four times, Full path | 251 ms | 504 ms |
+| four times, every column | 329 ms | 562 ms |
+
+**Deviations from this doc, with proposals:**
+1. **The Workspace column with an item as the start.** The PRD shows it "only when more than one is in scope"; with the
+   whole organization in scope an item's table has it although every row is of the item's workspace. Proposal: keep the
+   PRD's rule (the scope decides, as the search's Workspace column); the alternative is "only when the rows come from
+   more than one workspace".
+2. **"Related to"'s entities travel with every answer** (the picker opens at once): about 30 KB at four times. Proposal:
+   keep; if the preview's 1 s bar is missed, the list is read when the picker opens (one more request).
+3. **The scope's labels** on the start line are the search's ("Whole organization (n workspaces)", "Workspace: …"), not
+   the prototype's ("{organization}: all n workspaces"): one select, one wording, the scope shared by both tabs.
+4. **A scope or a search changed in one tab** asks again for the other when it is shown, not before (one request at a
+   time).
+5. **A calculated attribute's Mapping cell** opens the input's mapping (C2): the calculation is no item of its own.
+6. **↑ ↓ and j k** move through the search's results only; in the lineage table a cell is clicked (the prototype's hint
+   there is "Esc closes" only).
+7. **I have not looked at the tab in a browser by eye** beyond the specs: ui:check's screens in step 6 are the visual
+   check (390 px included), as planned.
+
+**Checks:** `npm run lint`, `npm run typecheck` and `npm test` (2,813 passed, 18 skipped) pass. The specs as single files,
+nothing else running: slice 39's seven files (3, 5, 4, 3, 8, 11 and 5 passed), slice 40's four (S40-01 7, S40-02 5,
+S40-03 5, S40-04 6) and slice 41's two (S41-01 7, S41-02 6) pass. S40-01 first failed on its Lineage heading's text:
+"Open as a table" stood inside the heading; it now stands beside it (the heading keeps its text, a button is no part of
+a heading), and S40-01's only change is "+{n} more" as a button. No full run in this step (C8).
