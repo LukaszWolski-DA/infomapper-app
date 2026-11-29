@@ -351,3 +351,15 @@ steps 4 and 5, each with its own unit tests.
 - The table's columns could carry Impact's Canvases and Documents as a "Shown on" column.
 - A generic theme sync for every window that stays visible (C6 (a) does it for the details window only).
 - A guard in `pg:kb` against overwriting the master (already listed) is unrelated; nothing new there.
+
+### Łukasz's answers (29 November 2026)
+
+- **C1 to C8:** option (a) each. C1, C2, C3, C4 and C6 are Łukasz's decisions; C5, C7 and C8 are Claude's technical
+  calls, quoted at the closing.
+- **Corrections 1 to 13** are accepted as written, including the defaults (8), "+{n} more" staying a text for Canvases
+  and Documents (6), the picker for "Related to" (10), the front matter's keys (11) and the shared export dialog (12).
+- **The two new texts** are approved: "The preview shows the first 60,000 characters; Copy and Download take the whole
+  file." and "The browser did not allow copying. Download the file instead."
+- **The duplicated tab** sharing one window goes into `docs/known-limitations.md` in step 8, as proposed (§ 8).
+- **Next:** C7 first, outside the slice (`chore/e2e-part-12` from `dev`, its own pull request and full run); step 2 waits
+  for Łukasz.
