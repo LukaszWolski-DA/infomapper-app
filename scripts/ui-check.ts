@@ -394,6 +394,13 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.getByTestId(`section-drawer-${section}`).evaluate((e) => e.scrollIntoView({ block: "start" }));
       },
     })),
+    // slice 41, step 3: the lineage table (Full path with every Show tick, one workspace) and its empty state (no column)
+    {
+      id: "catalog-lineage",
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&tab=lineage&cols=table%2Ccol%2Cmap%2Centity%2Cattr%2Creq&show=types%2Cstatus%2Cclasses`,
+      ready: '[data-testid="row-lineage"]',
+    },
+    { id: "catalog-lineage-empty", path: `/catalog?org=${SEED_IDS.orgInfoMate}&tab=lineage&cols=`, ready: '[data-testid="box-table-empty"]' },
     // slice 40, step 4: the filters open with two values ticked, and a chip's pop-over open over them
     ...(["open", "popover"] as const).map((what) => ({
       id: `catalog-filters-${what}`,
