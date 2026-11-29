@@ -1,6 +1,6 @@
 // Slice 37 (S37-03): the check script's rules (scripts/lib/ui-check-rules.ts).
 import { describe, expect, it } from "vitest";
-import { isCutWithoutEllipsis, kindKey, kinds, overlaps, pastTheEdge, smallTargets, spilling, crowdedTexts, type Box, type Control } from "../scripts/lib/ui-check-rules";
+import { coversOver, isCutWithoutEllipsis, kindKey, kinds, overlaps, pastTheEdge, shownText, smallTargets, spilling, crowdedTexts, type Box, type Control, type Cover } from "../scripts/lib/ui-check-rules";
 
 let next = 0;
 const look = { height: 28, fontSize: 12, radius: 8, borderWidth: 1, borderColor: "rgb(226, 230, 235)" };
@@ -116,5 +116,86 @@ describe("kinds", () => {
       ["button", 1],
       ["field", 1],
     ]);
+  });
+});
+
+// fix/ui-check-cover (Łukasz, slice 40): three false findings of slice 40's screens, reproduced from their numbers, and
+// probes that a real overlap or a real crowding is still caught.
+describe("covers: a drawer over its scrim and an open pop-over hide the page under them", () => {
+  /** The page's controls and the covers' own, with `under` filled as the script fills it. */
+  const judged = (covers: readonly Cover[], cs: readonly Control[]) => cs.map((c) => ({ ...c, under: coversOver(c.cover ?? null, c.visible, covers) }));
+
+  it("the drawer at 390 px: a lineage node is not crowded with a kind tab under the drawer (S40's catalog-drawer-lineage)", () => {
+    const drawer: Cover = { box: { x: 0, y: 48, w: 390, h: 752 } };
+    // the tab's centre lies under the drawer's node chip, so `coveredBy` is that chip's id, not "other"
+    const node = control({ x: 32, y: 300, w: 120, h: 24 }, { cover: 0, floating: true, textBox: { x: 40, y: 304, w: 104, h: 16 } });
+    const tab = control({ x: 146, y: 296, w: 90, h: 30 }, { kind: "tab", coveredBy: node.id, textBox: { x: 145.6, y: 304, w: 80, h: 16 } });
+    expect(crowdedTexts([node, tab])).toHaveLength(1); // the finding as step 3 had it, 1.6 px apart
+    expect(crowdedTexts(judged([drawer], [node, tab]))).toEqual([]);
+    expect(overlaps(judged([drawer], [node, tab]))).toEqual([]);
+  });
+
+  it("a facet chip's list at 1,280 and 1,920 px: a check box over a kind tab's corner is no overlap, and it stays spaced (S40's catalog-filters-popover)", () => {
+    const popover: Cover = { box: { x: 300, y: 180, w: 240, h: 120 } };
+    const tab = control({ x: 180, y: 160, w: 140, h: 30 }, { kind: "tab", textBox: { x: 190, y: 167, w: 120, h: 16 } });
+    const web = control({ x: 310, y: 186, w: 13, h: 13 }, { kind: "check", cover: 0, floating: true });
+    const crm = control({ x: 310, y: 214, w: 13, h: 13 }, { kind: "check", cover: 0, floating: true });
+    expect(overlaps([tab, web])).toHaveLength(1); // the finding as step 4 had it, 13 × 13 px
+    const cs = judged([popover], [tab, web, crm]);
+    expect(cs[0]!.under).toEqual([0]);
+    expect(overlaps(cs)).toEqual([]);
+    expect(smallTargets(cs).map((t) => t.spaced)).toEqual([true, true]);
+  });
+
+  it("still catches a real overlap: two controls in one cover, two on the page under it, and a drawer whose scrim is hidden", () => {
+    const popover: Cover = { box: { x: 0, y: 0, w: 300, h: 200 } };
+    const a = control({ x: 10, y: 10, w: 100, h: 28 }, { cover: 0, floating: true });
+    const b = control({ x: 60, y: 20, w: 100, h: 28 }, { cover: 0, floating: true });
+    const p = control({ x: 10, y: 100, w: 100, h: 28 });
+    const q = control({ x: 60, y: 110, w: 100, h: 28 });
+    expect(overlaps(judged([popover], [a, b, p, q])).map((o) => [o.a.id, o.b.id])).toEqual([[a.id, b.id], [p.id, q.id]]);
+    // above 1,100 px the scrim is hidden and the drawer is no cover: the page beside it is laid out with room
+    const node = control({ x: 700, y: 300, w: 120, h: 24 }, { floating: true });
+    const tab = control({ x: 650, y: 296, w: 90, h: 30 }, { kind: "tab" });
+    expect(overlaps(judged([], [node, tab]))).toHaveLength(1);
+  });
+
+  it("a later cover lies over an earlier one, not under it", () => {
+    const covers: Cover[] = [{ box: { x: 0, y: 0, w: 500, h: 500 } }, { box: { x: 100, y: 100, w: 100, h: 100 } }];
+    expect(coversOver(null, { x: 120, y: 120, w: 10, h: 10 }, covers)).toEqual([0, 1]);
+    expect(coversOver(0, { x: 120, y: 120, w: 10, h: 10 }, covers)).toEqual([1]);
+    expect(coversOver(1, { x: 120, y: 120, w: 10, h: 10 }, covers)).toEqual([]);
+    expect(coversOver(null, { x: 600, y: 0, w: 10, h: 10 }, covers)).toEqual([]);
+    expect(coversOver(null, null, covers)).toEqual([]);
+  });
+});
+
+describe("text cut with an ellipsis ends inside its clip", () => {
+  // a condition chip at 390 px: its text button clips with 10 px of padding (px-2.5), ✕ sits right after it
+  const edit: Box = { x: 16, y: 200, w: 300, h: 30 };
+  const part = { box: { x: 26, y: 207, w: 560, h: 16 }, clips: [{ x: 26, y: 200, w: 280, h: 30 }] };
+
+  it("a cut chip's text and its ✕ are not words run together (S40's catalog-conditions-open)", () => {
+    const shown = shownText(edit, [part])!;
+    expect(shown).toEqual({ x: 26, y: 207, w: 280, h: 16 });
+    const text = control(edit, { textBox: shown });
+    const x = control({ x: 316, y: 200, w: 24, h: 30 }, { textBox: { x: 323.6, y: 207, w: 10, h: 16 } });
+    expect(crowdedTexts([text, x])).toEqual([]);
+    // measured at the control's edge, as before the fix, the gap was 7.6 px: the finding step 5 had
+    expect(crowdedTexts([control(edit, { textBox: { x: 26, y: 207, w: 290, h: 16 } }), control({ x: 316, y: 200, w: 24, h: 30 }, { textBox: { x: 323.6, y: 207, w: 10, h: 16 } })])).toHaveLength(1);
+  });
+
+  it("still reports a cut text whose clip lies closer to its neighbour than the minimum", () => {
+    const tight = shownText(edit, [{ box: part.box, clips: [{ x: 16, y: 200, w: 300, h: 30 }] }])!;
+    const text = control(edit, { textBox: tight });
+    const x = control({ x: 316, y: 200, w: 24, h: 30 }, { textBox: { x: 320, y: 207, w: 10, h: 16 } });
+    expect(crowdedTexts([text, x]).map((c) => c.gap)).toEqual([4]);
+  });
+
+  it("joins a control's text parts and leaves out a part its clip hides", () => {
+    const rect: Box = { x: 0, y: 0, w: 100, h: 24 };
+    expect(shownText(rect, [{ box: { x: 4, y: 4, w: 30, h: 16 }, clips: [] }, { box: { x: 40, y: 4, w: 30, h: 16 }, clips: [] }])).toEqual({ x: 4, y: 4, w: 66, h: 16 });
+    expect(shownText(rect, [{ box: { x: 4, y: 4, w: 30, h: 16 }, clips: [{ x: 50, y: 0, w: 40, h: 24 }] }])).toBeNull();
+    expect(shownText(rect, [])).toBeNull();
   });
 });
