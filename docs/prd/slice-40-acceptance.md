@@ -820,3 +820,40 @@ its acceptance link).
 
 **The full run** on this commit: its result is in the closing report (the acceptance doc is not changed after it, so the
 run is on the final commit).
+
+## After the merge: the measurement on `dev`'s preview (29 November 2026)
+
+**How:** `e2e/slice-29/S40-measure.spec.ts` (new, `MEASURE=1` only, beside S39-measure and timed the same way) against
+`dev`'s preview at `bb6bfe2` (the merge), through the Protection Bypass for Automation that `playwright.pg.config.ts`
+sends, from the laptop's headless Chromium: `MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config
+playwright.pg.config.ts S40-measure`. The demo accounts only (`lukasz@infomate.pl`, `anna.nowak@infomate.pl`), the whole
+InfoMate organization in scope; nothing written, no switch or Vercel variable changed (the filters and conditions are
+the page's address). 2 tries discarded, then 7 counted. "Shown" is from the last keystroke (which includes the search's
+150 ms wait) or the click until the answer is on the screen: the rows of the words typed (with the Filters open, their
+chips too); in the drawer, the item with its Lineage and Impact.
+
+| What | Shown, median (fastest–slowest) | The action's request, median | Over 1 s | Slice 39 on the preview, shown | 1 s bar |
+| --- | --- | --- | --- | --- | --- |
+| Łukasz: "customer", plain | **853 ms** (843–866) | 431 ms | 0 of 7 | 859 ms | met |
+| Łukasz: "a", plain | **860 ms** (855–877) | 400 ms | 0 of 7 | 862 ms | met |
+| Łukasz: "a", the Filters open | **864 ms** (858–885) | 446 ms | 0 of 7 | – | met |
+| Łukasz: "a", one facet (Classification: Personal data) | **853 ms** (835–854) | 459 ms | 0 of 7 | – | met |
+| Łukasz: "a", two conditions (has personal data, has no requirement(kind = Data quality rule)) | **850 ms** (842–859) | 581 ms | 0 of 7 | – | met |
+| Łukasz: the drawer, Customer | **432 ms** (404–445) | 329 ms | 0 of 7 | 440 ms (an item, Customer, without Lineage and Impact) | met |
+| Łukasz: the drawer, Performance test's Wide Customer Profile (200 attributes) | **926 ms** (906–936) | 414 ms | 0 of 7 | – | met |
+| Anna: "customer", plain | **844 ms** (843–1,375) | 484 ms | 1 of 7 | 845 ms | met |
+| Anna: "a", plain | **850 ms** (839–862) | 400 ms | 0 of 7 | 849 ms | met |
+| Anna: "a", the Filters open | **866 ms** (855–876) | 434 ms | 0 of 7 | – | met |
+| Anna: "a", one facet | **838 ms** (833–843) | 465 ms | 0 of 7 | – | met |
+| Anna: "a", two conditions | **846 ms** (832–862) | 500 ms | 0 of 7 | – | met |
+
+**Verdict: the preview meets S40-05's 1 s bar.** Every filtered search's median is 838 to 866 ms, the same as a plain
+search's (844 to 860 ms) and as slice 39's (839 to 862 ms): the filters' extra server work (on the local bench 50 to
+70 ms more than a plain search at KB's size) disappears into the request's 400 to 580 ms, which the round trips dominate;
+two conditions add the most, about 100 to 180 ms to the request, and still answer in under 0.9 s. The drawer with
+Lineage and Impact answers Customer in 432 ms, as slice 39's drawer without them (440 ms). **The narrowest figure is the
+200-attribute entity's drawer, 926 ms:** its request is 414 ms, so about 0.5 s is spent in the browser after the answer,
+drawing a drawer with 50 attributes in its group and the lineage's layers (Customer's takes about 0.1 s); it meets the
+bar with 74 ms to spare and was not diagnosed further. 1 of the 84 counted tries was over 1 s (Anna's "customer",
+1,375 ms), read as the preview's occasional slow answer, as in slice 39. No `fix/` is needed. Łukasz's own check of a
+filtered search on KB is still to come (§ 10).
