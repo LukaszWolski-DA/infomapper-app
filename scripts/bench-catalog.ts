@@ -19,7 +19,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
-import { CATALOG_TABLES, catalogIndexOf, catalogItemView, catalogLineage, catalogSearchView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
+import { CATALOG_TABLES, catalogIndexOf, catalogItemView, catalogLineage, catalogSearchView, catalogTableView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
 import { STORE_SCHEMA } from "../src/compose/tables";
 import type { DevDb } from "../src/data/local/schema";
 import { SEED_IDS } from "../src/data/local/seed";
@@ -224,6 +224,18 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   const customer = retail?.model.entities.find((e) => e.name === "Customer" && e.model_level === "logical");
   const drawers: [string, string][] = [[`the entity with ${big[1]} attributes`, `entity:${LARGE_IDS.workspace}:${big[0]}`]];
   if (retail && customer) drawers.unshift(["Customer", `entity:${retail.workspace.id}:${customer.id}`]);
+  // slice 41, step 3: the table's request (catalogTableAction less the session: the rights, the read, every workspace's
+  // lineage, the rows, the first 500 for the page), everything in the scope, and the JSON the page receives
+  for (const [label, columns] of [["Full path", QUICK_PICKS[2]!.columns], ["every column", PICKABLE]] as const) {
+    let bytes = 0;
+    let n = 0;
+    await time(`the table's request, everything, ${label} (catalogTableView)`, async () => {
+      const v = await catalogTableView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q: "", scope: null, kind: "all", item: null, filters: [], conditions: [], tab: "lineage", table: { ...DEFAULT_TABLE, columns, show: [] } });
+      bytes = Buffer.byteLength(JSON.stringify(v));
+      n = v?.rows.length ?? 0;
+    });
+    console.log(`      the page's answer: ${n} rows, ${(bytes / 1024).toFixed(0)} KB as JSON`);
+  }
   for (const [label, ref] of drawers) {
     let lineage = 0;
     await time(`the drawer with Lineage and Impact, ${label} (catalogItemView)`, async () => {
