@@ -1,13 +1,15 @@
 // InfoCatalog's state in its address (slice 39, C7): `/catalog?org=…&q=…&scope=…&kind=…`. Read leniently: a missing or
 // odd value reads as its default, so an edited address still opens a page (the rights decide what it shows). Slice 40
 // (S40-03, S40-04, C7): the facet values ticked, `f=` once each (`facets.ts`' tokens), and the conditions, `c=` once
-// each (`conditions.ts`); a malformed one is dropped.
+// each (`conditions.ts`); a malformed one is dropped. Slice 41 (§ 7): the tab and the lineage table's settings
+// (`table-address.ts`), before the drawer's item.
 
 import { isUuid } from "@/domain/ids";
 import { conditionsOf } from "./conditions";
 import { filtersOf } from "./facets";
 import { itemRefText, parseItemRef } from "./item";
 import { ALL_TAB } from "./search";
+import { tableParams, tableStateOf, tabOf } from "./table-address";
 import type { CatalogState } from "./view";
 
 /** The longest query a search takes (longer text is cut). */
@@ -28,6 +30,8 @@ export function stateOf(params: Params, org: string): CatalogState {
     item: itemOf(one(params.item)),
     filters: filtersOf(all(params.f)),
     conditions: conditionsOf(all(params.c)),
+    tab: tabOf(params),
+    table: tableStateOf(params),
   };
 }
 
@@ -46,6 +50,7 @@ export function addressOf(state: CatalogState): string {
   if (state.kind !== ALL_TAB) p.set("kind", state.kind);
   for (const f of state.filters) p.append("f", f);
   for (const c of state.conditions) p.append("c", c);
+  tableParams(state.tab, state.table, p);
   if (state.item) p.set("item", state.item);
   return `/catalog?${p.toString()}`;
 }

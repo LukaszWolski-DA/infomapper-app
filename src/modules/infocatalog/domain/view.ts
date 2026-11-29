@@ -7,6 +7,7 @@ import type { Uuid } from "@/domain/ids";
 import type { CatalogOrganization, CatalogWorkspace } from "@/domain/permissions";
 import type { FacetView, FilterLabel } from "./facets";
 import { ALL_TAB, type CatalogAnswer } from "./search";
+import type { CatalogTabKey, TableState } from "./table-address";
 
 /** The address's state (C7): the organization, the words, the scope (a workspace, or the whole organization) and the tab. */
 export interface CatalogState {
@@ -20,6 +21,10 @@ export interface CatalogState {
   readonly filters: readonly string[];
   /** Slice 40 (S40-04, C7): the conditions, as tokens (`conditions.ts`). */
   readonly conditions: readonly string[];
+  /** Slice 41 (S41-01): "Search" or "Lineage table". */
+  readonly tab: CatalogTabKey;
+  /** Slice 41 (S41-01, S41-02, § 7): the lineage table's settings. */
+  readonly table: TableState;
 }
 
 /** A condition as its chip shows it (S40-04): green for "has", orange for "has no". */

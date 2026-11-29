@@ -29,6 +29,7 @@ import { uuidv7 } from "../src/domain/ids";
 import { searchCatalog, textMatches } from "../src/modules/infocatalog/domain/search";
 import { facetAnswer, workspaceFacetValues, type FacetValue } from "../src/modules/infocatalog/domain/facets";
 import { workspaceItemLayers, type ConditionOptions } from "../src/modules/infocatalog/domain/conditions";
+import { DEFAULT_TABLE } from "../src/modules/infocatalog/domain/table-address";
 import { assertLocalDatabase, preparePostgres } from "../tests/contract/shared";
 import { seedRows } from "./lib/seed-rows";
 
@@ -159,7 +160,7 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   const readable = await store.catalog.readable(SEED_IDS.userLukasz, unlocked);
   if (process.env.INFOMAPPER_DATA !== "postgres" && !process.env.INFOMAPPER_DEV_DB?.includes("im-bench-catalog-")) throw new Error("The bench's store must be its temporary copy.");
   for (const q of ["customer", "a"]) {
-    await time(`the page's search "${q}" (catalogSearchView)`, () => catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters: [], conditions: [] }));
+    await time(`the page's search "${q}" (catalogSearchView)`, () => catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters: [], conditions: [], tab: "search", table: DEFAULT_TABLE }));
   }
   // slice 40, step 4: a filtered search (every workspace's lineage and facet values, the facets' counts): the filters
   // open with none ticked, then with two facets ticked (Personal data, and "Not mapped" or "No definition")
@@ -177,7 +178,7 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   for (const [label, q, filters, conditions] of filtered) {
     let shown = 0;
     await time(`the page's filtered search: ${label} (catalogSearchView)`, async () => {
-      const v = await catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters, conditions }, true);
+      const v = await catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters, conditions, tab: "search", table: DEFAULT_TABLE }, true);
       shown = v?.total ?? 0;
     });
     console.log(`      ${shown.toLocaleString("en")} results`);

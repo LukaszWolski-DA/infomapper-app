@@ -32,6 +32,7 @@ import { Select } from "@/ui/components/select";
 import { TAB_COUNT, tabsListVariants, tabVariants } from "@/ui/components/tabs";
 import { cn } from "@/ui/lib/utils";
 import { addressOf } from "../domain/address";
+import { DEFAULT_TABLE } from "../domain/table-address";
 import { itemRefText, type CatalogItemView } from "../domain/item";
 import { ALL_TAB } from "../domain/search";
 import { scopeOptions, type CatalogRowView, type CatalogState, type CatalogView } from "../domain/view";
@@ -249,7 +250,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
             data-testid="select-catalog-organization"
             className="w-auto max-w-[240px] max-[601px]:max-w-[110px]"
             value={organization.id}
-            onChange={(e) => window.location.assign(addressOf({ org: e.currentTarget.value, q: "", scope: null, kind: ALL_TAB, item: null, filters: [], conditions: [] }))}
+            onChange={(e) => window.location.assign(addressOf({ org: e.currentTarget.value, q: "", scope: null, kind: ALL_TAB, item: null, filters: [], conditions: [], tab: "search", table: DEFAULT_TABLE }))}
           >
             {organizations.map((o) => (
               <option key={o.id} value={o.id}>
