@@ -1,4 +1,4 @@
-// The full e2e run in eleven parts (chore e2e reliability, P2 B; four since slice 14b; seven since chore CI e2e; eight
+// The full e2e run in twelve parts (chore e2e reliability, P2 B; four since slice 14b; seven since chore CI e2e; eight
 // since chore e2e eight parts, cut in folder order by the median folder times of five full runs in GitHub Actions on
 // slices 17 to 20; recut by chore recut e2e parts on the median folder times of the three full runs on slice 26 and
 // PR 59, with slice-07b and slice-07c, the heaviest folders on the server's heap, in one part of their own folders and
@@ -12,12 +12,13 @@
 // minutes and every part's worst peak under about 1.5 GB, `docs/prd/chore-e2e-recut-parts.md`; recut after slice 40 by
 // chore e2e part 11 heap on the folder times, retained heap growth and spikes of the full runs 46181118649, 46239133767
 // and 46281932736, the longest part as before and every part's expected peak at most about 1.5 GB, part 11 having
-// peaked at 1,948 MB, `docs/prd/chore-e2e-recut-parts.md`, "After slice 40"): each part runs with its own fresh dev server, so the server's heap, which grows about 6 MB per
+// peaked at 1,948 MB, `docs/prd/chore-e2e-recut-parts.md`, "After slice 40"; twelve since chore e2e part 12 before slice 41, InfoCatalog's folders from `slice-39` in a part of
+// their own, `docs/prd/chore-e2e-part-12.md`): each part runs with its own fresh dev server, so the server's heap, which grows about 6 MB per
 // test, never comes near Next.js's restart threshold, and in GitHub Actions the parts run side by side
 // (`.github/workflows/e2e.yml` reads this list). A part is a run of folders in Playwright's order (alphabetical), from
 // its first folder up to the next part's first; a folder added later falls into the part before it, a new slice into
 // the last one. Recut in folder order when the last part is the longest by more than about a minute on the median of
-// the last three full runs (CLAUDE.md, "The full run in eleven parts").
+// the last three full runs (CLAUDE.md, "The full run in twelve parts").
 
 import { readdirSync } from "node:fs";
 import path from "node:path";
@@ -28,8 +29,8 @@ import path from "node:path";
  */
 export const POSTGRES_ONLY_FOLDERS: readonly string[] = ["slice-29"];
 
-/** The first folder of parts 2 to 11. */
-export const PART_STARTS = ["slice-02a", "slice-04a", "slice-07a", "slice-09", "slice-10c", "slice-14a", "slice-15d", "slice-20", "slice-26", "slice-34"] as const;
+/** The first folder of parts 2 to 12. */
+export const PART_STARTS = ["slice-02a", "slice-04a", "slice-07a", "slice-09", "slice-10c", "slice-14a", "slice-15d", "slice-20", "slice-26", "slice-34", "slice-39"] as const;
 export const PART_COUNT = PART_STARTS.length + 1;
 
 /** The folders under `e2e/` that part `part` (1-based) runs. */
