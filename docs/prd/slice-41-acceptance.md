@@ -1,0 +1,353 @@
+# Slice 41 – InfoCatalog: lineage table and export: acceptance
+
+Branch `slice/41-infocatalog-lineage-table-and-export`, from `dev` at `3dafebd`. PRD:
+[slice-41-infocatalog-lineage-table-and-export.md](slice-41-infocatalog-lineage-table-and-export.md).
+
+## Step 1: the check against the code (29 November 2026)
+
+No application code, no migration, no change to any data file, no online database. The facts below were read on `dev`
+at `3dafebd` (**fact**, with file and line). What I inferred is marked **assumption**. Read: CLAUDE.md; `docs/decisions.md`
+D-31, D-86, D-89, D-91, D-92, AD-19, AD-33, AD-41 and AD-42 with their notes; slice 40's PRD and acceptance doc;
+`docs/known-limitations.md` ("Another window that stays visible keeps its theme until it is shown again", L2060-2066; "A
+change made in InfoMapper shows at the next search", L2178-2182), `docs/ideas.md`, `docs/inventory-prototype-vs-app.md`
+(L656-657); the PRD; the prototype's `PLAT` block (Markdown L11809-11850, the lineage table L11851-12049, the window
+L12316-12340, the state's defaults L11349, the tabs L11526); the code the PRD names in its section 4 and what it leads to;
+the demo seed (`src/data/local/seed-requirements.ts`, `src/modules/infocube/data/sales-star.ts`).
+
+### 0. The files and the number
+
+| Check | Result |
+| --- | --- |
+| `docs/prd/slice-41-infocatalog-lineage-table-and-export.md` | copied from Downloads; `cmp` reports no difference; SHA-256 `adac222a394558638bb1dd5867e5297160bb299ade8c07de93e27a734802affb`, as given |
+| `docs/prototype/infomapper-prototype-with-sources.html` | unchanged; SHA-256 `74c70cd919af6e65eb13f560294de42f6be03fd42d0ff082e546b6d9f0029029`, as given |
+| The slice number | 41 is free: no `slice-41` file in `docs/prd/` before this step, no `e2e/slice-41`, no D- or AD- text naming a slice 41. The only mentions are forward references to this work: slice 40's PRD (L4, L36, L151, L244), `docs/ideas.md:1251`, `docs/inventory-prototype-vs-app.md:656-657` |
+| The checkout | `dev` at `3dafebd` (= `origin/dev`), clean |
+
+### 1. What Łukasz needs to decide before step 2
+
+The first option is my recommendation. The details are in the sections named.
+
+| # | Question | Options |
+| --- | --- | --- |
+| C1 | **Which rows a start gives** (Q1, § 3). The PRD wants "the table's rows agree with the drawer's Lineage sets for the same item (every item in the drawer's layers appears in the table and nothing else)". The drawer's sets leave out an entity's unconnected attributes and a table's unmapped columns (fact, `lineage.ts:252-260`, `:304`), which are exactly the gaps an analyst opens the table for; the prototype includes them (`linSeed`, L11867-11870). | **(a)** A row is a path whose every node is in `lineageOf(start)`'s sets (attributes of both levels, columns, tables, entities, requirements), **plus**, for an entity, a concept or a table as the start, its own attributes or columns that nothing touches, each as a gap row. The "same answer" test then reads: every item of the drawer's layers is in the table, and the table adds only those unconnected attributes and columns. "Search results" is the union over the results' items; "Everything in the scope" every path. (b) The drawer's sets only: no gap rows for an entity's or a table's untouched attributes and columns. |
+| C2 | **A calculated attribute** (Q1, § 3). The prototype has no calculations; the PRD's path is column → mapping → attribute. D-73 counts a calculated attribute as mapped and covered through its inputs, and AD-42's lineage walks the inputs. | **(a)** A calculated attribute's rows come through its inputs' paths, recursively: its source cells are the input's column and mapping, the Mapping cell reads "Calculation" with "from {input}" under it and its rule as the tooltip, and it is not a gap. An input without a mapping leaves the source cells empty: a gap, as for the input itself. The inputs keep their own rows. (b) A calculated attribute without mappings of its own is one row with empty source cells, not a gap, and its inputs only in their own rows: the path from the source to it is not visible. |
+| C3 | **Requirements in rows** (Q2, § 4). | **(a)** On an attribute's row, the requirements that concern that attribute by D-92's C1 (`lineageIndex(…).requirementsOf({ kind: "attribute" })`, `lineage.ts:178-189`): its own links, a linked mapping onto it, a calculated attribute it is an input of, a dimensional attribute it feeds. "(whole entity)" rows: the requirements with the entity **as an item** (`scope.entityItems`, `requirements.ts:336-338`), never those that reach the entity only through an attribute. A requirement whose scope holds a source column or table and no attribute is on that column's rows (or the table's columns' rows). "Traced to nothing": a requirement whose scope is empty (no live link, or only links to deleted elements, `requirement-index.ts:29`), one row of its own. (b) The prototype's direct links only (`reqLinks`, L11887): then REQ-210 (links to dimensional attributes only) would never stand on a logical attribute's row, and the table would disagree with the drawer. |
+| C4 | **The dimensional level in the table** (Q1, § 3). The catalog's Entity, Attribute and Relationship kinds are the logical level only (D-91); a fact's or a dimension's attributes reach the table through feeds. | **(a)** Concept, Entity, Attribute, Relationship and Related entity hold the logical level. The Dimensional attribute column holds "{Fact or Dim}.{attribute}" per feed of the row's logical attribute (opening its measure, key, fact or dimension as the drawer's chip does, `catalog.ts:111-117`), its feed's status under it with Statuses ticked. A dimensional attribute fed by nothing, and a requirement with a fact or a dimension as an item, get a row of their own with that column filled and the logical cells empty: a gap, except "(whole entity)" written as "{Fact} (whole entity)" in the Dimensional attribute column. Without the column ticked these rows do not exist. (b) Dimensional entities also as rows of the Entity column: the Entity column then mixes levels, unlike every other list of the catalog. |
+| C5 | **Exports: where the text is made** (Q3, § 5). The rows for "Everything in the scope" with every column ticked are 9.7 MB as JSON at four times KB's size (§ 5), over Vercel's 4.5 MB body limit; the item's full Lineage is not in the drawer's view (the view keeps 12 chips a layer, `lineage-view.ts:84-85`). | **(a)** The table's rows are built, filtered, sorted and counted on the server; the browser receives the first 500 and the counts (at most 276 KB as JSON). Each export is a request of its own: the server reads the catalog again through the same port and rights and answers the file's text. This replaces the PRD's "the export uses the rows already read for the table (no second read)". (b) Every row to the browser, the exports made there: over the limit at four times. |
+| C6 | **The details window's theme** (Q6, § 8). Fact: a window that stays visible on a second screen does not take a theme change until it is hidden and shown again (`known-limitations.md:2060-2066`, `theme-sync.tsx:31-49`); the PRD says "Theme as the main window's". | **(a)** The main window sends its theme on the window's channel when the person chooses one (one more lifecycle message, `{ t: "theme", theme }`, no model data), and the window shows it as `chooseTheme` does; the known limitation keeps its other cases. (b) Leave the known limitation as it is for the window too. |
+| C7 | **Part 11's heap** (Q8, § 9). Fact: part 11 (`slice-34` to `slice-40`) peaked at 1,742 MB after chore PR 109, reaching about 1,070 MB retained by `slice-40` plus a spike up to about 700 MB; the chore doc says one more slice like slice 40 "would bring its peak back near 1,900 MB" (`docs/prd/chore-e2e-recut-parts.md:163-170`). Slice 41 joins it. | **(a)** Before step 2, a `chore/e2e-part-12` branch from `dev` (The slice cycle, 4: shared infrastructure outside the slice): a twelfth part from `slice-39`, so InfoCatalog's three folders run on their own fresh server; about 3 runner minutes more a run (the chore doc's figure). Its own full run. (b) Keep eleven parts and recut only if step 6's run passes 1,900 MB (the PRD's plan): a likely second full run in step 6. |
+| C8 | **Full runs** (§ 10). "Test runs"' exception asks for a full run in a step that touches shared infrastructure. Step 2 moves InfoDocumenter's Markdown pieces and adds pure functions; none of it is in the exception's list (undo, the save chain, the canvas's layers, the table registry, the local adapter). | **(a)** Full runs in steps 6 and 8, as slice 40's C8; steps 2 to 5 run their specs, the touched earlier specs (slice 34's after the move, slice 39's and 40's after the drawer changes) and CI. (b) As the PRD: steps 2, 6 and 8. |
+
+Everything else below is a correction or a proposal that I take unless Łukasz says otherwise.
+
+### 2. Corrections to the PRD
+
+1. **The paths are not in `LineageIndex`.** Fact: `lineageOf` answers sets per layer (`lineage.ts:33-51`), not paths. The joins
+   a path needs are all in the requirement index's lookup, which `lineage.ts` already reads (`ModelLookup`,
+   `requirements.ts:166-193`): `mappingsOfAttribute`, `inputsOf` (a mapping's input columns), `mappingsOfColumn`,
+   `calculationInputs`, `feedsOf`. No new rule is needed (Q1). The one reverse the table needs that `lineage.ts` keeps
+   private is `feedsReading` (a logical attribute's feeds, `lineage.ts:116-125`); I propose to export it from
+   `lineage.ts` as `LineageIndex.feedsReading(attributeId)` with a unit test, rather than build it again (guardrail 4).
+   The entity items' reverse (`entityItemOf`, `:131`) the same way: `LineageIndex.entityItemRequirements(entityId)`.
+2. **A mapping has several input columns.** The prototype's mapping has one column (`x.columnId`, L11904). The app's has
+   any number (`mapping_input`, `types.ts:488-492`; `inputsOf`). A path is per input column: a mapping of two columns gives
+   two rows with the same Mapping cell. Under grouping the Mapping cell is not a leading column, so it repeats.
+3. **"Classifications" under Show applies to source columns and tables only.** Fact: entities and attributes carry no
+   classifications (D-91; `items.ts` gives them none); an attribute has its Personal data flag and its key marks. Show's
+   "Classifications" gives a column's (and a table's) classification names; on an attribute it gives "Personal data",
+   "PK" and "FK" as the prototype does (`linCell`, L11923-11925). The export's detail column is "{column}
+   classifications" for Source table and Source column and "Attribute marks" for Attribute.
+4. **Statuses:** the mapping's and the requirement's (the PRD), and a feed's status under the dimensional attribute (C4).
+5. **"Search results" with nothing typed on "All" are none.** Fact: an empty query on "All" answers no results
+   (`search.ts:85`: `tab === ALL_TAB ? !browsing`); on a tab it browses every item. So "Search results (0)" with "No rows"
+   and its reason, which is what the prototype's words already say. The results are **every** result of the search with
+   its facets, conditions and kind tab, not the first 200 (`RESULT_LIMIT`, `search.ts:17`): built on the server from
+   `textMatches` with the filters' `keep` (`catalog.ts:184-195`). Results without lineage (classifications, stereotypes,
+   C5 of slice 40) add nothing.
+6. **"+{n} more" in Impact.** Impact's layers include Canvases and Documents (`lineage-view.ts:180-188`), which have no
+   column in the table. Proposal: every Lineage layer's "+{n} more" and Impact's Attributes fed, Calculated attributes,
+   Dimensional attributes, Entities, Relationships and Requirements and rules open the table from the item; Canvases'
+   and Documents' "+{n} more" stay a text. The layer clicked ticks its own column besides the kind's (the PRD's rule for
+   the dimensional layer, applied to every layer): Source tables → Source table, Relationships → Relationship, and so on.
+7. **The layers each kind starts with** (the prototype's `LFOR`, L12040, complete): relationship → Entity,
+   Relationship; entity → Source table, Source column, Mapping, Attribute, Requirement or rule; concept → Concept, Entity,
+   Attribute, Requirement or rule; attribute → Source table, Source column, Mapping, Attribute, Requirement or rule;
+   source column → Source table, Source column, Mapping, Entity, Attribute, Requirement or rule; source table → Source
+   table, Source column, Mapping, Entity, Attribute; mapping → Source table, Source column, Mapping, Entity, Attribute,
+   Requirement or rule; requirement → Requirement or rule, Entity, Attribute, Source column. InfoCube's kinds as slice
+   40's C5 reads them, with Dimensional attribute added: a fact or a dimension as an entity, a measure or a key as an
+   attribute, a dimensional mapping as a mapping. A classification or a stereotype has no Lineage, so neither "Open as a
+   table" nor "+{n} more".
+8. **The defaults** (the PRD gives none; the prototype's, L11349): the tab opened by itself starts from "Everything in
+   the scope", "related to any entity", with "Model → requirements" ticked and Statuses under Show; opened from an item it
+   starts from "This item" with the kind's layers, no row filter, no sort, no "related to" and "Only rows with a gap" off
+   (`linFromSel`, L12041). The address leaves the defaults out.
+9. **"This item" stays the item the table was opened from.** A click on a cell opens that item in the drawer but does
+   not change the start (the prototype keeps `st.lin.item`, L12041). So the address holds the start apart from `item=`
+   (§ 6).
+10. **"Related to"** lists every logical entity in scope: thousands of options at four times KB's size. Proposal: the
+    page's picker (`src/ui/pick.ts`, `pick-popover.tsx`, slice 17's, with its filter) instead of a native select; its
+    button reads "any entity" or the entity's name ("· {workspace}" with more than one in scope, as the prototype). It
+    narrows to that entity and the entities related to it directly, and with Relationship ticked to that entity's
+    relationships (`linPaths`, L11885-11895); unmapped columns and untraced requirements then drop out (L11909-11910).
+11. **The Markdown front matter** follows D-86: every value a double-quoted string (`yaml`, `markdown.ts:375`), keys in
+    snake case as D-86's `prepared_by` and `baseline_taken`: `start_from`, `related_to`, `row_filter`, and, beyond the
+    PRD, `only_gaps: "yes"` when it is on and `rows` (the prototype has both, L12028; without them a file with only gap
+    rows does not say so). The results add `organization`. The PRD's `filter` key holds the query line, as written.
+12. **The export dialog is InfoDocumenter's today.** Fact: `MarkdownDialog` is in `src/modules/infodocumenter/app/
+    markdown-dialog.tsx`, which InfoCatalog may not import (AD-33). The shell (title, sentence, preview, the line, Copy,
+    Download with its extension and type, the two toasts) moves to `src/ui/components/export-dialog.tsx` (D-89: a new
+    shared piece goes into the design system); InfoDocumenter's dialog becomes its texts over it, its test ids
+    (`dialog-markdown`, `text-markdown`, `text-markdown-line`, `button-markdown-copy`, `button-markdown-download`) and
+    behaviour unchanged. Its screen does not change, which the PRD's "Not in this slice" allows only if nothing moves:
+    slice 34's specs and screenshots check it.
+13. **The bench's "KB's size"** is the bench's own model (Performance test cloned to 4,871 catalog-relevant rows,
+    `scripts/bench-catalog.ts:45`), not KB, which is read only from a copy of a backup and never in a bench. The figures in
+    § 5 are on that model, as slice 39's and 40's.
+
+### 3. Q1 – the table's rows
+
+**Facts:** `lineageIndex(index, model)` (`lineage.ts:93`) reads the requirement index's lookup (`index.lookup`) and keeps
+private reverses: `users` (who reads an attribute in a calculation), `feedsReading` (feeds per logical input),
+`entityItemOf`, `reach` (C1's reverse). Its walks are `up`/`down` (`:217-245`). Every join a path needs is a map of the
+lookup (correction 1).
+
+**The function** (proposal): `lineageTable(input)` in `src/modules/infocatalog/domain/lineage-table.ts`, pure, over one
+read (the snapshots in scope) and each workspace's `CatalogLineage` (`catalog.ts:84-119`, already built for the facets):
+
+```
+input:  { snapshots, lineage per workspace, start: { kind: "scope" } | { kind: "item", ref } | { kind: "results", items },
+          columns, show, relatedTo, rowFilter, gapsOnly, sort, limit: 500 }
+output: { columns: TableColumn[], rows: TableRow[] (the first 500), total, gaps, infocube: boolean }
+TableRow  = { key, workspaceId, gap, cells: TableCell[] }
+TableCell = { text, sub?, ref?: CatalogRef, na?: true (not a gap), muted?, title?, dq?, details?: { type, status, classes, rule, kind, cardinality } }
+```
+
+The enumeration, per logical entity in scope, per attribute in the model's order: the source paths (each mapping's input
+columns; a calculated attribute through its inputs, C2) × its feeds' dimensional attributes (C4, only with the column)
+× its requirements (C3) × the entity's relationships (only with the column), then each workspace's unmapped columns and
+untraced requirements (C1, C3); the cells over the ticked columns only, rows with the same cells once (`linRows`'s key,
+L11942), as the prototype. The seed (C1) narrows the entities, attributes, columns and requirements to the start's
+lineage sets. `lineage.ts` gains only the two exports of correction 1. Its tests: § 10's list.
+
+### 4. Q2 – requirements in rows
+
+**Facts:** an entity link makes the entity an item and adds no attribute (`requirements.ts:335-338`, D-31); an attribute
+link adds the attribute and its entity (`:339-342`); a mapping link the mapping, its attribute and its columns
+(`:343-352`); a table or a column link only the table or column (`:353-355`); a dimensional attribute in scope brings the
+logical attributes that feed it, and a calculated one its inputs at any depth (`:357-383`). C1's reverse
+(`lineage.ts:133-152`) adds the columns and tables a mapping reads into a scope attribute.
+
+**In the demo ("Retail Co – DWH"):** REQ-101 is linked to Customer (`seed-requirements.ts:43`): one "(whole entity)" row
+per relationship of Customer when Relationship is ticked, else one. REQ-102 and REQ-105 stand on Customer.first_name,
+last_name and email's rows (and birth_date's for REQ-105), each row with its column and mapping. REQ-103 (DQ) on
+Customer.email's rows. REQ-104 is linked to Sales Order.total_amount and three Order Line attributes (`:83`) and stands on
+their rows; since slice 20 total_amount is calculated with no inputs beside its approved mapping (`seed-checks.ts:6,43`),
+so its row is its mapping's (C2 has nothing to add there; the unit tests make a calculation with inputs). REQ-210 is linked to three dimensional attributes (`sales-star.ts:119`): it stands on the logical attributes that
+feed them (C3), and with Dimensional attribute ticked a dimensional attribute fed by nothing is a row of its own (C4).
+The demo has no requirement linked to a table or a column, and none traced to nothing (the e2e makes one).
+
+**The prototype differs** in three ways: it reads direct links only (`reqLinks`, L11887), so it has no requirement
+through a mapping, a calculation or a feed; its "only" rule keeps a column's, a mapping's or a requirement's own paths by
+hand (L11880, L11889-11890, L11901-11902), which C1's seed gives by the lineage sets; it has no table or column links.
+
+### 5. Q3 – size and where it runs
+
+Measured with a throwaway script (not committed) over `scripts/bench-catalog.ts`'s model and the rules of C1 to C4, on
+the local adapter and on a Postgres 18.3 cluster on 127.0.0.1 (scoop's, `initdb` in the scratchpad, the migrations
+applied and the rows loaded by `preparePostgres`), medians of 5 after a warm-up. "Everything in the scope", Łukasz
+reading every workspace of InfoMate. The build is pure over the read, so it is the same on both adapters.
+
+| | KB's size (4 workspaces) | Four times (10 workspaces) |
+| --- | --- | --- |
+| `catalog.read`, local adapter / Postgres | 18 ms / 105 ms | 66 ms / 346 ms |
+| **Full path**: rows | **4,242** | **16,758** |
+| built (local / Postgres's read) | 21.6 / 21.0 ms | 59.6 / 57.1 ms |
+| as JSON, all rows (gzip) | 918 KB (132 KB) | 3,621 KB (503 KB) |
+| **Every column** (Workspace to Related entity, Dimensional attribute included): rows | **6,149** | **24,251** |
+| built | 34.0 / 38.4 ms | 93.1 / 93.4 ms |
+| as JSON, all rows (gzip) | 2,531 KB (170 KB) | **9,963 KB** (647 KB) |
+| the first 500 rows as JSON | 137 KB (Full path), 276 KB (every column) | the same |
+| CSV / Markdown, every column, no Show details | 567 KB / 821 KB | 2,248 KB / 3,252 KB |
+
+Per workspace: Performance test gives 2,086 rows (Full path) and 3,017 (every column); "Retail Co – DWH" 70 and 115;
+"Bank X – Risk DWH" none.
+
+**What follows** (C5): every change of the table (a column, Show, the filter, the sort, the start) is one server request
+that reads the catalog (as a search does) and builds the rows: about 0.1 s on the laptop's Postgres at four times, the
+read dominating as in AD-41. The browser gets the first 500 rows and the counts. The 1 s bar is judged on the preview as
+the search's was. Each export is a request of its own (one more read). **Risk:** the Markdown of every column with Show's
+details at four times nears 4.5 MB (3.3 MB without them); step 4 measures the largest export at four times and, if it
+passes about 4 MB, the export answers from a route handler as a download with compression, which I check against Vercel's
+documentation in step 4 (**assumption**: a compressed response's limit is its compressed size; not verified yet).
+
+### 6. Q4 – the Markdown pieces
+
+**What moves** from `src/modules/infodocumenter/domain/markdown.ts` to `src/domain/markdown/markdown.ts` (the PRD's
+place; InfoMapper's domain, which both modules may import, AD-33):
+- `localTimestamp` (L32-36);
+- the file name: `TRANSLITERATE` and `markdownFileName` (L38-52) as `exportFileName(name, extension, fallback)`, with
+  `markdownFileName(name)` = `exportFileName(name, "md", "document")` kept for InfoDocumenter (D-86's rule unchanged);
+- `escapeText` (L57-72), `escapeLineStart` (L75-82, exported now) and `codeSpan` (L85-93);
+- the front matter: `yaml` (L375) and the block's assembly (`["---", …, "---"]`, L420) as `frontMatter(pairs)`;
+- the table's lines: header, separator and rows of cells already written (L226-229) as `tableLines(header, rows)`.
+
+**What stays** in InfoDocumenter: the runs (`inline`, `markText`), the blocks, the heading levels, the anchors,
+`documentMarkdown`, the figures and Mermaid; they read the content tree, which InfoCatalog has not.
+
+**CSV** (only InfoCatalog's for now, guardrail 4 "before reuse"): `src/modules/infocatalog/domain/csv.ts` (`csvText(header,
+rows)`: semicolons, CRLF, the byte order mark, quoting, the formula guard). The formula guard also covers a leading tab
+and carriage return, as OWASP's list does (`=`, `+`, `-`, `@`, tab, CR).
+
+**The byte for byte check** (fact: no stored copy exists; `tests/document-markdown.test.ts` checks rules, and slice 37's
+`scripts/document-texts.ts` compares two folders by hand): a new `tests/document-markdown-bytes.test.ts`, written first
+on `dev`'s code, holding the SHA-256 of the Markdown of `document-texts.ts`'s six documents and of a data dictionary of
+"Performance test" (the large model, `addLargeWorkspace`); then the move; the test passes unchanged. It stays as a guard:
+a later intended change of InfoDocumenter's Markdown updates its hashes in the same pull request with the reason. Also
+`document-texts.ts before` and `after` with `diff -r`, as slice 37 did.
+
+### 7. Q5 – the address
+
+Proposal, beside slice 39's and 40's parameters (`address.ts:42-51`), only what differs from the defaults:
+
+| Parameter | Value | Read leniently |
+| --- | --- | --- |
+| `tab` | `lineage` (absent: Search) | another value: Search |
+| `start` | `results`, or an item reference `{kind}:{workspaceId}:{id}` (absent: everything in the scope) | a malformed one: everything; an item the reader may not read: everything, never "not found" (the table is not the item's page) |
+| `cols` | the ticked columns' keys, comma separated, in the fixed order: `system,table,col,map,concept,entity,attr,dim,req,rel` (absent: the default pick; `cols=` empty: none, "Pick at least one column") | unknown keys dropped, duplicates once |
+| `show` | `types,status,classes,gaps` | unknown dropped |
+| `rel` | an entity's item reference | not readable or not an entity: dropped |
+| `lf` | the row filter, at most 200 characters | cut |
+| `sort` | `{column}.asc` or `{column}.desc` | unknown or not ticked: unsorted |
+
+The start and "related to" carry ids, as `item=` does (slice 39's C7): they name one object, unlike slice 40's facet
+values, which are words shared across workspaces. The longest address: slice 40's (200 characters of text, 20 filter
+values of 200, 10 conditions) plus about 500 characters for the table, under 8 KB (**assumption**: Vercel's and the
+browsers' limits are higher; not measured). The search's `q`, `kind`, `f` and `c` stay what "Search results" is; the drawer's
+`item=` stays the drawer's.
+
+### 8. Q6 – the window
+
+- **The route:** `/catalog/window?org=…&item=…&ch=…` (`src/app/catalog/window/page.tsx`), rendered through
+  `src/compose/catalog-pages.tsx` outside `AppShell`, with the page's rules: no session → `/sign-in`; no readable catalog,
+  an unreadable organization or item → "not found". It reads the item with `catalogItemView` (`catalog.ts:214`), the
+  drawer's read and rights; the browser reads the next one with `catalogItemAction`. The drawer's content component is
+  shared by both (`ItemDrawer`, with the window's header instead of "↑ ↓ next item · Esc closes").
+- **The channel:** `BroadcastChannel("infocatalog-window:{id}")`, `id` a random id of the main tab kept in its
+  `sessionStorage` (so a reload of the main tab finds its window again), passed to the window in `ch=`. Messages:
+  `{ t: "show", org, ref }`, `{ t: "hello" }` and `{ t: "here", pinned }` (a reload finding its window), `{ t: "pinned",
+  on }`, `{ t: "closed" }` (the window's `pagehide`), `{ t: "main-closed" }` (the main tab's `pagehide`), `{ t: "open",
+  href }` (Open in InfoMapper), `{ t: "theme" }` (C6). No model data. The popup is opened with
+  `window.open(url, "infocatalog-details-{id}", "popup=yes,width=1200,height=860")`: a name per tab, so a second catalog
+  tab opens a second window and the two never steer each other's (the prototype's one name, L12325, would).
+- **The main tab reloaded:** it sends `hello`; the window answers `here` and the drawer stays closed; without an answer
+  within 500 ms the drawer shows as usual. **The main tab closed:** the window keeps its item; "Open in InfoMapper" there
+  opens InfoMapper in the window itself (the PRD's assumption, agreed), since no main window answers `open`
+  (`{ t: "opened" }` within 500 ms).
+- **A second click** on the window's button calls `focus()` on the window and sends the current item. **Assumption:**
+  browsers may ignore `focus()` of another window; step 5 checks Chrome, Edge and Firefox and says what each does.
+- **Sign-out** in either window: the other's next read fails (no session), and the window then reloads itself, which
+  leads to the sign-in as any page does; the main tab after sign-out sends `main-closed`.
+- **Duplicated tab:** the browser copies `sessionStorage` into a duplicated tab, so both would steer one window until
+  one opens its own; a known limitation, written in step 8.
+- **`BroadcastChannel`** is in every browser the app supports (Chrome, Edge and Firefox for years, Safari since 15.4);
+  no fallback (the PRD's assumption holds).
+- **Playwright:** the popup is a second page of the same context (`page.waitForEvent("popup")`), where
+  `BroadcastChannel` works; "blocked" is tested by stubbing `window.open` to return `null` in an init script.
+
+### 9. Q7 – the dialog and downloads
+
+- **The component:** `src/ui/components/export-dialog.tsx` (correction 12), on the shared `Dialog`, the line "{lines}
+  lines · {size} KB · {file}" (D-86's form), Copy and "Download .md" or "Download .csv".
+- **A long preview:** the dialog shows the first 60,000 characters (the prototype's cut, L12035); below the cut the
+  line "The preview shows the first 60,000 characters; Copy and Download take the whole file." (new text, for approval).
+  InfoDocumenter's documents stay far below it (its dialog unchanged in practice).
+- **Copy refused:** D-86's "The browser did not allow copying. Select the text and copy it.", and with a cut preview
+  "The browser did not allow copying. Download the file instead." (new text). "Copied" toasts: "Markdown copied." and
+  "CSV copied." Copy takes the text without the byte order mark (the PRD).
+- **File names** by D-86's rule with the extension: an item `{name}.md`; the results `infocatalog-{q or the kind tab}.md`
+  and `.csv`; the table `lineage-{the start item's name, "results" or "all"}.md` and `.csv`; `infocatalog.md` when nothing
+  is left.
+- **Downloads in the e2e:** Playwright's `download` event, the file read for its name, byte order mark, semicolons and
+  CRLF.
+
+### 10. Q8 – risks
+
+1. **Part 11's heap** (C7): slice 41 is the largest InfoCatalog folder yet (two pages per test in S41-05, downloads,
+   tables of 500 rows); on the chore doc's model part 11 would reach about 1,300 MB retained before slice 41's own
+   spike, so a peak near or above 1,900 MB is likely without a recut.
+2. **The table on 390 px:** a table of up to twelve columns scrolls inside its frame (`overflow-x: auto`, the page itself
+   never wider), the controls wrap; ui:check's rule "pages wider than the screen" checks it.
+3. **The drawer's header** gets two more controls ("Markdown" and the window's icon button) beside "← Back" and the close
+   button on 560 px; at 390 px the hint "↑ ↓ next item · Esc closes" may need to give way (the prototype hides it in the
+   lineage tab, L11628). ui:check's `catalog-drawer-*` screens decide.
+4. **The sticky header in a scrolling frame** with 500 rows: 500 × up to 12 cells is about 6,000 cells, a few
+   milliseconds to draw; the page is not the canvas, so no layer guard applies.
+5. **The preview's 4.5 MB** (C5, § 5): measured in step 4.
+6. **InfoDocumenter's dialog** moves onto the shared component (correction 12): slice 34's specs run in step 4.
+
+### 11. Earlier specs and tests each step changes
+
+| Step | File | Why |
+| --- | --- | --- |
+| 2 | `tests/document-markdown.test.ts:17` | `codeSpan`, `escapeText`, `localTimestamp`, `markdownFileName` imported from `@/domain/markdown/markdown` (moved); no assertion changes |
+| 2 | `src/modules/infocatalog/domain/view.test.ts`, `scripts/bench-catalog.ts`, the page's organization switch | `CatalogState` gains the table's fields (mechanical, as slice 40's `conditions: []`) |
+| 3 | `e2e/slice-40/S40-01.spec.ts:100-114` | "+{n} more" becomes a button (the test asserts `SPAN`; it then asserts a button that opens the table); its title changes |
+| 3 | `scripts/ui-check.ts` | new screens: `catalog-lineage`, `catalog-lineage-empty`; step 4 `catalog-export`; step 5 `catalog-window` (additions, no change to the existing screens) |
+| 4 | none expected | slice 34's specs run unchanged over the shared dialog (correction 12) |
+| C7 | `tests/e2e-parts.test.ts`, `e2e/parts.ts` | only on the chore branch, if C7 (a) |
+
+No spec of slices 39 and 40 asserts the drawer header's controls or counts the tabs above the search (fact:
+`e2e/slice-39/S39-03.spec.ts:117,130` read `tab-catalog-kind` only), so the new "Search | Lineage table" tabs change none.
+
+### 12. The plan for steps 2 to 8
+
+0. **(C7 (a), outside the slice)** `chore/e2e-part-12` from `dev`: `PART_STARTS` gains `slice-39`; its full run; merged
+   before step 2 on Łukasz's command; the slice branch merges `dev`.
+1. *(this step)*
+2. **The pieces and the rows** (light on screens, heavy on tests): `tests/document-markdown-bytes.test.ts` committed first
+   on the unchanged code; the move into `src/domain/markdown/` (§ 6) and InfoDocumenter's imports; `LineageIndex`'s two
+   exports (correction 1) with unit tests; `lineage-table.ts` (§ 3), the address (§ 7) and `csv.ts`, pure, with their unit
+   tests (§ 13's list); `scripts/bench-catalog.ts` gains the table's rows and the exports' texts. Draft PR into `dev`.
+   Lint, typecheck, `npm test`, slice 34's specs as single files.
+3. **The tab** (S41-01, S41-02): the tabs, the start line, the quick picks, Columns, Show, the row filter (150 ms after the
+   last keystroke, as the search), the gaps, the three-state sort, the empty states, the address; the server action
+   `catalogTableAction` (`withTiming`); "Open as a table" and every "+{n} more"; a cell opens its item in the drawer. A
+   shared sortable header in `src/ui/components` if the design system has none (D-89). `e2e/slice-41/S41-01.spec.ts`,
+   `S41-02.spec.ts`; slice 40's S40-01 changed.
+4. **The exports** (S41-03, S41-04): the shared dialog (InfoDocumenter's over it), the item, results and table Markdown,
+   the two CSVs, the export action; the largest export measured at four times (§ 5's risk). `S41-03`, `S41-04` (downloads);
+   slice 34's specs.
+5. **The window** (S41-05): the route, the channel, follow and pin, the main tab's drawer, ↑ ↓ and j k and a table cell
+   steering it, Open in InfoMapper in the main window, blocked, closed, reload, theme (C6). `S41-05.spec.ts` (two pages).
+6. **The after checks:** `npm run ui:check` on the new screens (1,280, 1,440, 1,920 px light and dark, 390 px), the
+   bench, `e2e/slice-29/S41-measure.spec.ts` (MEASURE-only: the table opening and a column change, the window's next item,
+   an export, demo accounts only), a full run with every part's heap.
+7. **Łukasz's acceptance** on `npm run dev:pg` with the demo accounts.
+8. **Closing:** the docs, D-93 and AD-43 and the notes quoted in full, a full run on the final commit; merge and tag on
+   Łukasz's command; then the preview measurement.
+
+**The e2e folder:** `e2e/slice-41/` (five spec files, about 25 tests, one per criterion and case), in part 12 with C7 (a)
+or part 11 with (b). **Expected heap** (assumption from the chore doc's model, `chore-e2e-recut-parts.md:163-170`): with
+(a), part 11 (`slice-34` to `slice-38`) about 1,100 MB and part 12 (`slice-39` to `slice-41`) about 330 MB at its start,
+about 900 MB retained after slice 40's folder, under about 1,600 MB with slice 41's spike; with (b), part 11 about 1,300 MB
+retained before slice 41 plus its spike: about 1,800 to 2,000 MB.
+
+### 13. The unit tests (step 2), by the PRD's list
+
+The table's rows per start (an item of every kind, InfoCube's included; the results with a facet and a condition;
+everything) and per column set (each quick pick, every column, InfoCube on and off); "(whole entity)" not a gap and
+"{Fact} (whole entity)" (C4); a calculated attribute through its inputs (C2); a mapping of two columns (correction 2);
+unmapped columns and untraced requirements; a requirement on a table only (C3); "related to"; gaps, the row filter, the
+three-state sort with empty cells last; the 500 cut with the counts of every row; the address's round trip and its
+lenient reads; **the same answer** (C1): for every item of the demo with Lineage, the table's items per column equal the
+drawer's layers plus only the start's untouched attributes and columns; the Markdown pieces (escaping `|`, backticks,
+line breaks, long names, Polish letters in file names) and the byte for byte guard; CSV (quoting, BOM, CRLF, the formula
+guard). The window's messages (follow, pin, closed, hello and here, main-closed) and the three Markdown exports come with
+steps 4 and 5, each with its own unit tests.
+
+### 14. Ideas (for `docs/ideas.md`, not in this slice)
+
+- The table's columns could carry Impact's Canvases and Documents as a "Shown on" column.
+- A generic theme sync for every window that stays visible (C6 (a) does it for the details window only).
+- A guard in `pg:kb` against overwriting the master (already listed) is unrelated; nothing new there.
