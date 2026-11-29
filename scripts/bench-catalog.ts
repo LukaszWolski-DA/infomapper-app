@@ -19,7 +19,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
-import { CATALOG_TABLES, catalogIndexOf, catalogItemView, catalogLineage, catalogSearchView, catalogTableView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
+import { CATALOG_TABLES, catalogIndexOf, catalogItemView, catalogLineage, catalogItemExport, catalogResultsExport, catalogSearchView, catalogTableExport, catalogTableView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
 import { STORE_SCHEMA } from "../src/compose/tables";
 import type { DevDb } from "../src/data/local/schema";
 import { SEED_IDS } from "../src/data/local/seed";
@@ -236,8 +236,28 @@ async function measure(side: string, raw: DataStore): Promise<void> {
     });
     console.log(`      the page's answer: ${n} rows, ${(bytes / 1024).toFixed(0)} KB as JSON`);
   }
+  // slice 41, step 4: the largest exports (catalogTableExport: its own read, every row, every column and every Show
+  // detail), Markdown and CSV, and the results' (the search "a", every result)
+  const when = { generated: "2026-11-29T21:05+01:00", offset: 60 };
+  const everything = { org: SEED_IDS.orgInfoMate, q: "", scope: null, kind: "all", item: null, filters: [], conditions: [], tab: "lineage" as const, table: { ...DEFAULT_TABLE, columns: PICKABLE, show: ["types", "status", "classes"] as const } };
+  for (const format of ["md", "csv"] as const) {
+    let bytes = 0;
+    await time(`the table's export, everything, every column and detail, ${format} (catalogTableExport)`, async () => {
+      bytes = Buffer.byteLength((await catalogTableExport(SEED_IDS.userLukasz, unlocked, readable, everything, format, when))?.text ?? "");
+    });
+    console.log(`      ${(bytes / 1024).toFixed(0)} KB (${(bytes / 1024 / 1024).toFixed(2)} MB)`);
+    await time(`the results' export, "a", ${format} (catalogResultsExport)`, async () => {
+      bytes = Buffer.byteLength((await catalogResultsExport(SEED_IDS.userLukasz, unlocked, readable, { ...everything, q: "a", tab: "search" }, format, when))?.text ?? "");
+    });
+    console.log(`      ${(bytes / 1024).toFixed(0)} KB`);
+  }
   for (const [label, ref] of drawers) {
     let lineage = 0;
+    let md = 0;
+    await time(`the item's Markdown, ${label} (catalogItemExport)`, async () => {
+      md = Buffer.byteLength((await catalogItemExport(SEED_IDS.userLukasz, unlocked, readable, SEED_IDS.orgInfoMate, ref, when))?.text ?? "");
+    });
+    console.log(`      ${(md / 1024).toFixed(0)} KB`);
     await time(`the drawer with Lineage and Impact, ${label} (catalogItemView)`, async () => {
       const v = await catalogItemView(SEED_IDS.userLukasz, unlocked, readable, SEED_IDS.orgInfoMate, ref);
       lineage = (v?.lineage?.layers.length ?? 0) + (v?.impact?.layers.length ?? 0);

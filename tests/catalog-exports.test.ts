@@ -3,7 +3,7 @@
 // as markup (|, backticks, line breaks, long names, Polish letters).
 
 import { describe, expect, it } from "vitest";
-import { CATALOG_TABLES, catalogLineage, workspaceCatalogItems } from "@/compose/catalog";
+import { CATALOG_TABLES, catalogLineage } from "@/compose/catalog";
 import { addSeedDemoData } from "@/compose/seed";
 import { buildSeed, SEED_IDS } from "@/data/local/seed";
 import type { CatalogDetails } from "@/domain/catalog/details";
