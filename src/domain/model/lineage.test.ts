@@ -292,3 +292,20 @@ describe("the systems an item's lineage reads (the System facet)", () => {
     }
   });
 });
+
+describe("slice 41's two reverses for the lineage table (correction 1)", () => {
+  it("gives the feeds that read a logical attribute, with the dimensional attribute each fills", () => {
+    expect(on.feedsReading(X.full)).toEqual([{ feedId: X.feed, target: X.dEmail }]);
+    expect(on.feedsReading(ids.email)).toEqual([]);
+    expect(on.feedsReading(id(999))).toEqual([]);
+    // without the feeds (InfoCube off) nothing reads it
+    expect(off.feedsReading(X.full)).toEqual([]);
+  });
+
+  it("gives the requirements with an entity as an item, not those that reach it through an attribute", () => {
+    expect(reqs(on.entityItemRequirements(ids.customer))).toEqual(["R1"]);
+    expect(on.requirementsOf(t("entity", ids.customer)).length).toBeGreaterThan(1);
+    expect(on.entityItemRequirements(ids.salesOrder)).toEqual([]);
+    expect(on.entityItemRequirements(id(999))).toEqual([]);
+  });
+});
