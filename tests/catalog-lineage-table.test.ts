@@ -309,11 +309,19 @@ describe("starts: an item, the results, more than one workspace", () => {
     expect(new Set(texts(t, "entity"))).toEqual(new Set(["Customer", "Product"]));
   });
 
-  it("writes the workspace with more than one in scope", () => {
-    const bank = workspace(snapshotOf(base, SEED_IDS.wsBankX));
-    const t = lineageTableRows(input([retail, bank], { columns: ["entity"] }));
-    expect(t.columns[0]).toBe("ws");
-    expect(t.rows.every((r) => r.cells[0]!.text)).toBe(true);
+  it("writes the workspace only while the rows span more than one (Łukasz, step 3's deviation 1)", () => {
+    const db = demo();
+    // a second workspace with rows of its own
+    const other = workspace(snapshotOf(db, SEED_IDS.wsSales));
+    const both = lineageTableRows(input([retail, other], { columns: ["entity"] }));
+    expect(new Set(both.rows.map((r) => r.workspaceId)).size).toBe(2);
+    expect(both.columns[0]).toBe("ws");
+    expect(both.rows.every((r) => r.cells[0]!.text)).toBe(true);
+    // one item as the start, the whole organization in scope: no Workspace column
+    const customer = item("entity", "Customer");
+    const one = lineageTableRows(input([retail, other], { start: { kind: "items", items: [customer] }, columns: ["entity", "attr"] }));
+    expect(one.columns).toEqual(["entity", "attr"]);
+    expect(one.rows.every((r) => r.cells.length === 2)).toBe(true);
   });
 });
 

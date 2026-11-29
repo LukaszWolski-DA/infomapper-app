@@ -509,3 +509,12 @@ nothing else running: slice 39's seven files (3, 5, 4, 3, 8, 11 and 5 passed), s
 S40-03 5, S40-04 6) and slice 41's two (S41-01 7, S41-02 6) pass. S40-01 first failed on its Lineage heading's text:
 "Open as a table" stood inside the heading; it now stands beside it (the heading keeps its text, a button is no part of
 a heading), and S40-01's only change is "+{n} more" as a button. No full run in this step (C8).
+
+### Łukasz's answers to step 3 (29 November 2026)
+
+- **Deviation 1 is changed:** the Workspace column shows only while the rows span more than one workspace; a start from
+  one item never shows it (`lineageTableRows` drops it when the rows come from one workspace; its unit test and S41-01
+  follow).
+- **Deviations 2 to 6** are accepted as proposed: "Related to"'s list stays in each answer, read when the picker opens
+  only if the preview misses 1 s (2); the search's scope labels (3); the other tab asked again when it is shown (4); a
+  calculated attribute's Mapping cell opens its input's mapping (5); ↑ ↓ and j k in the search only (6).

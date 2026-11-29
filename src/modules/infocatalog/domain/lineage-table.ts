@@ -520,7 +520,10 @@ function workspaceRows(w: TableWorkspace, input: TableInput, columns: readonly C
   return rows;
 }
 
-/** The columns a row shows: the ticked ones in their order, the workspace with more than one in scope, the related entity with the relationship. */
+/**
+ * The columns a row may show: the ticked ones in their order, the workspace with more than one in scope (dropped again
+ * when the rows come from one workspace only, `lineageTableRows`), the related entity with the relationship.
+ */
 export function shownColumns(picked: readonly PickKey[], workspaces: number, infocube: boolean): ColumnKey[] {
   const on = new Set<string>(picked);
   return COLUMN_ORDER.filter((k) => (k === "ws" ? workspaces > 1 && picked.length > 0 : k === "relEnt" ? on.has("rel") : k === "dim" ? on.has("dim") && infocube : on.has(k)));
@@ -553,6 +556,9 @@ export function lineageTableRows(input: TableInput): TableRows {
       return x.localeCompare(y, "en", { numeric: true, sensitivity: "base" }) * dir;
     });
   }
+  // Łukasz, step 3's deviation 1: the Workspace column only while the rows span more than one workspace
+  if (columns[0] === "ws" && new Set(rows.map((r) => r.workspaceId)).size <= 1)
+    return { columns: columns.slice(1), rows: rows.map((r) => ({ ...r, cells: r.cells.slice(1) })), gaps, infocube };
   return { columns, rows, gaps, infocube };
 }
 

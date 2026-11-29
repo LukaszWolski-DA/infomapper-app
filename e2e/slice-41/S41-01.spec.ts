@@ -54,8 +54,8 @@ test("S41-01: the tab, its start line and the default table: Model → requireme
   await expect(startSelect(page).locator("option:checked")).toHaveText("Everything in the scope");
   await expect(page.getByTestId("line-table-start")).toContainText("related to");
   await expect(page.getByTestId("button-table-related")).toHaveText(/any entity/);
-  // more than one workspace in scope: the Workspace column first
-  expect(await headers(page)).toEqual(["Workspace", "Entity", "Attribute", "Requirement or rule"]);
+  // every row is "Retail Co – DWH"'s (Bank X has none): no Workspace column (step 3's deviation 1; the unit test has two)
+  expect(await headers(page)).toEqual(["Entity", "Attribute", "Requirement or rule"]);
   await expect(summary(page)).toContainText("one row per path over the ticked columns");
   // REQ-101 on Customer: "(whole entity)", no gap
   const whole = tableRows(page).filter({ hasText: "REQ-101" }).first();
@@ -79,8 +79,8 @@ test("S41-01: Open as a table from Customer: its kind's layers, This item, every
   const key = tableKey({ start: ref, cols: "table,col,map,attr,req" });
   await expectTable(page, key);
   await expect(startSelect(page).locator("option:checked")).toHaveText("This item: entity Customer");
-  // the whole organization in scope: the Workspace column too (more than one workspace in scope)
-  expect(await headers(page)).toEqual(["Workspace", "Source table", "Source column", "Mapping", "Attribute", "Requirement or rule"]);
+  // Łukasz, step 3's deviation 1: every row of the item's workspace, so no Workspace column
+  expect(await headers(page)).toEqual(["Source table", "Source column", "Mapping", "Attribute", "Requirement or rule"]);
   // every attribute of Customer (C1: its untouched ones too); others only where Customer's paths reach them (a calculation)
   const db = await readDb(E2E_DB);
   const attrs = db.attribute.filter((a) => a.entity_id === customer && a.deleted_at === null).map((a) => `Customer.${a.name}`);
