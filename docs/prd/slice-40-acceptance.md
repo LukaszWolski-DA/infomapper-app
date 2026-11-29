@@ -730,3 +730,52 @@ the visible gap is at least the rule's minimum (the cut chip at 390 px).
 A search with two conditions costs about 45 ms more than an unfiltered one at KB's size, and about 160 to 200 ms more
 at four times. The new part is every item's layers (111 ms at four times). It joins the costs to check after the merge
 (§ 10: the preview's filtered search, Łukasz's KB by hand, a `fix/` if either misses 1 s). No optimisation now.
+
+## Step 5a: ui:check's covers (29 November 2026)
+
+PR 105's CI passed on `686ab7c`. `fix/ui-check-cover` (PR 106) taught `npm run ui:check` that a drawer while its scrim
+shows and an open pop-over cover the page under them, and that a text cut inside its clip ends at the clip's content box.
+Łukasz merged it into `dev` as `85c6b9bcc73fad11d67be86c5e0189eb7796952a` (no tag); this branch took `dev` in
+`9c593e3`.
+
+## Step 6: the after checks (29 November 2026)
+
+**`npm run ui:check -- --label s40-step6 --only catalog-drawer-lineage,catalog-drawer-impact,catalog-filters,catalog-conditions --widths 1280,1440,1920,390`**
+(`.data/ui-check/s40-step6-20261129-0841/`): six screens (the drawer's Lineage and Impact, the filters open, a chip's
+list, the conditions open, the condition dialog), 42 views. No overlap, no text out of its control, no words run
+together, nothing past the edge, no text cut without an ellipsis, no page wider than the screen. Left, all within WCAG
+2.5.8's spacing exception: the chip's list's 2 check boxes and the dialog's 5, 13 × 13 px and spaced; at 390 px the kind
+tabs' row scrolls with its fade, as in slice 39.
+
+**The bench** (`npx tsx scripts/bench-catalog.ts`, local adapter, medians of 9, nothing else running; reference
+figures, no bar):
+
+| What | KB's size (5,626 items) | Four times (21,904 items) |
+| --- | --- | --- |
+| The page's search "a", unfiltered | 37.3 ms | 145.0 ms |
+| "a", the filters open, none ticked | 108.1 ms | 425.9 ms |
+| "a", Personal data and a gap (two facets) | 110.4 ms | 395.2 ms |
+| "a", two conditions | 88.6 ms | 353.6 ms |
+| "a", a facet and two conditions | 84.0 ms | 349.9 ms |
+| The drawer with Lineage and Impact, Customer | 3.9 ms | 9.2 ms |
+| The drawer, the entity with 200 attributes | 17.4 ms | 17.4 ms |
+| Split: every item's facet values | 20.8 ms | 75.1 ms |
+| Split: the facets' counts and the filter | 15.7 ms | 64.6 ms |
+| Split: every item's layers for the conditions | 37.7 ms | 117.1 ms |
+
+A first run while `ui:check`'s server ran beside it gave about 1.5 times these; it is not counted. The local Postgres
+side of § 10's bench is not run in this step (no `dev:pg`, Łukasz); the round trips are judged on the preview after the
+merge (§ 10).
+
+**The full run:** [E2E run 46239133767](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46239133767) on
+`9c593e3c25cab9b5f4d4b261aa23ee5ca2bf999d`, 15 min 47 s wall-clock: 988 passed, 16 skipped, 0 failed, 0 flaky, no
+expected failures.
+
+| Part | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Time (min) | 12.8 | 10.1 | 12.4 | 9.0 | 11.5 | 6.3 | 6.7 | 9.4 | 4.2 | 6.9 | 8.9 |
+| Heap peak (MB) | 1,216 | 1,672 | 1,254 | 1,348 | 1,353 | 1,423 | 1,520 | 1,548 | 1,635 | 1,168 | 1,853 |
+
+The highest heap peak is part 11's, 1,853 MB (slice 40's specs joined it), against the runner's restart threshold of
+6,431 MB, and near the 2 GB at which CLAUDE.md's rule adds a part or recuts. The last part is not the longest (part 1,
+12.8 min), so the recut rule does not apply.
