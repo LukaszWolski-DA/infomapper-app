@@ -7,6 +7,10 @@
 // Slice 40, step 2: the lineage (`catalogLineage`, `src/domain/model/lineage.ts`) over the same read, pure: its build for
 // every workspace, one entity's Lineage and Impact (the one with the most attributes), and every item's lineage target
 // asked for its requirements and systems (what a filtered search would ask of every item, step 4).
+// Slice 41, step 2: the lineage table's rows over the same read (`lineageTableRows`, pure: each workspace's lineage built,
+// then the paths) for "Everything in the scope" with "Full path" and with every column, on both adapters; the rows as
+// JSON (all, and the first 500 the page gets) and the exports' text (CSV and a Markdown table of every row, before
+// Show's details).
 // Run: npx tsx scripts/bench-catalog.ts
 //      BENCH_PG=postgres://user@127.0.0.1:<port>/<empty database> npx tsx scripts/bench-catalog.ts   (also Postgres;
 //      a database on this machine only, emptied first, never infomapper-dev)
@@ -30,6 +34,9 @@ import { searchCatalog, textMatches } from "../src/modules/infocatalog/domain/se
 import { facetAnswer, workspaceFacetValues, type FacetValue } from "../src/modules/infocatalog/domain/facets";
 import { workspaceItemLayers, type ConditionOptions } from "../src/modules/infocatalog/domain/conditions";
 import { DEFAULT_TABLE } from "../src/modules/infocatalog/domain/table-address";
+import { lineageTableRows, PICKABLE, QUICK_PICKS, tableRowsView, type TableRows } from "../src/modules/infocatalog/domain/lineage-table";
+import { csvText } from "../src/modules/infocatalog/domain/csv";
+import { escapeText, tableLines } from "../src/domain/markdown/markdown";
 import { assertLocalDatabase, preparePostgres } from "../tests/contract/shared";
 import { seedRows } from "./lib/seed-rows";
 
@@ -134,6 +141,27 @@ async function measureLineage(read: CatalogRead<ModuleTable>): Promise<void> {
   });
 }
 
+/** Slice 41, step 2: the lineage table for everything in the scope, Full path and every column. */
+async function measureTable(read: CatalogRead<ModuleTable>): Promise<void> {
+  const kb = (s: string) => `${(Buffer.byteLength(s) / 1024).toFixed(0)} KB`;
+  for (const [label, columns] of [["Full path", QUICK_PICKS[2]!.columns], ["every column", PICKABLE]] as const) {
+    let t: TableRows | null = null;
+    await time(`the lineage table, everything, ${label} (lineageTableRows, each workspace's lineage built)`, () => {
+      const workspaces = read.snapshots.map((snapshot) => {
+        const l = catalogLineage(snapshot);
+        return { snapshot, index: l.index, requirements: l.requirements, target: l.target, ref: l.ref };
+      });
+      t = lineageTableRows({ workspaces, start: { kind: "scope" }, columns, show: [], gapsOnly: false, relatedTo: null, filter: "", sort: null });
+    });
+    const rows = t as unknown as TableRows;
+    const header = rows.columns.map(String);
+    const texts = rows.rows.map((r) => r.cells.map((c) => c.text));
+    const csv = csvText(header, texts);
+    const md = tableLines(header.map(escapeText), texts.map((r) => r.map((x) => (x ? escapeText(x) : "–"))));
+    console.log(`      ${rows.rows.length.toLocaleString("en")} rows (${rows.gaps.toLocaleString("en")} with a gap); as JSON ${kb(JSON.stringify(rows.rows))}, the first 500 ${kb(JSON.stringify(tableRowsView(rows, false)))}; CSV ${kb(csv)}, Markdown ${kb(md)}`);
+  }
+}
+
 async function measure(side: string, raw: DataStore): Promise<void> {
   console.log(`  -- ${side}`);
   const store = timedStore(raw);
@@ -150,6 +178,7 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   await time(`the index (${once.snapshots.length} workspaces)`, () => (index = catalogIndexOf(once)));
   console.log(`    ${index.items.length.toLocaleString("en")} items`);
   if (side === "local adapter") await measureLineage(once);
+  await measureTable(once);
   for (const q of QUERIES) {
     let n = 0;
     await time(`search "${q}"`, () => (n = searchCatalog(index, q).counts.all!));
