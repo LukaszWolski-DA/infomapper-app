@@ -46,6 +46,57 @@ export interface Control {
   readonly coveredBy: number | "other" | null;
   /** In a pop-over that lies over the page (it or an ancestor is `position: fixed`: the toolbox, the picker, a menu). */
   readonly floating?: boolean;
+  /** The cover it lies in (fix/ui-check-cover): its index in `covers`' document order, or null for the page itself. */
+  readonly cover?: number | null;
+  /** The covers lying over its shown part that it is not in (`coversOver`): what it collides with there is not seen. */
+  readonly under?: readonly number[];
+}
+
+/** A surface lying over the page that hides what it covers (fix/ui-check-cover): a side panel open over the canvas
+ *  (`aside[data-overlay="true"]`), a drawer while its scrim shows (InfoCatalog's under 1,100 px), an open pop-over
+ *  (Radix's `[data-radix-popper-content-wrapper]`: a facet chip's list, a menu). Covers come in document order; a later
+ *  one (a portal) lies over an earlier one and over the page. */
+export interface Cover {
+  readonly box: Box;
+}
+
+/** The covers over a control's shown part: every cover later than its own (or every cover, for the page's controls)
+ *  whose box meets it. */
+export function coversOver(own: number | null, visible: Box | null, covers: readonly Cover[]): number[] {
+  if (!visible) return [];
+  const out: number[] = [];
+  covers.forEach((c, i) => {
+    if ((own === null || i > own) && intersect(visible, c.box)) out.push(i);
+  });
+  return out;
+}
+
+/** One of the two lies under a cover the other is in: the part where they meet is not seen. */
+const apart = (a: Control, b: Control) =>
+  (b.cover != null && (a.under ?? []).includes(b.cover)) || (a.cover != null && (b.under ?? []).includes(a.cover));
+
+/** One text node of a control as the page lays it out, with the content boxes of the elements that clip it
+ *  (`overflow-x` hidden or clip) from the text up to the control itself. */
+export interface TextPart {
+  readonly box: Box;
+  readonly clips: readonly Box[];
+}
+
+/** A control's text as shown (fix/ui-check-cover): each text part cut to its clips' content boxes and to the control's
+ *  own box, joined; null when none of it shows. A name cut with an ellipsis ends inside its clip's padding, not at its
+ *  edge, so the gap to the control beside it is the one the eye sees. */
+export function shownText(rect: Box, parts: readonly TextPart[]): Box | null {
+  let x = Infinity, y = Infinity, r = -Infinity, b = -Infinity;
+  for (const p of parts) {
+    let box: Box | null = intersect(p.box, { x: rect.x, y: p.box.y, w: rect.w, h: p.box.h });
+    for (const c of p.clips) if (box) box = intersect(box, { x: c.x, y: box.y, w: c.w, h: box.h });
+    if (!box) continue;
+    x = Math.min(x, box.x);
+    y = Math.min(y, box.y);
+    r = Math.max(r, box.x + box.w);
+    b = Math.max(b, box.y + box.h);
+  }
+  return r > x ? { x, y, w: r - x, h: b - y } : null;
 }
 
 export interface Overlap {
@@ -80,6 +131,8 @@ export function overlaps(controls: readonly Control[], tolerance = OVERLAP_PX): 
       if (a.coveredBy === "other" || b.coveredBy === "other") continue;
       // a pop-over over the page covers what it lies on: the covered control below it is not seen (slice 37, step 3b)
       if (!!a.floating !== !!b.floating && (a.floating ? b : a).coveredBy !== null) continue;
+      // a cover (a pop-over, a drawer over its scrim) hides the part of the page it lies on (fix/ui-check-cover)
+      if (apart(a, b)) continue;
       const box = intersect(a.visible!, b.visible!);
       if (box && box.w > tolerance && box.h > tolerance) out.push({ a, b, w: Math.round(box.w), h: Math.round(box.h) });
     }
@@ -109,7 +162,7 @@ export function crowdedTexts(controls: readonly Control[], min = WORD_GAP_PX): C
   for (let i = 0; i < cs.length; i++) {
     for (let j = i + 1; j < cs.length; j++) {
       const [a, b] = cs[i]!.textBox!.x <= cs[j]!.textBox!.x ? [cs[i]!, cs[j]!] : [cs[j]!, cs[i]!];
-      if (a.inside.includes(b.id) || b.inside.includes(a.id)) continue;
+      if (a.inside.includes(b.id) || b.inside.includes(a.id) || apart(a, b)) continue;
       const ta = a.textBox!, tb = b.textBox!;
       const sameLine = Math.min(ta.y + ta.h, tb.y + tb.h) - Math.max(ta.y, tb.y) > Math.min(ta.h, tb.h) / 2;
       const gap = tb.x - (ta.x + ta.w);
@@ -142,7 +195,7 @@ export function smallTargets(controls: readonly Control[]): SmallTarget[] {
   return small.map((control) => {
     const p = centre(control.rect);
     const spaced = targets.every((t) => {
-      if (t === control || t.inside.includes(control.id) || control.inside.includes(t.id)) return true;
+      if (t === control || t.inside.includes(control.id) || control.inside.includes(t.id) || apart(control, t)) return true;
       if (distanceTo(p, t.rect) < TARGET_PX / 2) return false;
       if (small.includes(t)) {
         const q = centre(t.rect);

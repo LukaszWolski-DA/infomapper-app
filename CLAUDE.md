@@ -574,9 +574,15 @@ visual polish may improve, behaviour may not change without a decision.
   390 px light: overlaps, controls past the edge, text out of its control, words run together, targets under 24 px
   (WCAG 2.5.8's spacing), cut text, pages wider than the screen, and the kinds of control, into
   `.data/ui-check/<label>-<time>/` (`report.md`, `report.json`, screenshots). `--only a,b` (screens by prefix),
-  `--widths`, `--themes`, `--url` (a running server). A side panel open over the canvas (`aside[data-overlay="true"]`,
-  the only such rule, slice 38) covers what lies under it, as a dialog does: a control under it is left out of the
-  overlaps, words run together and small targets. `--compare <before> <after> [--slice <n>]` writes
+  `--widths`, `--themes`, `--url` (a running server). **Covers** (`Cover`, `coversOver`): a side panel open over the
+  canvas (`aside[data-overlay="true"]`, slice 38), a drawer while its scrim shows (the element after a shown
+  `[data-testid$="-scrim"]`: InfoCatalog's under 1,100 px) and an open pop-over (`[data-radix-popper-content-wrapper]`,
+  a facet chip's list) hide what lies under them, as a dialog does (fix/ui-check-cover): a control whose centre one
+  covers is left out of the overlaps, words run together and small targets, and a control partly under one does not
+  collide with that cover's controls (nor count against their spacing); covers come in document order, a later one over
+  an earlier one. **A control's text as shown** (`shownText`): each text node cut to the content boxes of the elements
+  that clip it, up to the control, so a name cut with an ellipsis ends inside its clip's padding and the gap to its
+  neighbour is the one seen. `--compare <before> <after> [--slice <n>]` writes
   `.data/ui-check/slice-37-before-and-after.html`. React Flow's attribution link is a named exception. Not part of the
   e2e run or CI; never against Postgres.
 - **The canvas toolbar** (slice 38, D-90): `src/canvas/CanvasToolbar.tsx`, in `AppShell`'s `<main>` through the slot
