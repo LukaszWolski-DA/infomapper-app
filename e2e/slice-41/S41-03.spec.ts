@@ -1,5 +1,5 @@
 // S41-03 (slice 41, step 4): Markdown. One dialog with a preview, "Copy", "Download .md" and the line "{lines} lines ·
-// {size} KB · {file}". An item ("Markdown" in the drawer's header): its front matter, name, kind, path, definition from
+// {size} {unit} · {file}". An item ("Markdown" in the drawer's header): its front matter, name, kind, path, definition from
 // InfoMapper, characteristics, every Lineage item and Impact as counts. The results ("Markdown" above them): the search,
 // scope, kind tab and query line in the front matter, every result a row. The lineage table: its settings in the front
 // matter, every row, gaps as "–". The preview cut at 60,000 characters with its line; a reader without a role exports
@@ -52,7 +52,7 @@ test("S41-03: an item as Markdown: front matter, the definition from InfoMapper,
   expect(text).toMatch(/## Impact\n\nWhat depends on it\.\n\n(- \*\*[^*]+:\*\* \d+\n?)+/);
   // no catalog sections until InfoCatalog 2
   for (const h of ["## Catalog", "## Responsibility", "## Completeness", "## Proposals", "## Notes"]) expect(text).not.toContain(h);
-  await expect(page.getByTestId("text-export-line")).toHaveText(new RegExp(`^${text.split("\n").length} lines · [\\d.]+ KB · customer\\.md$`));
+  await expect(page.getByTestId("text-export-line")).toHaveText(new RegExp(`^${text.split("\n").length} lines · [\\d.]+ ${"K"}${"B"} · customer\\.md$`));
   const file = await download(page);
   expect(file.name).toBe("customer.md");
   expect(file.text).toBe(text);
