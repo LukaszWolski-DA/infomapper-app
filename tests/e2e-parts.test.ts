@@ -7,12 +7,12 @@ import { PART_COUNT, PART_STARTS, listedFiles, partFolders } from "../e2e/parts"
 // chore recut e2e parts; nine since chore ninth e2e part; ten since chore e2e recut; eleven since chore e2e parts recut; recut after slice 39): every
 // folder runs in exactly one part, in Playwright's order; `npm run e2e -- --list` lists each part's files as its run
 // finds them, the same files as one plain list of the whole e2e folder, and GitHub Actions runs exactly those (CI-02).
-const FOLDERS = ["fixes", "measure", "slice-00", "slice-01b", "slice-02a", "slice-03b", "slice-04a", "slice-06b", "slice-07a", "slice-07c", "slice-08", "slice-10b", "slice-10c", "slice-13", "slice-14a", "slice-15d", "slice-16", "slice-22", "slice-23", "slice-25", "slice-26", "slice-28", "slice-30", "slice-39"];
+const FOLDERS = ["fixes", "measure", "slice-00", "slice-01b", "slice-02a", "slice-03b", "slice-04a", "slice-06b", "slice-07a", "slice-08", "slice-09", "slice-10b", "slice-10c", "slice-13", "slice-14a", "slice-15c", "slice-15d", "slice-19", "slice-20", "slice-25", "slice-26", "slice-33", "slice-34", "slice-40"];
 
 describe("e2e parts", () => {
   it("has eleven parts", () => {
     expect(PART_COUNT).toBe(11);
-    expect(PART_STARTS).toEqual(["slice-02a", "slice-04a", "slice-07a", "slice-08", "slice-10c", "slice-14a", "slice-16", "slice-23", "slice-26", "slice-30"]);
+    expect(PART_STARTS).toEqual(["slice-02a", "slice-04a", "slice-07a", "slice-09", "slice-10c", "slice-14a", "slice-15d", "slice-20", "slice-26", "slice-34"]);
   });
 
   it("puts every folder in exactly one part, in order", () => {
@@ -22,14 +22,14 @@ describe("e2e parts", () => {
       ["fixes", "measure", "slice-00", "slice-01b"],
       ["slice-02a", "slice-03b"],
       ["slice-04a", "slice-06b"],
-      ["slice-07a", "slice-07c"],
-      ["slice-08", "slice-10b"],
+      ["slice-07a", "slice-08"],
+      ["slice-09", "slice-10b"],
       ["slice-10c", "slice-13"],
-      ["slice-14a", "slice-15d"],
-      ["slice-16", "slice-22"],
-      ["slice-23", "slice-25"],
-      ["slice-26", "slice-28"],
-      ["slice-30", "slice-39"],
+      ["slice-14a", "slice-15c"],
+      ["slice-15d", "slice-19"],
+      ["slice-20", "slice-25"],
+      ["slice-26", "slice-33"],
+      ["slice-34", "slice-40"],
     ]);
   });
 
