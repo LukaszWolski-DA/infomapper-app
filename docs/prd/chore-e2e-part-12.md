@@ -55,7 +55,7 @@ process, as the job summary reads it.
   which on slice 40's figures (about 235 MB retained and a spike up to about 700 MB) gives an expected peak of about
   1,300 to 1,550 MB.
 - **Parts 4 and 9,** whose folders did not change, peaked higher than in PR 109's run: 1,785 MB (was 1,471) and
-  1,831 MB (was 1,425), under the line but near it. PR 109's model expected about 1,500 MB for both; the gap is a spike's
+  1,831 MB (was 1,425), under the line but near it. PR 109's model's highest expected peak was 1,507 MB (part 4); the gap is a spike's
   spread, as that doc saw for part 11 (its "What changed"). If either passes 1,900 MB in a later run, a separate chore
   recuts them; nothing in this branch touches them.
 - **Time:** the longest job is part 2, 16:27 (899 s of tests, against 589 s in PR 109's run), its folders unchanged;
