@@ -30,8 +30,11 @@ import {
   type ItemLayers,
 } from "@/modules/infocatalog/domain/conditions";
 import { catalogView, KIND_WORDS, markText, shownTabs, type CatalogState, type CatalogView } from "@/modules/infocatalog/domain/view";
-import { OFF_CANVAS, offCanvasText, parseItemRef, type CatalogItemView } from "@/modules/infocatalog/domain/item";
+import { itemRefText, OFF_CANVAS, offCanvasText, parseItemRef, type CatalogItemView } from "@/modules/infocatalog/domain/item";
 import { lineageViews } from "@/modules/infocatalog/domain/lineage-view";
+import { lineageTableRows, type TableStart } from "@/modules/infocatalog/domain/lineage-table";
+import { RESULTS_START, SCOPE_START } from "@/modules/infocatalog/domain/table-address";
+import { columnViews, tableRowsOut, type CatalogTableView } from "@/modules/infocatalog/domain/table-view";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
 import { getDataStore } from "@/data";
@@ -141,6 +144,34 @@ const TAB_SOURCES: readonly (CatalogTab & { on?: (w: CatalogWorkspace) => boolea
 ];
 
 /**
+ * Slice 40's facets and conditions over one read (S40-03, S40-04), each workspace's lineage from `lineageOf` (built once
+ * by a caller that needs it again, slice 41's table): the facets' answer, the conditions kept, whether an item holds
+ * them, the conditions' values. Every condition and every facet must hold; the facets' counts take the conditions too.
+ */
+function filtersOver(
+  perWorkspace: readonly (readonly [WorkspaceSnapshot<ModuleTable>, CatalogItem[]])[],
+  index: CatalogIndex,
+  state: CatalogState,
+  panel: boolean,
+  lineageOf: (snapshot: WorkspaceSnapshot<ModuleTable>) => CatalogLineage,
+) {
+  const values = new Map<string, FacetValue[]>();
+  const layers = new Map<string, ItemLayers>();
+  const options: ConditionOptions = new Map();
+  const wantLayers = panel || state.conditions.length > 0;
+  for (const [snapshot, items] of perWorkspace) {
+    const lineage = lineageOf(snapshot);
+    const input = { index: lineage.index, lookup: lineage.requirements.lookup, target: lineage.target };
+    for (const [k, v] of workspaceFacetValues(snapshot, items, input)) values.set(k, v);
+    if (wantLayers) for (const [k, v] of workspaceItemLayers(snapshot, items, input, options)) layers.set(k, v);
+  }
+  const conditions = keptConditions(state.conditions, options);
+  const holds = (item: CatalogItem) => conditions.every((c) => conditionHolds(layers.get(itemKey(item)), c));
+  const facets = facetAnswer(values, textMatches(index, state.q, state.kind).filter(holds), state.filters);
+  return { facets, conditions, holds, options };
+}
+
+/**
  * A search page's view of a state (S39-03, C1): the organization and the scope as the person reads them, the tabs shown
  * there, one catalog read and the search; null when the person may not read the organization or the workspace (the page
  * answers "not found"). A tab that is not shown in the scope reads as "All".
@@ -168,20 +199,7 @@ export async function catalogSearchView(
   // slice 40 (§ 7): the facets and the conditions only while the filters are open or one is set; an unfiltered search
   // does nothing more
   if (!panel && !state.filters.length && !state.conditions.length) return catalogView(state, searchCatalog(index, state.q, state.kind), tabs, scope);
-  const values = new Map<string, FacetValue[]>();
-  const layers = new Map<string, ItemLayers>();
-  const options: ConditionOptions = new Map();
-  const wantLayers = panel || state.conditions.length > 0;
-  for (const [snapshot, items] of perWorkspace) {
-    const lineage = catalogLineage(snapshot);
-    const input = { index: lineage.index, lookup: lineage.requirements.lookup, target: lineage.target };
-    for (const [k, v] of workspaceFacetValues(snapshot, items, input)) values.set(k, v);
-    if (wantLayers) for (const [k, v] of workspaceItemLayers(snapshot, items, input, options)) layers.set(k, v);
-  }
-  // S40-04: every condition and every facet must hold; the facets' counts take the conditions too
-  const conditions = keptConditions(state.conditions, options);
-  const holds = (item: CatalogItem) => conditions.every((c) => conditionHolds(layers.get(itemKey(item)), c));
-  const facets = facetAnswer(values, textMatches(index, state.q, state.kind).filter(holds), state.filters);
+  const { facets, conditions, holds, options } = filtersOver(perWorkspace, index, state, panel, (snapshot) => catalogLineage(snapshot));
   const kept: CatalogState = { ...state, filters: facets.filters, conditions: conditions.map(conditionToken) };
   const workspace = state.scope ? scope.find((w) => w.id === state.scope)?.name ?? null : null;
   const query = queryLine({
@@ -199,6 +217,81 @@ export async function catalogSearchView(
     conditionOptions: panel ? Object.fromEntries([...options.keys()].map((k) => [k, conditionOptionsFor(k.split(".")[0] as ConditionLayer, k.split(".")[1]!, options)])) : null,
     query,
   });
+}
+
+/**
+ * The lineage table's view of a state (slice 41, S41-01, S41-02, C5): one catalog read as the search's, each
+ * workspace's lineage built once, the rows from the lineage table's pure function (`lineageTableRows`), the first 500
+ * for the page and the counts. "Search results" are every result of the search with its facets and conditions (step
+ * 1's correction 5). A start or a "related to" the reader may not read, or that is no item, reads as none (C7's rule).
+ * Null when the person may not read the organization or the workspace (the page's "not found").
+ */
+export async function catalogTableView(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], asked: CatalogState): Promise<CatalogTableView | null> {
+  const organization = readable.find((o) => o.id === asked.org);
+  if (!organization) return null;
+  const scope = asked.scope ? organization.workspaces.filter((w) => w.id === asked.scope) : organization.workspaces;
+  if (asked.scope && !scope.length) return null;
+  const tabs = shownTabs(TAB_SOURCES, scope);
+  const state: CatalogState = { ...asked, kind: asked.kind === ALL_TAB || tabs.some((t) => t.key === asked.kind) ? asked.kind : ALL_TAB };
+  const read = scope.length
+    ? await getDataStore(STORE_SCHEMA).catalog.read(userId, unlocked, { organizationId: organization.id, workspaceId: asked.scope }, CATALOG_TABLES)
+    : { organization, snapshots: [] };
+  if (!read) return null;
+  const perWorkspace = read.snapshots.map((s) => [s, workspaceCatalogItems(s)] as const);
+  const index = catalogIndex(perWorkspace.flatMap(([, items]) => items), tabs, read.snapshots.map((s) => s.workspace.id));
+  const lineages = new Map(read.snapshots.map((s) => [s.workspace.id, catalogLineage(s)]));
+  const lineageOf = (s: WorkspaceSnapshot<ModuleTable>) => lineages.get(s.workspace.id)!;
+  // the search's results, every one, with slice 40's facets and conditions when set
+  const filtered = state.filters.length || state.conditions.length ? filtersOver(perWorkspace, index, state, false, lineageOf) : null;
+  const results = textMatches(index, state.q, state.kind).filter((i) => !filtered || (filtered.facets.keep(i) && filtered.holds(i)));
+  const shownResults = state.q.trim() || state.kind !== ALL_TAB ? results : [];
+  // the start: an item it may read, the results, or everything
+  const itemByRef = (ref: string | null) => {
+    const r = parseItemRef(ref);
+    if (!r) return null;
+    const pair = perWorkspace.find(([s]) => s.workspace.id === r.workspaceId);
+    return pair?.[1].find((i) => i.kind === r.kind && i.id === r.id && SHOWN_KINDS.has(i.kind)) ?? null;
+  };
+  const startItem = state.table.start === RESULTS_START || state.table.start === SCOPE_START ? null : itemByRef(state.table.start);
+  const start: TableStart = startItem ? { kind: "items", items: [startItem] } : state.table.start === RESULTS_START ? { kind: "items", items: shownResults } : { kind: "scope" };
+  const related = itemByRef(state.table.relatedTo);
+  const relatedTo = related && related.kind === "entity" ? related : null;
+  const kept: CatalogState = {
+    ...state,
+    table: { ...state.table, start: startItem ? state.table.start : state.table.start === RESULTS_START ? RESULTS_START : SCOPE_START, relatedTo: relatedTo ? state.table.relatedTo : null },
+  };
+  const t = lineageTableRows({
+    workspaces: read.snapshots.map((snapshot) => {
+      const l = lineageOf(snapshot);
+      return { snapshot, index: l.index, requirements: l.requirements, target: l.target, ref: l.ref };
+    }),
+    start,
+    columns: kept.table.columns,
+    show: kept.table.show,
+    gapsOnly: kept.table.gapsOnly,
+    relatedTo: relatedTo ? { workspaceId: relatedTo.workspaceId, entityId: relatedTo.id } : null,
+    filter: kept.table.filter,
+    sort: kept.table.sort,
+  });
+  const { workspaces, rows } = tableRowsOut(t, !!kept.table.sort && t.columns.includes(kept.table.sort.column));
+  const many = read.snapshots.length > 1;
+  const names = new Map(read.snapshots.map((s) => [s.workspace.id, s.workspace.name]));
+  const entities = perWorkspace
+    .flatMap(([s, items]) => items.filter((i) => i.kind === "entity").map((i) => ({ ref: itemRefText({ kind: i.kind, workspaceId: i.workspaceId, id: i.id }), label: many ? `${i.name} · ${s.workspace.name}` : i.name })))
+    .sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
+  return {
+    state: kept,
+    columns: columnViews(t.columns),
+    workspaces,
+    rows,
+    total: t.rows.length,
+    gaps: t.gaps,
+    infocube: t.infocube,
+    startItem: startItem ? { ref: kept.table.start, label: `${startItem.kindLabel.toLowerCase()} ${startItem.name}` } : null,
+    results: shownResults.length,
+    relatedTo: relatedTo ? { ref: kept.table.relatedTo!, label: many ? `${relatedTo.name} · ${names.get(relatedTo.workspaceId) ?? ""}` : relatedTo.name } : null,
+    entities,
+  };
 }
 
 /** An item's details: InfoMapper's kinds, else the module whose kind it is. */
@@ -277,6 +370,6 @@ export async function offCanvasNotice(workspaceId: Uuid, ref: string): Promise<s
 }
 
 // slice 39: what `src/app`'s catalog route reads of InfoCatalog (the address and the view), through the composition root
-export { addressOf, stateOf } from "@/modules/infocatalog/domain/address";
+export { addressOf, stateFromInput, stateOf } from "@/modules/infocatalog/domain/address";
 export { OFF_CANVAS };
-export type { CatalogItemView, CatalogState, CatalogView };
+export type { CatalogItemView, CatalogState, CatalogTableView, CatalogView };

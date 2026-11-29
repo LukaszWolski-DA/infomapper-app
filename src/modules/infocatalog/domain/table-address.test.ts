@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressOf, stateOf } from "./address";
+import { addressOf, stateFromInput, stateOf } from "./address";
 import { DEFAULT_COLUMNS, DEFAULT_SHOW, QUICK_PICKS } from "./lineage-table";
 import { DEFAULT_TABLE, ROW_FILTER_MAX, tableStateOf, tabOf, type TableState } from "./table-address";
 
@@ -70,5 +70,13 @@ describe("the lineage table's address (slice 41, § 7)", () => {
     expect(t.filter).toHaveLength(ROW_FILTER_MAX);
     expect(tableStateOf({ sort: "req.asc" }).sort).toEqual({ column: "req", dir: 1 });
     expect(tableStateOf({ sort: "req.up" }).sort).toBeNull();
+  });
+
+  it("reads a state the browser sent as the address reads it (the server actions)", () => {
+    const state = { ...stateOf({ q: "a", f: "class:PII" }, "o"), tab: "lineage" as const, table: { ...DEFAULT_TABLE, columns: QUICK_PICKS[1]!.columns, show: [], gapsOnly: true, sort: { column: "attr" as const, dir: 1 as const } } };
+    expect(stateFromInput(state)).toEqual(state);
+    expect(stateFromInput({ org: "o", tab: 5, table: { columns: ["x", 3], sort: { column: "nope" } } })).toEqual({ ...stateOf({}, "o"), table: { ...DEFAULT_TABLE, columns: [] } });
+    expect(stateFromInput({ q: "a" })).toBeNull();
+    expect(stateFromInput(null)).toBeNull();
   });
 });

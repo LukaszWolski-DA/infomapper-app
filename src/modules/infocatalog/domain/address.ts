@@ -54,3 +54,32 @@ export function addressOf(state: CatalogState): string {
   if (state.item) p.set("item", state.item);
   return `/catalog?${p.toString()}`;
 }
+
+/**
+ * Slice 41: a state the browser sent (a server action's input), read as an address is: every field through the same
+ * lenient reads, so an odd one reads as its default. Null without an organization.
+ */
+export function stateFromInput(input: unknown): CatalogState | null {
+  const x = (input ?? {}) as Record<string, unknown>;
+  if (typeof x.org !== "string") return null;
+  const text = (v: unknown) => (typeof v === "string" ? v : undefined);
+  const texts = (v: unknown) => (Array.isArray(v) ? v.filter((s): s is string => typeof s === "string") : []);
+  const t = (x.table ?? {}) as Record<string, unknown>;
+  const sort = (t.sort ?? null) as { column?: unknown; dir?: unknown } | null;
+  const params: Record<string, string | string[] | undefined> = {
+    q: text(x.q),
+    scope: text(x.scope),
+    kind: text(x.kind),
+    item: text(x.item),
+    f: texts(x.filters),
+    c: texts(x.conditions),
+    tab: text(x.tab),
+    start: text(t.start),
+    cols: Array.isArray(t.columns) ? texts(t.columns).join(",") : undefined,
+    show: Array.isArray(t.show) ? [...texts(t.show), ...(t.gapsOnly === true ? ["gaps"] : [])].join(",") : t.gapsOnly === true ? "status,gaps" : undefined,
+    rel: text(t.relatedTo),
+    lf: text(t.filter),
+    sort: sort && typeof sort.column === "string" ? `${sort.column}.${sort.dir === 1 ? "asc" : "desc"}` : undefined,
+  };
+  return stateOf(params, x.org);
+}
