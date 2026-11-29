@@ -34,7 +34,8 @@ import { itemRefText, OFF_CANVAS, offCanvasText, parseItemRef, type CatalogItemV
 import { lineageViews } from "@/modules/infocatalog/domain/lineage-view";
 import { lineageTableRows, type TableStart } from "@/modules/infocatalog/domain/lineage-table";
 import { RESULTS_START, SCOPE_START } from "@/modules/infocatalog/domain/table-address";
-import { columnViews, tableRowsOut, type CatalogTableView } from "@/modules/infocatalog/domain/table-view";
+import { columnViews, resultsLabel, tableRowsOut, type CatalogTableView } from "@/modules/infocatalog/domain/table-view";
+import { itemMarkdown, resultsCsv, resultsMarkdown, tableCsv, tableMarkdown, type ExportFile } from "@/modules/infocatalog/domain/exports";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
 import { getDataStore } from "@/data";
@@ -219,14 +220,8 @@ export async function catalogSearchView(
   });
 }
 
-/**
- * The lineage table's view of a state (slice 41, S41-01, S41-02, C5): one catalog read as the search's, each
- * workspace's lineage built once, the rows from the lineage table's pure function (`lineageTableRows`), the first 500
- * for the page and the counts. "Search results" are every result of the search with its facets and conditions (step
- * 1's correction 5). A start or a "related to" the reader may not read, or that is no item, reads as none (C7's rule).
- * Null when the person may not read the organization or the workspace (the page's "not found").
- */
-export async function catalogTableView(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], asked: CatalogState): Promise<CatalogTableView | null> {
+/** One read of a state's scope (slice 39's search, slice 41's table and exports): the organization, the tabs, the items. */
+async function scopeRead(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], asked: CatalogState) {
   const organization = readable.find((o) => o.id === asked.org);
   if (!organization) return null;
   const scope = asked.scope ? organization.workspaces.filter((w) => w.id === asked.scope) : organization.workspaces;
@@ -241,10 +236,35 @@ export async function catalogTableView(userId: Uuid, unlocked: ReadonlySet<Uuid>
   const index = catalogIndex(perWorkspace.flatMap(([, items]) => items), tabs, read.snapshots.map((s) => s.workspace.id));
   const lineages = new Map(read.snapshots.map((s) => [s.workspace.id, catalogLineage(s)]));
   const lineageOf = (s: WorkspaceSnapshot<ModuleTable>) => lineages.get(s.workspace.id)!;
-  // the search's results, every one, with slice 40's facets and conditions when set
-  const filtered = state.filters.length || state.conditions.length ? filtersOver(perWorkspace, index, state, false, lineageOf) : null;
-  const results = textMatches(index, state.q, state.kind).filter((i) => !filtered || (filtered.facets.keep(i) && filtered.holds(i)));
-  const shownResults = state.q.trim() || state.kind !== ALL_TAB ? results : [];
+  return { organization, scope, tabs, state, read, perWorkspace, index, lineageOf };
+}
+type ScopeRead = NonNullable<Awaited<ReturnType<typeof scopeRead>>>;
+
+/**
+ * Every result of the search (not the first 200) with slice 40's facets and conditions when set, and its query line
+ * (S40-04); nothing on "All" without words, as the search (step 1's correction 5).
+ */
+function searchResults(ctx: ScopeRead): { items: CatalogItem[]; query: string } {
+  const { state, perWorkspace, index, lineageOf, scope } = ctx;
+  if (!state.q.trim() && state.kind === ALL_TAB) return { items: [], query: "" };
+  if (!state.filters.length && !state.conditions.length) return { items: textMatches(index, state.q, state.kind), query: "" };
+  const { facets, conditions, holds, options } = filtersOver(perWorkspace, index, state, false, lineageOf);
+  const workspace = state.scope ? scope.find((w) => w.id === state.scope)?.name ?? null : null;
+  const query = queryLine({ kind: state.kind === ALL_TAB ? null : KIND_WORDS[state.kind] ?? state.kind, q: state.q, workspace, facets: facets.labels.map((l) => ({ ...l, facet: facetOf(l.token) })), conditions, options });
+  return { items: textMatches(index, state.q, state.kind).filter((i) => facets.keep(i) && holds(i)), query };
+}
+
+/**
+ * The lineage table of a state (slice 41, S41-01, S41-02, C5): one catalog read, each workspace's lineage built once, the
+ * rows from the lineage table's pure function (`lineageTableRows`). "Search results" are every result of the search with
+ * its facets and conditions. A start or a "related to" the reader may not read, or that is no item, reads as none (C7's
+ * rule). Null when the person may not read the organization or the workspace (the page's "not found").
+ */
+async function tableOf(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], asked: CatalogState) {
+  const ctx = await scopeRead(userId, unlocked, readable, asked);
+  if (!ctx) return null;
+  const { state, perWorkspace, read, lineageOf } = ctx;
+  const results = searchResults(ctx).items;
   // the start: an item it may read, the results, or everything
   const itemByRef = (ref: string | null) => {
     const r = parseItemRef(ref);
@@ -253,7 +273,7 @@ export async function catalogTableView(userId: Uuid, unlocked: ReadonlySet<Uuid>
     return pair?.[1].find((i) => i.kind === r.kind && i.id === r.id && SHOWN_KINDS.has(i.kind)) ?? null;
   };
   const startItem = state.table.start === RESULTS_START || state.table.start === SCOPE_START ? null : itemByRef(state.table.start);
-  const start: TableStart = startItem ? { kind: "items", items: [startItem] } : state.table.start === RESULTS_START ? { kind: "items", items: shownResults } : { kind: "scope" };
+  const start: TableStart = startItem ? { kind: "items", items: [startItem] } : state.table.start === RESULTS_START ? { kind: "items", items: results } : { kind: "scope" };
   const related = itemByRef(state.table.relatedTo);
   const relatedTo = related && related.kind === "entity" ? related : null;
   const kept: CatalogState = {
@@ -273,10 +293,19 @@ export async function catalogTableView(userId: Uuid, unlocked: ReadonlySet<Uuid>
     filter: kept.table.filter,
     sort: kept.table.sort,
   });
-  const { workspaces, rows } = tableRowsOut(t, !!kept.table.sort && t.columns.includes(kept.table.sort.column));
   const many = read.snapshots.length > 1;
   const names = new Map(read.snapshots.map((s) => [s.workspace.id, s.workspace.name]));
-  const entities = perWorkspace
+  const relatedLabel = relatedTo ? (many ? `${relatedTo.name} · ${names.get(relatedTo.workspaceId) ?? ""}` : relatedTo.name) : null;
+  return { ctx, kept, t, startItem, results, relatedTo, relatedLabel, many };
+}
+
+/** S41-01, S41-02: the table's view for the page: the first 500 rows and the counts. */
+export async function catalogTableView(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], asked: CatalogState): Promise<CatalogTableView | null> {
+  const x = await tableOf(userId, unlocked, readable, asked);
+  if (!x) return null;
+  const { ctx, kept, t, startItem, results, relatedTo, relatedLabel, many } = x;
+  const { workspaces, rows } = tableRowsOut(t, !!kept.table.sort && t.columns.includes(kept.table.sort.column));
+  const entities = ctx.perWorkspace
     .flatMap(([s, items]) => items.filter((i) => i.kind === "entity").map((i) => ({ ref: itemRefText({ kind: i.kind, workspaceId: i.workspaceId, id: i.id }), label: many ? `${i.name} · ${s.workspace.name}` : i.name })))
     .sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
   return {
@@ -287,11 +316,88 @@ export async function catalogTableView(userId: Uuid, unlocked: ReadonlySet<Uuid>
     total: t.rows.length,
     gaps: t.gaps,
     infocube: t.infocube,
-    startItem: startItem ? { ref: kept.table.start, label: `${startItem.kindLabel.toLowerCase()} ${startItem.name}` } : null,
-    results: shownResults.length,
-    relatedTo: relatedTo ? { ref: kept.table.relatedTo!, label: many ? `${relatedTo.name} · ${names.get(relatedTo.workspaceId) ?? ""}` : relatedTo.name } : null,
+    startItem: startItem ? { ref: kept.table.start, label: startLabel(startItem) } : null,
+    results: results.length,
+    relatedTo: relatedTo && relatedLabel ? { ref: kept.table.relatedTo!, label: relatedLabel } : null,
     entities,
   };
+}
+
+const startLabel = (item: CatalogItem) => `${item.kindLabel.toLowerCase()} ${item.name}`;
+const scopeText = (organization: CatalogOrganization, scope: Uuid | null) =>
+  scope ? `Workspace: ${organization.workspaces.find((w) => w.id === scope)?.name ?? ""}` : `Whole organization: ${organization.name}`;
+
+/** When an export is made, as the reader's browser says it (`localTimestamp`), and its offset from UTC in minutes. */
+export interface ExportTime {
+  readonly generated: string;
+  readonly offset: number;
+}
+
+/** A time (ISO) to the minute in the reader's zone ("2026-11-21 09:05"). */
+const timeIn = (offset: number) => (iso: string) => {
+  const d = new Date(new Date(iso).getTime() + offset * 60_000);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+};
+
+/** S41-03, S41-04: the lineage table as Markdown or CSV, every row, Show's details as columns (C5: its own read). */
+export async function catalogTableExport(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], asked: CatalogState, format: "md" | "csv", when: ExportTime): Promise<ExportFile | null> {
+  const x = await tableOf(userId, unlocked, readable, asked);
+  if (!x) return null;
+  const { ctx, kept, t, startItem, results, relatedLabel } = x;
+  const input = {
+    rows: t,
+    show: kept.table.show,
+    startFrom: startItem ? `This item: ${startLabel(startItem)}` : kept.table.start === RESULTS_START ? resultsLabel(kept.q, results.length) : "Everything in the scope",
+    fileStem: startItem ? startItem.name : kept.table.start === RESULTS_START ? "results" : "all",
+    scope: scopeText(ctx.organization, kept.scope),
+    relatedTo: relatedLabel,
+    rowFilter: kept.table.filter,
+    gapsOnly: kept.table.gapsOnly,
+    organization: ctx.organization.name,
+    generated: when.generated,
+  };
+  return format === "csv" ? tableCsv(input) : tableMarkdown(input);
+}
+
+/** S41-03, S41-04: the search's results as Markdown or CSV, every result with the facets, conditions and kind tab. */
+export async function catalogResultsExport(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], asked: CatalogState, format: "md" | "csv", when: ExportTime): Promise<ExportFile | null> {
+  const ctx = await scopeRead(userId, unlocked, readable, asked);
+  if (!ctx) return null;
+  const { items, query } = searchResults(ctx);
+  // the search's order (S39-03): its ranking over every result
+  const kept = new Set(items);
+  const ranked = searchCatalog(ctx.index, ctx.state.q, ctx.state.kind, Number.MAX_SAFE_INTEGER, (i) => kept.has(i)).results.map((r) => r.item);
+  const order = ctx.state.q.trim() || ctx.state.kind !== ALL_TAB ? ranked : [];
+  const names = new Map(ctx.read.snapshots.map((s) => [s.workspace.id, s.workspace.name]));
+  const classes = new Map<Uuid, string[]>();
+  for (const s of ctx.read.snapshots) {
+    const m = s.model;
+    const name = new Map(m.classifications.filter((c) => c.deleted_at === null).map((c) => [c.id, c.name]));
+    for (const k of m.classificationLinks) {
+      const at = k.deleted_at === null ? (k.source_column_id ?? k.source_table_id) : null;
+      const n = name.get(k.classification_id);
+      if (at && n) (classes.get(at) ?? classes.set(at, []).get(at)!).push(n);
+    }
+  }
+  const tab = ctx.tabs.find((t) => t.key === ctx.state.kind);
+  const input = {
+    q: ctx.state.q,
+    scope: scopeText(ctx.organization, ctx.state.scope),
+    kind: tab?.label ?? "All",
+    filter: query,
+    organization: ctx.organization.name,
+    generated: when.generated,
+    rows: order.map((i) => ({
+      kind: i.kindLabel,
+      item: i.name,
+      workspace: names.get(i.workspaceId) ?? "",
+      details: i.path,
+      definition: (i.definition ?? "").replace(/\s*\n\s*/g, " "),
+      classifications: [...(classes.get(i.id) ?? []), ...(i.marks.some((m) => m.t === "pii") && !classes.has(i.id) ? ["Personal data"] : [])].join(", "),
+    })),
+  };
+  return format === "csv" ? resultsCsv(input) : resultsMarkdown(input);
 }
 
 /** An item's details: InfoMapper's kinds, else the module whose kind it is. */
@@ -304,7 +410,7 @@ function detailsOf(snapshot: WorkspaceSnapshot<ModuleTable>, item: CatalogItem, 
  * it is shown, the documents that include it as the reader sees them (C4), the owners. Null, the page's "not found",
  * for an item the person may not read or that does not exist; never another answer that would say it exists.
  */
-export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], org: Uuid, refText: string): Promise<CatalogItemView | null> {
+export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], org: Uuid, refText: string, unlimited = false): Promise<CatalogItemView | null> {
   const ref = parseItemRef(refText);
   const organization = readable.find((o) => o.id === org);
   const workspace = ref && organization?.workspaces.find((w) => w.id === ref.workspaceId);
@@ -336,6 +442,7 @@ export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>,
     lineage: catalogLineage(snapshot, state.requirements),
     canvasesShowing: (anchors) => canvasesShowing(snapshot, { ...item, anchors, open: undefined }),
     documentsIncluding: (anchors) => catalogAnchorDocuments(state, anchors, viewer),
+    unlimited,
   });
   return {
     ref: refText,
@@ -357,6 +464,25 @@ export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>,
   };
 }
 
+/** S41-03: one item as Markdown, read as its drawer is (the same rights), with every item of its Lineage. */
+export async function catalogItemExport(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], org: Uuid, refText: string, when: ExportTime): Promise<ExportFile | null> {
+  const item = await catalogItemView(userId, unlocked, readable, org, refText, true);
+  const organization = readable.find((o) => o.id === org);
+  if (!item || !organization) return null;
+  return itemMarkdown({
+    name: item.name,
+    kindLabel: item.kindLabel,
+    path: item.path,
+    workspace: item.workspace.name,
+    organization: organization.name,
+    details: item.details,
+    lineage: item.lineage,
+    impact: item.impact,
+    generated: when.generated,
+    timeText: timeIn(when.offset),
+  });
+}
+
 /**
  * What a workspace's home says when "Open in InfoMapper" found the item on no canvas (S39-05, Q9: `?gone=off-canvas&item=
  * {kind}:{id}`, the name read here, never carried in the address); null when the item is not there.
@@ -372,4 +498,4 @@ export async function offCanvasNotice(workspaceId: Uuid, ref: string): Promise<s
 // slice 39: what `src/app`'s catalog route reads of InfoCatalog (the address and the view), through the composition root
 export { addressOf, stateFromInput, stateOf } from "@/modules/infocatalog/domain/address";
 export { OFF_CANVAS };
-export type { CatalogItemView, CatalogState, CatalogTableView, CatalogView };
+export type { CatalogItemView, CatalogState, CatalogTableView, CatalogView, ExportFile };

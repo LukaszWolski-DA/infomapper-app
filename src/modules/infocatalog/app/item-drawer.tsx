@@ -50,15 +50,23 @@ export interface ItemDrawerProps {
   onOpen: (link: CatalogLink) => void;
   /** Slice 41: opens the lineage table from this item, with the layer whose "+{n} more" was clicked; absent: no table. */
   onTable?: (layer?: string) => void;
+  /** Slice 41 (S41-03): the item as Markdown; absent: no button. */
+  onMarkdown?: () => void;
+  markdownBusy?: boolean;
 }
 
-export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose, onOpen, onTable }: ItemDrawerProps) {
+export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose, onOpen, onTable, onMarkdown, markdownBusy }: ItemDrawerProps) {
   const leave = () => keepCatalogReturn(window.sessionStorage, { path: catalogPath(), workspaceId: item.workspaceId });
   const { details } = item;
   return (
     <div data-testid="details-catalog-item" data-item={item.ref} data-kind={item.kind} aria-busy={busy || undefined} className={cn(busy && "opacity-60")}>
       <div className="-mr-2 mb-2.5 flex items-center gap-1.5">
         <span className="flex-1 text-xs text-im-ink-3">↑ ↓ next item · Esc closes</span>
+        {onMarkdown && (
+          <button type="button" data-testid="button-drawer-markdown" disabled={markdownBusy} aria-busy={markdownBusy || undefined} className={buttonVariants({ variant: "quiet", size: "sm" })} onClick={onMarkdown}>
+            Markdown
+          </button>
+        )}
         {canGoBack && (
           <button type="button" data-testid="button-drawer-back" className={buttonVariants({ variant: "quiet", size: "sm" })} onClick={onBack}>
             ← Back

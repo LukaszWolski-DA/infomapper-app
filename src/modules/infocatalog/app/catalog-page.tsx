@@ -46,6 +46,7 @@ import { columnsFor } from "../domain/lineage-table";
 import type { CatalogTableView } from "../domain/table-view";
 import { ConditionChips, QueryLine } from "./conditions";
 import { LineageTable } from "./lineage-table";
+import { ExportButtons, useExports, type ExportAction } from "./exports";
 import { FacetChips, FiltersLine } from "./filters";
 import { ItemDrawer } from "./item-drawer";
 
@@ -67,6 +68,8 @@ export interface CatalogPageProps {
   /** Slice 41: the lineage table's first answer (when the address opens that tab), or none. */
   table: CatalogTableView | null;
   tableAction: (state: CatalogState) => Promise<{ ok: true; view: CatalogTableView } | { ok: false }>;
+  /** Slice 41 (S41-03, S41-04): an export, made on the server. */
+  exportAction: ExportAction;
 }
 
 const NOT_IN_CATALOG = "That item is not in InfoCatalog.";
@@ -86,7 +89,7 @@ const tableKey = (tab: CatalogTabKey, t: TableState) => {
   return p.toString();
 };
 
-export function CatalogPage({ user, organization, organizations, view: first, search, item: firstItem, openItem, table: firstTable, tableAction }: CatalogPageProps) {
+export function CatalogPage({ user, organization, organizations, view: first, search, item: firstItem, openItem, table: firstTable, tableAction, exportAction }: CatalogPageProps) {
   const [view, setView] = useState(first);
   const [q, setQ] = useState(first.state.q);
   const asked = useRef(0);
@@ -113,6 +116,10 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   const [rowFilter, setRowFilter] = useState((firstTable?.state.table ?? first.state.table).filter);
   const tableAsked = useRef(0);
   const filterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // slice 41 (S41-03, S41-04): the exports, each made on the server from the state the page shows
+  const exports = useExports(exportAction);
+  const stateForExport = (): CatalogState => ({ ...stateNow.current.state, q: stateNow.current.q, item: itemNow.current, tab: tabNow.current, table: tableNow.current });
 
   /** The address of what the page shows now: the search, the tab and the table, and the item in the drawer. */
   const addressNow = useCallback(() => addressOf({ ...stateNow.current.state, q: stateNow.current.q, item: itemNow.current, tab: tabNow.current, table: tableNow.current }), []);
@@ -367,6 +374,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
               onScope={(scope) => askTable(tableNow.current, scope)}
               onFilter={typeRowFilter}
               onOpen={(ref) => show(ref, [])}
+              exportButtons={<ExportButtons what="table" formats={["md", "csv"]} busy={exports.busy} onExport={(f) => exports.run("table", f, stateForExport())} />}
             />
           )
         ) : (
@@ -436,7 +444,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
               ) : view.rows.length === 0 ? (
                 <Nothing view={view} organization={organization.name} />
               ) : (
-                <Results view={view} current={item ? item.ref : null} onOpen={openRow} />
+                <Results view={view} current={item ? item.ref : null} onOpen={openRow} exportButtons={<ExportButtons what="results" formats={["md", "csv"]} busy={exports.busy} onExport={(f) => exports.run("results", f, stateForExport())} />} />
               )}
             </div>
           </>
@@ -444,9 +452,10 @@ export function CatalogPage({ user, organization, organizations, view: first, se
       </main>
       {item && (
         <Drawer label="Details" onClose={close} testId="drawer-catalog">
-          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item, layer)} />
+          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item, layer)} onMarkdown={() => exports.run("item", "md", stateForExport(), item.ref)} markdownBusy={exports.busy === "item:md"} />
         </Drawer>
       )}
+      {exports.dialog}
     </div>
   );
 }
@@ -508,12 +517,15 @@ function Nothing({ view, organization }: { view: CatalogView; organization: stri
 const COLUMNS = "grid-cols-[minmax(0,2.3fr)_108px_minmax(0,1.3fr)_minmax(0,1.5fr)]";
 const COLUMNS_MANY = "grid-cols-[minmax(0,2.1fr)_108px_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.4fr)]";
 
-function Results({ view, current, onOpen }: { view: CatalogView; current: string | null; onOpen: (r: CatalogRowView) => void }) {
+function Results({ view, current, onOpen, exportButtons }: { view: CatalogView; current: string | null; onOpen: (r: CatalogRowView) => void; exportButtons: ReactNode }) {
   const cols = view.many ? COLUMNS_MANY : COLUMNS;
   return (
     <>
-      <div data-testid="text-catalog-summary" className="px-0.5 pb-1 text-xs text-im-ink-3">
-        {view.total.toLocaleString("en")} result{view.total === 1 ? "" : "s"}
+      <div className="flex items-center justify-between gap-2 pb-1">
+        <div data-testid="text-catalog-summary" className="px-0.5 text-xs text-im-ink-3">
+          {view.total.toLocaleString("en")} result{view.total === 1 ? "" : "s"}
+        </div>
+        {exportButtons}
       </div>
       <div role="table" aria-label="Results" data-testid="table-catalog-results" className="flex flex-col">
         <div role="row" className={cn("grid items-baseline gap-x-4 border-b border-im-line px-2.5 py-1.5 text-[11.5px] text-im-ink-3 max-[900px]:hidden", cols)}>

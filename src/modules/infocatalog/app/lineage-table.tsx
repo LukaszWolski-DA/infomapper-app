@@ -43,12 +43,14 @@ export interface LineageTableProps {
   onFilter: (text: string) => void;
   /** Opens a cell's item (`{kind}:{workspaceId}:{id}`) in the drawer. */
   onOpen: (ref: string) => void;
+  /** Slice 41 (S41-03, S41-04): "Markdown" and "CSV" beside the summary. */
+  exportButtons?: React.ReactNode;
 }
 
 /** The same columns, in any order (a quick pick lists its own order; the state keeps the fixed one). */
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
-export function LineageTable({ view, organization, busy, drawerItem, current, filterText, onTable, onScope, onFilter, onOpen }: LineageTableProps) {
+export function LineageTable({ view, organization, busy, drawerItem, current, filterText, onTable, onScope, onFilter, onOpen, exportButtons }: LineageTableProps) {
   const t = view.state.table;
   const itemOption = view.startItem ?? drawerItem;
   const startValue = t.start === RESULTS_START ? RESULTS_START : t.start === SCOPE_START ? SCOPE_START : "item";
@@ -167,9 +169,12 @@ export function LineageTable({ view, organization, busy, drawerItem, current, fi
           <Empty testId="box-table-empty" reason="rows" title={NO_ROWS.title} text={t.gapsOnly ? NO_ROWS.gaps : NO_ROWS.other} />
         ) : (
           <>
-            <p data-testid="text-table-summary" className="m-0 px-0.5 pb-1.5 text-xs text-im-ink-3">
-              {tableSummary(view.total, view.gaps, t.gapsOnly)}
-            </p>
+            <div className="flex items-center justify-between gap-2 pb-1.5">
+              <p data-testid="text-table-summary" className="m-0 px-0.5 text-xs text-im-ink-3">
+                {tableSummary(view.total, view.gaps, t.gapsOnly)}
+              </p>
+              {exportButtons}
+            </div>
             <div data-testid="frame-table-lineage" className={TABLE_FRAME}>
               <table data-testid="table-lineage" className={TABLE}>
                 <thead>
