@@ -363,3 +363,76 @@ steps 4 and 5, each with its own unit tests.
 - **The duplicated tab** sharing one window goes into `docs/known-limitations.md` in step 8, as proposed (§ 8).
 - **Next:** C7 first, outside the slice (`chore/e2e-part-12` from `dev`, its own pull request and full run); step 2 waits
   for Łukasz.
+
+## Step 2: the shared Markdown pieces and the table's rows (29 November 2026)
+
+No screens. From the slice branch at `cb44647` (`dev` with chore PR 110 merged).
+
+**Commits:**
+
+| Commit | What it holds |
+| --- | --- |
+| `f8bdc9c8ccf160da337b023298c7b0584f482ac1` | `tests/document-markdown-bytes.test.ts` on the unchanged code: the SHA-256 of the Markdown of `document-texts.ts`'s six documents and of a data dictionary with Source-to-target of "Performance test" (over 100,000 characters) |
+| `d8525c087130d8ce754228a788d8614e507ae7f1` | `src/domain/markdown/markdown.ts` (`localTimestamp`, `exportFileName`, `escapeText`, `escapeLineStart`, `codeSpan`, `frontMatter`, `tableLines`) with its tests; InfoDocumenter's `markdown.ts` and `editor.tsx` import them (`markdownFileName` kept as `exportFileName(name, "md", "document")`); `tests/document-markdown.test.ts` changes only its imports |
+| `9962e7dcf41bc548b1374753644805ba2281e9e9` | `lineage.ts`: `LineageIndex.feedsReading` and `entityItemRequirements` (correction 1), the walks' own reverses, no new rule; two tests |
+| `c01dde11d0cad04bb081dba72fac9040a22bcd3d` | `src/modules/infocatalog/domain/lineage-table.ts` (§ 3, C1 to C4, corrections 2 to 9: the rows, the picks, the kinds' layers, the shown columns, the filter, the gaps, the sort, the first 500 with grouping, the summary and the empty texts) and `tests/catalog-lineage-table.test.ts` |
+| `c6b137fec5c2cd08d57f9660f27363396caa7f8a` | `table-address.ts` (§ 7) with its tests; `CatalogState` gains `tab` and `table`; `view.test.ts`, the bench and the organization switch build states with them (mechanical) |
+| `623789a9308b1ba62873f7bee1f61683dfc45276` | `csv.ts` (semicolons, CRLF, the byte order mark, quoting, the formula guard for `=`, `+`, `-`, `@`, tab and CR) with its tests |
+| `b08f5f75afe3b62d94eaae6d58a3e4ef7fa5958c` | `scripts/bench-catalog.ts` measures the table's rows and the exports' text on both adapters |
+
+**The byte for byte check:** the guard passed on `f8bdc9c` (twice, the same hashes) and passes unchanged after the move;
+`npx tsx scripts/document-texts.ts s41-before` on `f8bdc9c` and `s41-after` after the move: `diff -r` reports no
+difference over the 18 files.
+
+**New unit tests:** `src/domain/markdown/markdown.test.ts` 5; `tests/document-markdown-bytes.test.ts` 1;
+`src/domain/model/lineage.test.ts` 2 (now 28); `tests/catalog-lineage-table.test.ts` 22, the same answer among them (every
+item of the demo with Lineage, more than 100: the table's columns, tables, logical attributes, logical entities,
+dimensional attributes and requirements equal the drawer's layers plus only the start's untouched attributes and
+columns); `src/modules/infocatalog/domain/table-address.test.ts` 5; `src/modules/infocatalog/domain/csv.test.ts` 4. In
+all 39; `npm test` 2,811 passed, 18 skipped (was 2,772).
+
+**The bench** (`BENCH_PG` a Postgres 18.3 cluster on 127.0.0.1, medians of 9; the build includes each workspace's
+lineage):
+
+| | Step 1's throwaway | Step 2's bench |
+| --- | --- | --- |
+| KB's size, Full path: rows | 4,242 | 4,306 (4,089 with a gap) |
+| built, local / Postgres's read | 21.6 / 21.0 ms | 29.4 / 29.2 ms |
+| every column: rows | 6,149 | 6,264 (6,262 with a gap) |
+| built | 34.0 / 38.4 ms | 57.4 / 47.6 ms |
+| four times, Full path: rows | 16,758 | 17,014 (16,185 with a gap) |
+| built | 59.6 / 57.1 ms | 94.0 / 94.6 ms |
+| four times, every column: rows | 24,251 | 24,630 (24,628 with a gap) |
+| built | 93.1 / 93.4 ms | 170.9 / 166.1 ms |
+| `catalog.read`, four times, local / Postgres | 66 / 346 ms | 73 / 323 ms |
+| the first 500 rows as JSON | 137 KB (Full path), 276 KB (every column) | **457 KB, 768 KB** |
+| all rows as JSON, four times, every column | 9,963 KB | 27,391 KB |
+| CSV / Markdown, four times, every column (no Show details) | 2,248 / 3,252 KB | 2,314 / 3,330 KB |
+
+**Deviations from this doc, with proposals:**
+1. **The page's 500 rows are 457 to 768 KB as JSON,** three times step 1's estimate: the cells now carry their
+   references, their Show text and their export details. Proposal for step 3: the page's rows leave out `details` (only
+   the exports read them) and write a reference as one short string; I measure it again there and report it beside the
+   1 s bar.
+2. **The row filter keeps a row when every word of it is in some cell, case and accents folded,** as the search does
+   (D-91); the prototype looks for the whole text in one cell, and the PRD writes "any word in any cell". Proposal: every
+   word, as implemented.
+3. **A concept as the start** takes its entities of both levels (its Lineage walks both, `lineage.ts:290-292`), so a
+   concept's untouched dimensional attributes are gap rows too (C1 applied to the concept's dimensional entities).
+4. **A requirement on a table or a column** (C3) is read from its own table and column links, not from the scope's
+   columns: a mapping link also puts its columns in the scope, and reading the scope would put that requirement on the
+   rows of every other attribute the same column feeds.
+5. **The dimensional calculations' reverse** (a feed's dimensional target calculated on, C4) is built in
+   `lineage-table.ts` from the lookup's `calculationInputs`, as `lineage.ts` builds its own `users` (`:114-119`). Proposal:
+   leave it there (a reverse, no rule), or export `users` from `lineage.ts` as a third reverse; I recommend leaving it.
+6. **The rows are a little more than step 1's** (+64 at KB's size with Full path): the throwaway left out the
+   requirements linked to tables and columns and keyed a row by its items only. A row's key now holds each cell's item
+   **and** text: a dimension attribute's cell opens its dimension (slice 40's C3), so the item alone merged three Dim
+   Order Flags rows into one (the same-answer test found it).
+7. **With every column ticked nearly every row is a gap** (6,262 of 6,264): a row lacks a relationship or a dimensional
+   attribute. That is the rule as written ("a ticked column is empty"); "Only rows with a gap" then says little with
+   every column. No change proposed.
+
+**Checks:** `npm run lint`, `npm run typecheck` and `npm test` pass. Slice 34's specs as single files, nothing else
+running (`npm run e2e -- e2e/slice-34/<file>`): S34-01 7 passed, S34-02 3 passed, S34-03 2 passed; S34-screens runs only
+with `SCREENS` set and ran no test. No full run in this step (C8).
