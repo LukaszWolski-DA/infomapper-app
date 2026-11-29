@@ -518,3 +518,162 @@ a heading), and S40-01's only change is "+{n} more" as a button. No full run in 
 - **Deviations 2 to 6** are accepted as proposed: "Related to"'s list stays in each answer, read when the picker opens
   only if the preview misses 1 s (2); the search's scope labels (3); the other tab asked again when it is shown (4); a
   calculated attribute's Mapping cell opens its input's mapping (5); ↑ ↓ and j k in the search only (6).
+
+## Step 4: the exports (29 November 2026)
+
+**Commits:**
+
+| Commit | What it holds |
+| --- | --- |
+| `d8fe5d8ce07340c3ae29df7d5b78e43c9e3ea970` | Łukasz's answers to step 3; the Workspace column only while the rows span more than one workspace (`lineageTableRows`, its unit test with two workspaces, S41-01) |
+| `24041329942bcffe096119d95fcadab2c3edb5a7` | `src/ui/components/export-dialog.tsx` (correction 12: slice 34's dialog, its texts and test ids the caller's, a cut preview, the copied text apart from the file's); InfoDocumenter's `MarkdownDialog` is its texts over it |
+| `d64949d167a22ec99f85148d79593ff944650e1b` | `src/modules/infocatalog/domain/exports.ts` (the item's Markdown, the results' and the table's Markdown and CSV, pure), `catalogItemExport`, `catalogResultsExport`, `catalogTableExport` in the composition root over one shared scope read (`scopeRead`, `searchResults`, `tableOf`), `catalogExportAction` (`withTiming`), `app/exports.tsx` (the buttons, the dialog, the browser's time), the drawer's "Markdown"; `lineageViews` takes `unlimited` (every item per layer); `tests/catalog-exports.test.ts` |
+| `f0f841a4097416fb09a35fe5a22d0c1fec3b9656` | The bench measures the exports |
+| `d1c3d74098cd18e923c781922524f166b081f827` | `e2e/slice-41/S41-03.spec.ts`, `S41-04.spec.ts`; ui:check's screen `catalog-export` (added; run in step 6) |
+| `a56d580cd5c3258133ccec28751293e5bb31ffc0` | S41-03 writes the size's unit in pieces (`tests/own-model-guard.test.ts` refuses the two letters in a spec) |
+
+**The exports' sizes and the server's time** (the bench's model, medians of 9; the table everything in the scope with every
+column and every Show detail; the results the search "a" over every workspace; each its own read):
+
+| | KB's size: local / Postgres | Size | Four times: local / Postgres | Size |
+| --- | --- | --- | --- | --- |
+| The table, Markdown | 177 / 249 ms | 1.10 MB | 718 / 968 ms | **4.32 MB** |
+| The table, CSV | 110 / 176 ms | 0.76 MB | 428 / 683 ms | 3.01 MB |
+| The results, Markdown | 132 / 209 ms | 493 KB | 553 / 844 ms | 1.89 MB |
+| The results, CSV | 101 / 178 ms | 433 KB | 420 / 719 ms | 1.66 MB |
+| An item's Markdown (Customer; Performance test's largest entity) | – | 1 KB; 3 KB | – | 1 KB; 3 KB |
+
+**The largest export passes 4 MB** (the table's Markdown at four times, every column and detail: 4.32 MB, before the
+server action's own encoding of the string). **Vercel's documentation**, page "Vercel Functions Limits"
+(<https://vercel.com/docs/functions/limitations>, updated 24 August 2026), heading "Request body size": "The response body
+size limit is 4.5 MB, except for streamed responses." The page says nothing on whether the size is counted before or
+after compression, so I take it as uncompressed. **Proposal (not built):** a route handler, `GET /catalog/export` with the
+catalog's address and `what`, `format`, `generated` and `offset`, under the same session and rights as the actions
+(`getSession`, `catalogReadableFor`, the same composition functions), that answers the file as a stream (a
+`ReadableStream` of the text in pieces of 64 KB) with its `Content-Type` and `Content-Disposition`; the dialog fetches it
+for the preview, Copy and Download, as it now takes the action's answer. The server action stays for nothing then. Until
+Łukasz decides, the exports use the server action, which on the preview would refuse a file over about 4.5 MB (only the
+largest table at four times reaches it; KB's own size gives 1.1 MB).
+
+**Samples from the demo** ("Retail Co – DWH", Łukasz, the time `2026-11-29T21:05+01:00`):
+
+**Item** (`customer.md`, the first 15 lines; `[BOM]` stands for the byte order mark):
+
+````markdown
+---
+object: "Customer"
+kind: "Entity"
+workspace: "Retail Co – DWH"
+organization: "InfoMate"
+source: "InfoCatalog"
+generated: "2026-11-29T21:05+01:00"
+generator: "InfoMapper (InfoCatalog)"
+---
+
+# Customer
+
+Entity · Customer · Object
+
+## Definition
+````
+
+**Results md** (`infocatalog-customer.md`, the first 15 lines; `[BOM]` stands for the byte order mark):
+
+````markdown
+---
+query: "customer"
+scope: "Workspace: Retail Co – DWH"
+kind: "All"
+filter: "none"
+results: "51"
+organization: "InfoMate"
+generated: "2026-11-29T21:05+01:00"
+generator: "InfoMapper (InfoCatalog)"
+---
+
+# InfoCatalog: “customer”
+
+51 results.
+````
+
+**Results csv** (`infocatalog-customer.csv`, the first 15 lines; `[BOM]` stands for the byte order mark):
+
+````csv
+[BOM]Kind;Item;Workspace;Details;Definition;Classifications
+Entity;Customer;Retail Co – DWH;Customer · Object;A person or organisation that buys from us.;
+Concept;Customer;Retail Co – DWH;;;
+Entity;Customer Address;Retail Co – DWH;Customer · Object;;
+Attribute;customer_id;Retail Co – DWH;Sales Order · integer;;
+Attribute;customer_id;Retail Co – DWH;Customer · integer;"The customer's number in the CRM; one per person or organisation.";
+Attribute;customer_number;Retail Co – DWH;Customer · string;;
+Attribute;customer_id;Retail Co – DWH;Customer Address · integer;;
+Source table;customer_addresses;Retail Co – DWH;CRM / crmprod.dbo;;
+Source table;customers;Retail Co – DWH;CRM / crmprod.dbo;;
+Mapping;customers.cust_id → Customer.customer_id;Retail Co – DWH;Direct;;
+Mapping;customers.cust_no → Customer.customer_number;Retail Co – DWH;Direct;;
+Mapping;customers.fname → Customer.first_name;Retail Co – DWH;Direct;;
+Mapping;customers.lname → Customer.last_name;Retail Co – DWH;Direct;;
+Mapping;customers.email_addr → Customer.email;Retail Co – DWH;Direct;;
+````
+
+**Table md** (`lineage-all.md`, the first 15 lines; `[BOM]` stands for the byte order mark):
+
+````markdown
+---
+view: "Lineage table"
+start_from: "Everything in the scope"
+scope: "Workspace: Retail Co – DWH"
+columns: "Source table, Source column, Mapping, Entity, Attribute, Requirement or rule"
+rows: "70"
+organization: "InfoMate"
+generated: "2026-11-29T21:05+01:00"
+generator: "InfoMapper (InfoCatalog)"
+---
+
+# Lineage: Everything in the scope
+
+70 rows, one per path over the columns below. An empty cell (–) is a gap.
+````
+
+**Table csv** (`lineage-all.csv`, the first 15 lines; `[BOM]` stands for the byte order mark):
+
+````csv
+[BOM]Source table;Source column;Mapping;Mapping status;Rule;Entity;Attribute;Requirement or rule;Requirement or rule status;Requirement kind
+;;;;;Country;country_code;;;
+;;;;;Country;country_name;;;
+;;;;;Customer;(whole entity);REQ-101 Single view of the customer;Agreed;Business need
+customers;cust_id;Direct copy;Approved;;Customer;customer_id;;;
+customers;cust_no;Direct copy;Approved;;Customer;customer_number;;;
+customers;fname;Direct copy;Approved;;Customer;first_name;REQ-102 Contact data for every active customer;Agreed;Data requirement
+customers;fname;Direct copy;Approved;;Customer;first_name;REQ-105 Personal data is encrypted at rest;Agreed;Non-functional
+customers;lname;Direct copy;Approved;;Customer;last_name;REQ-102 Contact data for every active customer;Agreed;Data requirement
+customers;lname;Direct copy;Approved;;Customer;last_name;REQ-105 Personal data is encrypted at rest;Agreed;Non-functional
+customers;email_addr;Direct copy;Approved;;Customer;email;REQ-102 Contact data for every active customer;Agreed;Data requirement
+customers;email_addr;Direct copy;Approved;;Customer;email;REQ-103 E-mail is unique per customer;Draft;Data quality rule
+customers;email_addr;Direct copy;Approved;;Customer;email;REQ-105 Personal data is encrypted at rest;Agreed;Non-functional
+web_users;email;Direct copy;Draft;;Customer;email;REQ-102 Contact data for every active customer;Agreed;Data requirement
+web_users;email;Direct copy;Draft;;Customer;email;REQ-103 E-mail is unique per customer;Draft;Data quality rule
+````
+
+**Deviations from this doc, with proposals:**
+1. **The largest export and Vercel's limit**: the streamed route above, for Łukasz's decision before it is built.
+2. **The dialog's sentences** for InfoCatalog are the prototype's, the item's adapted to this slice (no catalog content):
+   "This item as one Markdown file: the model's content, its lineage and what depends on it. For a wiki, Git or an AI
+   agent."; "These results as one Markdown table, with the search in the front matter. For a wiki, Git or an AI agent.";
+   "The table with its settings in the front matter: for a wiki, Git or an AI agent."; and for CSV "{n} rows" or
+   "{n} results", ", semicolons between the fields and UTF-8, so Excel with Polish or German settings opens it as
+   columns.". Quoted at the closing for approval.
+3. **A new text** when an export's request fails (a session gone, an item gone): "The file could not be made. Try again."
+4. **The item's Markdown**: its characteristics under "## Characteristics" with "*From InfoMapper.*", the kind's other
+   texts (a rule, a comment, a note, a calculation rule) as items there, a code span where the drawer writes them in mono;
+   a mapping has no "## Definition" (the prototype's); a fact's time in the reader's zone, "2026-11-20 09:30" (the browser
+   sends its offset with the request).
+5. **The results' Classifications**: a table's and a column's classification names; an attribute with Personal data
+   "Personal data"; other kinds none (they carry none, correction 3). `filter` is "none" without facets or conditions.
+6. **The dialog's line**: a Markdown file's lines as D-86 counts them; a CSV file's records (the header and the rows).
+7. **Copy with a cut preview** copies the whole file, as Download does (the approved line says so).
+
+**Checks:** `npm run lint`, `npm run typecheck` and `npm test` (2,820 passed, 18 skipped) pass. The specs as single files,
+nothing else running: slice 34's (S34-01 7, S34-02 3, S34-03 2 passed; S34-screens runs only with `SCREENS`) unchanged
+over the shared dialog; slice 39's seven files (3, 5, 4, 3, 8, 11 and 5 passed); slice 40's four (7, 5, 5, 6); slice 41's
+four (S41-01 7, S41-02 6, S41-03 5, S41-04 3). No full run in this step (C8).
