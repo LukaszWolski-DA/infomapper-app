@@ -6,6 +6,7 @@ import type { CatalogCanvas } from "@/domain/catalog/canvases";
 import type { CatalogDocument } from "@/domain/catalog/contribution";
 import type { CatalogDetails } from "@/domain/catalog/details";
 import { isUuid, type Uuid } from "@/domain/ids";
+import type { ImpactView, LineageView } from "./lineage-view";
 
 export interface ItemRef {
   readonly kind: string;
@@ -42,6 +43,10 @@ export interface CatalogItemView {
   readonly owners: readonly string[];
   /** A workspace home's tab that shows it instead of a canvas (classifications and stereotypes). */
   readonly homeTab: string | null;
+  /** Slice 40 (S40-01): every layer its paths touch; null for a kind without one (C5: classifications, stereotypes). */
+  readonly lineage: LineageView | null;
+  /** Slice 40 (S40-02): what depends on it; null for a kind without one (a requirement, a relationship, C5's). */
+  readonly impact: ImpactView | null;
 }
 
 /** "You have no role in {workspace}. Ask its owner for access: {owners}." */

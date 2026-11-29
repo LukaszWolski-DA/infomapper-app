@@ -3,15 +3,35 @@
 // layer nor InfoCatalog names a module. InfoCube gives its kinds; InfoDocumenter the documents that include an item.
 
 import { canvasesShowing } from "@/domain/catalog/canvases";
-import type { CatalogContribution, CatalogDocument, CatalogViewer } from "@/domain/catalog/contribution";
+import type { CatalogAnchors, CatalogContribution, CatalogDocument, CatalogViewer, LineageNode } from "@/domain/catalog/contribution";
+import type { CatalogRef } from "@/domain/catalog/details";
+import { coreLineageKinds } from "@/domain/catalog/lineage";
+import type { DocumentState } from "@/domain/document/state";
+import { lineageIndex, type LineageIndex, type LineageTarget } from "@/domain/model/lineage";
+import { buildRequirementIndex, type RequirementIndex } from "@/domain/model/requirement-index";
+import type { AttributeFeeds } from "@/domain/model/requirements";
 import { coreCatalogDetails, type CatalogDetails, type DetailsInput } from "@/domain/catalog/details";
 import { CORE_TABS, coreCatalogItems, type CatalogItem, type CatalogTab } from "@/domain/catalog/items";
 import type { CatalogRead } from "@/domain/catalog/read";
 import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import type { ModuleTable } from "@/domain/types";
-import { ALL_TAB, catalogIndex, searchCatalog, type CatalogAnswer, type CatalogIndex } from "@/modules/infocatalog/domain/search";
-import { catalogView, markText, shownTabs, type CatalogState, type CatalogView } from "@/modules/infocatalog/domain/view";
+import { ALL_TAB, catalogIndex, searchCatalog, textMatches, type CatalogAnswer, type CatalogIndex } from "@/modules/infocatalog/domain/search";
+import { facetAnswer, facetOf, itemKey, workspaceFacetValues, type FacetValue } from "@/modules/infocatalog/domain/facets";
+import {
+  conditionHolds,
+  conditionLabel,
+  conditionOptionsFor,
+  conditionToken,
+  keptConditions,
+  queryLine,
+  workspaceItemLayers,
+  type ConditionLayer,
+  type ConditionOptions,
+  type ItemLayers,
+} from "@/modules/infocatalog/domain/conditions";
+import { catalogView, KIND_WORDS, markText, shownTabs, type CatalogState, type CatalogView } from "@/modules/infocatalog/domain/view";
 import { OFF_CANVAS, offCanvasText, parseItemRef, type CatalogItemView } from "@/modules/infocatalog/domain/item";
+import { lineageViews } from "@/modules/infocatalog/domain/lineage-view";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
 import { getDataStore } from "@/data";
@@ -43,11 +63,66 @@ export function catalogIndexOf(read: CatalogRead<ModuleTable>): CatalogIndex {
 export const catalogSearch = (read: CatalogRead<ModuleTable>, query: string, tab?: string): CatalogAnswer => searchCatalog(catalogIndexOf(read), query, tab);
 
 /** The documents that include an item, as the viewer sees them in InfoMapper (C4); the document state is built once. */
-export function catalogDocuments(snapshot: WorkspaceSnapshot<ModuleTable>, item: CatalogItem, viewer: CatalogViewer): CatalogDocument[] {
+export function catalogDocuments(snapshot: WorkspaceSnapshot<ModuleTable>, item: CatalogItem, viewer: CatalogViewer, built?: DocumentState<ModuleTable>): CatalogDocument[] {
   const givers = CATALOG_CONTRIBUTIONS.filter((c) => c.documentsIncluding);
   if (!givers.length || !viewer.member) return [];
-  const state = documentStateFor(snapshot);
+  const state = built ?? documentStateFor(snapshot);
   return givers.flatMap((c) => c.documentsIncluding!(state, item, viewer));
+}
+
+/**
+ * The modules' feeds of one workspace (slice 40, Q3): each contribution's own, joined (a module's feeds point to its own
+ * attributes, so two never meet on one attribute).
+ */
+export function catalogFeeds(snapshot: WorkspaceSnapshot<ModuleTable>): AttributeFeeds {
+  const out: Record<string, AttributeFeeds[string]> = {};
+  for (const c of CATALOG_CONTRIBUTIONS) Object.assign(out, c.feeds?.(snapshot) ?? {});
+  return out;
+}
+
+/** One workspace's lineage in the catalog (slice 40): the index, an item as its target, a node as the item it opens. */
+export interface CatalogLineage {
+  readonly index: LineageIndex;
+  readonly requirements: RequirementIndex;
+  /** Null for an item with no lineage (a classification, a stereotype: C5). */
+  readonly target: (item: CatalogItem) => LineageTarget | null;
+  /** Null for a node the catalog has no item for. */
+  readonly ref: (node: LineageNode) => CatalogRef | null;
+}
+
+/**
+ * The lineage of one workspace's snapshot (slice 40, S40-01, S40-02): the requirement index with the modules' feeds
+ * (Q3), or the one a document state already holds (`requirements`, § 2.12: the drawer builds no second index), and
+ * InfoMapper's and the modules' kinds (C3, C5). Pure.
+ */
+export function catalogLineage(snapshot: WorkspaceSnapshot<ModuleTable>, requirements?: RequirementIndex): CatalogLineage {
+  const index = requirements ?? buildRequirementIndex(snapshot.requirements, snapshot.requirementLinks, snapshot.model, catalogFeeds(snapshot));
+  const kinds = [coreLineageKinds(snapshot), ...CATALOG_CONTRIBUTIONS.flatMap((c) => (c.lineage ? [c.lineage(snapshot)] : []))];
+  return {
+    index: lineageIndex(index, snapshot.model),
+    requirements: index,
+    target: (item) => {
+      for (const k of kinds) {
+        const t = k.target(item);
+        if (t) return t;
+      }
+      return null;
+    },
+    ref: (node) => {
+      for (const k of kinds) {
+        const r = k.ref(node);
+        if (r) return r;
+      }
+      return null;
+    },
+  };
+}
+
+/** Slice 40 (§ 2.3): the documents that hold any of these entities or tables, as the viewer sees them (none without a role). */
+export function catalogAnchorDocuments(state: DocumentState<ModuleTable>, anchors: CatalogAnchors, viewer: CatalogViewer): CatalogDocument[] {
+  if (!viewer.member) return [];
+  const seen = new Set<string>();
+  return CATALOG_CONTRIBUTIONS.flatMap((c) => c.documentsIncludingAnchors?.(state, anchors, viewer) ?? []).filter((d) => !seen.has(d.id) && !!seen.add(d.id));
 }
 
 /** The licensed organizations whose catalog the person reads (none: no landing zone, no catalog, no "All apps"). */
@@ -70,7 +145,14 @@ const TAB_SOURCES: readonly (CatalogTab & { on?: (w: CatalogWorkspace) => boolea
  * there, one catalog read and the search; null when the person may not read the organization or the workspace (the page
  * answers "not found"). A tab that is not shown in the scope reads as "All".
  */
-export async function catalogSearchView(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], asked: CatalogState): Promise<CatalogView | null> {
+export async function catalogSearchView(
+  userId: Uuid,
+  unlocked: ReadonlySet<Uuid>,
+  readable: readonly CatalogOrganization[],
+  asked: CatalogState,
+  /** Slice 40 (S40-03, § 7): the filters are open, so the facets' values and counts are wanted even with none set. */
+  panel = false,
+): Promise<CatalogView | null> {
   const organization = readable.find((o) => o.id === asked.org);
   if (!organization) return null;
   const scope = asked.scope ? organization.workspaces.filter((w) => w.id === asked.scope) : organization.workspaces;
@@ -81,8 +163,42 @@ export async function catalogSearchView(userId: Uuid, unlocked: ReadonlySet<Uuid
     ? await getDataStore(STORE_SCHEMA).catalog.read(userId, unlocked, { organizationId: organization.id, workspaceId: asked.scope }, CATALOG_TABLES)
     : { organization, snapshots: [] };
   if (!read) return null;
-  const index = catalogIndex(read.snapshots.flatMap(workspaceCatalogItems), tabs, read.snapshots.map((s) => s.workspace.id));
-  return catalogView(state, searchCatalog(index, state.q, state.kind), tabs, scope);
+  const perWorkspace = read.snapshots.map((s) => [s, workspaceCatalogItems(s)] as const);
+  const index = catalogIndex(perWorkspace.flatMap(([, items]) => items), tabs, read.snapshots.map((s) => s.workspace.id));
+  // slice 40 (§ 7): the facets and the conditions only while the filters are open or one is set; an unfiltered search
+  // does nothing more
+  if (!panel && !state.filters.length && !state.conditions.length) return catalogView(state, searchCatalog(index, state.q, state.kind), tabs, scope);
+  const values = new Map<string, FacetValue[]>();
+  const layers = new Map<string, ItemLayers>();
+  const options: ConditionOptions = new Map();
+  const wantLayers = panel || state.conditions.length > 0;
+  for (const [snapshot, items] of perWorkspace) {
+    const lineage = catalogLineage(snapshot);
+    const input = { index: lineage.index, lookup: lineage.requirements.lookup, target: lineage.target };
+    for (const [k, v] of workspaceFacetValues(snapshot, items, input)) values.set(k, v);
+    if (wantLayers) for (const [k, v] of workspaceItemLayers(snapshot, items, input, options)) layers.set(k, v);
+  }
+  // S40-04: every condition and every facet must hold; the facets' counts take the conditions too
+  const conditions = keptConditions(state.conditions, options);
+  const holds = (item: CatalogItem) => conditions.every((c) => conditionHolds(layers.get(itemKey(item)), c));
+  const facets = facetAnswer(values, textMatches(index, state.q, state.kind).filter(holds), state.filters);
+  const kept: CatalogState = { ...state, filters: facets.filters, conditions: conditions.map(conditionToken) };
+  const workspace = state.scope ? scope.find((w) => w.id === state.scope)?.name ?? null : null;
+  const query = queryLine({
+    kind: state.kind === ALL_TAB ? null : KIND_WORDS[state.kind] ?? state.kind,
+    q: state.q,
+    workspace,
+    facets: facets.labels.map((l) => ({ ...l, facet: facetOf(l.token) })),
+    conditions,
+    options,
+  });
+  return catalogView(kept, searchCatalog(index, state.q, state.kind, undefined, (item) => facets.keep(item) && holds(item)), tabs, scope, {
+    facets: facets.facets,
+    labels: facets.labels,
+    conditions: conditions.map((c) => ({ token: conditionToken(c), has: c.has, layer: c.layer, field: c.field, values: c.values, label: conditionLabel(c, options) })),
+    conditionOptions: panel ? Object.fromEntries([...options.keys()].map((k) => [k, conditionOptionsFor(k.split(".")[0] as ConditionLayer, k.split(".")[1]!, options)])) : null,
+    query,
+  });
 }
 
 /** An item's details: InfoMapper's kinds, else the module whose kind it is. */
@@ -118,6 +234,16 @@ export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>,
   if (!details) return null;
   const member = snapshot.members.find((m) => m.user_id === userId) ?? null;
   const names = new Map(snapshot.people.map((p) => [p.id, p.display_name]));
+  const viewer = { userId, member };
+  // slice 40 (§ 2.12): the document state is built once, its requirement index read by the lineage too
+  const state = documentStateFor(snapshot);
+  const { lineage, impact } = lineageViews({
+    snapshot,
+    item,
+    lineage: catalogLineage(snapshot, state.requirements),
+    canvasesShowing: (anchors) => canvasesShowing(snapshot, { ...item, anchors, open: undefined }),
+    documentsIncluding: (anchors) => catalogAnchorDocuments(state, anchors, viewer),
+  });
   return {
     ref: refText,
     kind: item.kind,
@@ -130,7 +256,9 @@ export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>,
     marks: [...item.marks.map(markText), ...(workspace.archived ? [{ text: "Archived", tone: "plain" as const }] : [])],
     details,
     canvases: canvasesShowing(snapshot, item),
-    documents: catalogDocuments(snapshot, item, { userId, member }),
+    documents: catalogDocuments(snapshot, item, viewer, state),
+    lineage,
+    impact,
     owners: snapshot.members.filter((m) => m.role === "owner").map((m) => names.get(m.user_id) ?? "someone").sort((a, b) => a.localeCompare(b, "en")),
     homeTab: item.open && "tab" in item.open ? item.open.tab : null,
   };

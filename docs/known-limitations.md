@@ -2186,6 +2186,29 @@ guardrail 5).
 The item's address replaces the current history entry, so the browser's Back leaves the catalog; the drawer's own
 "← Back" list lives in the page and is gone after a reload or a link opened in a new page.
 
+### Signing in at `127.0.0.1:3000` fails silently in development (29 November 2026)
+
+On `npm run dev` and `npm run dev:pg`, the sign-in page opened at `http://127.0.0.1:3000` only reloads when the form is
+sent: Next.js blocks its development resources from that origin ("Blocked cross-origin request to Next.js dev resource
+/_next/hmr from 127.0.0.1"), so the page is never hydrated. `http://localhost:3000` works. Seen in slice 40's
+acceptance; a `fix/` branch after the merge adds `127.0.0.1` to `allowedDevOrigins` (development only). Production and
+the preview are not affected.
+
+### A filtered search costs more than a plain one (slice 40)
+
+With the filters open, a facet ticked or a condition set, the search builds every item's facet values, its layers for
+the conditions and the live counts on each request, over the catalog's read. On the local adapter (step 6's bench) a
+filtered search takes 84 to 110 ms at KB's size and 350 to 426 ms at four times, against 37 and 145 ms unfiltered; on
+`dev:pg` from the laptop the round trips come on top, so filtering is slow there (Łukasz's acceptance). The 1 s bar is
+judged on `dev`'s preview after the merge, with the demo accounts and by Łukasz on KB; if it misses, a `fix/` branch cuts
+the round trips, then those costs (D-92).
+
+### Focus on a column lights fewer requirements than the catalog's Lineage
+
+The catalog's Lineage and conditions give a column the requirements of the attributes it feeds (D-92's C1); Focus on a
+column on the canvas still lights only the requirements linked to the column itself (`lit.ts`). The two answer
+different questions until Focus follows the same rule (`docs/ideas.md`).
+
 ### Organizations not unlocked on the local adapter are not in the catalog
 
 On the local adapter the catalog, its organization select and the landing tile's count read only the organizations the

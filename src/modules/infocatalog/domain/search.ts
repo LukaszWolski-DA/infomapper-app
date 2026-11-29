@@ -58,7 +58,17 @@ export function catalogIndex(items: readonly CatalogItem[], tabs: readonly Catal
   };
 }
 
-export function searchCatalog(index: CatalogIndex, query: string, tab: string = ALL_TAB, limit: number = RESULT_LIMIT): CatalogAnswer {
+/**
+ * Slice 40 (S40-03): the items the text keeps (every item when browsing) in the tab ("All": every tab), before the
+ * filters: what the facets count over.
+ */
+export function textMatches(index: CatalogIndex, query: string, tab: string = ALL_TAB): CatalogItem[] {
+  const q = catalogQuery(query);
+  return index.items.filter((x) => (tab === ALL_TAB || index.tabOf.get(x.item.kind) === tab) && (!q.words.length || matchTier(x, q) !== null)).map((x) => x.item);
+}
+
+/** `keep` (slice 40, S40-03): the filters; an item they drop counts nowhere, the tabs' counts included. */
+export function searchCatalog(index: CatalogIndex, query: string, tab: string = ALL_TAB, limit: number = RESULT_LIMIT, keep?: (item: CatalogItem) => boolean): CatalogAnswer {
   const q = catalogQuery(query);
   const browsing = q.words.length === 0;
   const counts: Record<string, number> = { [ALL_TAB]: 0 };
@@ -67,6 +77,7 @@ export function searchCatalog(index: CatalogIndex, query: string, tab: string = 
   for (const x of index.items) {
     const tier = browsing ? null : matchTier(x, q);
     if (!browsing && tier === null) continue;
+    if (keep && !keep(x.item)) continue;
     const key = index.tabOf.get(x.item.kind)!;
     counts[ALL_TAB]!++;
     counts[key]!++;

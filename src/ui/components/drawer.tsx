@@ -6,6 +6,7 @@
 // the drawer. The page owns what is open and its keys (Esc); the drawer draws, and is mounted only while open.
 
 import * as React from "react"
+import { cva } from "class-variance-authority"
 import { cn } from "@/ui/lib/utils"
 
 export const DRAWER_WIDTH = 560
@@ -27,6 +28,43 @@ export const DRAWER_LINK =
 /** A link inside a characteristic's value (the prototype's `.pf-kv dd button`). */
 export const DRAWER_INLINE_LINK =
   "inline-flex min-h-target max-w-full items-center rounded-[5px] border border-im-line bg-im-surface px-[7px] py-0.5 text-left text-im-ink [overflow-wrap:anywhere] hover:bg-im-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-im-logical"
+
+/**
+ * Slice 40 (S40-01, S40-02; the prototype's `.pf-lay`): one layer of Lineage or Impact, its name and count in a 124 px
+ * column and its nodes beside it; under 600 px the name stands above them.
+ */
+export const LINEAGE_LAYER = "grid grid-cols-[124px_minmax(0,1fr)] items-start gap-2 max-[600px]:grid-cols-[minmax(0,1fr)] max-[600px]:gap-1"
+/** A layer's name (`.pf-lay .lh`), its count in `<b>`. */
+export const LINEAGE_LAYER_NAME = "pt-1 text-[11.5px] text-im-ink-3 [&_b]:font-semibold [&_b]:text-im-ink-2"
+/** The ↓ between two Lineage layers (`.pf-arr`), under the nodes' column. */
+export const LINEAGE_ARROW = "pl-[140px] text-xs leading-[14px] text-im-ink-3 max-[600px]:pl-2"
+/** "+{n} more" after a layer's first nodes (`.pf-more`): not a button. */
+export const LINEAGE_MORE = "self-center text-[11.5px] text-im-ink-3"
+/** "DQ rule" before a data quality rule's name (`.pf-dq`). */
+export const LINEAGE_DQ = "rounded-[3px] bg-im-warn-soft px-1 font-sans text-[10.5px] font-medium text-im-warn"
+
+/**
+ * A node of Lineage or Impact (`.pf-node`): a source's in mono with the physical edge, a model object's with the logical
+ * edge, a requirement's with the requirement's, a canvas or a document dashed; the item itself (`current`) in the
+ * accent. A button or a link when it opens something, else a plain mark; 24 px tall at least (S37-03).
+ */
+export const lineageNodeVariants = cva(
+  "inline-flex min-h-target max-w-full items-center gap-[5px] rounded-[5px] border bg-im-surface px-[7px] py-0.5 text-left text-xs text-im-ink [overflow-wrap:anywhere] outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-im-logical",
+  {
+    variants: {
+      look: {
+        physical: "border-[color-mix(in_srgb,var(--im-physical)_40%,var(--im-line))] font-mono text-[11.5px]",
+        logical: "border-[color-mix(in_srgb,var(--im-logical)_40%,var(--im-line))]",
+        req: "border-[color-mix(in_srgb,var(--im-req)_40%,var(--im-line))]",
+        context: "border-dashed border-im-line text-im-ink-2",
+      },
+      current: { true: "border-im-logical bg-im-logical-soft font-semibold", false: "" },
+      opens: { true: "cursor-pointer hover:bg-im-hover", false: "" },
+    },
+    compoundVariants: [{ current: true, opens: true, class: "hover:bg-im-logical-soft" }],
+    defaultVariants: { look: "logical", current: false, opens: false },
+  },
+)
 
 export function Drawer({
   label,

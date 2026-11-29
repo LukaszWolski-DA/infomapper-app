@@ -375,6 +375,56 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         });
       },
     })),
+    // slice 40, step 3: the drawer's Lineage (Customer, InfoCube on) and Impact (a column up to the documents), each
+    // scrolled into view in the drawer
+    ...([
+      ["lineage", "customer", "entity", "Customer"],
+      ["impact", "email_addr", "source_column", "email_addr"],
+    ] as const).map(([section, q, kind, name]) => ({
+      id: `catalog-drawer-${section}`,
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&q=${q}&scope=${ids.ws}`,
+      ready: '[data-testid="row-catalog-result"]',
+      then: async (page: Page) => {
+        await page.locator(`[data-testid="row-catalog-result"][data-kind="${kind}"]`).filter({ has: page.getByTestId("text-result-name").getByText(name, { exact: true }) }).first().click();
+        await page.locator('[data-testid="details-catalog-item"]:not([aria-busy])').waitFor();
+        await page.waitForFunction(() => {
+          const d = document.querySelector('[data-testid="drawer-catalog"]');
+          return !!d && Math.round(d.getBoundingClientRect().right) === window.innerWidth;
+        });
+        await page.getByTestId(`section-drawer-${section}`).evaluate((e) => e.scrollIntoView({ block: "start" }));
+      },
+    })),
+    // slice 40, step 4: the filters open with two values ticked, and a chip's pop-over open over them
+    ...(["open", "popover"] as const).map((what) => ({
+      id: `catalog-filters-${what}`,
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&kind=columns&f=class%3APII&f=system%3Acrm`,
+      ready: '[data-testid="row-catalog-result"]',
+      then: async (page: Page) => {
+        await page.getByTestId("button-catalog-filters").click();
+        await page.getByTestId("row-catalog-facets").waitFor();
+        if (what === "popover") {
+          await page.locator('[data-testid="button-catalog-facet"][data-facet="system"]').click();
+          await page.getByTestId("popover-catalog-facet").waitFor();
+        }
+      },
+    })),
+    // slice 40, step 5: two conditions (has, has no) with the query line, and the condition dialog open
+    ...(["open", "dialog"] as const).map((what) => ({
+      id: `catalog-conditions-${what}`,
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&kind=attributes&c=has.pii&c=no.requirement.kind%3Adq_rule%7Cbusiness_rule`,
+      ready: '[data-testid="row-catalog-result"]',
+      then: async (page: Page) => {
+        await page.getByTestId("button-catalog-filters").click();
+        await page.getByTestId("line-catalog-query").waitFor();
+        if (what === "dialog") {
+          await page.getByTestId("button-catalog-add-condition").click();
+          const d = page.getByTestId("dialog-catalog-condition");
+          await d.getByTestId("select-condition-layer").selectOption("requirement");
+          await d.getByTestId("select-condition-field").selectOption("kind");
+          await d.locator('[data-testid="check-condition-value"][data-value="dq_rule"]').check();
+        }
+      },
+    })),
     // slice 37, step 6: the Markdown dialog and the list of section types
     {
       id: "editor-markdown",

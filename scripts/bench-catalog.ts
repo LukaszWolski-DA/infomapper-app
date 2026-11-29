@@ -4,6 +4,9 @@
 // licence in the copy; Łukasz reads them all. Timed: `store.catalog.read` (the timing record, AD-37), the index
 // (`catalogIndexOf`: the items, folded once) and a search (`searchCatalog`). One warm-up, then 9 rounds; median, fastest,
 // slowest. Never reads a data file: everything is built in memory and written to a temporary copy.
+// Slice 40, step 2: the lineage (`catalogLineage`, `src/domain/model/lineage.ts`) over the same read, pure: its build for
+// every workspace, one entity's Lineage and Impact (the one with the most attributes), and every item's lineage target
+// asked for its requirements and systems (what a filtered search would ask of every item, step 4).
 // Run: npx tsx scripts/bench-catalog.ts
 //      BENCH_PG=postgres://user@127.0.0.1:<port>/<empty database> npx tsx scripts/bench-catalog.ts   (also Postgres;
 //      a database on this machine only, emptied first, never infomapper-dev)
@@ -12,7 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
-import { CATALOG_TABLES, catalogIndexOf, catalogSearchView } from "../src/compose/catalog";
+import { CATALOG_TABLES, catalogIndexOf, catalogItemView, catalogLineage, catalogSearchView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
 import { STORE_SCHEMA } from "../src/compose/tables";
 import type { DevDb } from "../src/data/local/schema";
 import { SEED_IDS } from "../src/data/local/seed";
@@ -20,9 +23,12 @@ import { LARGE_IDS } from "../src/data/local/seed-large";
 import { createLocalDataStore } from "../src/data/local/store";
 import type { DataStore } from "../src/data/ports";
 import { newTimingRecord, setTimingSource, timedStore, timingSummary } from "../src/data/timing";
-import type { CatalogScope } from "../src/domain/catalog/read";
+import type { CatalogRead, CatalogScope } from "../src/domain/catalog/read";
+import type { ModuleTable } from "../src/domain/types";
 import { uuidv7 } from "../src/domain/ids";
-import { searchCatalog } from "../src/modules/infocatalog/domain/search";
+import { searchCatalog, textMatches } from "../src/modules/infocatalog/domain/search";
+import { facetAnswer, workspaceFacetValues, type FacetValue } from "../src/modules/infocatalog/domain/facets";
+import { workspaceItemLayers, type ConditionOptions } from "../src/modules/infocatalog/domain/conditions";
 import { assertLocalDatabase, preparePostgres } from "../tests/contract/shared";
 import { seedRows } from "./lib/seed-rows";
 
@@ -77,6 +83,56 @@ function model(workspaces: number): DevDb {
   return db as unknown as DevDb;
 }
 
+/** Slice 40, step 2: the lineage over one read (pure: the same on both adapters, so measured once). */
+async function measureLineage(read: CatalogRead<ModuleTable>): Promise<void> {
+  let lineages: CatalogLineage[] = [];
+  await time(`the lineage's build (${read.snapshots.length} workspaces: requirement index with the feeds, lineage index, kinds)`, () => (lineages = read.snapshots.map((s) => catalogLineage(s))));
+  // the entity with the most attributes, of the first workspace like "Performance test"
+  const i = read.snapshots.findIndex((s) => s.workspace.id === LARGE_IDS.workspace);
+  const snapshot = read.snapshots[i]!;
+  const counts = new Map<string, number>();
+  for (const a of snapshot.model.attributes) if (a.deleted_at === null) counts.set(a.entity_id, (counts.get(a.entity_id) ?? 0) + 1);
+  const [entityId, n] = [...counts].sort((a, b) => b[1] - a[1])[0]!;
+  const target = { kind: "entity" as const, id: entityId };
+  const l = lineages[i]!;
+  await time(`one entity's Lineage and Impact (${n} attributes)`, () => [l.index.lineageOf(target), l.index.impactOf(target)]);
+  const lineage = l.index.lineageOf(target)!;
+  console.log(`      lineage: ${lineage.tables.length} tables, ${lineage.columns.length} columns, ${lineage.attributes.length} attributes, ${lineage.requirements.length} requirements`);
+  const items = read.snapshots.map((s) => workspaceCatalogItems(s));
+  // slice 40, step 4: the facets' parts over the same read (pure): every item's values, then the counts and the keep
+  let values = new Map<string, FacetValue[]>();
+  await time("the facets' values of every item (workspaceFacetValues, with each workspace's lineage built)", () => {
+    values = new Map();
+    read.snapshots.forEach((s, w) => {
+      const l = catalogLineage(s);
+      for (const [k, v] of workspaceFacetValues(s, items[w]!, { index: l.index, lookup: l.requirements.lookup, target: l.target })) values.set(k, v);
+    });
+  });
+  const all = items.flat();
+  await time("the facets' counts and the filter (facetAnswer over every item, two facets ticked)", () => facetAnswer(values, all, ["class:PII", "gap:unmapped", "gap:nodef"]));
+  // slice 40, step 5: every item's layers for the conditions (each workspace's lineage built again, as the page does)
+  await time("the conditions' layers of every item (workspaceItemLayers, with each workspace's lineage built)", () => {
+    const options: ConditionOptions = new Map();
+    read.snapshots.forEach((s, w) => {
+      const l = catalogLineage(s);
+      workspaceItemLayers(s, items[w]!, { index: l.index, lookup: l.requirements.lookup, target: l.target }, options);
+    });
+  });
+  const cIndex = catalogIndexOf(read);
+  await time('the text match for "a" (textMatches)', () => textMatches(cIndex, "a"));
+  const total = items.reduce((x, xs) => x + xs.length, 0);
+  await time(`every item's requirements and systems (${total.toLocaleString("en")} items)`, () => {
+    let k = 0;
+    items.forEach((xs, w) => {
+      for (const it of xs) {
+        const t = lineages[w]!.target(it);
+        if (t) k += lineages[w]!.index.requirementsOf(t).length + lineages[w]!.index.systemsOf(t).length;
+      }
+    });
+    return k;
+  });
+}
+
 async function measure(side: string, raw: DataStore): Promise<void> {
   console.log(`  -- ${side}`);
   const store = timedStore(raw);
@@ -92,6 +148,7 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   let index = catalogIndexOf(once);
   await time(`the index (${once.snapshots.length} workspaces)`, () => (index = catalogIndexOf(once)));
   console.log(`    ${index.items.length.toLocaleString("en")} items`);
+  if (side === "local adapter") await measureLineage(once);
   for (const q of QUERIES) {
     let n = 0;
     await time(`search "${q}"`, () => (n = searchCatalog(index, q).counts.all!));
@@ -102,7 +159,48 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   const readable = await store.catalog.readable(SEED_IDS.userLukasz, unlocked);
   if (process.env.INFOMAPPER_DATA !== "postgres" && !process.env.INFOMAPPER_DEV_DB?.includes("im-bench-catalog-")) throw new Error("The bench's store must be its temporary copy.");
   for (const q of ["customer", "a"]) {
-    await time(`the page's search "${q}" (catalogSearchView)`, () => catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null }));
+    await time(`the page's search "${q}" (catalogSearchView)`, () => catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters: [], conditions: [] }));
+  }
+  // slice 40, step 4: a filtered search (every workspace's lineage and facet values, the facets' counts): the filters
+  // open with none ticked, then with two facets ticked (Personal data, and "Not mapped" or "No definition")
+  // slice 40, step 5: with two conditions ("has personal data", "has no requirement(kind = Data quality rule)"), the
+  // filters open (every item's layers and the dialog's values)
+  const TWO = ["has.pii", "no.requirement.kind:dq_rule"];
+  const filtered: [string, string, string[], string[]][] = [
+    ["a, the filters open, none ticked", "a", [], []],
+    ["a, Personal data and a gap", "a", ["class:PII", "gap:unmapped", "gap:nodef"], []],
+    ["customer, Personal data and a gap", "customer", ["class:PII", "gap:unmapped", "gap:nodef"], []],
+    ["a, two conditions", "a", [], TWO],
+    ["customer, two conditions", "customer", [], TWO],
+    ["a, a facet and two conditions", "a", ["gap:nodef"], TWO],
+  ];
+  for (const [label, q, filters, conditions] of filtered) {
+    let shown = 0;
+    await time(`the page's filtered search: ${label} (catalogSearchView)`, async () => {
+      const v = await catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters, conditions }, true);
+      shown = v?.total ?? 0;
+    });
+    console.log(`      ${shown.toLocaleString("en")} results`);
+  }
+  // slice 40, step 3: the drawer's request (catalogItemView: the read of one workspace, the details, the document state
+  // once, Lineage and Impact), for Customer (the demo, InfoCube on) and the entity of "Performance test" with the most attributes
+  const big = (() => {
+    const s = once.snapshots.find((x) => x.workspace.id === LARGE_IDS.workspace)!;
+    const counts = new Map<string, number>();
+    for (const a of s.model.attributes) if (a.deleted_at === null) counts.set(a.entity_id, (counts.get(a.entity_id) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1])[0]!;
+  })();
+  const retail = once.snapshots.find((x) => x.workspace.id === SEED_IDS.wsRetailDwh);
+  const customer = retail?.model.entities.find((e) => e.name === "Customer" && e.model_level === "logical");
+  const drawers: [string, string][] = [[`the entity with ${big[1]} attributes`, `entity:${LARGE_IDS.workspace}:${big[0]}`]];
+  if (retail && customer) drawers.unshift(["Customer", `entity:${retail.workspace.id}:${customer.id}`]);
+  for (const [label, ref] of drawers) {
+    let lineage = 0;
+    await time(`the drawer with Lineage and Impact, ${label} (catalogItemView)`, async () => {
+      const v = await catalogItemView(SEED_IDS.userLukasz, unlocked, readable, SEED_IDS.orgInfoMate, ref);
+      lineage = (v?.lineage?.layers.length ?? 0) + (v?.impact?.layers.length ?? 0);
+    });
+    console.log(`      ${lineage} layers`);
   }
 }
 

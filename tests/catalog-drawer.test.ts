@@ -67,7 +67,8 @@ describe("each kind's details (S39-04)", () => {
     expect(fact(d, "Concept")!.links!.map((l) => l.name)).toEqual(["Customer"]);
     expect(fact(d, "Level")!.text).toBe("Logical");
     expect(group(d, "Attributes")!.links.map((l) => l.name)).toContain("email");
-    expect(group(d, "Requirements")!.links.map((l) => l.name)).toContain("REQ-101 Single view of the customer");
+    // slice 40 (C4): the direct links' group is "Linked requirements"; Lineage gives what reaches the item
+    expect(group(d, "Linked requirements")!.links.map((l) => l.name)).toContain("REQ-101 Single view of the customer");
     expect(d.texts[0]).toEqual({ title: "Definition", text: "A person or organisation that buys from us." });
   });
 

@@ -649,10 +649,12 @@ InfoCatalog".
 
 | Item | What it is | Where in the prototype | Planned |
 | --- | --- | --- | --- |
-| Lineage and Impact | the drawer's sections: where an item comes from and what it feeds | the drawer | slice 40 |
-| Facets, "has / has no", the query line | filters beside the search | the Search tab's filters row | slice 40 |
-| The lineage table, Markdown and CSV | the results as a lineage table; an export | the Search tab, the summary's buttons | slice 40 |
-| "Open in a window" | the drawer's item in a second window | the drawer's header | slice 40 |
+| Lineage and Impact | the drawer's sections: where an item comes from and what it feeds | the drawer | built, slice 40 (D-92) |
+| Facets, "has / has no", the query line | filters beside the search | the Search tab's filters row | built, slice 40 (D-92) |
+| Saved filters | "Saved filters ▾" and "Save…" | the filters row | later |
+| Conditions on catalog content, proposals, notes and owners; a mapping's kind and a relationship's name as a "where" | more condition layers and fields | the condition dialog | InfoCatalog 2 and 3, later |
+| The lineage table, Markdown and CSV | the results as a lineage table; an export | the Search tab, the summary's buttons | slice 41 |
+| "Open in a window" | the drawer's item in a second window | the drawer's header | slice 41 |
 | The Display menu | how results are drawn (rows, blocks), dark styles of the blocks | the Search tab | idea |
 | Context kinds as tabs | projects, canvases, documents and baselines as kind tabs | the kind tabs | idea |
 | Catalog content | descriptions, examples, notes, stewards, owners, tags, completeness, "Catalog editors"; the tile's full third bullet | the drawer, the landing tile | InfoCatalog 2 |
@@ -670,6 +672,26 @@ hidden; "{n} more: narrow the search" below the first 200 (the prototype: "{n} r
 accents are folded ("zrodlo" finds "źródło"; the prototype folds neither); an item's address the person may not read is
 the app's not-found page; "{n} results" without the Markdown button; a classification or a stereotype opens the Metadata
 conventions tab.
+
+**Deliberate differences in slice 40** (D-92, `docs/prd/slice-40-acceptance.md`):
+- **How far Lineage reaches:** to the ends, both ways, along mappings, calculation inputs and dimensional mappings
+  (C2); the prototype takes one step along mappings.
+- **Which requirements:** a requirement's scope, as Traceability and Focus read it, plus a column or a table a mapping
+  reads into a scope attribute (C1). Impact lists the requirements of an affected attribute or with an affected entity as
+  an item, not every requirement of an affected entity (the prototype's L12529).
+- **Documents** stay in Context and are in Impact too, with the canvases; the prototype has them in Impact only.
+- **The empty Lineage** is "Nothing feeds or uses it yet." when no mapping, calculation, dimensional mapping or
+  requirement touches the item; the prototype shows it at one node or fewer.
+- **InfoCube's kinds** have Lineage and Impact as InfoMapper's (C5); a dimensional attribute that is no measure or key
+  reads "{Dim}.{attribute}" and opens its fact or dimension (C3). Classifications and stereotypes have neither.
+- **The drawer's "Requirements"** group is "Linked requirements (n)", the direct links (C4).
+- **Facets:** "No definition" only on the kinds whose definition the modeller writes (C6), not on tables, columns and
+  mappings; "Not mapped" leaves out a column marked not needed or retired; Status grouped by what it is of; System on
+  mappings and InfoCube's kinds too; "Clear" clears the filters and the conditions, not the text or the kind tab.
+- **Conditions** keep only the kinds where their layer can exist, under "has" and "has no" (the prototype's "has no"
+  passes every item without the layer); the query line writes "has personal data".
+- **The address** holds the filters and the conditions (`f=`, `c=`) as codes and folded names (C7); the prototype keeps
+  them in the page.
 
 ## The app ahead of the prototype (slice 22)
 

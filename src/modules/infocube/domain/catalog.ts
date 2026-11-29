@@ -1,14 +1,17 @@
 // InfoCube's part of InfoCatalog (slice 39, C2 as answered): facts, dimensions, measures, keys and dimensional mappings,
 // each a tab of its own after InfoMapper's, searched only where InfoCube is on. Pure; joined by `src/compose/catalog.ts`.
 
-import type { CatalogContribution } from "@/domain/catalog/contribution";
-import { detailsKit, type CatalogDetails, type DetailsInput } from "@/domain/catalog/details";
+import type { CatalogContribution, LineageKinds, LineageNode } from "@/domain/catalog/contribution";
+import { detailsKit, type CatalogDetails, type CatalogRef, type DetailsInput } from "@/domain/catalog/details";
 import type { CatalogItem, CatalogTab } from "@/domain/catalog/items";
 import type { Uuid } from "@/domain/ids";
+import type { LineageTarget } from "@/domain/model/lineage";
+import type { AttributeFeeds } from "@/domain/model/requirements";
 import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import { formatAttributeType } from "@/domain/model/type-check";
 import type { ModuleTable } from "@/domain/types";
 import type { CubeEntity, CubeKey, CubeMapping, CubeMappingInput, CubeMeasure, InfoCubeTable } from "./types";
+import { cubeRequirementFeeds, mappingIndex } from "./mappings";
 import { DIM_KIND_NAMES, FACT_TYPE_NAMES, historyLabel } from "./view";
 
 export const CUBE_CATALOG_TABLES = ["cube_entity", "cube_measure", "cube_key", "cube_mapping", "cube_mapping_input"] as const satisfies readonly InfoCubeTable[];
@@ -222,6 +225,91 @@ export function cubeCatalogDetails(snapshot: WorkspaceSnapshot<ModuleTable>, ite
   );
 }
 
+/**
+ * The dimensional mappings as the lineage's feeds (slice 40, Q3): what the requirement index takes (`cubeRequirementFeeds`,
+ * as every reader of the index passes them); none while InfoCube is off in the workspace or has no dimensional mapping.
+ */
+export function cubeCatalogFeeds(snapshot: WorkspaceSnapshot<ModuleTable>): AttributeFeeds {
+  const rows = snapshot.modules as unknown as Partial<CubeRows>;
+  if (!snapshot.workspace.infocube || !rows.cube_mapping?.length) return {};
+  const m = snapshot.model;
+  const index = mappingIndex({ entities: m.entities, attributes: m.attributes, cubeMappings: rows.cube_mapping, cubeMappingInputs: rows.cube_mapping_input ?? [], relationships: m.relationships });
+  return cubeRequirementFeeds(index, m.attributes);
+}
+
+/**
+ * InfoCube's kinds in the lineage (slice 40, C3, C5), by the same rules as its items (`cubeCatalogItems`), so a node
+ * opens only an item the catalog has: a fact or a dimension is an entity, a measure or a key an attribute, a dimensional
+ * mapping a feed. A dimension attribute that is neither a measure nor a key opens its fact or dimension (C3). Nothing
+ * while InfoCube is off.
+ */
+export function cubeLineageKinds(snapshot: WorkspaceSnapshot<ModuleTable>): LineageKinds {
+  const on = snapshot.workspace.infocube;
+  const rows = snapshot.modules as unknown as Partial<CubeRows>;
+  const m = snapshot.model;
+  const entities = new Map(m.entities.filter((e) => e.deleted_at === null).map((e) => [e.id, e]));
+  const attributes = new Map(m.attributes.filter((a) => a.deleted_at === null && entities.has(a.entity_id)).map((a) => [a.id, a]));
+  const relationships = new Set(m.relationships.filter((r) => r.deleted_at === null).map((r) => r.id));
+  const roles = new Map<Uuid, "fact" | "dimension">();
+  if (on)
+    for (const c of rows.cube_entity ?? [])
+      if (c.deleted_at === null && entities.get(c.entity_id)?.model_level === "dimensional") roles.set(c.entity_id, c.role === "fact" ? "fact" : "dimension");
+  const measures = new Map<Uuid, Uuid>();
+  const keys = new Map<Uuid, Uuid>();
+  const measureAttribute = new Map<Uuid, Uuid>();
+  const keyAttribute = new Map<Uuid, Uuid>();
+  const feeds = new Set<Uuid>();
+  if (on) {
+    for (const x of rows.cube_measure ?? []) {
+      if (x.deleted_at !== null || !attributes.has(x.attribute_id)) continue;
+      measureAttribute.set(x.id, x.attribute_id);
+      if (!measures.has(x.attribute_id)) measures.set(x.attribute_id, x.id);
+    }
+    for (const k of rows.cube_key ?? []) {
+      // a key whose attribute is no foreign key reads as absent (slice 15b), as its item does
+      if (k.deleted_at !== null || !attributes.get(k.attribute_id)?.is_foreign_key || !relationships.has(k.relationship_id)) continue;
+      keyAttribute.set(k.id, k.attribute_id);
+      if (!keys.has(k.attribute_id)) keys.set(k.attribute_id, k.id);
+    }
+    for (const x of rows.cube_mapping ?? []) if (x.deleted_at === null && attributes.has(x.attribute_id)) feeds.add(x.id);
+  }
+  const target = (item: CatalogItem): LineageTarget | null => {
+    switch (item.kind) {
+      case "fact":
+      case "dimension":
+        return roles.has(item.id) ? { kind: "entity", id: item.id } : null;
+      case "measure": {
+        const a = measureAttribute.get(item.id);
+        return a ? { kind: "attribute", id: a } : null;
+      }
+      case "key": {
+        const a = keyAttribute.get(item.id);
+        return a ? { kind: "attribute", id: a } : null;
+      }
+      case "cube_mapping":
+        return feeds.has(item.id) ? { kind: "feed", id: item.id } : null;
+      default:
+        return null;
+    }
+  };
+  const ref = (node: LineageNode): CatalogRef | null => {
+    if (node.kind === "feed") return feeds.has(node.id) ? { kind: "cube_mapping", id: node.id } : null;
+    if (node.kind === "entity") {
+      const role = roles.get(node.id);
+      return role ? { kind: role, id: node.id } : null;
+    }
+    const a = attributes.get(node.id);
+    const role = a ? roles.get(a.entity_id) : undefined;
+    if (!a || !role) return null;
+    const measure = measures.get(a.id);
+    if (measure) return { kind: "measure", id: measure };
+    const key = keys.get(a.id);
+    if (key) return { kind: "key", id: key };
+    return { kind: role, id: a.entity_id };
+  };
+  return { target, ref };
+}
+
 export const CUBE_CATALOG: CatalogContribution = {
   module: "infocube",
   tables: CUBE_CATALOG_TABLES,
@@ -229,4 +317,6 @@ export const CUBE_CATALOG: CatalogContribution = {
   on: (w) => w.infocube,
   items: cubeCatalogItems,
   details: cubeCatalogDetails,
+  feeds: cubeCatalogFeeds,
+  lineage: cubeLineageKinds,
 };
