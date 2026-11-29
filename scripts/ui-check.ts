@@ -28,7 +28,7 @@ import { resetDevData } from "../src/data/local/dev-data";
 import { SEED_IDS } from "../src/data/local/seed";
 import { uuidv7 } from "../src/domain/ids";
 import type { DevDb } from "../src/data/local/schema";
-import { GROUPS, describe, isCutWithoutEllipsis, kinds, overlaps, pastTheEdge, smallTargets, spilling, crowdedTexts, type Control, type KindCount, type TextBox } from "./lib/ui-check-rules";
+import { GROUPS, describe, isCutWithoutEllipsis, kinds, overlaps, pastTheEdge, smallTargets, spilling, crowdedTexts, coversOver, shownText, type Control, type Cover, type KindCount, type TextBox, type TextPart } from "./lib/ui-check-rules";
 
 const PORT = 3400;
 const HOST = "127.0.0.1";
@@ -405,12 +405,24 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
 
 // ---------- in the page ----------
 interface Collected {
-  controls: Control[];
+  /** Each control with its text's parts (`shownText` makes its `textBox`); `under` is filled from `covers`. */
+  controls: (Control & { textParts: TextPart[] })[];
+  /** The surfaces lying over the page, in document order (fix/ui-check-cover). */
+  covers: Cover[];
   cut: { testId: string | null; tag: string; text: string; box: TextBox }[];
   scrollWidth: number;
   innerWidth: number;
   /** Each tab row (A7): how wide its tabs are, how wide it is, and whether it fades at its end. */
   tabRows: { testId: string | null; scrollWidth: number; clientWidth: number; fades: boolean }[];
+}
+
+/** The controls as the rules read them: the text as shown and the covers over each (fix/ui-check-cover). */
+function judged(got: Collected): Control[] {
+  return got.controls.map(({ textParts, ...c }) => ({
+    ...c,
+    textBox: shownText(c.rect, textParts),
+    under: coversOver(c.cover ?? null, c.visible, got.covers),
+  }));
 }
 
 /** Runs in the page as plain JavaScript (a string, so no build helper is serialised into it). */
@@ -453,6 +465,29 @@ const COLLECT = String.raw`(() => {
     if (!p || !["P", "LI", "SPAN", "TD", "DD", "LABEL"].includes(p.tagName)) return false;
     return [...p.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 0);
   };
+  // fix/ui-check-cover: the surfaces that hide the page under them, in document order (a portal, later, lies over the
+  // rest): a side panel open over the canvas, a drawer while its scrim shows (the element after a shown "-scrim"), an
+  // open pop-over
+  const coverEls = [...document.querySelectorAll('aside[data-overlay="true"], [data-radix-popper-content-wrapper]'),
+    ...[...document.querySelectorAll('[data-testid$="-scrim"]')].filter((n) => getComputedStyle(n).display !== "none").map((n) => n.nextElementSibling).filter(Boolean)]
+    .filter((n) => shown(n) && n.getBoundingClientRect().width > 0.5)
+    .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  const coverOf = (n) => { const i = coverEls.findIndex((c) => c.contains(n)); return i < 0 ? null : i; };
+  const covers = coverEls.map((c) => { const b = c.getBoundingClientRect(); return { box: { x: b.left, y: b.top, w: b.width, h: b.height } }; });
+  const contentBox = (n) => { const b = n.getBoundingClientRect(), t = getComputedStyle(n); const l = b.left + (parseFloat(t.borderLeftWidth) || 0) + (parseFloat(t.paddingLeft) || 0), r = b.right - (parseFloat(t.borderRightWidth) || 0) - (parseFloat(t.paddingRight) || 0); return { x: l, y: b.top, w: Math.max(0, r - l), h: b.height }; };
+  // a control's text nodes as laid out, each with the content boxes of what clips it up to the control itself
+  const textParts = (e) => {
+    const out = [], walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      if (!t.textContent.trim() || !shown(t.parentElement)) continue;
+      const g = document.createRange(); g.selectNodeContents(t); const b = g.getBoundingClientRect();
+      if (b.width <= 0) continue;
+      const clips = [];
+      for (let n = t.parentElement; n; n = n === e ? null : n.parentElement) { const o = getComputedStyle(n).overflowX; if (o === "hidden" || o === "clip") clips.push(contentBox(n)); }
+      out.push({ box: { x: b.left, y: b.top, w: b.width, h: b.height }, clips });
+    }
+    return out;
+  };
   const controls = [];
   for (const e of els) {
     if (!shown(e)) continue;
@@ -470,12 +505,14 @@ const COLLECT = String.raw`(() => {
       rect: { x: r.left, y: r.top, w: r.width, h: r.height }, visible: clipOf(e, r), inside, inline: inlineLink(e), exempt: ex ? ex[1] : null,
       floating: (() => { for (let n = e; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).position === "fixed") return true; return false; })(),
       spill: s.overflowX === "visible" && e.tagName !== "INPUT" && e.tagName !== "SELECT" && e.tagName !== "TEXTAREA" ? Math.max(0, e.scrollWidth - e.clientWidth) : 0,
-      // the text as shown: a name cut with an ellipsis inside its control ends at the control's edge (step 4: the
-      // switchers' clipped text was read as running into the next switcher); text out of its box is "spill" instead
-      textBox: (() => { const g = document.createRange(); g.selectNodeContents(e); const b = g.getBoundingClientRect(); if (!(e.innerText || "").trim() || b.width <= 0) return null; const x = Math.max(b.left, r.left), rt = Math.min(b.right, r.right); return rt > x ? { x, y: b.top, w: rt - x, h: b.height } : null; })(),
+      // the text as shown, in Node by shownText: a name cut with an ellipsis ends inside its clip's padding (slice 37's
+      // step 4 cut it at the control's edge; fix/ui-check-cover at the clip's content box); text out of its box is "spill"
+      textBox: null,
+      textParts: (e.innerText || "").trim() ? textParts(e) : [],
+      cover: coverOf(e),
       // slice 38 (S38-06): a side panel open over the canvas on a narrow screen (data-overlay) covers what lies under it,
-      // as a dialog does: a control below it is not seen
-      coveredBy: (() => { const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!h || h === e || e.contains(h)) return null; const over = h.closest('aside[data-overlay="true"]'); if (over && !over.contains(e)) return "other"; for (let n = h; n; n = n.parentElement) if (ids.has(n)) return n.contains(e) ? null : ids.get(n); return e.contains(h) ? null : "other"; })(),
+      // as a dialog does: a control below it is not seen; fix/ui-check-cover: so does any cover the control is not in
+      coveredBy: (() => { const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!h || h === e || e.contains(h)) return null; const over = coverEls.find((c) => c.contains(h)); if (over && !over.contains(e)) return "other"; for (let n = h; n; n = n.parentElement) if (ids.has(n)) return n.contains(e) ? null : ids.get(n); return e.contains(h) ? null : "other"; })(),
       look: { height: r.height, fontSize: parseFloat(s.fontSize), radius: parseFloat(s.borderTopLeftRadius) || 0, borderWidth: bw, borderColor: bw > 0 ? s.borderTopColor : "" },
     });
   }
@@ -495,7 +532,7 @@ const COLLECT = String.raw`(() => {
     const s = getComputedStyle(e);
     return { testId: e.getAttribute("data-testid"), scrollWidth: e.scrollWidth, clientWidth: e.clientWidth, fades: (s.maskImage || s.webkitMaskImage || "none") !== "none" };
   });
-  return { controls, cut, scrollWidth: document.documentElement.scrollWidth, innerWidth, tabRows };
+  return { controls, covers, cut, scrollWidth: document.documentElement.scrollWidth, innerWidth, tabRows };
 })()`;
 
 // ---------- the server ----------
@@ -581,7 +618,8 @@ async function check(page: Page, base: string, screen: Screen, view: View, dir: 
       await settle(page);
     }
     await page.mouse.move(view.width - 2, view.height - 2);
-    const got = (await page.evaluate(COLLECT)) as Collected;
+    const collected = (await page.evaluate(COLLECT)) as Collected;
+    const got = { ...collected, controls: judged(collected) };
     await page.screenshot({ path: path.join(dir, file) });
     return {
       screen: screen.id,
