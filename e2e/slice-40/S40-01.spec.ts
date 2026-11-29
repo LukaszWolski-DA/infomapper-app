@@ -1,7 +1,7 @@
 // S40-01 (slice 40, step 3): Lineage in the drawer. "Lineage · source → model → requirement" after the characteristics:
 // every layer the item touches, top to bottom with ↓ (Source tables, Source columns, Attributes, Entities, Dimensional
 // attributes while InfoCube is on, Requirements and rules), each with its count and its nodes; a node opens its item in
-// the same drawer with "← Back"; the item itself highlighted; "DQ rule"; the first 12, then "+{n} more" (not a button);
+// the same drawer with "← Back"; the item itself highlighted; "DQ rule"; the first 12, then "+{n} more" (a button since slice 41);
 // requirements by their scope (C1); a dimension attribute reads "{Dim}.{attribute}" and opens its item (C3); nothing:
 // "Nothing feeds or uses it yet."; a reader without a role still opens nodes.
 
@@ -97,7 +97,8 @@ test("S40-01: a requirement on attributes, and a column: the source → model �
   await expect(nodes(layerOf(section, "requirements"))).toHaveText([/^REQ-102/, /^DQ ruleREQ-103/, /^REQ-105/]);
 });
 
-test("S40-01: a big entity: the first 12 nodes, then +{n} more, which is no button", async ({ page }) => {
+// slice 41 (S41-01, correction 6): "+{n} more" is a button now, which opens the lineage table from the item (S41-01.spec.ts)
+test("S40-01: a big entity: the first 12 nodes, then +{n} more, a button since slice 41", async ({ page }) => {
   await addPerformanceTest();
   const db = await readDb(E2E_DB);
   const counts = new Map<string, number>();
@@ -111,7 +112,7 @@ test("S40-01: a big entity: the first 12 nodes, then +{n} more, which is no butt
   expect(total).toBeGreaterThan(12);
   const more = attributes.getByTestId("text-lineage-more");
   await expect(more).toHaveText(`+${total - 12} more`);
-  expect(await more.evaluate((e) => e.tagName)).toBe("SPAN");
+  expect(await more.evaluate((e) => e.tagName)).toBe("BUTTON");
 });
 
 test("S40-01: nothing feeds or uses it yet", async ({ page }) => {

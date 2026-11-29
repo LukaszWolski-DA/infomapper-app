@@ -15,6 +15,8 @@ export const tabsListVariants = cva(
         panel: "gap-3.5",
         // slice 38 (B8): the canvas tabs' strip, 38 px, its tabs standing on its bottom line
         canvas: "h-[38px] flex-none items-end gap-0.5 overflow-y-hidden bg-im-surface px-2 [background:linear-gradient(var(--im-line),var(--im-line))_bottom/100%_1px_no-repeat,var(--im-surface)]",
+        // slice 41 (the prototype's `.pf-tabs`): a page's views in a bar, a track whose selected tab is raised
+        bar: "flex-none gap-0.5 rounded-md bg-im-hover p-0.5 max-[600px]:pr-0.5 max-[600px]:[mask-image:none]",
       },
     },
     defaultVariants: { density: "page" },
@@ -28,6 +30,7 @@ export const tabVariants = cva(
       density: {
         page: "h-10 text-body",
         panel: "h-[30px] text-small",
+        bar: "h-7 rounded-[6px] px-3 text-small text-im-ink-2 shadow-none! aria-selected:bg-im-surface aria-selected:shadow-[0_1px_2px_var(--im-shadow)]! max-[700px]:px-2",
       },
     },
     defaultVariants: { density: "page" },

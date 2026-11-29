@@ -17,6 +17,11 @@
 // open, the four facets' chips. The values ticked are in the address (`f=`, C7); an answer the server cleaned of
 // values no item in scope has writes its own address. S40-04: the conditions' chips, "+ Condition" and the query line
 // with "Copy" under them, the conditions in the address too (`c=`).
+//
+// Slice 41 (S41-01, S41-02): the tabs "Search" and "Lineage table" in the bar; the table's settings in the address too
+// (`table-address.ts`), each change asking the server for the table (`catalogTableAction`), the row filter 150 ms after
+// the last keystroke; a cell opens its item in the drawer, which works in both tabs; the drawer's "Open as a table" and
+// its "+{n} more" open the table from its item.
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PlatformBar, type PlatformUser } from "@/app/_components/platform-bar";
@@ -36,7 +41,11 @@ import { DEFAULT_TABLE } from "../domain/table-address";
 import { itemRefText, type CatalogItemView } from "../domain/item";
 import { ALL_TAB } from "../domain/search";
 import { scopeOptions, type CatalogRowView, type CatalogState, type CatalogView } from "../domain/view";
+import { tableParams, type CatalogTabKey, type TableState } from "../domain/table-address";
+import { columnsFor } from "../domain/lineage-table";
+import type { CatalogTableView } from "../domain/table-view";
 import { ConditionChips, QueryLine } from "./conditions";
+import { LineageTable } from "./lineage-table";
 import { FacetChips, FiltersLine } from "./filters";
 import { ItemDrawer } from "./item-drawer";
 
@@ -55,6 +64,9 @@ export interface CatalogPageProps {
   /** The item its address opens (step 6), or none. */
   item: CatalogItemView | null;
   openItem: (org: string, ref: string) => Promise<{ ok: true; item: CatalogItemView } | { ok: false }>;
+  /** Slice 41: the lineage table's first answer (when the address opens that tab), or none. */
+  table: CatalogTableView | null;
+  tableAction: (state: CatalogState) => Promise<{ ok: true; view: CatalogTableView } | { ok: false }>;
 }
 
 const NOT_IN_CATALOG = "That item is not in InfoCatalog.";
@@ -64,7 +76,17 @@ const inTextField = (t: EventTarget | null) => {
   return !!el && typeof el.closest === "function" && (!!el.closest("input, textarea, select, [contenteditable='true']") || el.isContentEditable);
 };
 
-export function CatalogPage({ user, organization, organizations, view: first, search, item: firstItem, openItem }: CatalogPageProps) {
+export const TAB_SEARCH = "Search";
+export const TAB_LINEAGE = "Lineage table";
+
+/** The table's settings as the address writes them: what `data-table` says the page shows. */
+const tableKey = (tab: CatalogTabKey, t: TableState) => {
+  const p = new URLSearchParams();
+  tableParams(tab, t, p);
+  return p.toString();
+};
+
+export function CatalogPage({ user, organization, organizations, view: first, search, item: firstItem, openItem, table: firstTable, tableAction }: CatalogPageProps) {
   const [view, setView] = useState(first);
   const [q, setQ] = useState(first.state.q);
   const asked = useRef(0);
@@ -82,8 +104,18 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     stateNow.current = { state: view.state, q };
   }, [view.state, q]);
 
-  /** The address of what the page shows now: the search, and the item in the drawer. */
-  const addressNow = useCallback(() => addressOf({ ...stateNow.current.state, q: stateNow.current.q, item: itemNow.current }), []);
+  // slice 41: the tab and the table's settings, the newest asked for (the search's state keeps its own)
+  const [tab, setTab] = useState<CatalogTabKey>(first.state.tab);
+  const tabNow = useRef<CatalogTabKey>(first.state.tab);
+  const tableNow = useRef<TableState>(firstTable?.state.table ?? first.state.table);
+  const [tableView, setTableView] = useState<CatalogTableView | null>(firstTable);
+  const [tableBusy, setTableBusy] = useState(false);
+  const [rowFilter, setRowFilter] = useState((firstTable?.state.table ?? first.state.table).filter);
+  const tableAsked = useRef(0);
+  const filterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /** The address of what the page shows now: the search, the tab and the table, and the item in the drawer. */
+  const addressNow = useCallback(() => addressOf({ ...stateNow.current.state, q: stateNow.current.q, item: itemNow.current, tab: tabNow.current, table: tableNow.current }), []);
 
   // slice 40: the filters open (the facets' chips and counts come with every answer while they are)
   const [panel, setPanel] = useState(false);
@@ -91,8 +123,8 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   const ask = (state: CatalogState, open: boolean = panelNow.current) => {
     const n = ++asked.current;
     stateNow.current = { state, q: state.q };
-    window.history.replaceState(null, "", addressOf({ ...state, item: itemNow.current }));
-    void search({ ...state, panel: open }).then((r) => {
+    window.history.replaceState(null, "", addressNow());
+    void search({ ...state, tab: tabNow.current, table: tableNow.current, panel: open }).then((r) => {
       if (n !== asked.current || !r.ok) return;
       setView(r.view);
       // values no item in scope has are dropped by the server (C7): the address says what is shown
@@ -101,6 +133,52 @@ export function CatalogPage({ user, organization, organizations, view: first, se
         window.history.replaceState(null, "", addressNow());
       }
     });
+  };
+
+  /** Slice 41: asks the server for the table of these settings (and the search's scope, text, filters and conditions). */
+  const askTable = useCallback(
+    (table: TableState, scope: string | null = stateNow.current.state.scope) => {
+      const n = ++tableAsked.current;
+      tableNow.current = table;
+      stateNow.current = { state: { ...stateNow.current.state, scope }, q: stateNow.current.q };
+      window.history.replaceState(null, "", addressNow());
+      setTableBusy(true);
+      void tableAction({ ...stateNow.current.state, q: stateNow.current.q, item: itemNow.current, tab: "lineage", table }).then((r) => {
+        if (n !== tableAsked.current) return;
+        setTableBusy(false);
+        if (!r.ok) return;
+        setTableView(r.view);
+        // a start or a "related to" the server dropped: the address says what is shown
+        if (tableKey("lineage", r.view.state.table) !== tableKey("lineage", table)) {
+          tableNow.current = r.view.state.table;
+          window.history.replaceState(null, "", addressNow());
+        }
+      });
+    },
+    [addressNow, tableAction],
+  );
+  const showTab = (next: CatalogTabKey) => {
+    if (next === tabNow.current) return;
+    tabNow.current = next;
+    setTab(next);
+    window.history.replaceState(null, "", addressNow());
+    // the other tab may have changed the scope or the search meanwhile: ask again
+    const st = stateNow.current;
+    if (next === "lineage" && (!tableView || tableView.state.scope !== st.state.scope || tableView.state.q !== st.q)) askTable(tableNow.current);
+    if (next === "search" && view.state.scope !== st.state.scope) ask({ ...view.state, q: st.q, scope: st.state.scope });
+  };
+  const changeTable = (patch: Partial<TableState>) => askTable({ ...tableNow.current, ...patch });
+  const typeRowFilter = (text: string) => {
+    setRowFilter(text);
+    if (filterTimer.current) clearTimeout(filterTimer.current);
+    filterTimer.current = setTimeout(() => askTable({ ...tableNow.current, filter: text }), DEBOUNCE_MS);
+  };
+  /** The drawer's "Open as a table" and "+{n} more" (S41-01): the table from its item, its kind's layers and the layer clicked. */
+  const tableFrom = (from: CatalogItemView, layer?: string) => {
+    tabNow.current = "lineage";
+    setTab("lineage");
+    setRowFilter("");
+    askTable({ start: from.ref, columns: columnsFor(from.kind, layer), show: tableNow.current.show, gapsOnly: false, relatedTo: null, filter: "", sort: null });
   };
 
   const close = useCallback(() => {
@@ -167,6 +245,8 @@ export function CatalogPage({ user, organization, organizations, view: first, se
         close();
         return;
       }
+      // the lineage table's rows are no results: ↑ ↓ and j k move through the search's only
+      if (tabNow.current !== "search") return;
       const step = e.key === "ArrowDown" || e.key === "j" ? 1 : e.key === "ArrowUp" || e.key === "k" ? -1 : 0;
       if (!step || !itemNow.current || !rows.length) return;
       e.preventDefault();
@@ -228,6 +308,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  useEffect(() => () => void (filterTimer.current && clearTimeout(filterTimer.current)), []);
 
   const { state } = view;
   const browsing = !state.q.trim();
@@ -243,6 +324,18 @@ export function CatalogPage({ user, organization, organizations, view: first, se
         }
         user={user}
       >
+        <div role="tablist" aria-label="Views" data-testid="tabs-catalog-view" className={cn(tabsListVariants({ density: "bar" }), "ml-2 max-[601px]:ml-0")}>
+          {(
+            [
+              ["search", TAB_SEARCH],
+              ["lineage", TAB_LINEAGE],
+            ] as const
+          ).map(([key, label]) => (
+            <button key={key} type="button" role="tab" data-testid="tab-catalog-view" data-view={key} aria-selected={tab === key} className={tabVariants({ density: "bar" })} onClick={() => showTab(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
         {many && (
           <Select
             size="bar"
@@ -260,79 +353,98 @@ export function CatalogPage({ user, organization, organizations, view: first, se
           </Select>
         )}
       </PlatformBar>
-      <main data-testid="page-catalog" data-organization={organization.id} data-query={state.q} data-kind={state.kind} data-scope={state.scope ?? ""} data-filters={state.filters.join("|")} data-conditions={state.conditions.join(";")} data-item={item?.ref ?? ""} className={cn("mx-auto w-full max-w-[1100px] px-6 pb-16 pt-9 max-[601px]:px-4", item && DRAWER_ROOM)}>
-        <div className="relative">
-          <svg viewBox="0 0 18 18" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 fill-none stroke-im-ink-3 stroke-[1.6]" aria-hidden>
-            <circle cx="8" cy="8" r="5.5" />
-            <path d="M12 12l4 4" />
-          </svg>
-          <Input
-            ref={field}
-            size="search"
-            type="search"
-            data-testid="input-catalog-search"
-            aria-label="Search the catalog"
-            placeholder={SEARCH_PLACEHOLDER}
-            autoComplete="off"
-            value={q}
-            onChange={(e) => type(e.currentTarget.value)}
-          />
-        </div>
-        <div className="flex min-h-[30px] flex-wrap items-center gap-2.5 pt-3">
-          <FiltersLine open={panel} labels={view.filterLabels} conditions={view.conditions} onToggle={togglePanel} onClear={() => change({ filters: [], conditions: [] })} />
-          <Select
-            size="sm"
-            aria-label="Where to search"
-            data-testid="select-catalog-scope"
-            className="w-auto max-w-[320px]"
-            value={state.scope ?? ""}
-            onChange={(e) => change({ scope: e.currentTarget.value || null })}
-          >
-            {scopeOptions(organization).map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {panel && view.facets && (
+      <main data-testid="page-catalog" data-tab={tab} data-table={tab === "lineage" && tableView ? tableKey("lineage", tableView.state.table) : undefined} data-organization={organization.id} data-query={state.q} data-kind={state.kind} data-scope={state.scope ?? ""} data-filters={state.filters.join("|")} data-conditions={state.conditions.join(";")} data-item={item?.ref ?? ""} className={cn("mx-auto w-full max-w-[1100px] px-6 pb-16 pt-9 max-[601px]:px-4", item && DRAWER_ROOM)}>
+        {tab === "lineage" ? (
+          tableView && (
+            <LineageTable
+              view={tableView}
+              organization={organization}
+              busy={tableBusy}
+              drawerItem={item ? { ref: item.ref, label: `${item.kindLabel.toLowerCase()} ${item.name}` } : null}
+              current={item?.ref ?? null}
+              filterText={rowFilter}
+              onTable={changeTable}
+              onScope={(scope) => askTable(tableNow.current, scope)}
+              onFilter={typeRowFilter}
+              onOpen={(ref) => show(ref, [])}
+            />
+          )
+        ) : (
           <>
-            <FacetChips facets={view.facets} onToggle={toggleFilter} onClearFacet={(f) => change({ filters: view.state.filters.filter((t) => !f.options.some((o) => o.token === t)) })} />
-            <ConditionChips view={view} onChange={(conditions) => change({ conditions })} />
-            <QueryLine query={view.query} onCopy={copyQuery} />
+            <div className="relative">
+              <svg viewBox="0 0 18 18" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 fill-none stroke-im-ink-3 stroke-[1.6]" aria-hidden>
+                <circle cx="8" cy="8" r="5.5" />
+                <path d="M12 12l4 4" />
+              </svg>
+              <Input
+                ref={field}
+                size="search"
+                type="search"
+                data-testid="input-catalog-search"
+                aria-label="Search the catalog"
+                placeholder={SEARCH_PLACEHOLDER}
+                autoComplete="off"
+                value={q}
+                onChange={(e) => type(e.currentTarget.value)}
+              />
+            </div>
+            <div className="flex min-h-[30px] flex-wrap items-center gap-2.5 pt-3">
+              <FiltersLine open={panel} labels={view.filterLabels} conditions={view.conditions} onToggle={togglePanel} onClear={() => change({ filters: [], conditions: [] })} />
+              <Select
+                size="sm"
+                aria-label="Where to search"
+                data-testid="select-catalog-scope"
+                className="w-auto max-w-[320px]"
+                value={state.scope ?? ""}
+                onChange={(e) => change({ scope: e.currentTarget.value || null })}
+              >
+                {scopeOptions(organization).map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            {panel && view.facets && (
+              <>
+                <FacetChips facets={view.facets} onToggle={toggleFilter} onClearFacet={(f) => change({ filters: view.state.filters.filter((t) => !f.options.some((o) => o.token === t)) })} />
+                <ConditionChips view={view} onChange={(conditions) => change({ conditions })} />
+                <QueryLine query={view.query} onCopy={copyQuery} />
+              </>
+            )}
+            <div role="tablist" aria-label="Kinds" data-testid="tabs-catalog-kinds" className={cn(tabsListVariants({ density: "panel" }), "mt-3 flex-wrap gap-x-3.5 border-b border-im-line max-[600px]:flex-nowrap")}>
+              {view.tabs.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  data-testid="tab-catalog-kind"
+                  data-kind={t.key}
+                  aria-selected={state.kind === t.key}
+                  disabled={t.key !== ALL_TAB && t.key !== state.kind && t.count === 0}
+                  onClick={() => change({ kind: state.kind === t.key && t.key !== ALL_TAB ? ALL_TAB : t.key })}
+                  className={cn(tabVariants({ density: "panel" }), "disabled:cursor-default disabled:opacity-45 disabled:hover:text-im-ink-3")}
+                >
+                  {t.label}
+                  <span className={TAB_COUNT}>{t.count.toLocaleString("en")}</span>
+                </button>
+              ))}
+            </div>
+            <div className="pt-4">
+              {browsing && state.kind === ALL_TAB ? (
+                <EmptyState view={view} onExample={example} onBrowse={(kind) => change({ kind })} />
+              ) : view.rows.length === 0 ? (
+                <Nothing view={view} organization={organization.name} />
+              ) : (
+                <Results view={view} current={item ? item.ref : null} onOpen={openRow} />
+              )}
+            </div>
           </>
         )}
-        <div role="tablist" aria-label="Kinds" data-testid="tabs-catalog-kinds" className={cn(tabsListVariants({ density: "panel" }), "mt-3 flex-wrap gap-x-3.5 border-b border-im-line max-[600px]:flex-nowrap")}>
-          {view.tabs.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              data-testid="tab-catalog-kind"
-              data-kind={t.key}
-              aria-selected={state.kind === t.key}
-              disabled={t.key !== ALL_TAB && t.key !== state.kind && t.count === 0}
-              onClick={() => change({ kind: state.kind === t.key && t.key !== ALL_TAB ? ALL_TAB : t.key })}
-              className={cn(tabVariants({ density: "panel" }), "disabled:cursor-default disabled:opacity-45 disabled:hover:text-im-ink-3")}
-            >
-              {t.label}
-              <span className={TAB_COUNT}>{t.count.toLocaleString("en")}</span>
-            </button>
-          ))}
-        </div>
-        <div className="pt-4">
-          {browsing && state.kind === ALL_TAB ? (
-            <EmptyState view={view} onExample={example} onBrowse={(kind) => change({ kind })} />
-          ) : view.rows.length === 0 ? (
-            <Nothing view={view} organization={organization.name} />
-          ) : (
-            <Results view={view} current={item ? item.ref : null} onOpen={openRow} />
-          )}
-        </div>
       </main>
       {item && (
         <Drawer label="Details" onClose={close} testId="drawer-catalog">
-          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} />
+          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item, layer)} />
         </Drawer>
       )}
     </div>

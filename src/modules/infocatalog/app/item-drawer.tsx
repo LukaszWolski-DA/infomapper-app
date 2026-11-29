@@ -5,7 +5,9 @@
 // "From InfoMapper · read only"), "Open in InfoMapper" or, without a role, who to ask; the texts; the characteristics;
 // the items one step away, each opening in the same drawer ("← Back" returns); the context (the canvases that show it,
 // the documents that include it as the reader sees them). Read only. Slice 40 (S40-01, S40-02): Lineage and Impact
-// after the characteristics, their nodes opening in the same drawer.
+// after the characteristics, their nodes opening in the same drawer. Slice 41 (S41-01, correction 6): "Open as a table"
+// beside Lineage's note, and each "+{n} more" a button that opens the lineage table from the item, but Impact's
+// Canvases' and Documents', which stay a text (the table has no column for them).
 
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -21,6 +23,9 @@ import { LocalMinute } from "@/ui/local-minute";
 import { cn } from "@/ui/lib/utils";
 import { noRoleText, OFF_CANVAS, type CatalogItemView } from "../domain/item";
 import { IMPACT_NOTE, LINEAGE_NOTE, NO_IMPACT, NO_LINEAGE, type LineageChip, type LineageLayer } from "../domain/lineage-view";
+import { opensTable } from "../domain/lineage-table";
+
+export const OPEN_AS_TABLE = "Open as a table";
 
 export const FROM_INFOMAPPER = "From InfoMapper · read only";
 
@@ -43,9 +48,11 @@ export interface ItemDrawerProps {
   onBack: () => void;
   onClose: () => void;
   onOpen: (link: CatalogLink) => void;
+  /** Slice 41: opens the lineage table from this item, with the layer whose "+{n} more" was clicked; absent: no table. */
+  onTable?: (layer?: string) => void;
 }
 
-export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose, onOpen }: ItemDrawerProps) {
+export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose, onOpen, onTable }: ItemDrawerProps) {
   const leave = () => keepCatalogReturn(window.sessionStorage, { path: catalogPath(), workspaceId: item.workspaceId });
   const { details } = item;
   return (
@@ -119,7 +126,18 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
       )}
 
       {item.lineage && (
-        <Section title="Lineage" note={LINEAGE_NOTE} testId="section-drawer-lineage">
+        <Section
+          title="Lineage"
+          note={LINEAGE_NOTE}
+          testId="section-drawer-lineage"
+          action={
+            onTable && (
+              <button type="button" data-testid="button-lineage-table" className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "ml-auto px-2 normal-case tracking-normal")} onClick={() => onTable()}>
+                {OPEN_AS_TABLE}
+              </button>
+            )
+          }
+        >
           {item.lineage.layers.length ? (
             <div className="flex flex-col gap-0.5">
               {item.lineage.layers.map((l, i) => (
@@ -129,7 +147,7 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
                       ↓
                     </div>
                   )}
-                  <Layer layer={l} item={item} onOpen={onOpen} leave={leave} />
+                  <Layer layer={l} item={item} onOpen={onOpen} leave={leave} onTable={onTable} />
                 </div>
               ))}
             </div>
@@ -150,7 +168,7 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
               </p>
               <div className="flex flex-col gap-1.5">
                 {item.impact.layers.map((l) => (
-                  <Layer key={l.key} layer={l} item={item} onOpen={onOpen} leave={leave} />
+                  <Layer key={l.key} layer={l} item={item} onOpen={onOpen} leave={leave} onTable={onTable} />
                 ))}
               </div>
             </>
@@ -229,7 +247,7 @@ function Summary({ objects, layers }: { objects: number; layers: number }) {
 }
 
 /** One layer of Lineage or Impact: its name and count, its first nodes, "+{n} more". */
-function Layer({ layer, item, onOpen, leave }: { layer: LineageLayer; item: CatalogItemView; onOpen: (link: CatalogLink) => void; leave: () => void }) {
+function Layer({ layer, item, onOpen, leave, onTable }: { layer: LineageLayer; item: CatalogItemView; onOpen: (link: CatalogLink) => void; leave: () => void; onTable?: (layer?: string) => void }) {
   return (
     <div data-testid="row-lineage-layer" data-layer={layer.key} className={LINEAGE_LAYER}>
       <div className={LINEAGE_LAYER_NAME}>
@@ -239,11 +257,16 @@ function Layer({ layer, item, onOpen, leave }: { layer: LineageLayer; item: Cata
         {layer.chips.map((c) => (
           <Node key={c.key} chip={c} item={item} onOpen={onOpen} leave={leave} />
         ))}
-        {layer.more > 0 && (
-          <span data-testid="text-lineage-more" className={LINEAGE_MORE}>
-            +{layer.more.toLocaleString("en")} more
-          </span>
-        )}
+        {layer.more > 0 &&
+          (onTable && opensTable(layer.key) ? (
+            <button type="button" data-testid="text-lineage-more" title={OPEN_AS_TABLE} className={cn(lineageNodeVariants({ look: "context", opens: true }), "text-[11.5px]")} onClick={() => onTable(layer.key)}>
+              +{layer.more.toLocaleString("en")} more
+            </button>
+          ) : (
+            <span data-testid="text-lineage-more" className={LINEAGE_MORE}>
+              +{layer.more.toLocaleString("en")} more
+            </span>
+          ))}
       </div>
     </div>
   );
@@ -297,12 +320,13 @@ function CanvasName({ c }: { c: CatalogCanvas }) {
   );
 }
 
-function Section({ title, note, testId, children }: { title: string; note?: string; testId?: string; children: ReactNode }) {
+function Section({ title, note, testId, action, children }: { title: string; note?: string; testId?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section data-testid={testId} className="mt-[18px]">
       <h4 className={DRAWER_HEADING}>
         {title}
         {note && <span className="font-medium normal-case tracking-normal">{note}</span>}
+        {action}
       </h4>
       {children}
     </section>
