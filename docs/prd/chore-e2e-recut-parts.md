@@ -100,3 +100,73 @@ both runs.
   300 MB in parts 3, 4, 5 and 8. A peak includes garbage not yet collected (CLAUDE.md, "Heap peaks"), and one run's
   peaks vary by that much (part 6 measured 1,198, 1,689 and 1,736 MB on the old cut). So the heap is as before, not
   lower; the gain of this recut is the time.
+
+## After slice 40: part 11's heap (chore/e2e-part-11-heap, 29 November 2026)
+
+Branch `chore/e2e-part-11-heap` from `dev` at `9533ad5`. Only the cut changes (`e2e/parts.ts`, `tests/e2e-parts.test.ts`,
+CLAUDE.md's line); no test and no application code. The workflow reads `PART_COUNT` and needs no change.
+
+**Why:** slice 40's folder joined part 11 (`slice-30` to `slice-40`), which peaked at 1,853 MB in slice 40's step 6 run
+and at **1,948 MB** in its closing run (46281932736), over the 1,900 MB line Łukasz set. Parts 5 and 8 had peaked at
+1,729 and 1,651 MB on the same cut.
+
+**The model** is section 2's, over the full runs 46181118649 (this cut's own, without slice 40), 46239133767 (slice 40,
+step 6) and 46281932736 (slice 40's closing): per folder the median wall time, the median retained growth (the lowest
+heap within the next 90 s, at least 4 MB a test) and the spike above the retained heap at the folder's start, median and
+worst. It reproduces today's cut: part 11 expected 1,852 MB (measured 1,366 without slice 40, then 1,853 and 1,948),
+part 5 1,613 MB (measured 1,353 to 1,729), part 8 1,715 MB (measured 1,202 to 1,651). The worst-spike figure is too
+pessimistic to cut by (no cut into 11 or 12 parts keeps it under 1,600 MB), so the cut is by the expected peak.
+
+**The options:**
+
+| | Longest part (model) | Highest expected peak | Highest worst peak | CI cost |
+| --- | --- | --- | --- | --- |
+| Today's cut | 713 s (part 2) | 1,852 MB (part 11) | 2,017 MB | – |
+| **Eleven parts, recut** | **713 s (part 2, unchanged)** | **1,507 MB (part 4)** | **1,732 MB** | **the same runner minutes** |
+| Twelve parts | 612 s (part 1) | 1,495 MB | 1,681 MB | about 3 runner minutes more a run (one more job's checkout, install, server start and warm-up), about 100 s less wall clock |
+
+No cut, with eleven or twelve parts, brings the expected peak much under about 1,500 MB: a few folders grow the retained
+heap by about 400 to 600 MB on their own (`slice-13`, `slice-25`, `fixes`) or spike by about 800 MB (`slice-12b`,
+`slice-36`). A twelfth part lowers the expected peak by 12 MB only, so **the count stays eleven**.
+
+**The cut:**
+
+| | `PART_STARTS` |
+| --- | --- |
+| Old (after slice 39) | `slice-02a`, `slice-04a`, `slice-07a`, `slice-08`, `slice-10c`, `slice-14a`, `slice-16`, `slice-23`, `slice-26`, `slice-30` |
+| New | `slice-02a`, `slice-04a`, `slice-07a`, `slice-09`, `slice-10c`, `slice-14a`, `slice-15d`, `slice-20`, `slice-26`, `slice-34` |
+
+Parts 1, 2, 3 and 6 keep their folders; `slice-08` moves into part 4, `slice-15d` into part 8, `slice-20` to `slice-22`
+into part 9, and `slice-30` to `slice-33` into part 10.
+
+**The full run:** [46288297933](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46288297933) on
+`3a5991dccae0d6c2fc0eef5cd39cc52f5d76a064`, 17 min 11 s: **988 passed, 0 failed, 0 flaky, 16 skipped, 0 expected
+failures**, the same tests as before. One server per part, no restart.
+
+| Part | Before: folders | Before: job (tests), heap peak | After: folders | After: job (tests), heap peak |
+| --- | --- | --- | --- | --- |
+| 1 | `fixes` to `slice-01b` | 11:25 (581 s), 1,319 MB | `fixes` to `slice-01b` | 11:34 (588 s), 1,162 MB |
+| 2 | `slice-02a` to `slice-03b` | 14:05 (732 s), 1,271 MB | `slice-02a` to `slice-03b` | 11:42 (589 s), 1,560 MB |
+| 3 | `slice-04a` to `slice-06b` | 12:42 (652 s), 1,227 MB | `slice-04a` to `slice-06b` | **15:43** (816 s), 1,224 MB |
+| 4 | `slice-07a` to `slice-07c` | 10:30 (524 s), 1,358 MB | `slice-07a` to `slice-08` | 14:35 (745 s), 1,471 MB |
+| 5 | `slice-08` to `slice-10b` | 9:00 (452 s), 1,663 MB | `slice-09` to `slice-10b` | 8:52 (429 s), 1,361 MB |
+| 6 | `slice-10c` to `slice-13` | 6:12 (296 s), 1,645 MB | `slice-10c` to `slice-13` | 8:00 (365 s), 1,362 MB |
+| 7 | `slice-14a` to `slice-15d` | 9:37 (471 s), 1,552 MB | `slice-14a` to `slice-15c` | 9:13 (443 s), 1,558 MB |
+| 8 | `slice-16` to `slice-22` | 13:59 (714 s), 1,202 MB | `slice-15d` to `slice-19` | 8:18 (391 s), 1,450 MB |
+| 9 | `slice-23` to `slice-25` | 5:15 (232 s), 1,269 MB | `slice-20` to `slice-25` | 10:29 (510 s), 1,425 MB |
+| 10 | `slice-26` to `slice-28` | 7:06 (327 s), 1,213 MB | `slice-26` to `slice-33` | 9:32 (465 s), 1,246 MB |
+| 11 | `slice-30` to `slice-40` | 9:53 (510 s), **1,948 MB** | `slice-34` to `slice-40` | 9:04 (444 s), **1,742 MB** |
+
+"Before" is slice 40's closing run, 46281932736 on `d6c5619`, 15 min 42 s.
+
+**What changed:**
+- **Heap:** the highest peak is part 11's 1,742 MB (was 1,948 MB); every other part is at most 1,560 MB (was up to
+  1,663 MB). Part 11 peaked in its last folder, `slice-40` (S40-04): 1,068 MB retained at the folder's start plus a
+  674 MB spike, within that folder's worst spike so far (697 MB). The model expected about 1,445 MB there; the gap is a
+  spike's spread, as section 4 saw.
+- **Time:** the longest job is part 3, 15:43, whose folders did not change: its tests took 816 s, against 544, 712 and
+  652 s in the three earlier runs. This run's runners were slower all over (17:11 wall clock against 15:42; 117 runner
+  minutes against 110 for the same tests). On the model the longest part stays part 2's 713 s, as before.
+- **Room for the next slices:** a new slice joins part 11, which starts at `slice-34` with about 330 MB and reaches about
+  1,070 MB retained by `slice-40`. One more slice like slice 40 (about 235 MB retained and a 500 to 700 MB spike) would
+  bring its peak back near 1,900 MB, so the next slice's closing run decides the next recut.
