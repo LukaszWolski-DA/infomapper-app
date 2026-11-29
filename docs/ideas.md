@@ -1236,3 +1236,17 @@ decide.
   tabs have them (PRD section 9).
 - **The prototype's Display menu:** how the results are drawn (the plain rows of slice 39, or blocks) and the blocks'
   dark styles.
+
+## Slice 40's follow-ups (29 November 2026)
+
+- **Focus on a column** could light the requirements of the attributes it feeds, as the catalog's Lineage does (D-92's
+  C1, AD-42's function). Today it lights only those linked to the column (`lit.ts`).
+- **A shared "Personal data" rule for tables** (any column classified PII), if InfoMapper's own screens ever want the
+  mark the catalog's condition reads.
+- **`allowedDevOrigins` for `127.0.0.1`** on its own `fix/` branch after the merge (Łukasz's note in step 7;
+  `docs/known-limitations.md`).
+- **The e2e parts:** part 11 (slice 40's folder joined it) peaked at 1,853 MB in step 6's full run, near the 2 GB at
+  which CLAUDE.md's rule adds a part or recuts; the next slice's folder is a candidate for a twelfth part or a recut.
+- **The PRD's "Left for later":** slice 41 (the lineage table, Markdown and CSV, the details window); InfoCatalog 2
+  (catalog content, completeness, "Catalog editor", their facets and conditions); InfoCatalog 3 (proposals); saved
+  filters; ✦ Ask; a typed query mode; the lineage tree; relationships over several steps.

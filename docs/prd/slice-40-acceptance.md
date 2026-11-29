@@ -779,3 +779,44 @@ expected failures.
 The highest heap peak is part 11's, 1,853 MB (slice 40's specs joined it), against the runner's restart threshold of
 6,431 MB, and near the 2 GB at which CLAUDE.md's rule adds a part or recuts. The last part is not the longest (part 1,
 12.8 min), so the recut rule does not apply.
+
+## Step 7: Łukasz's acceptance (29 November 2026)
+
+On `npm run dev:pg` with the demo accounts, from this branch at `79820d2`, following the list in step 6's report.
+**Passed.** He checked:
+- as Łukasz: Customer's Lineage (with "DQ rule") and Impact, a chip and "← Back", `customers.email_addr`'s Impact,
+  REQ-103's Lineage, the big entity's "+n more", the four facets, the two conditions with their results on attributes
+  and on source columns, the query line and Copy, a reload, a link in a new tab, and the switch of "Lighthouse Źródło
+  programme" on and then off;
+- as Anna, without a role, in Lighthouse Źródło programme: the no-role line, chips opening their items, canvases as
+  plain text, no documents;
+- the narrow window.
+
+**His notes:**
+1. Filtering is slow on `dev:pg`. As expected: it is judged on `dev`'s preview after the merge (§ 10).
+2. Signing in at `127.0.0.1:3000` fails silently. Next.js blocks its development resources from that origin
+   ("Blocked cross-origin request to Next.js dev resource /_next/hmr from 127.0.0.1"), so the page is never hydrated
+   and the form only reloads. `localhost:3000` works. It gets its own `fix/` branch after the merge (`allowedDevOrigins`,
+   development only); noted in `docs/known-limitations.md` now.
+
+His test entity in Lighthouse Źródło programme stays in the demo data on `infomapper-dev`, with the switch off.
+
+## Step 8: the closing (29 November 2026)
+
+**Decisions** (`docs/decisions.md`), quoted in full in the report for Łukasz's approval:
+- **D-92** InfoCatalog: dependencies and filters, with its note of the calls Łukasz made (C1, C2, C3, C4, C6, § 2's
+  corrections, the cost judged after the merge, step 5a on its own branch, step 7's acceptance);
+- **AD-42** One lineage function, with its note of Claude's technical calls for Łukasz's approval (C5, C7, C8 and the
+  accepted deviations of steps 2, 3, 4, 5 and 5a);
+- notes on **D-31** (the catalog reads a requirement's scope, not its coverage), **D-91** (the drawer's new sections,
+  "Linked requirements", the filters), **AD-33** (the contribution's `feeds`, `lineage` and `documentsIncludingAnchors`)
+  and **D-89** (the drawer's lineage parts, the conditions' chips, and the check script's covers, fix/ui-check-cover).
+
+**Other docs:** CLAUDE.md (the slice's summary, the lineage function and the filters under InfoCatalog's extension
+points, slice 40's e2e helpers), `docs/inventory-prototype-vs-app.md` (the rows built, the ones for later, slice 40's
+deliberate differences), `docs/known-limitations.md` (the sign-in at `127.0.0.1:3000`, a filtered search's cost, Focus on
+a column against the catalog's Lineage), `docs/ideas.md` (slice 40's follow-ups), `README.md` (the slice's paragraph and
+its acceptance link).
+
+**The full run** on this commit: its result is in the closing report (the acceptance doc is not changed after it, so the
+run is on the final commit).

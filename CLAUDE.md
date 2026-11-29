@@ -134,6 +134,12 @@ and those whose switch is on (every word, accents folded, five tiers, kind tabs 
 with the item's own address, the keyboard, its characteristics, connected items with "← Back" and its context (canvases,
 documents the reader would see); "Open in InfoMapper" with "← Back to InfoCatalog", or the no-role line with the owners.
 S39-03's 1 s bar is judged on `dev`'s preview after the merge (on `dev:pg` from the laptop a search takes 3 to 4 s).
+Slice 40 (D-92, AD-42) adds dependencies and filters: the drawer's Lineage ("source → model → requirement", to the ends
+both ways along mappings, calculations and dimensional mappings; requirements by their scope, a column also by the
+attributes it feeds) and Impact (what depends on an item, with its canvases and documents), from one lineage function in
+InfoMapper's domain; the facets (Classification, Status, System, Gaps) with live counts, conditions across layers ("has"
+or "has no"), the query line with Copy, and `f=` and `c=` in the catalog's address. Its 1 s bar for a filtered search
+and the drawer is judged on `dev`'s preview after the merge.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -517,6 +523,25 @@ list up to date in each sub-slice):
     item on no canvas opens `/w/{ws}?gone=off-canvas&item={kind}:{id}` (the name read on the server, never in the address).
   - **The drawer** is a shared component, `src/ui/components/drawer.tsx` (`Drawer`, `DRAWER_ROOM`, …); "All apps" is
     `AllApps` in `top-bar.tsx` (`ShellData.allApps`).
+- **The lineage function** (slice 40, AD-42, D-92): `src/domain/model/lineage.ts` (`lineageIndex(index, model)`: the
+  reverse of every requirement's scope, built once; `lineageOf`, `impactOf`, `requirementsOf`, `systemsOf`), pure, model
+  objects only. A requirement concerns an item by Focus's rule plus a column or a table a mapping reads into a scope
+  attribute (C1). The catalog's composition (`catalogLineage`, `catalogFeeds`, `catalogAnchorDocuments` in
+  `src/compose/catalog.ts`) adds the canvases (`canvasesShowing`) and the documents; InfoCatalog's view is
+  `src/modules/infocatalog/domain/lineage-view.ts` (`lineageViews`, 12 and 10 per layer). **The contribution's new
+  fields** (`src/domain/catalog/contribution.ts`): `feeds` (InfoCube's `AttributeFeeds`), `lineage` (`LineageKinds`: an
+  item's target and a node's item, `cubeLineageKinds`; InfoMapper's `coreLineageKinds` in `src/domain/catalog/lineage.ts`)
+  and `documentsIncludingAnchors` (InfoDocumenter's, over several entities and tables). Traceability keeps its code;
+  `tests/catalog-lineage.test.ts` proves the same answer. **A later reader** of what concerns, feeds or depends on an item
+  uses this function.
+- **The filters** (slice 40): the facets in `src/modules/infocatalog/domain/facets.ts` (`FACETS`, `workspaceFacetValues`,
+  `facetAnswer`, `filtersOf`), the conditions and the query line in `conditions.ts` (`CONDITION_LAYERS`,
+  `workspaceItemLayers`, `conditionHolds`, `keptConditions`, `queryLine`; tokens `{has|no}.{layer}[.{field}:{v}|{v}]`),
+  both applied by `catalogSearchView` after `textMatches`; the address's `f=` and `c=` (`address.ts`, codes and folded
+  names, never ids, C7); the page's parts `app/filters.tsx` and `app/conditions.tsx`, the shared looks in
+  `src/ui/components/chip.tsx` (`conditionChipVariants`, …) and `drawer.tsx` (`LINEAGE_*`, `lineageNodeVariants`).
+  `<main>` adds `data-filters` and `data-conditions`. **A later facet or condition layer** adds its values or layers there
+  and its words to the query line.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables (InfoCatalog, slice 39) has nothing in the registry, no baseline flags and no cascades.
@@ -1380,6 +1405,14 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
     `rowNamed`, `openRow`, `expectDrawerAt`, `demoId`).
   The page's `<main>` says which answer it shows (`data-query`, `data-kind`, `data-scope`, `data-item`): the address
   changes before the answer arrives, so a spec waits for the answer, not the address.
+
+  Slice 40's fixtures reseed the full demo (`seed` "full" by default: the star and the documents, `addSeedDemoData`), so
+  REQ-210's chain and Impact's documents are there; a test grants `infocatalog` as test data (slice 39's
+  `grantCatalogLicence`). Its helpers open an item (`openItem`), read Lineage and Impact (`lineage`, `impact`,
+  `layerOf`, `nodes`, `countOf`), tick a facet's value (`tick`, `expectFilters`, `filtersText`, `tabCount`), add and read
+  conditions (`addCondition`, `conditionChips`, `conditionDialog`, `expectConditions`, `queryText`) and make a reader
+  without a role (`annaWithoutRole`). `<main>`'s `data-filters` (joined by `|`) and `data-conditions` (by `;`) say which
+  answer the page shows.
 
   The undo history lives in the server's memory and is empty again after each reseed.
 - In development the canvas counts its commits in `window.__imCanvasCommits` (slice 2c): `S2C-12.spec.ts` checks that
