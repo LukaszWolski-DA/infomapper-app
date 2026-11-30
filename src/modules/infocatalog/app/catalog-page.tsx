@@ -41,10 +41,11 @@ import { useToast } from "@/ui/components/toast";
 import { Input } from "@/ui/components/input";
 import { Select } from "@/ui/components/select";
 import { TAB_COUNT, tabsListVariants, tabVariants } from "@/ui/components/tabs";
+import { buttonVariants } from "@/ui/components/button";
 import { cn } from "@/ui/lib/utils";
 import { addressOf } from "../domain/address";
 import { DEFAULT_TABLE } from "../domain/table-address";
-import { itemRefText, type CatalogItemView } from "../domain/item";
+import { itemRefText, parseItemRef, type CatalogItemView } from "../domain/item";
 import { ALL_TAB } from "../domain/search";
 import { scopeOptions, type CatalogRowView, type CatalogState, type CatalogView } from "../domain/view";
 import { tableParams, type CatalogTabKey, type TableState } from "../domain/table-address";
@@ -206,13 +207,20 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     if (filterTimer.current) clearTimeout(filterTimer.current);
     filterTimer.current = setTimeout(() => askTable({ ...tableNow.current, filter: text }), DEBOUNCE_MS);
   };
-  /** The drawer's "Open as a table" and "+{n} more" (S41-01): the table from its item, its kind's layers and the layer clicked. */
-  const tableFrom = (from: CatalogItemView, layer?: string) => {
+  /**
+   * The drawer's "Open as a table" and "+{n} more" (S41-01), and the details window's (step 5's answers): the table from
+   * an item, its kind's layers and the layer clicked.
+   */
+  const tableFrom = (ref: string, kind: string, layer?: string) => {
     tabNow.current = "lineage";
     setTab("lineage");
     setRowFilter("");
-    askTable({ start: from.ref, columns: columnsFor(from.kind, layer), show: tableNow.current.show, gapsOnly: false, relatedTo: null, filter: "", sort: null });
+    askTable({ start: ref, columns: columnsFor(kind, layer), show: tableNow.current.show, gapsOnly: false, relatedTo: null, filter: "", sort: null });
   };
+  const tableFromNow = useRef(tableFrom);
+  useEffect(() => {
+    tableFromNow.current = tableFrom;
+  });
 
   const close = useCallback(() => {
     itemAsked.current++;
@@ -289,6 +297,13 @@ export function CatalogPage({ user, organization, organizations, view: first, se
         winRef.current = null;
         if (itemNow.current) showNow.current(itemNow.current, []);
       }
+      if (step.table) {
+        const r = parseItemRef(step.table.ref);
+        if (r) {
+          window.focus();
+          tableFromNow.current(step.table.ref, r.kind, step.table.layer);
+        }
+      }
       if (step.navigate) {
         keepCatalogReturn(window.sessionStorage, { path: addressNow(), workspaceId: step.navigate.workspaceId });
         window.focus();
@@ -308,6 +323,29 @@ export function CatalogPage({ user, organization, organizations, view: first, se
       channel.current = null;
     };
   }, [addressNow]);
+  /** Step 5's answers: "Details window ↗" while the window is open: brings it forward and sends it the current item. */
+  const raiseWindow = () => {
+    const id = channel.current?.id;
+    if (!id) return;
+    // after a reload of this page the window's handle is gone: its name finds it again without loading anything
+    let w = winRef.current;
+    if (!w || w.closed) {
+      try {
+        w = window.open("", windowName(id));
+      } catch {
+        w = null;
+      }
+      winRef.current = w;
+    }
+    w?.focus();
+    if (itemNow.current) post({ t: "show", ref: itemNow.current });
+  };
+  const windowButton = win.open ? (
+    <button type="button" data-testid="button-catalog-window" title={WINDOW_TEXTS.windowButtonTitle} className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "px-2")} onClick={raiseWindow}>
+      {WINDOW_TEXTS.windowButton}
+    </button>
+  ) : null;
+
   /** S41-05: the drawer's icon button: opens the details window, or brings it forward with the current item. */
   const popOut = (from: CatalogItemView) => {
     const id = channel.current?.id;
@@ -476,7 +514,12 @@ export function CatalogPage({ user, organization, organizations, view: first, se
               onScope={(scope) => askTable(tableNow.current, scope)}
               onFilter={typeRowFilter}
               onOpen={(ref) => show(ref, [])}
-              exportButtons={<ExportButtons what="table" formats={["md", "csv"]} busy={exports.busy} onExport={(f) => exports.run("table", f, stateForExport())} />}
+              exportButtons={
+                <>
+                  {windowButton}
+                  <ExportButtons what="table" formats={["md", "csv"]} busy={exports.busy} onExport={(f) => exports.run("table", f, stateForExport())} />
+                </>
+              }
             />
           )
         ) : (
@@ -546,7 +589,13 @@ export function CatalogPage({ user, organization, organizations, view: first, se
               ) : view.rows.length === 0 ? (
                 <Nothing view={view} organization={organization.name} />
               ) : (
-                <Results view={view} current={picked} onOpen={openRow} exportButtons={<ExportButtons what="results" formats={["md", "csv"]} busy={exports.busy} onExport={(f) => exports.run("results", f, stateForExport())} />} />
+                <Results view={view} current={picked} onOpen={openRow} exportButtons={
+                  <span className="flex items-center gap-1">
+                    {windowButton}
+                    <ExportButtons what="results" formats={["md", "csv"]} busy={exports.busy} onExport={(f) => exports.run("results", f, stateForExport())} />
+                  </span>
+                }
+              />
               )}
             </div>
           </>
@@ -554,7 +603,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
       </main>
       {item && !win.open && (
         <Drawer label="Details" onClose={close} testId="drawer-catalog">
-          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item, layer)} onMarkdown={() => exports.run("item", "md", { ...stateForExport(), item: item.ref })} markdownBusy={exports.busy === "item:md"} onPopOut={() => popOut(item)} />
+          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item.ref, item.kind, layer)} onMarkdown={() => exports.run("item", "md", { ...stateForExport(), item: item.ref })} markdownBusy={exports.busy === "item:md"} onPopOut={() => popOut(item)} />
         </Drawer>
       )}
       {exports.dialog}

@@ -66,6 +66,18 @@ describe("the main tab", () => {
     expect(step.navigate).toEqual({ href: "/w/x", workspaceId: WS });
   });
 
+  it("opens the lineage table from the window's item, with the layer clicked, and answers opened (step 5's answers)", () => {
+    const step = mainReduce({ open: true, pinned: false }, { t: "table", ref: A, layer: "attributes" });
+    expect(step.table).toEqual({ ref: A, layer: "attributes" });
+    expect(step.reply).toEqual({ t: "opened" });
+    expect(step.state).toEqual({ open: true, pinned: false });
+    expect(mainReduce(MAIN_START, { t: "table", ref: A }).table).toEqual({ ref: A });
+    expect(windowMessageOf({ t: "table", ref: A, layer: "dimensional" })).toEqual({ t: "table", ref: A, layer: "dimensional" });
+    expect(windowMessageOf({ t: "table", ref: A })).toEqual({ t: "table", ref: A });
+    expect(windowMessageOf({ t: "table", ref: A, layer: "<b>" })).toBeNull();
+    expect(windowMessageOf({ t: "table", ref: "x" })).toBeNull();
+  });
+
   it("ignores its own messages", () => {
     for (const m of [{ t: "show", ref: A }, { t: "hello" }, { t: "main-closed" }, { t: "opened" }, { t: "theme", theme: "dark" }] as const) expect(mainReduce(MAIN_START, m)).toEqual({ state: MAIN_START });
   });
@@ -98,7 +110,7 @@ describe("the window", () => {
   });
 
   it("ignores its own messages", () => {
-    for (const m of [{ t: "here", pinned: false }, { t: "pinned", on: true }, { t: "closed" }, { t: "open", href: "/w/x", workspaceId: WS }, { t: "opened" }] as const)
+    for (const m of [{ t: "here", pinned: false }, { t: "pinned", on: true }, { t: "closed" }, { t: "open", href: "/w/x", workspaceId: WS }, { t: "opened" }, { t: "table", ref: B }] as const)
       expect(windowReduce(following, m)).toEqual({ state: following });
   });
 });

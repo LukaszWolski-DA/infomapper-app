@@ -6,7 +6,8 @@
 // "Pinned to this item" and "Follow again"). It listens on its main tab's channel (`ch=`) for the items picked there and
 // reads each from the server with the drawer's action, rights and address; a chip opens its item here with "← Back";
 // a link into InfoMapper is asked of the main tab ("Opened in the main window."), or opened here when no main tab
-// answers within 500 ms. The theme follows the main tab's choice. Read only; nothing travels but addresses.
+// answers within 500 ms; "Open as a table" and "+{n} more" open the lineage table in the main tab (step 5's answers).
+// The theme follows the main tab's choice. Read only; nothing travels but addresses.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CatalogLink } from "@/domain/catalog/details";
@@ -40,7 +41,7 @@ export function WindowPage({ organizationId, item: first, channel, openItem }: W
   const sideNow = useRef(side);
   const asked = useRef(0);
   const channelRef = useRef<BroadcastChannel | null>(null);
-  const waiting = useRef<{ timer: ReturnType<typeof setTimeout>; href: string; workspaceId: string } | null>(null);
+  const waiting = useRef<{ timer: ReturnType<typeof setTimeout> } | null>(null);
   const exports = useExports();
   const post = (m: WindowMessage) => channelRef.current?.postMessage(m);
 
@@ -120,7 +121,14 @@ export function WindowPage({ organizationId, item: first, channel, openItem }: W
       keepCatalogReturn(window.sessionStorage, { path: `/catalog?${new URLSearchParams({ org: organizationId, item: item.ref }).toString()}`, workspaceId });
       window.location.assign(href);
     }, OPEN_WAIT_MS);
-    waiting.current = { timer, href, workspaceId };
+    waiting.current = { timer };
+  };
+  /** Step 5's answers: "Open as a table" and "+{n} more" ask the main tab for the lineage table; the window keeps its item. */
+  const openTable = (layer?: string) => {
+    if (waiting.current) clearTimeout(waiting.current.timer);
+    post(layer ? { t: "table", ref: item.ref, layer } : { t: "table", ref: item.ref });
+    // no main tab to answer: nothing happens (the window has no table of its own)
+    waiting.current = { timer: setTimeout(() => (waiting.current = null), OPEN_WAIT_MS) };
   };
   useEffect(() => () => void (waiting.current && clearTimeout(waiting.current.timer)), []);
 
@@ -149,6 +157,7 @@ export function WindowPage({ organizationId, item: first, channel, openItem }: W
           onClose={() => window.close()}
           onOpen={openLink}
           onNavigate={navigate}
+          onTable={openTable}
           onMarkdown={() => exports.run("item", "md", { ...stateOf({}, organizationId), item: item.ref })}
           markdownBusy={exports.busy === "item:md"}
         />

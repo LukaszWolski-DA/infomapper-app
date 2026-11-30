@@ -10,7 +10,8 @@
 //   `opened`; it sends its theme when the person chooses one (C6).
 // - **The window** answers `hello` with `here`, sends `here` when it loads and `closed` on `pagehide`, `pinned` when pinned
 //   or followed again; it follows `show` unless pinned; it asks the main tab to open InfoMapper (`open`) and opens it
-//   itself when no `opened` comes within `OPEN_WAIT_MS`.
+//   itself when no `opened` comes within `OPEN_WAIT_MS`; its "Open as a table" and "+{n} more" ask the main tab to open
+//   the lineage table from its item (`table`), which answers `opened` too.
 
 import { parseItemRef } from "./item";
 
@@ -25,6 +26,8 @@ export type WindowMessage =
   | { readonly t: "main-closed" }
   | { readonly t: "open"; readonly href: string; readonly workspaceId: string }
   | { readonly t: "opened" }
+  /** Step 5's answers: the window's "Open as a table" or "+{n} more" (`layer`), the lineage table in the main tab. */
+  | { readonly t: "table"; readonly ref: string; readonly layer?: string }
   | { readonly t: "theme"; readonly theme: ThemeName };
 
 /** How long the window waits for the main tab's `opened` before it opens InfoMapper itself. */
@@ -66,6 +69,10 @@ export function windowMessageOf(data: unknown): WindowMessage | null {
       return safePath(x.href) && typeof x.workspaceId === "string" ? { t: "open", href: x.href, workspaceId: x.workspaceId } : null;
     case "theme":
       return x.theme === "light" || x.theme === "dark" || x.theme === "system" ? { t: "theme", theme: x.theme } : null;
+    case "table":
+      if (typeof x.ref !== "string" || !parseItemRef(x.ref)) return null;
+      if (x.layer === undefined) return { t: "table", ref: x.ref };
+      return typeof x.layer === "string" && /^[a-z]{1,24}$/.test(x.layer) ? { t: "table", ref: x.ref, layer: x.layer } : null;
     default:
       return null;
   }
@@ -87,6 +94,8 @@ export interface MainStep {
   readonly drawerBack?: true;
   /** Open this place of InfoMapper in the main tab. */
   readonly navigate?: { readonly href: string; readonly workspaceId: string };
+  /** Open the lineage table from this item, with the layer clicked (the drawer's rules). */
+  readonly table?: { readonly ref: string; readonly layer?: string };
 }
 
 export function mainReduce(s: MainSide, m: WindowMessage): MainStep {
@@ -99,6 +108,8 @@ export function mainReduce(s: MainSide, m: WindowMessage): MainStep {
       return s.open ? { state: MAIN_START, drawerBack: true } : { state: MAIN_START };
     case "open":
       return { state: s, reply: { t: "opened" }, navigate: { href: m.href, workspaceId: m.workspaceId } };
+    case "table":
+      return { state: s, reply: { t: "opened" }, table: m.layer ? { ref: m.ref, layer: m.layer } : { ref: m.ref } };
     default:
       // the main tab's own messages (show, hello, main-closed, opened, theme) are not for it
       return { state: s };
@@ -158,4 +169,7 @@ export const WINDOW_TEXTS = {
   pin: "Pin this item",
   follow: "Follow again",
   openedInMain: "Opened in the main window.",
+  /** Step 5's answers: the main page's summary line, while the window is open. */
+  windowButton: "Details window ↗",
+  windowButtonTitle: "Bring the details window forward with the current item",
 } as const;

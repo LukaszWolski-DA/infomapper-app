@@ -7,6 +7,7 @@
 
 import { expect, test, type Page } from "./fixtures";
 import {
+  addPerformanceTest,
   annaWithoutRole,
   catalogUrl,
   demoId,
@@ -21,6 +22,9 @@ import {
   signInTo,
   viewTab,
 } from "./helpers";
+import { readDb } from "../../src/data/local/file";
+import { LARGE_IDS } from "../../src/data/local/seed-large";
+import { E2E_DB } from "../config";
 
 test.beforeEach(async () => {
   await grantCatalogLicence();
@@ -33,8 +37,8 @@ const main = (page: Page) => page.getByTestId("page-catalog");
 const toast = (page: Page, text: string) => page.getByTestId("toast").filter({ hasText: text });
 
 /** Opens the item's drawer, then its details window; waits until the main page knows it is open. */
-async function popOut(page: Page, kind: string, name: string) {
-  await page.goto(catalogUrl({ q: name, scope: RETAIL }));
+async function popOut(page: Page, kind: string, name: string, scope: string | null = RETAIL) {
+  await page.goto(catalogUrl(scope ? { q: name, scope } : { q: name }));
   await expect(resultRows(page).first()).toBeVisible();
   const ref = await (async () => {
     const row = rowNamed(page, kind, name);
@@ -158,4 +162,51 @@ test("S41-05: a reader without a role reads the window, read only", async ({ pag
   await expect(popup.getByTestId("button-open-in-infomapper")).toHaveCount(0);
   // the window's address is the item's own: a reader may not open one of a workspace it does not read
   await expect(popup).toHaveURL(/\/catalog\/window\?org=.+&item=.+&ch=[a-z0-9-]{8,}/);
+});
+
+test("S41-05: Details window ↗ brings the window forward with the current item, and goes when the window closes", async ({ page }) => {
+  await signInTo(page, "Łukasz");
+  const { popup } = await popOut(page, "entity", "Customer");
+  const button = page.getByTestId("button-catalog-window");
+  await expect(button).toHaveText("Details window ↗");
+  // pinned, a pick does not move the window; the button sends the current item and the window shows it when followed
+  const address = rowNamed(page, "entity", "Customer Address");
+  const addressRef = itemRef("entity", (await address.getAttribute("data-id"))!);
+  await popup.getByTestId("button-window-pin").click();
+  await address.click();
+  await popup.getByTestId("button-window-pin").click();
+  await expect(popup.getByTestId("text-window-follow")).toHaveText("Follows the selection in the main window");
+  await button.click();
+  await expect(windowOf(popup)).toHaveAttribute("data-item", addressRef);
+  // in the table's summary line too
+  await viewTab(page, "lineage").click();
+  await expect(page.getByTestId("view-lineage-table").getByTestId("button-catalog-window")).toBeVisible();
+  await popup.close({ runBeforeUnload: true });
+  await expect(page.getByTestId("button-catalog-window")).toHaveCount(0);
+});
+
+test("S41-05: the window's Open as a table and +{n} more open the lineage table in the main page; the window keeps its item", async ({ page }) => {
+  await addPerformanceTest();
+  const db = await readDb(E2E_DB);
+  const counts = new Map<string, number>();
+  for (const a of db.attribute) if (a.workspace_id === LARGE_IDS.workspace && a.deleted_at === null) counts.set(a.entity_id, (counts.get(a.entity_id) ?? 0) + 1);
+  const [entity] = [...counts].sort((a, b) => b[1] - a[1])[0]!;
+  const big = itemRef("entity", entity, LARGE_IDS.workspace);
+  await signInTo(page, "Łukasz");
+  // the whole organization in scope: the big entity is "Performance test"'s
+  const { popup, ref } = await popOut(page, "entity", "Customer", null);
+  // Open as a table: Customer's table in the main page, the entity's layers
+  await popup.getByTestId("section-drawer-lineage").getByTestId("button-lineage-table").click();
+  await expect(main(page)).toHaveAttribute("data-tab", "lineage");
+  await expect(main(page)).toHaveAttribute("data-table", new URLSearchParams({ tab: "lineage", start: ref, cols: "table,col,map,attr,req" }).toString());
+  await expect(toast(popup, "Opened in the main window.")).toBeVisible();
+  await expect(windowOf(popup)).toHaveAttribute("data-item", ref);
+  // +{n} more of a big entity's Attributes: its table with that layer ticked
+  // the window opened on the big entity (its own address, the same channel)
+  await page.getByTestId("view-lineage-table").getByTestId("button-lineage-cell").first().waitFor();
+  await popup.goto(popup.url().replace(/item=[^&]+/, `item=${encodeURIComponent(big)}`));
+  await expect(windowOf(popup)).toHaveAttribute("data-item", big);
+  await popup.locator('[data-testid="row-lineage-layer"][data-layer="attributes"]').getByTestId("text-lineage-more").click();
+  await expect(main(page)).toHaveAttribute("data-table", new URLSearchParams({ tab: "lineage", start: big, cols: "table,col,map,attr,req" }).toString());
+  await expect(windowOf(popup)).toHaveAttribute("data-item", big);
 });
