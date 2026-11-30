@@ -724,3 +724,10 @@ table; InfoCube's dimensional mappings also "Lookup", as its panel.
 **Checks:** `npm run lint`, `npm run typecheck` and `npm test` (2,825 passed, 18 skipped) pass. As single files, nothing
 else running: S41-03 5 passed, S41-04 3 passed; S34-01 7, S34-02 3, S34-03 2 passed (S34-screens has no test without
 `SCREENS`).
+
+### Łukasz's answers to step 4b (30 November 2026)
+
+- **Accepted:** the streamed `GET /catalog/export` (Claude's technical call, quoted at the closing, with the proxy's 401
+  exception for the path) and "Direct copy" / "Transformation" everywhere in the catalog.
+- **Next:** step 5, the details window (S41-05; § 8, § 12 step 5, C6 (a)). The duplicated tab sharing one window goes into
+  `docs/known-limitations.md` in step 8.
