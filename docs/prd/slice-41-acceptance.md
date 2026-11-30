@@ -694,3 +694,33 @@ four (S41-01 7, S41-02 6, S41-03 5, S41-04 3). No full run in this step (C8).
   "Transformation". The catalog's mapping item (its Details in the search and the exports, `src/domain/catalog/items.ts`),
   the drawer's "Kind" (`details.ts`) and InfoCube's dimensional mappings (`infocube/domain/catalog.ts`, also "Lookup", as
   its panel) follow; no spec read the old words.
+
+## Step 4b: the streamed export route (30 November 2026)
+
+**Commits:**
+
+| Commit | What it holds |
+| --- | --- |
+| `b01d3612a0d54c3669cfc3b7cc463831f0f8d1b8` | Łukasz's answers to step 4; a mapping's kind in the catalog in InfoMapper's words, "Direct copy" and "Transformation" (the item's Details, the drawer's Kind, InfoCube's dimensional mappings) |
+| `7a956b82c9baf656fc3617bcbb4096ff9caf6d9b` | `GET /catalog/export` (`src/app/catalog/export/route.ts`): the session, then `catalogReadableFor` and `catalogExportResponse` (the composition root: the file from its own read through the port and rights, streamed in 64 KiB pieces, `Content-Type`, `Content-Disposition` with the file's name, `Cache-Control: private, no-store`; 404 for what the reader may not read, 400 for a request that is not one); `export-request.ts` (the request as the page's address, pure); the dialog fetches the route and decodes the bytes with the byte order mark kept; `catalogExportAction` is gone; the proxy treats `/catalog/export` as a fetched resource (AD-32's rule, as a thumbnail: 401 without a session, no preference cookies); `tests/catalog-export-route.test.ts` (5 tests); the bench through the route |
+
+**Through the route** (the bench, `catalogExportResponse` with its stream read to its end; medians of 9):
+
+| | Local adapter | Local Postgres | Size, pieces |
+| --- | --- | --- | --- |
+| KB's size, the table's Markdown (every column and detail) | 355 ms | 340 ms | 1.10 MB, 18 |
+| KB's size, the table's CSV | 194 ms | 244 ms | 0.76 MB, 13 |
+| Four times, the table's Markdown | 950 ms | 1,285 ms | **4.32 MB, 70** |
+| Four times, the table's CSV | 596 ms | 945 ms | 3.01 MB, 49 |
+
+The whole sitting ran about a third slower than step 4's (the results' export, untouched by the route, too: 750 against
+553 ms locally at four times), so the difference is the laptop's state, not the route; the route adds the stream's
+reading only. The 2 s bar is judged on the preview after the merge (S41-06).
+
+**The wording for a mapping's kind:** InfoMapper's mapping panel's, "Direct copy" and "Transformation"
+(`src/app/_panels/mapping-panel.tsx:43-44`), now in the search's Details, the drawer's Kind, the exports and the lineage
+table; InfoCube's dimensional mappings also "Lookup", as its panel.
+
+**Checks:** `npm run lint`, `npm run typecheck` and `npm test` (2,825 passed, 18 skipped) pass. As single files, nothing
+else running: S41-03 5 passed, S41-04 3 passed; S34-01 7, S34-02 3, S34-03 2 passed (S34-screens has no test without
+`SCREENS`).
