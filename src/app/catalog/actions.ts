@@ -35,13 +35,15 @@ async function search(input: CatalogState & { panel?: boolean }): Promise<{ ok: 
 }
 
 /** One item's drawer (S39-04): "not found" (`ok: false`) for an item the person may not read, as for one that is gone. */
-export async function catalogItemAction(org: string, ref: string): Promise<{ ok: true; item: CatalogItemView } | { ok: false }> {
+export async function catalogItemAction(org: string, ref: string): Promise<{ ok: true; item: CatalogItemView } | { ok: false; signedOut?: true }> {
   return withTiming(() => item(org, ref), (summary, r) => console.log(`timing ${JSON.stringify({ route: "catalog-item", ok: r.ok, ...summary })}`));
 }
 
-async function item(org: string, ref: string): Promise<{ ok: true; item: CatalogItemView } | { ok: false }> {
+async function item(org: string, ref: string): Promise<{ ok: true; item: CatalogItemView } | { ok: false; signedOut?: true }> {
   const session = await getSession();
-  if (!session || typeof org !== "string" || typeof ref !== "string") return { ok: false };
+  // slice 41 (S41-05): a session gone says so, so the details window reloads itself into the sign-in
+  if (!session) return { ok: false, signedOut: true };
+  if (typeof org !== "string" || typeof ref !== "string") return { ok: false };
   const readable = await catalogReadableFor(session.user.id, session.unlocked);
   const item = await catalogItemView(session.user.id, session.unlocked, readable, org, ref);
   return item ? { ok: true, item } : { ok: false };

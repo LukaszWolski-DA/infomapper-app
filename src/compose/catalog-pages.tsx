@@ -9,6 +9,7 @@ import type { Workspace } from "@/domain/types";
 import type { ReactNode } from "react";
 import { CatalogLanding, type LandingProps } from "@/modules/infocatalog/app/landing";
 import { CatalogPage, type CatalogPageProps } from "@/modules/infocatalog/app/catalog-page";
+import { WindowPage, type WindowPageProps } from "@/modules/infocatalog/app/window-page";
 import { CATALOG_TABLES, catalogItemCount } from "./catalog";
 export { catalogReadableFor } from "./catalog";
 import { STORE_SCHEMA } from "./tables";
@@ -51,4 +52,9 @@ export async function LandingPage({ user, unlocked, readable, workspaces, last, 
 
 export function CatalogHome(props: Omit<CatalogPageProps, "organization"> & { organization: CatalogOrganization }) {
   return <CatalogPage {...props} organization={props.organization} />;
+}
+
+/** Slice 41 (S41-05): the details window's page (`/catalog/window`). */
+export function CatalogWindow(props: WindowPageProps) {
+  return <WindowPage {...props} />;
 }

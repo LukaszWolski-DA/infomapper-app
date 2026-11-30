@@ -499,6 +499,7 @@ export async function offCanvasNotice(workspaceId: Uuid, ref: string): Promise<s
 // slice 39: what `src/app`'s catalog route reads of InfoCatalog (the address and the view), through the composition root
 export { addressOf, stateFromInput, stateOf } from "@/modules/infocatalog/domain/address";
 export { exportRequestOf } from "@/modules/infocatalog/domain/export-request";
+export { isChannelId } from "@/modules/infocatalog/domain/window";
 export { OFF_CANVAS };
 export type { CatalogItemView, CatalogState, CatalogTableView, CatalogView, ExportFile };
 
