@@ -4,19 +4,15 @@
 // inside the catalog index; the answer is the page's view. A state the person may not read answers "not found".
 
 import {
-  catalogItemExport,
   catalogItemView,
   catalogReadableFor,
-  catalogResultsExport,
   catalogSearchView,
-  catalogTableExport,
   catalogTableView,
   stateFromInput,
   type CatalogItemView,
   type CatalogState,
   type CatalogTableView,
   type CatalogView,
-  type ExportFile,
 } from "@/compose/catalog";
 import { getSession } from "../_lib/session";
 import { withTiming } from "../_lib/timing";
@@ -65,35 +61,3 @@ async function table(input: CatalogState): Promise<{ ok: true; view: CatalogTabl
   return view ? { ok: true, view } : { ok: false };
 }
 
-/** Slice 41 (S41-03, S41-04, C5): what an export asks for; the time as the reader's browser says it. */
-export interface CatalogExportInput {
-  what: "item" | "results" | "table";
-  format: "md" | "csv";
-  state: CatalogState;
-  /** The item (`{kind}:{workspaceId}:{id}`), for `what: "item"`. */
-  ref?: string;
-  generated: string;
-  offset: number;
-}
-
-/** One export: its own read through the catalog's port and rights, the file's text built on the server. */
-export async function catalogExportAction(input: CatalogExportInput): Promise<{ ok: true; file: ExportFile } | { ok: false }> {
-  return withTiming(() => exportFile(input), (summary, r) => console.log(`timing ${JSON.stringify({ route: `catalog-export-${input?.what}-${input?.format}`, ok: r.ok, bytes: r.ok ? r.file.text.length : 0, ...summary })}`));
-}
-
-async function exportFile(input: CatalogExportInput): Promise<{ ok: true; file: ExportFile } | { ok: false }> {
-  const session = await getSession();
-  const state = session ? stateFromInput(input?.state) : null;
-  if (!session || !state || (input.format !== "md" && input.format !== "csv")) return { ok: false };
-  const when = { generated: typeof input.generated === "string" ? input.generated.slice(0, 40) : "", offset: Number.isFinite(input.offset) ? Math.max(-900, Math.min(900, Number(input.offset))) : 0 };
-  const readable = await catalogReadableFor(session.user.id, session.unlocked);
-  const file =
-    input.what === "item" && input.format === "md" && typeof input.ref === "string"
-      ? await catalogItemExport(session.user.id, session.unlocked, readable, state.org, input.ref, when)
-      : input.what === "results"
-        ? await catalogResultsExport(session.user.id, session.unlocked, readable, state, input.format, when)
-        : input.what === "table"
-          ? await catalogTableExport(session.user.id, session.unlocked, readable, state, input.format, when)
-          : null;
-  return file ? { ok: true, file } : { ok: false };
-}

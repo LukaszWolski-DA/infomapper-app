@@ -36,6 +36,7 @@ import { lineageTableRows, type TableStart } from "@/modules/infocatalog/domain/
 import { RESULTS_START, SCOPE_START } from "@/modules/infocatalog/domain/table-address";
 import { columnViews, resultsLabel, tableRowsOut, type CatalogTableView } from "@/modules/infocatalog/domain/table-view";
 import { itemMarkdown, resultsCsv, resultsMarkdown, tableCsv, tableMarkdown, type ExportFile } from "@/modules/infocatalog/domain/exports";
+import type { ExportRequest } from "@/modules/infocatalog/domain/export-request";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
 import { getDataStore } from "@/data";
@@ -497,5 +498,51 @@ export async function offCanvasNotice(workspaceId: Uuid, ref: string): Promise<s
 
 // slice 39: what `src/app`'s catalog route reads of InfoCatalog (the address and the view), through the composition root
 export { addressOf, stateFromInput, stateOf } from "@/modules/infocatalog/domain/address";
+export { exportRequestOf } from "@/modules/infocatalog/domain/export-request";
 export { OFF_CANVAS };
 export type { CatalogItemView, CatalogState, CatalogTableView, CatalogView, ExportFile };
+
+// ---- slice 41: the export as a streamed answer (step 4's answers, deviation 1) ----
+
+/** A streamed answer's piece: Vercel's 4.5 MB response limit does not apply to a streamed response. */
+export const EXPORT_CHUNK = 64 * 1024;
+
+/** A text as a stream of UTF-8 pieces of `EXPORT_CHUNK` bytes (the byte order mark of a CSV kept). */
+export function textStream(text: string, chunk: number = EXPORT_CHUNK): ReadableStream<Uint8Array> {
+  const bytes = new TextEncoder().encode(text);
+  let at = 0;
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (at >= bytes.length) return controller.close();
+      controller.enqueue(bytes.subarray(at, at + chunk));
+      at += chunk;
+    },
+  });
+}
+
+/**
+ * `GET /catalog/export`'s answer for a person (S41-03, S41-04, C5): the file made from its own read through the catalog's
+ * port and rights, streamed with its type and its name; 404 for what the person may not read or what does not exist,
+ * never another answer that would say it exists.
+ */
+export async function catalogExportResponse(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], request: ExportRequest): Promise<Response> {
+  const when = { generated: request.generated, offset: request.offset };
+  const { state } = request;
+  const file =
+    request.what === "item"
+      ? state.item
+        ? await catalogItemExport(userId, unlocked, readable, state.org, state.item, when)
+        : null
+      : request.what === "results"
+        ? await catalogResultsExport(userId, unlocked, readable, state, request.format, when)
+        : await catalogTableExport(userId, unlocked, readable, state, request.format, when);
+  if (!file) return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
+  return new Response(textStream(file.text), {
+    headers: {
+      "Content-Type": file.type,
+      "Content-Disposition": `attachment; filename="${file.file}"`,
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}

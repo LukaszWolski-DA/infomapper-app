@@ -1,9 +1,10 @@
 "use client";
 
 // InfoCatalog's exports in the page (slice 41, S41-03, S41-04; the prototype's `mdOpen`, `linExport`, `showExport`):
-// "Markdown" and "CSV" above the results and above the lineage table, "Markdown" in the drawer's header. Each click asks
-// the server for the file (C5: its own read through the port and rights), then shows it in the design system's export
-// dialog with Copy and Download; the preview is cut at 60,000 characters. The time is the browser's.
+// "Markdown" and "CSV" above the results and above the lineage table, "Markdown" in the drawer's header. Each click
+// fetches the file from `GET /catalog/export` (C5: its own read through the port and rights; streamed, step 4's
+// answers), then shows it in the design system's export dialog with Copy and Download; the preview is cut at 60,000
+// characters. The time is the browser's.
 
 import { useState } from "react";
 import { localTimestamp } from "@/domain/markdown/markdown";
@@ -12,21 +13,36 @@ import { ExportDialog } from "@/ui/components/export-dialog";
 import { useToast } from "@/ui/components/toast";
 import { cn } from "@/ui/lib/utils";
 import { withoutBom } from "../domain/csv";
-import type { ExportFile } from "../domain/exports";
+import { exportAddress, type ExportFormat, type ExportWhat } from "../domain/export-request";
 import type { CatalogState } from "../domain/view";
 
-export type ExportWhat = "item" | "results" | "table";
-export type ExportFormat = "md" | "csv";
+export type { ExportFormat, ExportWhat };
 
-export interface ExportRequest {
-  what: ExportWhat;
-  format: ExportFormat;
-  state: CatalogState;
-  ref?: string;
-  generated: string;
-  offset: number;
+/** What the route answered: the file's text (its byte order mark kept), name, type and the dialog's line count. */
+export interface FetchedFile {
+  readonly text: string;
+  readonly file: string;
+  readonly type: string;
+  readonly lines: number;
 }
-export type ExportAction = (input: ExportRequest) => Promise<{ ok: true; file: ExportFile } | { ok: false }>;
+
+/** The file's name from `Content-Disposition` (`attachment; filename="…"`). */
+export const fileNameOf = (disposition: string | null): string => /filename="([^"]+)"/.exec(disposition ?? "")?.[1] ?? "infocatalog.md";
+
+/** Fetches an export from the route; null for any refusal (no session, not found, a bad request) or a network error. */
+export async function fetchExport(what: ExportWhat, format: ExportFormat, state: CatalogState, now: Date = new Date()): Promise<FetchedFile | null> {
+  try {
+    const res = await fetch(exportAddress({ what, format, state, generated: localTimestamp(now), offset: -now.getTimezoneOffset() }), { cache: "no-store" });
+    if (!res.ok) return null;
+    // the bytes decoded with the byte order mark kept (res.text() drops it): the CSV downloads as the server made it
+    const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(await res.arrayBuffer());
+    const type = res.headers.get("Content-Type") ?? "text/plain;charset=utf-8";
+    const lines = format === "csv" ? text.split("\r\n").length - 1 : text.split("\n").length;
+    return { text, file: fileNameOf(res.headers.get("Content-Disposition")), type, lines };
+  } catch {
+    return null;
+  }
+}
 
 /** The preview's first characters (the prototype's cut). */
 export const PREVIEW_LIMIT = 60_000;
@@ -47,29 +63,21 @@ export const EXPORT_FAILED = "The file could not be made. Try again.";
 interface Shown {
   what: ExportWhat;
   format: ExportFormat;
-  file: ExportFile;
+  file: FetchedFile;
 }
 
 /** The exports' state for the page: what is being made, the dialog it shows. */
-export function useExports(action: ExportAction) {
+export function useExports() {
   const toast = useToast();
   const [shown, setShown] = useState<Shown | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const run = (what: ExportWhat, format: ExportFormat, state: CatalogState, ref?: string) => {
-    const key = `${what}:${format}`;
-    setBusy(key);
-    const now = new Date();
-    void action({ what, format, state, ref, generated: localTimestamp(now), offset: -now.getTimezoneOffset() }).then(
-      (r) => {
-        setBusy(null);
-        if (r.ok) setShown({ what, format, file: r.file });
-        else toast(EXPORT_FAILED, "refusal");
-      },
-      () => {
-        setBusy(null);
-        toast(EXPORT_FAILED, "refusal");
-      },
-    );
+  const run = (what: ExportWhat, format: ExportFormat, state: CatalogState) => {
+    setBusy(`${what}:${format}`);
+    void fetchExport(what, format, state).then((file) => {
+      setBusy(null);
+      if (file) setShown({ what, format, file });
+      else toast(EXPORT_FAILED, "refusal");
+    });
   };
   const dialog = shown && (
     <ExportDialog

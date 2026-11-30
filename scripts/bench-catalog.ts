@@ -19,7 +19,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
-import { CATALOG_TABLES, catalogIndexOf, catalogItemView, catalogLineage, catalogItemExport, catalogResultsExport, catalogSearchView, catalogTableExport, catalogTableView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
+import { CATALOG_TABLES, catalogIndexOf, catalogItemView, catalogLineage, catalogExportResponse, catalogItemExport, catalogResultsExport, catalogSearchView, catalogTableView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
 import { STORE_SCHEMA } from "../src/compose/tables";
 import type { DevDb } from "../src/data/local/schema";
 import { SEED_IDS } from "../src/data/local/seed";
@@ -242,10 +242,21 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   const everything = { org: SEED_IDS.orgInfoMate, q: "", scope: null, kind: "all", item: null, filters: [], conditions: [], tab: "lineage" as const, table: { ...DEFAULT_TABLE, columns: PICKABLE, show: ["types", "status", "classes"] as const } };
   for (const format of ["md", "csv"] as const) {
     let bytes = 0;
-    await time(`the table's export, everything, every column and detail, ${format} (catalogTableExport)`, async () => {
-      bytes = Buffer.byteLength((await catalogTableExport(SEED_IDS.userLukasz, unlocked, readable, everything, format, when))?.text ?? "");
+    // slice 41, step 4's answers: through the route's answer (catalogExportResponse), its stream read to its end
+    let pieces = 0;
+    let status = 0;
+    await time(`the table's export through GET /catalog/export, everything, every column and detail, ${format} (catalogExportResponse, the stream read)`, async () => {
+      const res = await catalogExportResponse(SEED_IDS.userLukasz, unlocked, readable, { what: "table", format, state: everything, ...when });
+      status = res.status;
+      const reader = res.body!.getReader();
+      bytes = 0;
+      pieces = 0;
+      for (let r = await reader.read(); !r.done; r = await reader.read()) {
+        bytes += r.value.length;
+        pieces++;
+      }
     });
-    console.log(`      ${(bytes / 1024).toFixed(0)} KB (${(bytes / 1024 / 1024).toFixed(2)} MB)`);
+    console.log(`      ${status}: ${(bytes / 1024).toFixed(0)} KB (${(bytes / 1024 / 1024).toFixed(2)} MB) in ${pieces} pieces`);
     await time(`the results' export, "a", ${format} (catalogResultsExport)`, async () => {
       bytes = Buffer.byteLength((await catalogResultsExport(SEED_IDS.userLukasz, unlocked, readable, { ...everything, q: "a", tab: "search" }, format, when))?.text ?? "");
     });
