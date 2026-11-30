@@ -1,0 +1,161 @@
+// S41-05 (slice 41, step 5): the details window for a second screen. The drawer's icon button opens the item's details in
+// a window of their own ("InfoCatalog · details window", "Follows the selection in the main window" with "Pin this item";
+// pinned: "Pinned to this item" with "Follow again"). While it is open the main page's drawer stays closed; a result's
+// click, ↑ ↓ and a lineage table's cell move the window unless pinned; closing it brings the drawer back. In the window a
+// chip opens its item there with "← Back"; "Open in InfoMapper" acts in the main page. A blocked window: a message, the
+// drawer stays. A reload of the main page finds its window. The theme follows. A reader without a role.
+
+import { expect, test, type Page } from "./fixtures";
+import {
+  annaWithoutRole,
+  catalogUrl,
+  demoId,
+  drawer,
+  expectDrawerAt,
+  grantCatalogLicence,
+  itemRef,
+  openItem,
+  RETAIL,
+  resultRows,
+  rowNamed,
+  signInTo,
+  viewTab,
+} from "./helpers";
+
+test.beforeEach(async () => {
+  await grantCatalogLicence();
+});
+
+const OPENED = "The details have their own window now: drag it to your second screen. It follows what you pick here.";
+const BLOCKED = "The browser blocked the new window. Allow pop-ups for this page; until then the details stay in the side panel.";
+const windowOf = (page: Page) => page.getByTestId("page-catalog-window");
+const main = (page: Page) => page.getByTestId("page-catalog");
+const toast = (page: Page, text: string) => page.getByTestId("toast").filter({ hasText: text });
+
+/** Opens the item's drawer, then its details window; waits until the main page knows it is open. */
+async function popOut(page: Page, kind: string, name: string) {
+  await page.goto(catalogUrl({ q: name, scope: RETAIL }));
+  await expect(resultRows(page).first()).toBeVisible();
+  const ref = await (async () => {
+    const row = rowNamed(page, kind, name);
+    const r = itemRef(kind, (await row.getAttribute("data-id"))!);
+    await row.click();
+    await expectDrawerAt(page, r);
+    return r;
+  })();
+  const [popup] = await Promise.all([page.waitForEvent("popup"), drawer(page).getByTestId("button-drawer-window").click()]);
+  await expect(windowOf(popup)).toHaveAttribute("data-item", ref);
+  await expect(main(page)).toHaveAttribute("data-window", "open");
+  return { popup, ref };
+}
+
+test("S41-05: the window opens with the item; the drawer closes; a pick follows, pinned it stays; closing brings the drawer back", async ({ page }) => {
+  await signInTo(page, "Łukasz");
+  const { popup, ref } = await popOut(page, "entity", "Customer");
+  await expect(toast(page, OPENED)).toBeVisible();
+  await expect(drawer(page)).toHaveCount(0);
+  await expect(popup.getByTestId("bar-window")).toContainText("InfoCatalog");
+  await expect(popup.getByTestId("bar-window")).toContainText("details window");
+  await expect(popup.getByTestId("text-window-follow")).toHaveText("Follows the selection in the main window");
+  await expect(popup.getByTestId("button-window-pin")).toHaveText("Pin this item");
+  await expect(popup.getByTestId("text-drawer-name")).toHaveText("Customer");
+  // a click on another result moves the window
+  const address = rowNamed(page, "entity", "Customer Address");
+  const addressRef = itemRef("entity", (await address.getAttribute("data-id"))!);
+  await address.click();
+  await expect(windowOf(popup)).toHaveAttribute("data-item", addressRef);
+  await expect(popup.getByTestId("text-drawer-name")).toHaveText("Customer Address");
+  await expect(drawer(page)).toHaveCount(0);
+  // ↑ moves it to the row above
+  const refs = await resultRows(page).evaluateAll((xs) => xs.map((x) => x.getAttribute("data-ref")));
+  const above = refs[refs.indexOf(addressRef) - 1]!;
+  await page.keyboard.press("ArrowUp");
+  await expect(windowOf(popup)).toHaveAttribute("data-item", above);
+  // pinned: a pick does not move it
+  await popup.getByTestId("button-window-pin").click();
+  await expect(popup.getByTestId("text-window-follow")).toHaveText("Pinned to this item");
+  await expect(popup.getByTestId("button-window-pin")).toHaveText("Follow again");
+  await expect(main(page)).toHaveAttribute("data-window", "pinned");
+  await address.click();
+  await expect(main(page)).toHaveAttribute("data-item", addressRef);
+  await expect(windowOf(popup)).toHaveAttribute("data-item", above);
+  // followed again: the next pick moves it
+  await popup.getByTestId("button-window-pin").click();
+  await expect(popup.getByTestId("text-window-follow")).toHaveText("Follows the selection in the main window");
+  await rowNamed(page, "entity", "Customer").click();
+  await expect(windowOf(popup)).toHaveAttribute("data-item", ref);
+  await page.keyboard.press("ArrowDown");
+  await expect(windowOf(popup)).toHaveAttribute("data-item", refs[refs.indexOf(ref) + 1]!);
+  await address.click();
+  await expect(windowOf(popup)).toHaveAttribute("data-item", addressRef);
+  // closing the window brings the drawer back with the current item
+  await popup.close({ runBeforeUnload: true });
+  await expect(main(page)).not.toHaveAttribute("data-window", /.+/);
+  await expectDrawerAt(page, addressRef, "Customer Address");
+});
+
+test("S41-05: a lineage table's cell steers the window; a chip opens there with ← Back; Open in InfoMapper acts in the main page", async ({ page }) => {
+  await signInTo(page, "Łukasz");
+  const { popup } = await popOut(page, "entity", "Customer");
+  // the lineage table: a cell's item goes to the window
+  await viewTab(page, "lineage").click();
+  await expect(main(page)).toHaveAttribute("data-tab", "lineage");
+  const product = await demoId("entity", "Product");
+  const cell = page.locator(`[data-testid="cell-lineage"][data-ref="entity:${RETAIL}:${product}"]`).first();
+  await cell.getByTestId("button-lineage-cell").click();
+  await expect(windowOf(popup)).toHaveAttribute("data-item", `entity:${RETAIL}:${product}`);
+  await expect(drawer(page)).toHaveCount(0);
+  // a chip opens its item in the window, with ← Back; the main page is unchanged
+  const chip = popup.getByTestId("button-drawer-link").first();
+  const chipRef = `${await chip.getAttribute("data-kind")}:${RETAIL}:${await chip.getAttribute("data-id")}`;
+  await chip.click();
+  await expect(windowOf(popup)).toHaveAttribute("data-item", chipRef);
+  await expect(main(page)).toHaveAttribute("data-item", `entity:${RETAIL}:${product}`);
+  await popup.getByTestId("button-drawer-back").click();
+  await expect(windowOf(popup)).toHaveAttribute("data-item", `entity:${RETAIL}:${product}`);
+  // Open in InfoMapper: the main page opens the canvas, the window says so
+  await popup.getByTestId("button-open-in-infomapper").click();
+  await expect(toast(popup, "Opened in the main window.")).toBeVisible();
+  await expect(page).toHaveURL(/\/w\/[^/]+\/p\/[^/]+\/c\/[^/?]+/);
+  await expect(windowOf(popup)).toBeVisible();
+});
+
+test("S41-05: a reload of the main page finds its window; the theme follows the main page's choice", async ({ page }) => {
+  await signInTo(page, "Łukasz");
+  const { popup, ref } = await popOut(page, "entity", "Customer");
+  await page.reload();
+  await expect(main(page)).toHaveAttribute("data-window", "open");
+  await expect(drawer(page)).toHaveCount(0);
+  // a pick after the reload still moves the window
+  const address = rowNamed(page, "entity", "Customer Address");
+  await address.click();
+  await expect(windowOf(popup)).not.toHaveAttribute("data-item", ref);
+  // C6: the theme chosen in the main page shows in the window, which stays visible
+  await page.getByTestId("indicator-account").click();
+  await page.getByTestId("theme-dark").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(popup.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("S41-05: a blocked window: the message, and the details stay in the drawer", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.open = () => null;
+  });
+  await signInTo(page, "Łukasz");
+  const customer = await demoId("entity", "Customer");
+  const ref = await openItem(page, "entity", customer);
+  await drawer(page).getByTestId("button-drawer-window").click();
+  await expect(toast(page, BLOCKED)).toBeVisible();
+  await expectDrawerAt(page, ref, "Customer");
+  await expect(main(page)).not.toHaveAttribute("data-window", /.+/);
+});
+
+test("S41-05: a reader without a role reads the window, read only", async ({ page }) => {
+  await annaWithoutRole();
+  await signInTo(page, "Anna Nowak");
+  const { popup } = await popOut(page, "entity", "Customer");
+  await expect(popup.getByTestId("text-drawer-no-role")).toBeVisible();
+  await expect(popup.getByTestId("button-open-in-infomapper")).toHaveCount(0);
+  // the window's address is the item's own: a reader may not open one of a workspace it does not read
+  await expect(popup).toHaveURL(/\/catalog\/window\?org=.+&item=.+&ch=[a-z0-9-]{8,}/);
+});
