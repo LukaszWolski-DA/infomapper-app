@@ -731,3 +731,54 @@ else running: S41-03 5 passed, S41-04 3 passed; S34-01 7, S34-02 3, S34-03 2 pas
   exception for the path) and "Direct copy" / "Transformation" everywhere in the catalog.
 - **Next:** step 5, the details window (S41-05; § 8, § 12 step 5, C6 (a)). The duplicated tab sharing one window goes into
   `docs/known-limitations.md` in step 8.
+
+## Step 5: the details window (30 November 2026)
+
+**Commits:**
+
+| Commit | What it holds |
+| --- | --- |
+| `7fbcf68f821ae9e58e14c54277d5fa44bbf8c553` | Łukasz's answers to step 4b |
+| `df6e2e9f925278bdb2fa6e3f7bd26dd493208dd8` | `src/modules/infocatalog/domain/window.ts`: the messages (`show`, `hello`, `here`, `pinned`, `closed`, `main-closed`, `open`, `opened`, `theme`), their check (`windowMessageOf`: an item's address, a path of the app on this origin, a theme; anything else dropped), the main tab's and the window's pure reducers, the names per tab, the texts; 10 unit tests |
+| `9f35bd0188214a993f6a2682854666d6a4cb710a` | The route `/catalog/window` (no session: the sign-in; no readable catalog, an unreadable organization or item, or no channel id: "not found"), `app/window-page.tsx` (its header, follow and pin, chips with "← Back", "Open in InfoMapper" through the main tab or itself after 500 ms, "Markdown", the theme), the drawer's `variant: "window"` (two columns from 900 px), its icon button and `onNavigate`; `catalogItemAction` says `signedOut` (the window then reloads into the sign-in) |
+| `4c2d3ec0285248a193f483d24d9bbcd30820cc2a` | The main page: the tab's channel (`sessionStorage` id, `BroadcastChannel`), `window.open` with a name per tab, the toast and the blocked message, picks sent to the window (a result, ↑ ↓ and j k, a table's cell), the drawer closed while it is open and back when it closes, `hello` on load (a reload finds its window), `main-closed` on `pagehide`, the theme sent when chosen (C6, a `MutationObserver` on `<html>`'s `data-theme`); ui:check's screen `catalog-window` |
+| `8c29d36cca3337ab42ec5543342a7bb47fae56e3` | `e2e/slice-41/S41-05.spec.ts` (5 tests, two pages) |
+
+**The window's time to show a newly picked item:** the main tab sends the address on its channel (no request), and the
+window reads the item with the drawer's own request (`catalogItemAction` → `catalogItemView`). Its server part (the bench,
+KB's size, medians of 9):
+
+| | Local adapter | Local Postgres |
+| --- | --- | --- |
+| Customer (the demo) | 4.7 ms | 49 ms (31 to 171 ms) |
+| Performance test's entity with 200 attributes | 10.9 ms | 270 ms (125 to 1,101 ms; the first rounds on a cold pool) |
+
+The 1 s bar for the window's new item is judged on the preview after the merge (S41-06, step 8's measurement).
+
+**focus() in the browsers:** checked with a throwaway Playwright probe, headed, in Playwright's Chromium (Chrome's engine;
+Chrome itself is not installed here), Edge (`msedge`) and Playwright's Firefox: the window opened in each, and after the
+main page was brought forward and called `focus()` on the window, `document.hasFocus()` answered true in **both** pages
+in all three. Playwright emulates focus per page, so this says nothing about which window the browser raises: **not
+checked**. It goes to Łukasz's manual acceptance (step 7), with a second screen.
+
+**Specs:** S41-05 5 passed (as a single file); the rest below with the checks.
+
+**Deviations from this doc, with proposals:**
+1. **No "second click" exists while the window is open.** The drawer, and so its window button, is closed while the
+   window is open (S41-05's own rule), so the PRD's "A second click when the window is open brings it to the front and
+   shows the current item" has nothing to click. Proposal: (a) while the window is open, a quiet button in the main page's
+   summary line, "Details window ↗", whose click calls `focus()` on the window and sends the current item (one control,
+   new text for approval); (b) nothing: the window already follows every pick. I recommend (a); not built.
+2. **Every link into InfoMapper in the window** (Open in InfoMapper, a Context canvas or document, an Impact chip's canvas
+   or document) goes to the main tab, not only "Open in InfoMapper": the same rule for every place the window would
+   otherwise leave the catalog for.
+3. **The window has no lineage table**: its "+{n} more" stay a text, and "Open as a table" is not offered there (the
+   table is the main page's tab).
+4. **A session gone** while the window is open: the item's action says `signedOut`, and the window reloads its own
+   address, which leads to the sign-in. A gone item keeps the last one with "That item is not in InfoCatalog."
+5. **The main page's ↑ ↓ and j k** move the window as the PRD says; Esc does nothing while the window is open (there is no
+   drawer to close).
+
+**Checks:** `npm run lint`, `npm run typecheck` and `npm test` (2,835 passed, 18 skipped) pass. The specs as single files,
+nothing else running: slice 39's seven (3, 5, 4, 3, 8, 11 and 5 passed), slice 40's four (7, 5, 5, 6) and slice 41's
+five (S41-01 7, S41-02 6, S41-03 5, S41-04 3, S41-05 5). No full run in this step (C8).
