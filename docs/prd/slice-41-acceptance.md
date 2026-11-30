@@ -782,3 +782,15 @@ checked**. It goes to Łukasz's manual acceptance (step 7), with a second screen
 **Checks:** `npm run lint`, `npm run typecheck` and `npm test` (2,835 passed, 18 skipped) pass. The specs as single files,
 nothing else running: slice 39's seven (3, 5, 4, 3, 8, 11 and 5 passed), slice 40's four (7, 5, 5, 6) and slice 41's
 five (S41-01 7, S41-02 6, S41-03 5, S41-04 3, S41-05 5). No full run in this step (C8).
+
+### Łukasz's answers to step 5 (30 November 2026)
+
+- **The "second click" is built:** while the details window is open, a quiet "Details window ↗" button in the main page's
+  summary line (the search's and the table's) brings the window forward (`focus()`) and sends it the current item; it
+  goes when the window closes. S41-05 covers it.
+- **"+{n} more" and "Open as a table" in the window act in the main page,** as "Open in InfoMapper" does: the main page
+  switches to the lineage table from that item with the layer clicked ticked (the drawer's rules), and the window keeps
+  its item. Only the item's address and the layer go over the channel. S41-05 and the reducers' unit tests cover it.
+- **Deviations 2, 4 and 5 of step 5** are accepted as proposed (every link into InfoMapper from the window in the main
+  page; the sign-in on a lost session and "That item is not in InfoCatalog."; Esc does nothing while the window is open).
+- **focus()** goes to Łukasz's acceptance in step 7.
