@@ -401,6 +401,12 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       ready: '[data-testid="row-lineage"]',
     },
     { id: "catalog-lineage-empty", path: `/catalog?org=${SEED_IDS.orgInfoMate}&tab=lineage&cols=`, ready: '[data-testid="box-table-empty"]' },
+    // slice 41, step 5: the details window (an entity, its Lineage and Impact; two columns from 900 px)
+    {
+      id: "catalog-window",
+      path: `/catalog/window?org=${SEED_IDS.orgInfoMate}&item=${encodeURIComponent(`entity:${ids.ws}:${ids.entity}`)}&ch=ui-check-window`,
+      ready: '[data-testid="page-catalog-window"]',
+    },
     // slice 41, step 4: the export dialog over the table (its Markdown, the preview and the line)
     {
       id: "catalog-export",

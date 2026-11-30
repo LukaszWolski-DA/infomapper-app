@@ -22,13 +22,19 @@
 // (`table-address.ts`), each change asking the server for the table (`catalogTableAction`), the row filter 150 ms after
 // the last keystroke; a cell opens its item in the drawer, which works in both tabs; the drawer's "Open as a table" and
 // its "+{n} more" open the table from its item.
+//
+// S41-05: the drawer's icon button opens the details window (`window-page.tsx`) for a second screen, named per tab and
+// joined by this tab's `BroadcastChannel` (`domain/window.ts`); while it is open the drawer stays closed, the results or
+// the table take the width, and every item picked (a result, ↑ ↓ or j k, a table's cell) is sent to it as an address
+// only; when it closes the drawer comes back with the current item. A reload finds the window again (`hello`, `here`).
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PlatformBar, type PlatformUser } from "@/app/_components/platform-bar";
 import type { CatalogLink } from "@/domain/catalog/details";
 import type { TextRange } from "@/domain/catalog/match";
 import type { CatalogOrganization } from "@/domain/permissions";
-import { dropCatalogReturn } from "@/ui/catalog-return";
+import { dropCatalogReturn, keepCatalogReturn } from "@/ui/catalog-return";
+import { shownTheme } from "@/ui/theme-sync";
 import { chipVariants, filterChipVariants } from "@/ui/components/chip";
 import { Drawer, DRAWER_ROOM } from "@/ui/components/drawer";
 import { useToast } from "@/ui/components/toast";
@@ -49,6 +55,21 @@ import { LineageTable } from "./lineage-table";
 import { ExportButtons, useExports } from "./exports";
 import { FacetChips, FiltersLine } from "./filters";
 import { ItemDrawer } from "./item-drawer";
+import { channelName, MAIN_START, mainReduce, WINDOW_FEATURES, WINDOW_TEXTS, windowAddress, windowMessageOf, windowName, type MainSide, type WindowMessage } from "../domain/window";
+
+/** This tab's channel id, kept in the tab's `sessionStorage` so a reload finds its window again (§ 8). */
+const WINDOW_ID_KEY = "im-catalog-window";
+function tabChannelId(): string {
+  try {
+    const known = window.sessionStorage.getItem(WINDOW_ID_KEY);
+    if (known && /^[a-z0-9-]{8,64}$/.test(known)) return known;
+    const id = crypto.randomUUID();
+    window.sessionStorage.setItem(WINDOW_ID_KEY, id);
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
 
 export const SEARCH_PLACEHOLDER = "Search entities, attributes, sources, mappings, requirements, relationships…";
 export const EXAMPLE_SEARCHES = ["customer", "personal data", "cust_no", "email", "REQ-102", "order status"] as const;
@@ -99,6 +120,13 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   const [trail, setTrail] = useState<readonly CatalogItemView[]>([]);
   const [busy, setBusy] = useState(false);
   const itemNow = useRef<string | null>(firstItem?.ref ?? null);
+  // S41-05: the item picked (the drawer's, or the window's while it is open) and the details window's side
+  const [picked, setPicked] = useState<string | null>(firstItem?.ref ?? null);
+  const [win, setWin] = useState<MainSide>(MAIN_START);
+  const winNow = useRef<MainSide>(MAIN_START);
+  const winRef = useRef<Window | null>(null);
+  const channel = useRef<{ id: string; ch: BroadcastChannel } | null>(null);
+  const post = (m: WindowMessage) => channel.current?.ch.postMessage(m);
   const itemAsked = useRef(0);
   const stateNow = useRef({ state: first.state, q: first.state.q });
   useEffect(() => {
@@ -189,6 +217,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   const close = useCallback(() => {
     itemAsked.current++;
     itemNow.current = null;
+    setPicked(null);
     setItem(null);
     setTrail([]);
     setBusy(false);
@@ -198,8 +227,15 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   /** Opens an item in the drawer; `back`: the items "← Back" then returns to. */
   const show = useCallback(
     (ref: string, back: readonly CatalogItemView[]) => {
-      const n = ++itemAsked.current;
       itemNow.current = ref;
+      setPicked(ref);
+      // S41-05: while the details window is open, the pick goes there as an address (it follows unless pinned)
+      if (winNow.current.open) {
+        window.history.replaceState(null, "", addressNow());
+        channel.current?.ch.postMessage({ t: "show", ref } satisfies WindowMessage);
+        return;
+      }
+      const n = ++itemAsked.current;
       setBusy(true);
       window.history.replaceState(null, "", addressNow());
       void openItem(organization.id, ref).then((r) => {
@@ -225,10 +261,78 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     if (!last) return;
     itemAsked.current++;
     itemNow.current = last.ref;
+    setPicked(last.ref);
     setItem(last);
     setTrail(trail.slice(0, -1));
     setBusy(false);
     window.history.replaceState(null, "", addressNow());
+  };
+
+  // S41-05: the details window's channel, this tab's own; a reload asks whether its window is still open
+  const showNow = useRef(show);
+  useEffect(() => {
+    showNow.current = show;
+  }, [show]);
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const id = tabChannelId();
+    const ch = new BroadcastChannel(channelName(id));
+    channel.current = { id, ch };
+    ch.onmessage = (e) => {
+      const m = windowMessageOf(e.data);
+      if (!m) return;
+      const step = mainReduce(winNow.current, m);
+      winNow.current = step.state;
+      setWin(step.state);
+      if (step.reply) ch.postMessage(step.reply);
+      if (step.drawerBack) {
+        winRef.current = null;
+        if (itemNow.current) showNow.current(itemNow.current, []);
+      }
+      if (step.navigate) {
+        keepCatalogReturn(window.sessionStorage, { path: addressNow(), workspaceId: step.navigate.workspaceId });
+        window.focus();
+        window.location.assign(step.navigate.href);
+      }
+    };
+    ch.postMessage({ t: "hello" } satisfies WindowMessage);
+    const gone = () => ch.postMessage({ t: "main-closed" } satisfies WindowMessage);
+    window.addEventListener("pagehide", gone);
+    // C6: the window takes this tab's theme when the person chooses one
+    const watch = new MutationObserver(() => ch.postMessage({ t: "theme", theme: shownTheme() } satisfies WindowMessage));
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("pagehide", gone);
+      ch.close();
+      channel.current = null;
+    };
+  }, [addressNow]);
+  /** S41-05: the drawer's icon button: opens the details window, or brings it forward with the current item. */
+  const popOut = (from: CatalogItemView) => {
+    const id = channel.current?.id;
+    if (!id) return;
+    if (winNow.current.open) {
+      // a second click: the window to the front (where the browser allows it) and the current item shown
+      winRef.current?.focus();
+      post({ t: "show", ref: from.ref });
+      return;
+    }
+    let opened: Window | null = null;
+    try {
+      opened = window.open(windowAddress(organization.id, from.ref, id), windowName(id), WINDOW_FEATURES);
+    } catch {
+      opened = null;
+    }
+    if (!opened) {
+      toast(WINDOW_TEXTS.blocked);
+      return;
+    }
+    winRef.current = opened;
+    const next = { open: true, pinned: false };
+    winNow.current = next;
+    setWin(next);
+    toast(WINDOW_TEXTS.opened);
   };
 
   // the catalog is open again: InfoMapper's way back to it ends (C7)
@@ -245,7 +349,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || inTextField(e.target)) return;
-      if (e.key === "Escape" && itemNow.current) {
+      if (e.key === "Escape" && itemNow.current && !winNow.current.open) {
         e.preventDefault();
         close();
         return;
@@ -358,7 +462,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
           </Select>
         )}
       </PlatformBar>
-      <main data-testid="page-catalog" data-tab={tab} data-table={tab === "lineage" && tableView ? tableKey("lineage", tableView.state.table) : undefined} data-organization={organization.id} data-query={state.q} data-kind={state.kind} data-scope={state.scope ?? ""} data-filters={state.filters.join("|")} data-conditions={state.conditions.join(";")} data-item={item?.ref ?? ""} className={cn("mx-auto w-full max-w-[1100px] px-6 pb-16 pt-9 max-[601px]:px-4", item && DRAWER_ROOM)}>
+      <main data-testid="page-catalog" data-tab={tab} data-table={tab === "lineage" && tableView ? tableKey("lineage", tableView.state.table) : undefined} data-organization={organization.id} data-query={state.q} data-kind={state.kind} data-scope={state.scope ?? ""} data-filters={state.filters.join("|")} data-conditions={state.conditions.join(";")} data-item={picked ?? ""} data-window={win.open ? (win.pinned ? "pinned" : "open") : undefined} className={cn("mx-auto w-full max-w-[1100px] px-6 pb-16 pt-9 max-[601px]:px-4", item && !win.open && DRAWER_ROOM)}>
         {tab === "lineage" ? (
           tableView && (
             <LineageTable
@@ -366,7 +470,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
               organization={organization}
               busy={tableBusy}
               drawerItem={item ? { ref: item.ref, label: `${item.kindLabel.toLowerCase()} ${item.name}` } : null}
-              current={item?.ref ?? null}
+              current={picked}
               filterText={rowFilter}
               onTable={changeTable}
               onScope={(scope) => askTable(tableNow.current, scope)}
@@ -442,15 +546,15 @@ export function CatalogPage({ user, organization, organizations, view: first, se
               ) : view.rows.length === 0 ? (
                 <Nothing view={view} organization={organization.name} />
               ) : (
-                <Results view={view} current={item ? item.ref : null} onOpen={openRow} exportButtons={<ExportButtons what="results" formats={["md", "csv"]} busy={exports.busy} onExport={(f) => exports.run("results", f, stateForExport())} />} />
+                <Results view={view} current={picked} onOpen={openRow} exportButtons={<ExportButtons what="results" formats={["md", "csv"]} busy={exports.busy} onExport={(f) => exports.run("results", f, stateForExport())} />} />
               )}
             </div>
           </>
         )}
       </main>
-      {item && (
+      {item && !win.open && (
         <Drawer label="Details" onClose={close} testId="drawer-catalog">
-          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item, layer)} onMarkdown={() => exports.run("item", "md", { ...stateForExport(), item: item.ref })} markdownBusy={exports.busy === "item:md"} />
+          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item, layer)} onMarkdown={() => exports.run("item", "md", { ...stateForExport(), item: item.ref })} markdownBusy={exports.busy === "item:md"} onPopOut={() => popOut(item)} />
         </Drawer>
       )}
       {exports.dialog}
