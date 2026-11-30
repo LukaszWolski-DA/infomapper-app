@@ -442,7 +442,12 @@ function workspaceRows(w: TableWorkspace, input: TableInput, columns: readonly C
   const seen = new Set<string>();
   const rows: TableRow[] = [];
   const push = (p: PathParts) => {
-    const cells = columns.map((k) => cellOf(k, p));
+    // step 6 (ui:check by eye): an empty cell of a column that makes no gap (a requirement, a concept, a relationship…)
+    // is no gap either: drawn blank, empty in the exports, never "–"
+    const cells = columns.map((k) => {
+      const c = cellOf(k, p);
+      return !c.text && !c.na && !GAP_COLUMNS.has(k) ? { ...c, na: true as const } : c;
+    });
     if (cells.every((c) => !c.text)) return;
     // a cell's item and its text: a dimension attribute opens its dimension (C3), so the item alone would merge rows
     const key = `${snapshot.workspace.id}¦${cells.map((c) => (c.ref ? `${c.ref.kind}:${c.ref.id}:${c.text}` : c.text)).join("¦")}`;

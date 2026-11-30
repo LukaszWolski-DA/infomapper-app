@@ -366,3 +366,16 @@ describe("the same answer as the drawer's Lineage (C1, S41-06)", () => {
     expect(checked).toBeGreaterThan(100);
   }, 60_000);
 });
+
+describe("empty cells that make no gap (step 6)", () => {
+  it("marks an empty requirement, concept or relationship cell as no gap; an empty source or model cell stays one", () => {
+    const t = lineageTableRows(input([retail], { columns: ["table", "col", "map", "concept", "entity", "attr", "req", "rel"] }));
+    const at = (k: string) => t.columns.indexOf(k as never);
+    const empties = (k: string) => t.rows.map((r) => r.cells[at(k)]!).filter((c) => !c.text);
+    for (const k of ["req", "rel", "relEnt"]) {
+      expect(empties(k).length, k).toBeGreaterThan(0);
+      expect(empties(k).every((c) => c.na), k).toBe(true);
+    }
+    for (const k of ["table", "col", "map", "attr"]) expect(empties(k).some((c) => !c.na), k).toBe(true);
+  });
+});
