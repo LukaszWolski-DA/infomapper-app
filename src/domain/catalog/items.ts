@@ -217,7 +217,8 @@ export function coreCatalogItems(snapshot: WorkspaceSnapshot<ModuleTable>): Cata
       kindLabel: "Mapping",
       id: x.id,
       name: `${source} → ${entityById.get(a.entity_id)!.name}.${a.name}`,
-      path: x.kind === "transform" ? "Transform" : "Direct",
+      // slice 41: a mapping's kind in InfoMapper's words (the mapping panel's, `mapping-panel.tsx`)
+      path: x.kind === "transform" ? "Transformation" : "Direct copy",
       definition: x.note_text,
       fields: { alias: [], definition: present(x.note_text), other: present(x.rule_expression) },
       marks: [{ t: "status", status: x.status }],

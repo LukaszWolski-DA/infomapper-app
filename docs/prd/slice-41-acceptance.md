@@ -677,3 +677,20 @@ web_users;email;Direct copy;Draft;;Customer;email;REQ-103 E-mail is unique per c
 nothing else running: slice 34's (S34-01 7, S34-02 3, S34-03 2 passed; S34-screens runs only with `SCREENS`) unchanged
 over the shared dialog; slice 39's seven files (3, 5, 4, 3, 8, 11 and 5 passed); slice 40's four (7, 5, 5, 6); slice 41's
 four (S41-01 7, S41-02 6, S41-03 5, S41-04 3). No full run in this step (C8).
+
+### Łukasz's answers to step 4 (29 November 2026)
+
+- **Deviation 1:** the streamed route is built now, before step 5 (Claude's technical call, quoted at the closing):
+  `GET /catalog/export` with the server actions' session, organization check and rights; the response streamed (a
+  `ReadableStream`) with its `Content-Type` and `Content-Disposition` naming the file; the dialog fetches it for the
+  preview, Copy and Download; the export's server action goes when nothing else needs it; an error reads "The file could
+  not be made. Try again." Proven by the bench at four times KB's size (the 4.32 MB table Markdown through the route,
+  locally) and a route test.
+- **Deviations 2 and 3:** the dialog's sentences (the item's, the results', the table's and CSV's) and "The file could not
+  be made. Try again." are approved as written.
+- **Deviations 4 to 7** are accepted as proposed.
+- **One fix: one wording for a mapping's kind.** The results' Details read "Direct" while the table read "Direct copy".
+  Both now use InfoMapper's own words, the mapping panel's (`src/app/_panels/mapping-panel.tsx:43-44`): "Direct copy" and
+  "Transformation". The catalog's mapping item (its Details in the search and the exports, `src/domain/catalog/items.ts`),
+  the drawer's "Kind" (`details.ts`) and InfoCube's dimensional mappings (`infocube/domain/catalog.ts`, also "Lookup", as
+  its panel) follow; no spec read the old words.
