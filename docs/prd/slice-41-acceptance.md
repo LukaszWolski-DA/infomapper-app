@@ -794,3 +794,62 @@ five (S41-01 7, S41-02 6, S41-03 5, S41-04 3, S41-05 5). No full run in this ste
 - **Deviations 2, 4 and 5 of step 5** are accepted as proposed (every link into InfoMapper from the window in the main
   page; the sign-in on a lost session and "That item is not in InfoCatalog."; Esc does nothing while the window is open).
 - **focus()** goes to Łukasz's acceptance in step 7.
+
+## Step 6: the after checks (30 November 2026)
+
+**Commits:**
+
+| Commit | What it holds |
+| --- | --- |
+| `d0640f21bc11e91ca931ee62a772339209f0051c` | Łukasz's answers to step 5 |
+| `d193e157f604a740034b6ff66b8bdb7f1d0457e4` | "Details window ↗" in the search's and the table's summary lines while the window is open (`focus()`, the current item sent; after a reload of the main page the window's name finds it again); the window's "Open as a table" and "+{n} more" open the lineage table in the main page (the message `table`: the item's address and the layer, answered `opened`); the reducers' test; S41-05 7 tests |
+| `ffd22725fac9f0c2b0e1c3f94091c7f6d194ead9` | `e2e/slice-29/S41-measure.spec.ts` (MEASURE-only, the demo accounts: the table by its tab and a column change, the window's next item, an export through the route; bars 1 s, 1 s, 2 s); not run on the preview yet |
+| `c719876fac6b7bf43594878b4f1cdf0fbf3fdc80` | ui:check's finding by eye, fixed: an empty cell of a column that makes no gap is drawn blank and left empty in the exports (`lineageTableRows`), with a unit test |
+
+**ui:check** (`npm run ui:check -- --label s41-step6 --only catalog,editor-markdown`: 17 screens, 1,280, 1,440 and 1,920 px
+light and dark and 390 px light, 119 views): **no finding on slice 41's screens** (`catalog-lineage`,
+`catalog-lineage-empty`, `catalog-export`, `catalog-window`) nor on slice 39's, slice 40's and InfoDocumenter's
+`editor-markdown`: no overlap, no text out of its control, no words run together, nothing past the edge, nothing cut,
+no page wider than the screen. The only marks are slice 40's `catalog-filters-popover` (2) and
+`catalog-conditions-dialog` (5) controls under 24 px, all spaced as WCAG 2.5.8 allows (0 not spaced), as in slice 40.
+**By eye** (the screenshots): the empty "Requirement or rule" cells were still drawn as gaps ("–" on the warning colour)
+after step 2's deviation 7; fixed in `c719876` and checked again (`s41-step6-fix`). The screenshots are in
+`.data/ui-check/s41-step6-20261130-2205/` (`report.md` there) and the fix's in `.data/ui-check/s41-step6-fix-20261130-2212/`.
+
+**The bench** (`BENCH_PG` a Postgres 18.3 on 127.0.0.1, medians of 9):
+
+| | KB's size: local / Postgres | Four times: local / Postgres |
+| --- | --- | --- |
+| The table's request, everything, Full path | 70 / 153 ms (183 KB to the page) | 262 / 515 ms (217 KB) |
+| The table's request, everything, every column | 90 / 160 ms (328 KB) | 351 / 590 ms (361 KB) |
+| The window's read (the drawer's), Customer | 4.0 / 16.6 ms | 9.6 / 17.6 ms |
+| The window's read, the entity with 200 attributes | 13.2 / 56.8 ms | 21.2 / 55.3 ms |
+| The table's Markdown through the route (every column and detail) | 173 / 258 ms, 1.02 MB | 766 / 1,025 ms, **4.00 MB**, 64 pieces |
+| The table's CSV through the route | 101 / 177 ms, 0.76 MB | 465 / 691 ms, 3.01 MB, 49 pieces |
+| An item's Markdown (Customer; the 200-attribute entity) | 3.8 / 17.1 ms; 14.2 / 56.6 ms | 9.7 / 16.9 ms; 18.8 / 58.3 ms |
+
+The largest Markdown went from 4.32 to 4.00 MB: the empty requirement cells are no longer "–".
+
+**The full run:** [46515037045](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46515037045) on
+`c719876fac6b7bf43594878b4f1cdf0fbf3fdc80` (it contains `dev`'s head `0b08427`), 17 min 48 s: **1,016 passed, 0 failed,
+0 flaky, 16 skipped, 0 expected failures** (988 before the slice, and slice 41's 28 tests). One server per part, no
+restart.
+
+| Part | Folders | Job (tests) | Heap peak | Chore PR 110's run |
+| --- | --- | --- | --- | --- |
+| 1 | `fixes` to `slice-01b` | 9:35 (507 s) | 1,435 MB | 1,309 MB |
+| 2 | `slice-02a` to `slice-03b` | **16:16** (877 s) | 1,231 MB | 1,220 MB |
+| 3 | `slice-04a` to `slice-06b` | 12:38 (670 s) | 1,449 MB | 1,349 MB |
+| 4 | `slice-07a` to `slice-08` | 11:45 (626 s) | 1,321 MB | 1,785 MB |
+| 5 | `slice-09` to `slice-10b` | 11:12 (570 s) | 1,039 MB | 1,505 MB |
+| 6 | `slice-10c` to `slice-13` | 9:39 (487 s) | 1,111 MB | 1,609 MB |
+| 7 | `slice-14a` to `slice-15c` | 8:24 (436 s) | 1,497 MB | 1,570 MB |
+| 8 | `slice-15d` to `slice-19` | 8:50 (440 s) | 1,248 MB | 1,344 MB |
+| 9 | `slice-20` to `slice-25` | 11:59 (628 s) | **1,616 MB** | 1,831 MB |
+| 10 | `slice-26` to `slice-33` | 9:25 (492 s) | 1,219 MB | 1,322 MB |
+| 11 | `slice-34` to `slice-38` | 6:24 (288 s) | 1,303 MB | 1,293 MB |
+| 12 | `slice-39` to `slice-41` | 5:23 (244 s) | 1,208 MB | 1,087 MB (without slice 41) |
+
+No part passes 1,900 MB; the highest peak is part 9's 1,616 MB (1,831 MB last time) and part 4's is 1,321 MB (1,785 MB):
+the spikes' spread, as chore PR 110's doc said. Part 12 with slice 41's folder peaks at 1,208 MB, well inside its room.
+No chore is proposed. The longest job is part 2 again (16:16), its folders unchanged.
