@@ -5,13 +5,14 @@
 // related to [any entity | an entity]"), the quick picks, "Columns · n ▾", "Show ▾", "Filter the rows", the summary
 // and the table in its own scrolling frame with a sticky header. The rows come from the server (`catalogTableAction`):
 // every change asks again; nothing here builds, filters or sorts a row. A cell holding an item opens it in the drawer.
-// Read only.
+// Read only. Step 7 (Łukasz's notes 1, 3 and 4): the start item's name a link that opens it in the drawer; the rows
+// holding the drawer's item highlighted; "{name} is not in these rows." with "Start from this item" above the table.
 
 import { Popover } from "radix-ui";
 import { buttonVariants } from "@/ui/components/button";
 import { Check } from "@/ui/components/check";
 import { chipVariants, filterChipVariants } from "@/ui/components/chip";
-import { SortHeader, TABLE, TABLE_CELL, TABLE_CELL_BUTTON, TABLE_FRAME, TABLE_GAP_CELL, TABLE_GAP_ROW, TABLE_GROUP_ROW, type SortDirection } from "@/ui/components/data-table";
+import { SortHeader, TABLE, TABLE_CELL, TABLE_CELL_BUTTON, TABLE_CURRENT_ROW, TABLE_FRAME, TABLE_LINK, TABLE_GAP_CELL, TABLE_GAP_ROW, TABLE_GROUP_ROW, type SortDirection } from "@/ui/components/data-table";
 import { Input } from "@/ui/components/input";
 import { MENU_CONTENT, MENU_HEAD } from "@/ui/components/menu";
 import { Select } from "@/ui/components/select";
@@ -20,7 +21,8 @@ import { cn } from "@/ui/lib/utils";
 import type { CatalogOrganization } from "@/domain/permissions";
 import { GAPS_LABEL, GAPS_TITLE, NO_COLUMNS, NO_ROWS, PICK_LABELS, PICKABLE, QUICK_PICKS, SHOW_KEYS, SHOW_LABELS, tableSummary, type ColumnKey, type PickKey } from "../domain/lineage-table";
 import { RESULTS_START, SCOPE_START, type TableState } from "../domain/table-address";
-import { resultsLabel, type CatalogTableView, type TableCellOut, type TableRowOut } from "../domain/table-view";
+import { FOLLOW_TEXTS } from "../domain/table-follow";
+import { cellRef, resultsLabel, rowsHolding, type CatalogTableView, type TableCellOut, type TableRowOut } from "../domain/table-view";
 import { scopeOptions } from "../domain/view";
 
 export const START_FROM = "Start from";
@@ -41,8 +43,12 @@ export interface LineageTableProps {
   onTable: (patch: Partial<TableState>) => void;
   onScope: (scope: string | null) => void;
   onFilter: (text: string) => void;
-  /** Opens a cell's item (`{kind}:{workspaceId}:{id}`) in the drawer. */
-  onOpen: (ref: string) => void;
+  /** Opens a cell's item (`{kind}:{workspaceId}:{id}`) in the drawer; its column and row (the arrows follow them). */
+  onOpen: (ref: string, column: ColumnKey, row: number) => void;
+  /** Step 7 (note 1): the start line's item name opens the start item in the drawer. */
+  onStartItem: (ref: string) => void;
+  /** Step 7 (note 4): the drawer's item is in none of the rows: its name, and "Start from this item". */
+  missing: { name: string; onStart: () => void } | null;
   /** Slice 41 (S41-03, S41-04): "Markdown" and "CSV" beside the summary. */
   exportButtons?: React.ReactNode;
 }
@@ -50,12 +56,13 @@ export interface LineageTableProps {
 /** The same columns, in any order (a quick pick lists its own order; the state keeps the fixed one). */
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
-export function LineageTable({ view, organization, busy, drawerItem, current, filterText, onTable, onScope, onFilter, onOpen, exportButtons }: LineageTableProps) {
+export function LineageTable({ view, organization, busy, drawerItem, current, filterText, onTable, onScope, onFilter, onOpen, onStartItem, missing, exportButtons }: LineageTableProps) {
   const t = view.state.table;
   const itemOption = view.startItem ?? drawerItem;
   const startValue = t.start === RESULTS_START ? RESULTS_START : t.start === SCOPE_START ? SCOPE_START : "item";
   const picks = PICKABLE.filter((k) => k !== "dim" || view.infocube);
   const shownCount = t.show.length + (t.gapsOnly ? 1 : 0);
+  const holding = new Set(rowsHolding(view, current));
   const pickRelated = (e: React.MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     openPick({
@@ -92,10 +99,16 @@ export function LineageTable({ view, organization, busy, drawerItem, current, fi
             onTable({ start: v === "item" && itemOption ? itemOption.ref : v === RESULTS_START ? RESULTS_START : SCOPE_START });
           }}
         >
-          {itemOption && <option value="item">This item: {itemOption.label}</option>}
+          {/* step 7 (note 1): while the table starts from the item, its name follows the select as a link */}
+          {itemOption && <option value="item">{startValue === "item" && view.startItem ? "This item:" : `This item: ${itemOption.label}`}</option>}
           <option value={RESULTS_START}>{resultsLabel(view.state.q, view.results)}</option>
           <option value={SCOPE_START}>{EVERYTHING}</option>
         </Select>
+        {startValue === "item" && view.startItem && (
+          <button type="button" data-testid="button-table-start-item" title="Open it in the details" className={cn(TABLE_LINK, "max-w-[min(280px,100%)] truncate")} onClick={() => onStartItem(view.startItem!.ref)}>
+            {view.startItem.label}
+          </button>
+        )}
         <span>in</span>
         <Select size="sm" aria-label="Scope" data-testid="select-table-scope" className="w-auto max-w-[min(320px,100%)] font-medium text-im-ink" value={view.state.scope ?? ""} onChange={(e) => onScope(e.currentTarget.value || null)}>
           {scopeOptions(organization).map((o) => (
@@ -163,6 +176,14 @@ export function LineageTable({ view, organization, busy, drawerItem, current, fi
       </div>
 
       <div className="pt-3">
+        {missing && (
+          <p data-testid="text-table-missing" className="m-0 mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-im-ink-3">
+            <span className="min-w-0 [overflow-wrap:anywhere]">{FOLLOW_TEXTS.notInRows(missing.name)}</span>
+            <button type="button" data-testid="button-table-start-here" className={buttonVariants({ variant: "quiet", size: "sm" })} onClick={missing.onStart}>
+              {FOLLOW_TEXTS.startHere}
+            </button>
+          </p>
+        )}
         {!t.columns.length ? (
           <Empty testId="box-table-empty" reason="columns" title={NO_COLUMNS.title} text={NO_COLUMNS.text} />
         ) : !view.total ? (
@@ -186,7 +207,7 @@ export function LineageTable({ view, organization, busy, drawerItem, current, fi
                 </thead>
                 <tbody>
                   {view.rows.map((r, i) => (
-                    <Row key={i} row={r} view={view} current={current} onOpen={onOpen} />
+                    <Row key={i} at={i} row={r} view={view} current={current} holds={holding.has(i)} onOpen={onOpen} />
                   ))}
                 </tbody>
               </table>
@@ -198,18 +219,17 @@ export function LineageTable({ view, organization, busy, drawerItem, current, fi
   );
 }
 
-function Row({ row, view, current, onOpen }: { row: TableRowOut; view: CatalogTableView; current: string | null; onOpen: (ref: string) => void }) {
-  const ws = view.workspaces[row.w]!;
+function Row({ at, row, view, current, holds, onOpen }: { at: number; row: TableRowOut; view: CatalogTableView; current: string | null; holds: boolean; onOpen: (ref: string, column: ColumnKey, row: number) => void }) {
   return (
-    <tr data-testid="row-lineage" data-gap={row.g ? "true" : undefined} className={cn(row.g && TABLE_GAP_ROW, row.gs && TABLE_GROUP_ROW)}>
+    <tr data-testid="row-lineage" data-gap={row.g ? "true" : undefined} data-current={holds ? "true" : undefined} className={cn(row.g && TABLE_GAP_ROW, row.gs && TABLE_GROUP_ROW, holds && TABLE_CURRENT_ROW)}>
       {row.c.map((c, j) => (
-        <Cell key={view.columns[j]!.key} cell={c} column={view.columns[j]!.key} workspaceId={ws} current={current} onOpen={onOpen} />
+        <Cell key={view.columns[j]!.key} cell={c} column={view.columns[j]!.key} cellRef={cellRef(view, row, c)} current={current} onOpen={(ref) => onOpen(ref, view.columns[j]!.key, at)} />
       ))}
     </tr>
   );
 }
 
-function Cell({ cell, column, workspaceId, current, onOpen }: { cell: TableCellOut; column: ColumnKey; workspaceId: string; current: string | null; onOpen: (ref: string) => void }) {
+function Cell({ cell, column, cellRef: ref, current, onOpen }: { cell: TableCellOut; column: ColumnKey; cellRef: string | null; current: string | null; onOpen: (ref: string) => void }) {
   const common = { "data-testid": "cell-lineage", "data-column": column };
   if (cell.na) return <td {...common} data-na="true" className={TABLE_CELL} />;
   if (!cell.t)
@@ -218,8 +238,7 @@ function Cell({ cell, column, workspaceId, current, onOpen }: { cell: TableCellO
         –
       </td>
     );
-  if (cell.rp) return <td {...common} data-repeat="true" title={cell.t} className={TABLE_CELL} />;
-  const ref = cell.r ? `${cell.r.slice(0, cell.r.indexOf(":"))}:${workspaceId}:${cell.r.slice(cell.r.indexOf(":") + 1)}` : null;
+  if (cell.rp) return <td {...common} data-repeat="true" data-ref={ref ?? undefined} title={cell.t} className={TABLE_CELL} />;
   const body = (
     <>
       <span className="inline-flex max-w-full items-baseline gap-1">

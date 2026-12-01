@@ -17,6 +17,11 @@ export const TABLE_GAP_CELL = "bg-im-warn-soft/60 text-im-warn"
 export const TABLE_GAP_ROW = "[&>td:first-child]:shadow-[inset_3px_0_0_var(--im-warn)]"
 /** The first row of a new group (the prototype's `.pf-grp`). */
 export const TABLE_GROUP_ROW = "[&>td]:border-t [&>td]:border-t-im-line-control/60"
+/** A row holding the item shown beside the table (slice 41, step 7). */
+export const TABLE_CURRENT_ROW = "[&>td]:bg-im-logical-soft/55"
+/** A text that opens an item, drawn as a link (the lineage table's start item, slice 41, step 7). */
+export const TABLE_LINK =
+  "inline-block min-h-target rounded-sm px-0.5 text-left leading-6 font-medium text-im-logical underline decoration-im-logical/40 underline-offset-2 outline-none hover:decoration-im-logical focus-visible:outline-2 focus-visible:outline-im-logical"
 /** A cell's item, a button that opens it. */
 export const TABLE_CELL_BUTTON =
   "-mx-1 -my-0.5 inline-flex min-h-target max-w-full flex-col items-start rounded-sm px-1 py-0.5 text-left text-im-ink outline-none hover:bg-im-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-im-logical"

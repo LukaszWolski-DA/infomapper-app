@@ -9,7 +9,8 @@
 // beside Lineage's note, and each "+{n} more" a button that opens the lineage table from the item, but Impact's
 // Canvases' and Documents', which stay a text (the table has no column for them). S41-05: the same content in the details
 // window (`variant: "window"`: no close button, no keyboard hint, two columns from 900 px), an icon button that opens it,
-// and every link into InfoMapper handed to `onNavigate` when given (the window asks the main tab to open it).
+// and every link into InfoMapper handed to `onNavigate` when given (the window asks the main tab to open it). Step 7
+// (note 3): the keys' "Previous item" and "Next item" as buttons in the drawer's header.
 
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -26,6 +27,7 @@ import { cn } from "@/ui/lib/utils";
 import { noRoleText, OFF_CANVAS, type CatalogItemView } from "../domain/item";
 import { IMPACT_NOTE, LINEAGE_NOTE, NO_IMPACT, NO_LINEAGE, type LineageChip, type LineageLayer } from "../domain/lineage-view";
 import { opensTable } from "../domain/lineage-table";
+import { FOLLOW_TEXTS } from "../domain/table-follow";
 import { WINDOW_TEXTS } from "../domain/window";
 
 export const OPEN_AS_TABLE = "Open as a table";
@@ -62,6 +64,10 @@ export interface ItemDrawerProps {
   onPopOut?: () => void;
   /** S41-05: a link into InfoMapper (Open in InfoMapper, a canvas, a document) handed over instead of followed. */
   onNavigate?: (href: string, workspaceId: string) => void;
+  /** Slice 41, step 7 (note 3): "Previous item" and "Next item", the keys' buttons (the search's results or the table's column); absent: none. */
+  onStep?: (step: 1 | -1) => void;
+  canPrevious?: boolean;
+  canNext?: boolean;
 }
 
 /** The details window's icon (the prototype's `POP_IC`): a box with an arrow out of it. */
@@ -75,7 +81,7 @@ function PopOutIcon() {
   );
 }
 
-export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose, onOpen, onTable, onMarkdown, markdownBusy, variant = "drawer", onPopOut, onNavigate }: ItemDrawerProps) {
+export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose, onOpen, onTable, onMarkdown, markdownBusy, variant = "drawer", onPopOut, onNavigate, onStep, canPrevious, canNext }: ItemDrawerProps) {
   /** A link into InfoMapper: the way back kept, then followed, or handed to `onNavigate` (the details window). */
   const go = (href: string) => (e: React.MouseEvent) => {
     if (onNavigate) {
@@ -91,6 +97,20 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
     <div data-testid="details-catalog-item" data-item={item.ref} data-kind={item.kind} aria-busy={busy || undefined} className={cn(busy && "opacity-60")}>
       <div className="-mr-2 mb-2.5 flex items-center gap-1.5">
         <span className="flex-1 text-xs text-im-ink-3">{inWindow ? "" : "↑ ↓ next item · Esc closes"}</span>
+        {onStep && (
+          <>
+            <IconButton label={FOLLOW_TEXTS.previous} title={`${FOLLOW_TEXTS.previous} (↑ or k)`} data-testid="button-drawer-previous" disabled={!canPrevious} onClick={() => onStep(-1)}>
+              <svg viewBox="0 0 16 16" className="fill-none stroke-current stroke-[1.6]" aria-hidden>
+                <path d="M4 10l4-4 4 4" />
+              </svg>
+            </IconButton>
+            <IconButton label={FOLLOW_TEXTS.next} title={`${FOLLOW_TEXTS.next} (↓ or j)`} data-testid="button-drawer-next" disabled={!canNext} onClick={() => onStep(1)}>
+              <svg viewBox="0 0 16 16" className="fill-none stroke-current stroke-[1.6]" aria-hidden>
+                <path d="M4 6l4 4 4-4" />
+              </svg>
+            </IconButton>
+          </>
+        )}
         {onMarkdown && (
           <button type="button" data-testid="button-drawer-markdown" disabled={markdownBusy} aria-busy={markdownBusy || undefined} className={buttonVariants({ variant: "quiet", size: "sm" })} onClick={onMarkdown}>
             Markdown

@@ -27,6 +27,12 @@
 // joined by this tab's `BroadcastChannel` (`domain/window.ts`); while it is open the drawer stays closed, the results or
 // the table take the width, and every item picked (a result, ↑ ↓ or j k, a table's cell) is sent to it as an address
 // only; when it closes the drawer comes back with the current item. A reload finds the window again (`hello`, `here`).
+//
+// Step 7 (Łukasz's acceptance notes, `domain/table-follow.ts`): a table's cell puts the drawer's item on "← Back"'s
+// trail, and the start item's name opens it (1); the tab takes the context when it changed since the table last saw it
+// (2); in the table ↑ ↓ and j k walk one column, and the drawer has "Previous item" and "Next item" in both tabs (3); the
+// table ticks the column of the drawer's item, highlights its rows and says when it is in none (4); a pick asks the
+// server for the item only, never for the table (5).
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PlatformBar, type PlatformUser } from "@/app/_components/platform-bar";
@@ -49,8 +55,9 @@ import { itemRefText, parseItemRef, type CatalogItemView } from "../domain/item"
 import { ALL_TAB } from "../domain/search";
 import { scopeOptions, type CatalogRowView, type CatalogState, type CatalogView } from "../domain/view";
 import { tableParams, type CatalogTabKey, type TableState } from "../domain/table-address";
-import { columnsFor } from "../domain/lineage-table";
-import type { CatalogTableView } from "../domain/table-view";
+import { COLUMN_LABELS, columnsFor, PICKABLE, startsTable, type ColumnKey } from "../domain/lineage-table";
+import { columnRefs, rowsHolding, type CatalogTableView } from "../domain/table-view";
+import { columnOfKind, contextKey, FOLLOW_TEXTS, followColumn, nextInColumn, tableOnOpen, type TableContext } from "../domain/table-follow";
 import { ConditionChips, QueryLine } from "./conditions";
 import { LineageTable } from "./lineage-table";
 import { ExportButtons, useExports } from "./exports";
@@ -143,6 +150,17 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   const [rowFilter, setRowFilter] = useState((firstTable?.state.table ?? first.state.table).filter);
   const tableAsked = useRef(0);
   const filterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // step 7 (note 3): the table's cell last opened (its row and column), which the arrows walk from
+  const [cursor, setCursor] = useState<{ row: number | null; column: ColumnKey | null }>({ row: null, column: null });
+  // step 7 (note 2): the context the table saw last (null: never opened in this page and its settings the defaults)
+  const contextNow = (): TableContext => ({ item: itemNow.current, q: stateNow.current.q, kind: stateNow.current.state.kind, filters: stateNow.current.state.filters, conditions: stateNow.current.state.conditions });
+  const lastContext = useRef<string | null>(
+    first.state.tab === "lineage" || tableKey("lineage", first.state.table) !== tableKey("lineage", DEFAULT_TABLE)
+      ? contextKey({ item: first.state.item, q: first.state.q, kind: first.state.kind, filters: first.state.filters, conditions: first.state.conditions })
+      : null,
+  );
+  // step 7 (note 4): the drawer's item the table has followed already (its column ticked once, not again)
+  const followed = useRef<string | null>(first.state.tab === "lineage" ? first.state.item : null);
 
   // slice 41 (S41-03, S41-04): the exports, each made on the server from the state the page shows
   const exports = useExports();
@@ -182,6 +200,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
         setTableBusy(false);
         if (!r.ok) return;
         setTableView(r.view);
+        setCursor((c) => ({ ...c, row: null }));
         // a start or a "related to" the server dropped: the address says what is shown
         if (tableKey("lineage", r.view.state.table) !== tableKey("lineage", table)) {
           tableNow.current = r.view.state.table;
@@ -193,11 +212,26 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   );
   const showTab = (next: CatalogTabKey) => {
     if (next === tabNow.current) return;
+    // step 7 (note 2): what the table leaves with is the context it saw; opening it again compares
+    if (tabNow.current === "lineage") lastContext.current = contextKey(contextNow());
     tabNow.current = next;
     setTab(next);
     window.history.replaceState(null, "", addressNow());
-    // the other tab may have changed the scope or the search meanwhile: ask again
     const st = stateNow.current;
+    if (next === "lineage") {
+      const context = contextNow();
+      const taken = tableOnOpen(lastContext.current, context, tableNow.current);
+      lastContext.current = contextKey(context);
+      if (taken) {
+        if (filterTimer.current) clearTimeout(filterTimer.current);
+        setRowFilter(taken.filter);
+        // the table starts from the drawer's item: nothing to follow (note 4)
+        followed.current = itemNow.current;
+        askTable(taken);
+        return;
+      }
+    }
+    // the other tab may have changed the scope or the search meanwhile: ask again
     if (next === "lineage" && (!tableView || tableView.state.scope !== st.state.scope || tableView.state.q !== st.q)) askTable(tableNow.current);
     if (next === "search" && view.state.scope !== st.state.scope) ask({ ...view.state, q: st.q, scope: st.state.scope });
   };
@@ -212,6 +246,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
    * an item, its kind's layers and the layer clicked.
    */
   const tableFrom = (ref: string, kind: string, layer?: string) => {
+    followed.current = ref;
     tabNow.current = "lineage";
     setTab("lineage");
     setRowFilter("");
@@ -274,6 +309,38 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     setTrail(trail.slice(0, -1));
     setBusy(false);
     window.history.replaceState(null, "", addressNow());
+  };
+
+  /** Step 7 (note 1): a table's cell opens its item with the drawer's item on "← Back"'s trail. */
+  const openCell = (ref: string, column: ColumnKey, row: number) => {
+    setCursor({ row, column });
+    if (ref === itemNow.current) return;
+    show(ref, item && item.ref === itemNow.current ? [...trail, item] : []);
+  };
+  const openStartItem = (ref: string) => {
+    if (ref === itemNow.current) return;
+    show(ref, item && item.ref === itemNow.current ? [...trail, item] : []);
+  };
+
+  /** Step 7 (note 3): the next or previous item, in the search's results or the table's column; null where there is none. */
+  const stepTarget = (dir: 1 | -1, now: string | null, inTab: CatalogTabKey): { ref: string; row?: number; column?: ColumnKey } | null => {
+    if (inTab === "search") {
+      const at = now ? view.rows.findIndex((r) => rowRef(r) === now) : -1;
+      const next = at < 0 ? undefined : view.rows[at + dir];
+      return next ? { ref: rowRef(next) } : null;
+    }
+    if (!tableView) return null;
+    const column = followColumn(tableView.columns.map((c) => c.key), cursor.column, now);
+    if (!column) return null;
+    const refs = columnRefs(tableView, column);
+    const j = nextInColumn(refs, cursor.row, now, dir);
+    return j === null ? null : { ref: refs[j]!, row: j, column };
+  };
+  const stepTable = (dir: 1 | -1) => {
+    const to = stepTarget(dir, itemNow.current, tabNow.current);
+    if (!to || to.row === undefined) return;
+    setCursor({ row: to.row, column: to.column ?? null });
+    show(to.ref, []);
   };
 
   // S41-05: the details window's channel, this tab's own; a reload asks whether its window is still open
@@ -384,6 +451,10 @@ export function CatalogPage({ user, organization, organizations, view: first, se
 
   // Esc closes the drawer; ↑ ↓ (or j k) move through the results and the drawer follows (outside a text field)
   const rows = view.rows;
+  const stepTableNow = useRef(stepTable);
+  useEffect(() => {
+    stepTableNow.current = stepTable;
+  });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || inTextField(e.target)) return;
@@ -392,9 +463,14 @@ export function CatalogPage({ user, organization, organizations, view: first, se
         close();
         return;
       }
-      // the lineage table's rows are no results: ↑ ↓ and j k move through the search's only
-      if (tabNow.current !== "search") return;
       const step = e.key === "ArrowDown" || e.key === "j" ? 1 : e.key === "ArrowUp" || e.key === "k" ? -1 : 0;
+      // step 7 (note 3): in the lineage table they walk the column of the item last opened there
+      if (tabNow.current !== "search") {
+        if (!step || !itemNow.current) return;
+        e.preventDefault();
+        stepTableNow.current(step);
+        return;
+      }
       if (!step || !itemNow.current || !rows.length) return;
       e.preventDefault();
       const at = rows.findIndex((r) => rowRef(r) === itemNow.current);
@@ -408,6 +484,13 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [rows, close, openRow]);
+  /** Step 7 (note 3): the drawer's "Previous item" and "Next item" in the search: the results' neighbour, as the keys. */
+  const stepSearch = (dir: 1 | -1) => {
+    const to = stepTarget(dir, itemNow.current, "search");
+    if (!to) return;
+    show(to.ref, []);
+    document.querySelector<HTMLElement>(`[data-testid="row-catalog-result"][data-ref="${CSS.escape(to.ref)}"]`)?.scrollIntoView({ block: "nearest" });
+  };
   const change = (patch: Partial<CatalogState>, open?: boolean) => {
     if (timer.current) clearTimeout(timer.current);
     ask({ ...view.state, q, ...patch }, open);
@@ -441,6 +524,27 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     field.current?.focus();
   };
 
+  // step 7 (note 4): the drawer's item in the table: its column ticked once (with a toast), its rows highlighted and the
+  // first (or the row the arrows reached) scrolled into view; a pick otherwise asks nothing of the server (note 5)
+  useEffect(() => {
+    if (tab !== "lineage" || !tableView || tableBusy || !picked || followed.current === picked) return;
+    followed.current = picked;
+    const t = tableView.state.table;
+    if (picked === t.start) return;
+    const kind = parseItemRef(picked)?.kind;
+    const col = kind ? columnOfKind(kind) : null;
+    if (!col || t.columns.includes(col) || (col === "dim" && !tableView.infocube)) return;
+    toast(FOLLOW_TEXTS.columnAdded(COLUMN_LABELS[col]));
+    askTable({ ...tableNow.current, columns: PICKABLE.filter((k) => k === col || tableNow.current.columns.includes(k)) });
+  }, [tab, tableView, tableBusy, picked, askTable, toast]);
+  useEffect(() => {
+    if (tab !== "lineage" || !tableView || !picked) return;
+    const holding = rowsHolding(tableView, picked);
+    if (!holding.length) return;
+    const at = cursor.row !== null && holding.includes(cursor.row) ? cursor.row : holding[0]!;
+    document.querySelectorAll<HTMLElement>('[data-testid="row-lineage"]')[at]?.scrollIntoView({ block: "nearest" });
+  }, [tab, tableView, picked, cursor.row]);
+
   // "/" puts the cursor in the field, outside a text field
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -459,6 +563,13 @@ export function CatalogPage({ user, organization, organizations, view: first, se
 
   const { state } = view;
   const browsing = !state.q.trim();
+  // step 7 (note 4): the drawer's item in none of the table's rows, even with its column ticked
+  const pickedKind = picked ? parseItemRef(picked)?.kind : undefined;
+  const pickedColumn = pickedKind ? columnOfKind(pickedKind) : null;
+  const missing =
+    tab === "lineage" && tableView && !tableBusy && picked && pickedKind && item && item.ref === picked && picked !== tableView.state.table.start && startsTable(pickedKind) && (!pickedColumn || tableView.state.table.columns.includes(pickedColumn)) && !rowsHolding(tableView, picked).length
+      ? { name: item.name, onStart: () => tableFrom(picked, pickedKind) }
+      : null;
   const many = organizations.length > 1;
   return (
     <div className="flex min-h-dvh flex-col bg-im-surface">
@@ -513,7 +624,9 @@ export function CatalogPage({ user, organization, organizations, view: first, se
               onTable={changeTable}
               onScope={(scope) => askTable(tableNow.current, scope)}
               onFilter={typeRowFilter}
-              onOpen={(ref) => show(ref, [])}
+              onOpen={openCell}
+              onStartItem={openStartItem}
+              missing={missing}
               exportButtons={
                 <>
                   {windowButton}
@@ -603,7 +716,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
       </main>
       {item && !win.open && (
         <Drawer label="Details" onClose={close} testId="drawer-catalog">
-          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item.ref, item.kind, layer)} onMarkdown={() => exports.run("item", "md", { ...stateForExport(), item: item.ref })} markdownBusy={exports.busy === "item:md"} onPopOut={() => popOut(item)} />
+          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item.ref, item.kind, layer)} onMarkdown={() => exports.run("item", "md", { ...stateForExport(), item: item.ref })} markdownBusy={exports.busy === "item:md"} onPopOut={() => popOut(item)} onStep={(dir) => (tab === "search" ? stepSearch(dir) : stepTable(dir))} canPrevious={!!stepTarget(-1, picked, tab)} canNext={!!stepTarget(1, picked, tab)} />
         </Drawer>
       )}
       {exports.dialog}
