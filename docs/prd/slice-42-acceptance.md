@@ -605,3 +605,147 @@ Accepted. "customer #core" as built (the words before the first "#" an ordinary 
 **Claude's technical call, recorded on Łukasz's instruction:** in an item's Markdown, "{n} examples, hidden (personal
 data)." counts the examples the reader receives, never the stored count: a reader never receives a real value on a
 personal-data item, and a stored count would tell a reader that hidden real values exist.
+
+## Step 6: the after checks (1 December 2026)
+
+### ui:check
+
+`npm run ui:check -- --label s42-step6 --only catalog-entry,catalog-system,catalog-results-tags` (its own server and file,
+`.data/ui-check-db.json`). The script's file now takes slice 42's demo entries (`addAllDemoData` in place of
+`addSeedDemoData`) and one more entry that draws every part of the box on Customer.segment_code (`richEntry`: three
+lines with a 38-letter word, three examples with a real one, a 56-character value and a long note, five tags with one of
+40 characters and Polish letters). Eight new screens, each at 1,280, 1,440 and 1,920 px light and dark and at 390 px
+(the script's phone view is light, as for every screen since slice 37): 56 views.
+
+| Screen | What |
+| --- | --- |
+| `catalog-entry-box` | the rich entry in the drawer, scrolled to the box |
+| `catalog-entry-none` | Customer.last_order_id: "No catalog entry yet." and "Write a catalog entry" |
+| `catalog-entry-pii`, `catalog-entry-pii-open` | Customer.email: "Show examples" shut, then open |
+| `catalog-entry-dialog` | the dialog on the rich entry: three example rows, the tags field, the organization's chips |
+| `catalog-entry-dialog-pii` | the dialog on Customer.email with a row added: the warning, "Real value" disabled |
+| `catalog-system` | CRM's details (the drawer's top) |
+| `catalog-results-tags` | "#Core" over the organization: the mark "Catalog" and the tags in Details |
+
+**Result:** 0 overlaps, 0 spills, 0 words run together, 0 controls past the edge, 0 targets under 24 px, 0 cut texts
+in all 56 views (`.data/ui-check/s42-step6-20261201-2009/report.md`).
+
+**Fixed anyway** (seen in the screenshots, not a rule's finding): at 390 px an example's note shared its line with the
+"Made up / Real value" switch and was cut after about 17 characters. Below 600 px the value and the note now each have a
+line of their own, the switch and the remove button right-aligned under them. `--only catalog-entry-dialog` again: 0
+findings in 14 views (`s42-step6-fix-20261201-2013`).
+
+### The bench
+
+`npx tsx scripts/bench-catalog.ts` with `BENCH_PG` on a Postgres 18.3 cluster on 127.0.0.1 (initdb in the scratchpad,
+emptied by the bench; never `infomapper-dev`), medians of 9 after a warm-up, nothing else running. Entries on a third of
+each workspace's entities, attributes, source tables, source columns and mappings (a description of about 200
+characters, two examples, two or three tags of 30): 1,798 entries at KB's size (5,641 items), 7,056 at four times
+(21,955 items). For comparison the same sitting with `BENCH_ENTRIES=0` (this branch, no entries). Slice 41's acceptance
+doc has no page-search or drawer figures; slice 40's last ones (local adapter) were 37.3 ms and 145.0 ms for "a" and
+3.9 ms and 9.2 ms for Customer's drawer, in line with the no-entries column. Step 1 measured nothing (its § 10 named this
+bench). Reference figures, no bar; S42-05's 1 s bars are judged on the preview after the merge.
+
+| What | KB's size, local: none → entries | KB's size, Postgres: none → entries | Four times, local: none → entries | Four times, Postgres: none → entries |
+| --- | --- | --- | --- | --- |
+| `catalog.read` (every readable workspace) | 7.6 → 10.8 ms | 93.0 → 108.5 ms | 61.3 → 71.5 ms | 315.2 → 382.4 ms |
+| The index (items with entries, folded) | 40.4 → 43.6 ms | 23.6 → 37.0 ms | 67.3 → 115.4 ms | 67.0 → 126.5 ms |
+| The page's search "customer" (`catalogSearchView`) | 39.8 → 54.2 ms | 109.2 → 150.0 ms | 146.5 → 240.8 ms | 373.3 → 588.8 ms |
+| The page's search "a" | 42.0 → 58.8 ms | 110.6 → 150.5 ms | 140.1 → 270.7 ms | 380.6 → 565.7 ms |
+| "a", the filters open, none ticked | 141.6 → 134.2 ms | 171.8 → 224.1 ms | 407.2 → 563.0 ms | 636.7 → 869.5 ms |
+| A "#Core" search over the index (`searchCatalog`; 178 / 707 results) | – → 0.6 ms | – → 0.2 ms | – → 1.2 ms | – → 1.2 ms |
+| "customer #core" (8 / 44 results) | – → 0.3 ms | – → 0.3 ms | – → 1.6 ms | – → 1.6 ms |
+| A description's word, "stewards" (1,791 / 7,056 results) | – → 2.7 ms | – → 2.8 ms | – → 8.1 ms | – → 8.1 ms |
+| The drawer, Customer (`catalogItemView`) | 3.7 → 4.7 ms | 17.7 → 18.5 ms | 12.1 → 12.3 ms | 17.4 → 23.5 ms |
+| The drawer, the entity with 200 attributes | 12.8 → 17.7 ms | 54.3 → 70.0 ms | 17.6 → 25.1 ms | 63.6 → 71.6 ms |
+| The organization's tags (`catalog.organizationTags`) | – → 1.0 ms | – → 23.0 ms | – → 0.9 ms | – → 90.4 ms |
+| A save's state and command (`catalogEntryState`, `saveCatalogEntry`) | – → 6.5 ms | – | – → 21.3 ms | – |
+| A save with the local adapter's write (the whole file written) | – → 69.3 ms | – | – → 371.0 ms | – |
+
+"#core #finance" has no item with both tags in the bench's data, so it times an empty answer (0.2 to 1.1 ms). The first
+sitting with entries gave every tag search 0 results (the bench gave out its tags by a counter that was always 1 more
+than a multiple of 3, so "Core" was never given); fixed in the bench and run again: the table is the second sitting.
+
+**Reading them:**
+- **The search pays for the entries in the read and the index**, not in the matching: one more table read with the
+  catalog's rows (+15 to +67 ms on Postgres) and the index, which now folds every entry's description and tags (+13 to
+  +60 ms). At four times on Postgres a plain search is about 1.6 times what it was without entries (589 against 373 ms),
+  the filtered one 870 against 637 ms; the matching itself (a "#" query, a description's word) takes a few
+  milliseconds. An entry on a third of every item, each with a 200-character description, is far more than KB will have
+  soon (today: none).
+- **The drawer** reads one workspace and is within a few milliseconds of before.
+- **The organization's tags** on Postgres: one statement over every live entry of the organization (90 ms at 7,056
+  entries); asked only when a writer opens the dialog.
+- **The save:** its own work before the write is 6 to 21 ms; its write on Postgres is one row in `runCommand`'s
+  transaction with the workspace's lock (not measured here: the bench has no request context). The local adapter writes
+  its whole file (69 and 371 ms here), as every local write does.
+- No optimisation was made (CLAUDE.md: report, do not optimise on my own). If the preview misses a bar after the merge,
+  the first places to look are the index's folding of the descriptions and reading `catalog_entry` only for the
+  workspaces in scope.
+
+### The migration, ready for step 7
+
+Checked on a Postgres 18.3 cluster on 127.0.0.1 (initdb in the scratchpad; `INFOMAPPER_MIGRATION_URL` set in the
+environment, which wins over `.env.postgres.local`): `pg:migrate` applied every migration to an empty database; then the
+database was set back to `dev`'s state (`catalog_entry` dropped, its row removed from
+`supabase_migrations.schema_migrations`), and the dry run said:
+
+```
+Target: 127.0.0.1/migrate42
+27 applied before, 1 to apply (dry run: nothing is applied).
+  would apply 20261202120000_infocatalog_entries.sql
+```
+
+`pg:migrate` then applied it; `schema:check -- --existing`: "The schema matches the domain: 48 tables, 649 columns (not
+in the domain yet: none); Row Level Security on every table"; `catalog_entry` empty, RLS on. Nothing ran against
+`infomapper-dev`. The cluster is stopped.
+
+**Łukasz's commands, from the slice branch, one at a time** (in the repository, after `git switch
+slice/42-infocatalog-catalog-entry` and `git pull`):
+
+1. `npm run pg:backup`: KB's rows into `.data/backups/pg/kb-<time>.json`. It says "Not in the database yet, so left out
+   (no rows of them can be there): catalog_entry." and prints the rows per table: keep that list.
+2. `npm run pg:migrate -- --dry-run`: "… 1 to apply (dry run: nothing is applied)." and only
+   `would apply 20261202120000_infocatalog_entries.sql`. Stop if it lists anything else.
+3. `npm run pg:migrate`: "Applied 20261202120000_infocatalog_entries.sql".
+4. `npm run pg:backup`: a second file; every table's count as in step 1, and `catalog_entry 0` added.
+5. Compare the two lists: KB unchanged in every table, `catalog_entry` new and empty. Optionally
+   `npm run schema:check -- --existing` (it only reads: 48 tables, RLS on every table).
+
+### Checks
+
+- `npm run lint`, `npm run typecheck`: clean. `npm test`: 2,895 passed, 18 skipped. One earlier `npm test` that step
+  (right after the bench, with the cluster still running) failed once in `tests/own-model-guard.test.ts` ("none reads the
+  local data file or the backups…"); it passed alone and in the next whole run; its message was not kept. Reported, not
+  fixed.
+
+### The full run
+
+**First run, [46728287338](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46728287338) on `f61d27e`:**
+1,051 passed, **1 failed**, 16 skipped. S42-01's first test read a system's result path exactly ("2 source tables · 15
+columns") and got "…columns#Core": step 5 had put the tags line inside the Details cell that carries `text-result-path`.
+I had not run S42-01 again in step 5 (its seed holds CRM's demo entry since step 3). **Fix** `56732a7`: the cell is
+`cell-result-details`, the path keeps `text-result-path` on its own text, the tags `text-result-tags` beside it. S42-01,
+S42-05 and S39-03 as single files: 20 passed.
+
+**The full run, [46732433526](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46732433526) on `56732a7`:**
+1,052 passed, 0 failed, 0 flaky, 16 skipped, 0 expected failures; 14 min 40 s from start to the merged report. The heap
+peak is the dev server's (`child` in each part's memory log).
+
+| Part | Time | Heap peak |
+| --- | --- | --- |
+| 1 | 11:40 | 1,289 MB |
+| 2 | 12:45 | **1,562 MB** |
+| 3 | 12:35 | 1,301 MB |
+| 4 | 12:28 | 1,558 MB |
+| 5 | 11:27 | 1,084 MB |
+| 6 | 8:11 | 1,453 MB |
+| 7 | 11:20 | 1,055 MB |
+| 8 | 10:27 | 1,199 MB |
+| 9 | 11:52 | 1,521 MB |
+| 10 | 8:13 | 1,301 MB |
+| 11 | 7:34 | 1,176 MB |
+| 12 | 6:54 | 1,267 MB |
+
+The highest is part 2's 1,562 MB, under 1,900 MB: no recut. Part 12 (with `e2e/slice-42/`) is the shortest. After
+`56732a7` only this file changes.
