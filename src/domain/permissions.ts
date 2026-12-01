@@ -197,6 +197,8 @@ export interface CatalogWorkspace {
   readonly infocube: boolean;
   /** Whether the person has a role (any) in it; without one they read it because its switch is on. */
   readonly hasRole: boolean;
+  /** Slice 42: whether the person may write catalog content for it (`catalogWritable`). */
+  readonly writable: boolean;
 }
 
 /** An organization whose catalog a person reads, with the workspaces they may read, by name. */
@@ -243,16 +245,38 @@ export function opensCatalog(
   );
 }
 
+/** A readable workspace's writers: its owners, admins and modelers while it is not archived (A4.1, A7.7). */
+const writesCatalog = (role: WorkspaceRole | undefined, w: Pick<Workspace, "archived_at">): boolean => !!role && EDITORS.includes(role) && w.archived_at === null;
+
+/**
+ * May write catalog content (slice 42, S42-02, S42-06; one more answer of the rights function, A1.2 guardrail 2): a
+ * person writes an item's catalog entry in a workspace they read in InfoCatalog (`catalogReadable`: the licence, the
+ * organization unlocked, a member, never a guest) where they are an Owner, Admin or Modeler and which is not archived. An
+ * organization owner without a role, a Reviewer, a Reader and a member who reads it by its switch do not. Slice 43 adds the
+ * catalog editors. Derived from stored rows; nothing is stored for it.
+ */
+export function catalogWritable(input: CatalogRightsInput, workspaceId: Uuid): boolean {
+  return catalogReadable(input).some((o) => o.workspaces.some((w) => w.id === workspaceId && w.writable));
+}
+
 export function catalogReadable(input: CatalogRightsInput): CatalogOrganization[] {
   const { userId } = input;
-  const roles = new Set(input.workspaceMembers.filter((m) => m.user_id === userId).map((m) => m.workspace_id));
+  const roles = new Map(input.workspaceMembers.filter((m) => m.user_id === userId).map((m) => [m.workspace_id, m.role]));
   const out: CatalogOrganization[] = [];
   for (const o of [...input.organizations].sort(byName)) {
     if (o.deleted_at !== null || !opensCatalog(o.id, input)) continue;
     const workspaces = input.workspaces
       .filter((w) => w.organization_id === o.id && w.deleted_at === null && (roles.has(w.id) || w.catalog_shown))
       .sort(byName)
-      .map((w) => ({ id: w.id, organizationId: o.id, name: w.name, archived: w.archived_at !== null, infocube: w.infocube, hasRole: roles.has(w.id) }));
+      .map((w) => ({
+        id: w.id,
+        organizationId: o.id,
+        name: w.name,
+        archived: w.archived_at !== null,
+        infocube: w.infocube,
+        hasRole: roles.has(w.id),
+        writable: writesCatalog(roles.get(w.id), w),
+      }));
     out.push({ id: o.id, name: o.name, workspaces });
   }
   return out;

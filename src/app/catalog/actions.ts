@@ -4,16 +4,22 @@
 // inside the catalog index; the answer is the page's view. A state the person may not read answers "not found".
 
 import {
+  catalogEntryState,
+  catalogEntryTags,
   catalogItemView,
   catalogReadableFor,
   catalogSearchView,
   catalogTableView,
+  saveCatalogEntry,
   stateFromInput,
+  type CatalogEntry,
+  type EntryInput,
   type CatalogItemView,
   type CatalogState,
   type CatalogTableView,
   type CatalogView,
 } from "@/compose/catalog";
+import { runCommand, type ActionResult } from "../_lib/run-command";
 import { getSession } from "../_lib/session";
 import { withTiming } from "../_lib/timing";
 
@@ -63,3 +69,51 @@ async function table(input: CatalogState): Promise<{ ok: true; view: CatalogTabl
   return view ? { ok: true, view } : { ok: false };
 }
 
+
+/** What the entry dialog sends (slice 42, S42-02): the item, the version it opened with (null: none), the fields. */
+export interface CatalogEntrySave extends EntryInput {
+  readonly org: string;
+  readonly ref: string;
+  readonly version: number | null;
+}
+
+const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
+
+/** The fields as the boundary accepts them (lengths are the command's; this only refuses what is not the shape). */
+function entryInputOf(input: unknown): CatalogEntrySave | null {
+  const x = input as Partial<CatalogEntrySave> | null;
+  if (!x || typeof x.org !== "string" || typeof x.ref !== "string") return null;
+  if (x.version !== null && !(typeof x.version === "number" && Number.isInteger(x.version))) return null;
+  if (!isText(x.description, 20_000) || !isText(x.tags, 5_000) || !Array.isArray(x.examples) || x.examples.length > 50) return null;
+  const examples = x.examples.map((e) => (e && isText(e.value, 2_000) && isText(e.note, 2_000) && typeof e.madeUp === "boolean" ? { value: e.value, note: e.note, madeUp: e.madeUp } : null));
+  if (examples.some((e) => !e)) return null;
+  return { org: x.org, ref: x.ref, version: x.version, description: x.description, tags: x.tags, examples: examples as CatalogEntrySave["examples"] };
+}
+
+/**
+ * Slice 42 (S42-02 to S42-04, S42-06; C8 a): writes, changes or removes an item's catalog entry through `runCommand`
+ * (one transaction, its change event, the role and the archive read again inside the write; never an undo step). The
+ * workspace and the person's role are read through `store.workspaces` so the write compares them (`recordingStore`).
+ */
+export async function saveCatalogEntryAction(input: CatalogEntrySave): Promise<ActionResult<{ entry: CatalogEntry | null }>> {
+  const save = entryInputOf(input);
+  if (!save) return { ok: false, code: "invalid", message: "Something went wrong. Nothing was saved." };
+  return runCommand(async (ctx, store, user) => {
+    const session = await getSession();
+    const state = session ? await catalogEntryState(store, user.id, session.unlocked, save.org, save.ref, save.version) : null;
+    if (!state) return { ok: false, error: { code: "not_found", message: "This item is no longer in the catalog." } };
+    // recorded for the write's own check (AD-38): the archive and the role as read now
+    await store.workspaces.get(state.workspace.id);
+    await store.workspaces.getMember(state.workspace.id, user.id);
+    return saveCatalogEntry(ctx, state, save);
+  });
+}
+
+/** Slice 42 (S42-04): the organization's tags for the entry dialog's chips; null unless the person writes there. */
+export async function catalogEntryTagsAction(org: string, ref: string): Promise<{ ok: true; tags: string[] } | { ok: false }> {
+  const session = await getSession();
+  if (!session || typeof org !== "string" || typeof ref !== "string") return { ok: false };
+  const readable = await catalogReadableFor(session.user.id, session.unlocked);
+  const tags = await catalogEntryTags(session.user.id, session.unlocked, readable, org, ref);
+  return tags ? { ok: true, tags } : { ok: false };
+}

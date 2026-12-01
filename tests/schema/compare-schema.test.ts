@@ -105,6 +105,8 @@ describe("domainTables (the domain's row types, per table of the local adapter)"
         "document_definition",
         // slice 35: baselines (their content is a store-only column, `STORE_ONLY_COLUMNS`)
         "baseline",
+        // slice 42: InfoCatalog's entries
+        "catalog_entry",
       ].sort(),
     );
     for (const t of NOT_IN_DOMAIN_YET) expect(tables.map((x) => x.table)).not.toContain(t);

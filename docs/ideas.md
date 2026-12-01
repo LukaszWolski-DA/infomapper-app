@@ -1265,3 +1265,15 @@ decide.
 - **The PRD's "Left for later":** tags in Show and the exports, catalog sections in Markdown, CSV for a single item, a
   separator choice, Word, PDF or HTML exports of the catalog, the lineage tree over several steps, saved tables and
   filters, ✦ Ask, a canvas in a second window, live updates through the server (InfoCatalog 2 and 3, later decisions).
+
+## Slice 42's follow-ups (1 December 2026)
+
+- **Entries on dimensional mappings** (step 1's C1 a): a dimensional mapping's box says they come later; they need a
+  place to point to that InfoCatalog can follow without naming InfoCube's tables.
+- **An entry follows a merge** to the entity kept (today it goes with the merged entity; a known limitation).
+- **Searching example values** of items that are not personal data (the prototype does; the PRD searches the description
+  and the tags only, so a hidden example never makes an item found).
+- **Folding a long description** in the drawer (10,000 characters is about four screens at 560 px; the drawer scrolls).
+- **The search's cost with entries:** if the preview's 1 s bar is missed, fold the descriptions once per entry's version,
+  or read the entries only for the workspaces in scope (step 6's bench).
+

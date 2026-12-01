@@ -341,12 +341,14 @@ describe("the same answer as the drawer's Lineage (C1, S41-06)", () => {
       // C1: an entity's own attributes; a concept's entities' of both levels (its Lineage walks both)
       const own = target.kind === "entity" ? [target.id] : target.kind === "concept" ? live(base, "entity").filter((e) => e.concept_id === target.id).map((e) => e.id) : [];
       const ownAttributes = new Set(own.flatMap((e) => (l.attributesOf.get(e) ?? []).map((a) => a.id)));
-      const ownColumns = new Set(target.kind === "source_table" ? (l.columnsOf.get(target.id) ?? []).map((c) => c.id) : []);
+      // slice 42: a system's own columns are its tables' (its Lineage's tables are all its tables)
+      const ownTables = target.kind === "source_table" ? [target.id] : target.kind === "source_system" ? lineage.tables : [];
+      const ownColumns = new Set(ownTables.flatMap((x) => (l.columnsOf.get(x) ?? []).map((c) => c.id)));
       const label = `${it.kind} ${it.name}`;
       // columns and tables
       expect(refs("col"), label).toEqual(new Set([...lineage.columns, ...ownColumns]));
       const tables = new Set([...lineage.tables, ...[...ownColumns].map((c) => l.column.get(c)!.source_table_id)]);
-      if (target.kind === "source_table" && !(l.columnsOf.get(target.id)?.length)) tables.delete(target.id);
+      for (const x of ownTables) if (!(l.columnsOf.get(x)?.length)) tables.delete(x);
       expect(refs("table"), label).toEqual(tables);
       // logical attributes (the cells open a logical attribute as itself)
       const attrIds = new Set(t.rows.map((r) => r.cells[col(t, "attr")]!).filter((c) => c.ref?.kind === "attribute").map((c) => c.ref!.id));

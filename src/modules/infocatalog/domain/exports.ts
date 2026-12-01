@@ -9,10 +9,12 @@ import { csvText } from "./csv";
 import type { CatalogDetails } from "@/domain/catalog/details";
 import { COLUMN_LABELS, type ColumnKey, type ShowKey, type TableRows } from "./lineage-table";
 import type { ImpactView, LineageView } from "./lineage-view";
+import { BOX_TEXTS, type CatalogBoxView } from "./entry-view";
 
 export const GENERATOR = "InfoMapper (InfoCatalog)";
 export const NO_DEFINITION = "_No definition in the model yet._";
 export const FROM_INFOMAPPER_MD = "*From InfoMapper.*";
+export const NO_ENTRY_MD = "_No catalog entry yet._";
 
 /** A file to hand the browser: its text, name, media type and the dialog's line count. */
 export interface ExportFile {
@@ -29,6 +31,15 @@ const csvFile = (text: string, name: string): ExportFile => ({ text, file: expor
 const cell = (text: string) => escapeText(text.replace(/\s*\n\s*/g, " ").trim());
 /** A paragraph of model text: its lines' starts escaped. */
 const paragraph = (text: string) => escapeText(text).split("\n").map(escapeLineStart).join("\n");
+/**
+ * Slice 42 (step 7's note 1): a text's lines kept apart when the Markdown is rendered: a line followed by another ends
+ * with a hard line break (a trailing backslash, CommonMark), its trailing blanks dropped; an empty line stays a
+ * paragraph break, and the last line of a paragraph takes none.
+ */
+const hardBreaks = (text: string) => {
+  const lines = text.split("\n").map((l) => l.trimEnd());
+  return lines.map((l, i) => (l && lines[i + 1] ? `${l}\\` : l)).join("\n");
+};
 const join = (blocks: readonly string[]) => `${blocks.filter((b) => b.trim()).join("\n\n")}\n`;
 
 // ---- an item (S41-03) ----
@@ -46,6 +57,8 @@ export interface ItemExportInput {
   readonly generated: string;
   /** A fact's time as the reader reads it. */
   readonly timeText: (iso: string) => string;
+  /** Slice 42 (S42-05): the Catalog box as the reader receives it (a reader's has no real value on personal data). */
+  readonly catalog: CatalogBoxView;
 }
 
 const DEFINITION_TITLES = ["Definition", "Description"];
@@ -66,7 +79,7 @@ export function itemMarkdown(x: ItemExportInput): ExportFile {
     escapeText([x.kindLabel, x.path, classes].filter((s) => s.trim()).join(" · ")),
   ];
   const definition = x.details.texts.find((t) => DEFINITION_TITLES.includes(t.title));
-  if (x.kindLabel !== "Mapping") blocks.push("## Definition", FROM_INFOMAPPER_MD, definition ? paragraph(definition.text) : NO_DEFINITION);
+  if (x.kindLabel !== "Mapping") blocks.push("## Definition", FROM_INFOMAPPER_MD, definition && !definition.missing ? paragraph(definition.text) : NO_DEFINITION);
   // the kind's characteristics as the drawer shows them (S39-04), and its other texts (a rule, a comment, a note)
   const facts = x.details.facts.map((f) => {
     const value = [f.links?.length ? f.links.map((l) => l.name).join(", ") : (f.text ?? ""), f.time ? x.timeText(f.time) : ""].filter(Boolean).join(", ");
@@ -82,7 +95,25 @@ export function itemMarkdown(x: ItemExportInput): ExportFile {
     blocks.push("## Impact", "What depends on it.");
     blocks.push(x.impact.layers.length ? x.impact.layers.map((l) => `- **${escapeText(l.title)}:** ${l.count.toLocaleString("en")}`).join("\n") : escapeText("Nothing depends on it yet."));
   }
+  blocks.push("## Catalog", ...catalogBlocks(x.catalog, x.timeText));
   return markdownFile(join(blocks), x.name);
+}
+
+/**
+ * Slice 42 (S42-05): "## Catalog"'s blocks: who and when, the description, the tags, the examples by S42-03's rule (on a
+ * personal-data item only their number), or "_No catalog entry yet._".
+ */
+function catalogBlocks(box: CatalogBoxView, timeText: (iso: string) => string): string[] {
+  if (box.kind === "none") return [escapeText(BOX_TEXTS.noEntries)];
+  const e = box.entry;
+  if (!e) return [NO_ENTRY_MD];
+  const out = [`*Written in InfoCatalog by ${escapeText(e.changedBy)}, ${escapeText(timeText(e.changedAt))}.*`];
+  if (e.description) out.push(hardBreaks(paragraph(e.description)));
+  if (e.tags.length) out.push(escapeText(`Tags: ${e.tags.map((t) => `#${t}`).join(", ")}`));
+  const n = e.examples.length;
+  if (n && box.personalData) out.push(escapeText(`${n} ${n === 1 ? "example" : "examples"}, hidden (personal data).`));
+  else if (n) out.push(e.examples.map((x) => `- ${codeSpan(x.value)}${x.note ? ` — ${cell(x.note)}` : ""} — ${x.madeUp ? BOX_TEXTS.madeUp : BOX_TEXTS.real}`).join("\n"));
+  return out;
 }
 
 // ---- the results (S41-03, S41-04) ----

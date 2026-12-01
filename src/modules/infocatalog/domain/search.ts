@@ -5,7 +5,7 @@
 //   (by name), then the item's place in its kind's model order.
 // - An empty query: nothing on "All" (the page shows its examples); on a tab, every item of it in that order (Browse).
 
-import { catalogQuery, definitionLine, highlightRanges, indexCatalogItem, matchTier, type CatalogTier, type DefinitionLine, type IndexedCatalogItem, type TextRange } from "@/domain/catalog/match";
+import { asksAnything, catalogQuery, definitionLine, highlightRanges, indexCatalogItem, matchTier, type CatalogTier, type DefinitionLine, type IndexedCatalogItem, type TextRange } from "@/domain/catalog/match";
 import type { CatalogItem, CatalogTab } from "@/domain/catalog/items";
 import type { Uuid } from "@/domain/ids";
 
@@ -64,13 +64,13 @@ export function catalogIndex(items: readonly CatalogItem[], tabs: readonly Catal
  */
 export function textMatches(index: CatalogIndex, query: string, tab: string = ALL_TAB): CatalogItem[] {
   const q = catalogQuery(query);
-  return index.items.filter((x) => (tab === ALL_TAB || index.tabOf.get(x.item.kind) === tab) && (!q.words.length || matchTier(x, q) !== null)).map((x) => x.item);
+  return index.items.filter((x) => (tab === ALL_TAB || index.tabOf.get(x.item.kind) === tab) && (!asksAnything(q) || matchTier(x, q) !== null)).map((x) => x.item);
 }
 
 /** `keep` (slice 40, S40-03): the filters; an item they drop counts nowhere, the tabs' counts included. */
 export function searchCatalog(index: CatalogIndex, query: string, tab: string = ALL_TAB, limit: number = RESULT_LIMIT, keep?: (item: CatalogItem) => boolean): CatalogAnswer {
   const q = catalogQuery(query);
-  const browsing = q.words.length === 0;
+  const browsing = !asksAnything(q);
   const counts: Record<string, number> = { [ALL_TAB]: 0 };
   for (const t of index.tabs) counts[t.key] = 0;
   const hits: { x: IndexedCatalogItem; tier: CatalogTier | null }[] = [];

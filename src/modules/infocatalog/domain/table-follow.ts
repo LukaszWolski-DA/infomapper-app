@@ -11,6 +11,7 @@ import { parseItemRef } from "./item";
 
 /** The column whose cells hold an item of each kind; none for a kind no cell holds (a dimensional mapping, a classification). */
 const KIND_COLUMN: Readonly<Record<string, PickKey>> = {
+  source_system: "system",
   source_table: "table",
   source_column: "col",
   mapping: "map",

@@ -51,6 +51,8 @@ export interface CatalogRowView {
   /** The workspace's name, when more than one is in scope. */
   readonly workspace: string | null;
   readonly marks: readonly { text: string; tone: "pii" | "plain" }[];
+  /** Slice 42 (S42-05): the item's catalog tags, shown "#Tag" in Details. */
+  readonly tags: readonly string[];
 }
 
 export interface CatalogTabView {
@@ -102,9 +104,10 @@ export const KIND_WORDS: Readonly<Record<string, string>> = {
 const STATUS_WORDS: Readonly<Record<string, string>> = { review: "In review" };
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, " ");
 
-/** A mark's words: "Personal data", a status, "Missing", "Retired". */
+/** A mark's words: "Personal data", a status, "Missing", "Retired"; slice 42: "Catalog". */
 export function markText(m: CatalogMark): { text: string; tone: "pii" | "plain" } {
   if (m.t === "pii") return { text: "Personal data", tone: "pii" };
+  if (m.t === "catalog") return { text: "Catalog", tone: "plain" };
   if (m.t === "status") return { text: STATUS_WORDS[m.status] ?? capital(m.status), tone: "plain" };
   return { text: m.t === "missing" ? "Missing" : "Retired", tone: "plain" };
 }
@@ -151,6 +154,7 @@ export function catalogView(
       definition: r.definition,
       workspace: many && w ? w.name : null,
       marks: [...r.item.marks.map(markText), ...(w?.archived ? [{ text: "Archived", tone: "plain" as const }] : [])],
+      tags: r.item.tags ?? [],
     };
   });
   const total = state.kind === ALL_TAB ? (state.q.trim() ? answer.counts[ALL_TAB] ?? 0 : 0) : answer.counts[state.kind] ?? 0;

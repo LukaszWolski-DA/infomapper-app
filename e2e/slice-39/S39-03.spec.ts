@@ -115,7 +115,7 @@ test("S39-03: the kind tabs: All first with every count, a tab narrows the rows,
   await page.goto(catalogUrl({ q: "customer" }));
   await expect(resultRows(page).first()).toBeVisible();
   const labels = await page.getByTestId("tab-catalog-kind").evaluateAll((tabs) => tabs.map((t) => t.firstChild!.textContent));
-  expect(labels).toEqual(["All", "Entities", "Attributes", "Relationships", "Concepts", "Source tables", "Source columns", "Mappings", "Requirements", "Classifications and stereotypes"]);
+  expect(labels).toEqual(["All", "Entities", "Attributes", "Relationships", "Concepts", "Source systems", "Source tables", "Source columns", "Mappings", "Requirements", "Classifications and stereotypes"]);
   await expect(kindTab(page, "all")).toHaveAttribute("aria-selected", "true");
   const attributes = Number((await kindTab(page, "attributes").textContent())!.replace(/\D/g, ""));
   expect(attributes).toBeGreaterThan(0);

@@ -29,6 +29,7 @@ export function Segmented<V extends string>({
   options,
   onChange,
   disabled,
+  disabledValues,
   testId,
   columns,
   labelledBy,
@@ -39,6 +40,8 @@ export function Segmented<V extends string>({
   options: readonly (readonly [V, string])[]
   onChange: (v: V) => void
   disabled?: boolean
+  /** Slice 42 (S42-03): the choices that cannot be picked (the others still can; the chosen one stays shown). */
+  disabledValues?: readonly V[]
   testId?: string
   /** The choices in a grid of two columns (prototype .seg.g2, slice 19). */
   columns?: 2
@@ -56,7 +59,7 @@ export function Segmented<V extends string>({
           key={v}
           type="button"
           aria-pressed={v === value}
-          disabled={disabled}
+          disabled={disabled || disabledValues?.includes(v)}
           onClick={() => v !== value && onChange(v)}
           className={SEGMENTED_BUTTON}
         >

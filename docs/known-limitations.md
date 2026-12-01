@@ -2230,3 +2230,34 @@ acceptance (step 7).
 
 On the local adapter the catalog, its organization select and the landing tile's count read only the organizations the
 session has unlocked with their passwords (D-58); online every organization of the person is open.
+
+## The catalog entry (slice 42, D-94, AD-44)
+
+### A merged entity's entry is not moved to the entity kept
+
+Merging two entities deletes the merged one with everything that points to it (`entityCascade`): its catalog entry goes
+with it in the same change group, and the merge's Undo brings it back. The entry is not moved to the entity kept; write
+it there again, or undo the merge (Łukasz, step 1; an idea in `docs/ideas.md`).
+
+### "Changed by someone" for a writer who left the workspace
+
+The box names the entry's last writer from the workspace's members (the catalog's snapshot holds the members only). A
+writer no longer in the workspace reads "Changed by someone, {date}", as InfoCube's details do (step 1's § 2.5).
+
+### Change events keep the example values saved
+
+An example's value, later removed or hidden because its item became personal data, stays in the entry's change events,
+as every model text does. Readers of the catalog never see change events (step 1's § 2.10).
+
+### A Markdown count says what the reader receives
+
+On a personal-data item an item's Markdown writes "{n} examples, hidden (personal data).", n being the examples the
+reader receives: a reader never receives a real value, so a reader's n counts the made-up ones only and a writer's may
+be higher. A stored count would tell a reader that hidden real values exist (Łukasz's answer to step 5).
+
+### The search reads more with entries (bench, step 6)
+
+Every search reads the catalog's entries with the items and folds their descriptions and tags into the index: with an
+entry on a third of the items at four times KB's size, a search on a local Postgres took 589 ms against 373 ms without
+entries (a filtered one 870 against 637 ms). S42-05's 1 s bars are judged on `dev`'s preview after the merge.
+

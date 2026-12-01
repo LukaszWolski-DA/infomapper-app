@@ -6,7 +6,7 @@ every item planned for 7b was removed, as slice 7b delivered it (`docs/prd/slice
 (27 October 2026) every item planned for 7c was removed, as slice 7c delivered it (`docs/prd/slice-07c-acceptance.md`); at
 slice 8's close (28 October 2026) "New organization" and the People tab's changes were updated, as slice 8 delivered
 them in their development form (`docs/prd/slice-08-acceptance.md`). At slice 10a's close (30 October 2026) its deliberate differences were added (`docs/prd/slice-10a-acceptance.md`); at slice 10b's close (30 October 2026) relationships between source tables on the canvas moved from "Still missing" to the deliberate differences (`docs/prd/slice-10b-acceptance.md`); at slice 10c's close (30 October 2026) copying an attribute was added to them (`docs/prd/slice-10c-acceptance.md`). At slice 12a's close (31 October 2026) deleting a project and Undo on the home pages were marked done, with their deliberate differences (`docs/prd/slice-12a-acceptance.md`). At slice 12b's close (1 November 2026) the canvas tiles' thumbnails and frame count were marked done, with their deliberate differences (`docs/prd/slice-12b-acceptance.md`). At slice 13's close (2 November 2026) the saving of fields was added to the deliberate differences (`docs/prd/slice-13-acceptance.md`). At slice 14a's close (3 November 2026) notes and frames joined them (`docs/prd/slice-14a-acceptance.md`); at slice 14b's close (3 November 2026) the canvas's rename in its tab and the warning on leaving a page (`docs/prd/slice-14b-acceptance.md`). At slice 15a's close (4 November 2026) the section InfoCube was added: the prototype was replaced in slice 15 by its version with the InfoCube module (`docs/prd/slice-15-infocube.md`, section 1), and 15a delivered its first part (`docs/prd/slice-15-acceptance.md`); at slice 15b's close (5 November 2026) the fact's and dimension's descriptions and role-playing dimensions were marked present, with their deliberate differences; at slice 15c's close (5 November 2026) dimensional mappings and "fed" coverage were marked present, with their deliberate differences. At slice 16's close (6 November 2026) the prototype was replaced by its version with the canvas menus (`docs/prd/slice-16-canvas-menus.md`), and its items 1 to 3 and 7 were marked present, with their deliberate differences (`docs/prd/slice-16-acceptance.md`). At slice 17's close (8 November 2026) the prototype was replaced by its version with the modelling ergonomics (`docs/prd/slice-17-modelling-ergonomics.md`), and its five items were marked present, with their deliberate differences (`docs/prd/slice-17-acceptance.md`, P1 to P12). At slice 18's close (8 November 2026) the prototype was replaced by its version with derivations (`docs/prd/slice-18-derivations.md`): calculated attributes and lookups were marked present, with their deliberate differences (`docs/prd/slice-18-acceptance.md`, P1 to P13). At slice 23's close (10 November 2026) the prototype was replaced by its version with the Metadata conventions tab (`docs/prd/slice-23-metadata-conventions.md`): the tab, Settings' "Model conventions" box and the language at a workspace's creation were marked present, with their deliberate differences (`docs/prd/slice-23-acceptance.md`). At slice 27's close (15 November 2026) the prototype was replaced by its version with the editor's resizable side panels (`docs/prd/slice-27-infodocumenter-figures.md`): InfoDocumenter's figures, the star diagram, the list of figures, the smallest names, the canvas's page outline and the resizable side panels were marked present, with their deliberate differences (`docs/prd/slice-27-acceptance.md`). The earlier inventory (15 October 2026,
-against `infomapper-model-prototype.html` at slice 4b-1's start) is in git history. At slice 35's close (24 November 2026) the prototype was replaced by its version with the Baselines tab (`docs/prd/slice-35-baselines.md`; 990,528 bytes): baselines were marked present, with their deliberate differences (`docs/prd/slice-35-acceptance.md`, sections 4 and 10); documents from a baseline stay planned (slice 36). At slice 36's close (25 November 2026) documents from a baseline were marked present, with their deliberate differences (`docs/prd/slice-36-acceptance.md`, section 10); the prototype is unchanged. At slice 39's close (28 November 2026) InfoCatalog's entry and search were marked present, with their deliberate differences, and what slice 40 and InfoCatalog 2 and 3 bring was listed (`docs/prd/slice-39-acceptance.md`; the prototype unchanged, SHA-256 `74c70cd9…9029`).
+against `infomapper-model-prototype.html` at slice 4b-1's start) is in git history. At slice 35's close (24 November 2026) the prototype was replaced by its version with the Baselines tab (`docs/prd/slice-35-baselines.md`; 990,528 bytes): baselines were marked present, with their deliberate differences (`docs/prd/slice-35-acceptance.md`, sections 4 and 10); documents from a baseline stay planned (slice 36). At slice 36's close (25 November 2026) documents from a baseline were marked present, with their deliberate differences (`docs/prd/slice-36-acceptance.md`, section 10); the prototype is unchanged. At slice 39's close (28 November 2026) InfoCatalog's entry and search were marked present, with their deliberate differences, and what slice 40 and InfoCatalog 2 and 3 bring was listed (`docs/prd/slice-39-acceptance.md`; the prototype unchanged, SHA-256 `74c70cd9…9029`). At slice 42's close (1 December 2026) the prototype was replaced by its iteration 9 (SHA-256 `9aee8a46…f7fa`, `docs/prd/slice-42-acceptance.md`): source systems as a kind and the catalog entry (description, examples, tags) were marked present, with their deliberate differences; owners and stewards, completeness and proposals stay planned.
 
 **How it was checked**
 - **The new prototype is the old one plus the source importer.** Slice 7a's step 1 compared the two files hunk by hunk
@@ -36,7 +36,7 @@ docs (some are repeated below where they explain an item).
 | Projects and workspace | workspace export, export and delete, duplicate, transfer | – |
 | Settings and roles | inviting people by e-mail (slice 8 adds them at once instead) | database (AD-04) |
 | The look and the layout (slices 37 and 38) | "Proposals"; a canvas in a second window | InfoCatalog 3; the look **done** (slice 37, D-89), the layout **done** (slice 38, D-90); "All apps" **done** (slice 39, D-91) |
-| InfoCatalog | catalog content; proposals; ✦ Ask | InfoCatalog 2 and 3; entry and search **done** (slice 39, D-91); lineage and impact, facets and the query line **done** (slice 40, D-92); the lineage table, Markdown and CSV and the details window **done** (slice 41, D-93) |
+| InfoCatalog | owners and stewards, completeness; proposals; ✦ Ask | slices 43 and 44, InfoCatalog 3; entry and search **done** (slice 39, D-91); lineage and impact, facets and the query line **done** (slice 40, D-92); the lineage table, Markdown and CSV and the details window **done** (slice 41, D-93); source systems and the catalog entry (description, examples, tags) **done** (slice 42, D-94) |
 | InfoDocumenter | logos, versions, links | idea (slice D); documents from a baseline and changes since a baseline **done** (slice 36, D-88) |
 
 ## Canvas
@@ -655,10 +655,12 @@ InfoCatalog".
 | Conditions on catalog content, proposals, notes and owners; a mapping's kind and a relationship's name as a "where" | more condition layers and fields | the condition dialog | InfoCatalog 2 and 3, later |
 | The lineage table, Markdown and CSV | the results as a lineage table; an export | the Search tab, the summary's buttons | built, slice 41 (D-93) |
 | "Open in a window" | the drawer's item in a second window | the drawer's header | built, slice 41 (D-93, AD-43) |
-| Tags in Show and the exports, catalog sections in Markdown, a CSV separator choice, saved tables | the table's and the exports' catalog content | the lineage table, the export dialog | InfoCatalog 2, later |
+| Tags in Show and the exports, a CSV separator choice, saved tables | the table's and the exports' catalog content | the lineage table, the export dialog | slice 44, later; the item's "## Catalog" in Markdown built, slice 42 (D-94) |
 | The Display menu | how results are drawn (rows, blocks), dark styles of the blocks | the Search tab | idea |
 | Context kinds as tabs | projects, canvases, documents and baselines as kind tabs | the kind tabs | idea |
-| Catalog content | descriptions, examples, notes, stewards, owners, tags, completeness, "Catalog editors"; the tile's full third bullet | the drawer, the landing tile | InfoCatalog 2 |
+| Catalog content | descriptions, examples and tags, the Catalog box and its dialog, the mark "Catalog", "#" searches, the tile's third bullet | the drawer, the results, the landing tile | built, slice 42 (D-94) |
+| Source systems as a kind | the "Source systems" kind tab, a system's details | the kind tabs, the drawer | built, slice 42 (D-94) |
+| Owners, stewards, completeness, "Catalog editors", notes | the rest of the catalog's content | the drawer, the dialog, the organization's settings | slices 43 and 44, InfoCatalog 3 |
 | Proposals | proposals to the modeller; InfoMapper's Proposals tab and inspector box | the drawer, InfoMapper's tabs | InfoCatalog 3 |
 | ✦ Ask | a question to an AI model | the search field | a separate decision (AD-41) |
 | The sign-in card | "One account for InfoMapper and InfoCatalog" | the sign-in page | – (the sign-in page is unchanged) |
@@ -711,10 +713,26 @@ conventions tab.
 - **A name in a cell** never breaks inside a word (spaces, `.`, `/` and `_` only), each column at least 96 px.
 - **The exports** are made on the server (the table, the results, an item), streamed by `GET /catalog/export`; the
   front matter's keys are snake case (D-86), with `only_gaps` and `rows`; CSV has the formula guard; the item's Markdown
-  has "## Characteristics" and no catalog sections; a mapping reads "Direct copy" or "Transformation" everywhere.
+  has "## Characteristics" and, since slice 42, "## Catalog"; a mapping reads "Direct copy" or "Transformation" everywhere.
 - **The details window** is named per tab and joined by a channel per tab (the prototype's one name would let two tabs
   steer one window); "Details window ↗" in the summary lines brings it forward; every link into InfoMapper acts in the
   main window; the window's "Open as a table" and "+{n} more" open the table in the main window.
+
+**Deliberate differences in slice 42** (D-94, AD-44, `docs/prd/slice-42-acceptance.md`, step 1's § 11):
+- **The box's words:** "No catalog entry yet." (the prototype adds ": a longer description, examples, tags"); "Changed by
+  {person}, {date}" (the prototype "Last changed by"); the examples as a short list (value, note, mark), not a table;
+  no owner or steward (slice 43).
+- **Personal data** is S40-04's rule (C7 a), not the classification PII; the dialog's warning and the server's refusal
+  are the PRD's words ("Personal data: made-up values only."); a reader never receives a real value; a writer sees a
+  stored one marked "Real value on personal data: remove it or mark it made up".
+- **The organization's tag list** is read from the entries, so a tag no entry uses leaves it; the prototype keeps a list
+  that never shrinks (`addOrgTags`).
+- **Search** reads the description and the tags, never the examples, owners or stewards; "#" searches tags (C6 a), which
+  the prototype does not have. The tile's third bullet is "Descriptions, examples and tags written in the catalog".
+- **A source system** is kept by its id (the prototype by its name, `sysIdOf`); its "Open in InfoMapper" selects it on a
+  canvas that shows its tables (`?system=`).
+- **A dimensional mapping** has no entry yet ("Catalog entries for dimensional mappings come later.", C1 a).
+- **Markdown of an item** has "## Catalog" after Impact; a personal-data item's examples only as their number.
 
 ## The app ahead of the prototype (slice 22)
 

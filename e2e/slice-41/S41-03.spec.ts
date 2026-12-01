@@ -50,8 +50,9 @@ test("S41-03: an item as Markdown: front matter, the definition from InfoMapper,
   expect(text).toContain("## Lineage\n\nFrom the source table to the requirement.");
   expect(text).toContain("- **Requirements and rules:** `REQ-101 Single view of the customer`");
   expect(text).toMatch(/## Impact\n\nWhat depends on it\.\n\n(- \*\*[^*]+:\*\* \d+\n?)+/);
-  // no catalog sections until InfoCatalog 2
-  for (const h of ["## Catalog", "## Responsibility", "## Completeness", "## Proposals", "## Notes"]) expect(text).not.toContain(h);
+  // slice 42 (S42-05): "## Catalog" after Impact (this seed has no entries); the other catalog sections come later
+  expect(text.endsWith("## Catalog\n\n_No catalog entry yet._\n")).toBe(true);
+  for (const h of ["## Responsibility", "## Completeness", "## Proposals", "## Notes"]) expect(text).not.toContain(h);
   await expect(page.getByTestId("text-export-line")).toHaveText(new RegExp(`^${text.split("\n").length} lines · [\\d.]+ ${"K"}${"B"} · customer\\.md$`));
   const file = await download(page);
   expect(file.name).toBe("customer.md");

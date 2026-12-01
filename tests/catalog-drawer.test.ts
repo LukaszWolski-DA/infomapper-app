@@ -109,6 +109,35 @@ describe("each kind's details (S39-04)", () => {
     expect(fact(details(find("source_table", "web_users")), "Last import")!.text).toBe("Not imported");
   });
 
+  it("a source system (slice 42, S42-01): its counts, its definition, its tables with their column counts; a table links to it", () => {
+    const m = retail.model;
+    const crm = find("source_system", "CRM");
+    const tables = m.sourceTables.filter((t) => t.source_system_id === crm.id);
+    const columns = m.sourceColumns.filter((c) => tables.some((t) => t.id === c.source_table_id));
+    const mapped = columns.filter((c) => m.mappingInputs.some((i) => i.source_column_id === c.id && m.mappings.some((x) => x.id === i.mapping_id)));
+    expect(crm.kindLabel).toBe("Source system");
+    expect(crm.path).toBe(`${tables.length} source tables · ${columns.length} columns`);
+    expect(crm.open).toEqual({ param: "system", value: crm.id });
+    expect(crm.anchors.tables).toEqual(tables.map((t) => t.id));
+    const d = details(crm);
+    expect(d.facts.map((f) => [f.label, f.text])).toEqual([
+      ["Source tables", String(tables.length)],
+      ["Columns", String(columns.length)],
+      ["Columns mapped", String(mapped.length)],
+    ]);
+    expect(mapped.length).toBeGreaterThan(0);
+    const description = m.sourceSystems.find((s) => s.id === crm.id)!.description;
+    expect(d.texts).toEqual([description?.trim() ? { title: "Definition", text: description } : { title: "Definition", text: "No definition in the model yet.", missing: true }]);
+    const g = group(d, "Source tables")!;
+    expect(g.links.map((l) => l.name)).toEqual(tables.map((t) => t.name));
+    expect(g.links.map((l) => l.note)).toEqual(tables.map((t) => `${m.sourceColumns.filter((c) => c.source_table_id === t.id).length} columns`));
+    expect(fact(details(find("source_table", "customers")), "System")).toEqual({ label: "System", links: [{ ref: { kind: "source_system", id: crm.id }, name: "CRM" }] });
+    // a canvas showing one of its tables opens it with ?system=
+    const shown = canvasesShowing(retail, crm);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.every((c) => c.query.system === crm.id)).toBe(true);
+  });
+
   it("every link of every item names an item the catalog has; InfoCube's kinds have their own details", () => {
     for (const i of items) {
       const d = details(i);

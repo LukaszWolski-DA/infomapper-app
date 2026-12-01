@@ -3,6 +3,8 @@
 //   fields; the words may be in different fields. Case and accents are ignored (`fold.ts`).
 // - The tiers: 1 the name is the query; 2 an alias or a requirement's key is the query; 3 the name starts with it;
 //   4 every word is in the definition; 5 the rest (a rule, a physical name, a classification…).
+// - Slice 42 (S42-05, C6 a): a "#" starts a tag that runs to the next "#" ("#core finance" is the tag "Core finance");
+//   the item must have every tag asked (folded, whole); words before the first "#" are an ordinary search besides.
 // - The highlight: each word's matches in a text, as ranges of the original text, merged.
 
 import { foldedWords, foldText, foldWithOrigin } from "./fold";
@@ -18,6 +20,8 @@ export interface IndexedCatalogItem {
   readonly definition: string;
   /** Everything searched, folded, one string. */
   readonly all: string;
+  /** Slice 42: its tags, folded, each its words joined by one space. */
+  readonly tags: readonly string[];
 }
 
 export function indexCatalogItem(item: CatalogItem): IndexedCatalogItem {
@@ -25,23 +29,35 @@ export function indexCatalogItem(item: CatalogItem): IndexedCatalogItem {
   const alias = item.fields.alias.map(foldText);
   const definition = item.fields.definition.map(foldText).join("\n");
   const other = item.fields.other.map(foldText).join("\n");
-  return { item, name, alias, definition, all: [name, ...alias, definition, other].join("\n") };
+  return { item, name, alias, definition, all: [name, ...alias, definition, other].join("\n"), tags: (item.tags ?? []).map(foldTag) };
 }
 
-/** A query's folded words and its folded whole (the words joined by one space). */
+/** A tag folded for comparison: case, accents and blanks as the search folds them. */
+export const foldTag = (tag: string): string => foldedWords(tag).join(" ");
+
+/** A query's folded words and its folded whole (the words joined by one space); slice 42: the tags it asks for. */
 export interface CatalogQuery {
   readonly words: readonly string[];
   readonly whole: string;
+  readonly tags: readonly string[];
 }
 
 export function catalogQuery(text: string): CatalogQuery {
-  const words = foldedWords(text);
-  return { words, whole: words.join(" ") };
+  const [before = "", ...after] = text.split("#");
+  const words = foldedWords(before);
+  const tags = [...new Set(after.map(foldTag).filter(Boolean))];
+  return { words, whole: words.join(" "), tags };
 }
+
+/** Whether a query asks for anything (words or tags); an empty one browses. */
+export const asksAnything = (q: CatalogQuery): boolean => q.words.length > 0 || q.tags.length > 0;
 
 /** The item's tier for the query, or null when a word is missing. An empty query matches nothing. */
 export function matchTier(x: IndexedCatalogItem, q: CatalogQuery): CatalogTier | null {
-  if (!q.words.length) return null;
+  if (!asksAnything(q)) return null;
+  for (const t of q.tags) if (!x.tags.includes(t)) return null;
+  // tags only: every item found is on the last tier (step 1's § 9)
+  if (!q.words.length) return 5;
   for (const w of q.words) if (!x.all.includes(w)) return null;
   if (x.name === q.whole) return 1;
   if (x.alias.includes(q.whole)) return 2;

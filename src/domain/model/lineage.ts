@@ -15,13 +15,15 @@
 //   not a filter. The reverse of every scope is built once, so no question scans the requirements.
 // - **Impact's requirements** (§ 2.4): those that concern the item or an affected attribute, and those with an affected
 //   entity as an item (D-31: an entity item's coverage follows its attributes).
+// - **A source system** (slice 42, S42-01): the union of its live tables, as a concept is of its entities: its lineage,
+//   impact and requirements are its tables' together, its systems itself. No rule of its own.
 
 import type { Uuid } from "../ids";
-import type { Entity, Relationship, SourceTable } from "../types";
+import type { Entity, Relationship, SourceSystem, SourceTable } from "../types";
 import type { RequirementIndex } from "./requirement-index";
 import type { AttributeFeed } from "./requirements";
 
-export type LineageKind = "entity" | "attribute" | "source_table" | "source_column" | "mapping" | "feed" | "relationship" | "concept" | "requirement";
+export type LineageKind = "entity" | "attribute" | "source_system" | "source_table" | "source_column" | "mapping" | "feed" | "relationship" | "concept" | "requirement";
 
 /** An item of the model: a fact or a dimension is an entity, a measure or a key an attribute, a dimensional mapping a feed. */
 export interface LineageTarget {
@@ -94,6 +96,8 @@ export interface LineageModel {
   readonly entities: readonly Pick<Entity, "id" | "concept_id" | "deleted_at">[];
   readonly relationships: readonly Pick<Relationship, "id" | "from_entity_id" | "to_entity_id" | "deleted_at">[];
   readonly sourceTables: readonly Pick<SourceTable, "id" | "source_system_id" | "deleted_at">[];
+  /** Slice 42: a system is a target of its own (the union of its tables). */
+  readonly sourceSystems: readonly Pick<SourceSystem, "id" | "deleted_at">[];
 }
 
 const NONE: readonly Uuid[] = [];
@@ -112,6 +116,10 @@ export function lineageIndex(index: RequirementIndex, model: LineageModel): Line
   const liveTables = model.sourceTables.filter((t) => t.deleted_at === null && l.tables.has(t.id));
   const tableOrder = new Map(liveTables.map((t, i) => [t.id, i]));
   const systemOf = new Map(liveTables.map((t) => [t.id, t.source_system_id]));
+  // slice 42: each live system's live tables, in the tables' order
+  const systemTables = new Map<Uuid, Uuid[]>(model.sourceSystems.filter((s) => s.deleted_at === null).map((s) => [s.id, []]));
+  for (const t of liveTables) systemTables.get(t.source_system_id)?.push(t.id);
+  const tablesOfSystem = (id: Uuid): readonly Uuid[] => systemTables.get(id) ?? NONE;
   // columns by their table's order, then their place in it
   const columnOrder = new Map(
     [...l.column.values()]
@@ -171,6 +179,8 @@ export function lineageIndex(index: RequirementIndex, model: LineageModel): Line
         return l.entities.has(t.id);
       case "attribute":
         return l.attribute.has(t.id);
+      case "source_system":
+        return systemTables.has(t.id);
       case "source_table":
         return l.tables.has(t.id);
       case "source_column":
@@ -197,6 +207,7 @@ export function lineageIndex(index: RequirementIndex, model: LineageModel): Line
       add("entity", r.from_entity_id);
       add("entity", r.to_entity_id);
     } else if (t.kind === "concept") for (const e of conceptEntities.get(t.id) ?? NONE) add("entity", e);
+    else if (t.kind === "source_system") for (const table of tablesOfSystem(t.id)) add("source_table", table);
     else if (t.kind !== "requirement") add(t.kind, t.id);
     return ordered(out, requirementOrder);
   };
@@ -278,6 +289,11 @@ export function lineageIndex(index: RequirementIndex, model: LineageModel): Line
         down(m.attribute_id);
       }
     };
+    /** A table: itself, and every column a mapping reads with what it feeds (unmapped columns are no layer item). */
+    const table = (id: Uuid) => {
+      tables.add(id);
+      for (const c of l.columnsOf.get(id) ?? []) if ((l.mappingsOfColumn.get(c.id)?.length ?? 0) > 0) column(c.id);
+    };
     return {
       sets: { tables, columns, attributes, entities, mappings, feeds },
       calculation: () => calculation,
@@ -288,6 +304,7 @@ export function lineageIndex(index: RequirementIndex, model: LineageModel): Line
       down,
       entity,
       column,
+      table,
     };
   };
 
@@ -313,9 +330,14 @@ export function lineageIndex(index: RequirementIndex, model: LineageModel): Line
         self.add(key("source_column", t.id));
         break;
       case "source_table":
-        w.sets.tables.add(t.id);
-        for (const c of l.columnsOf.get(t.id) ?? []) if ((l.mappingsOfColumn.get(c.id)?.length ?? 0) > 0) w.column(c.id);
+        w.table(t.id);
         self.add(key("source_table", t.id));
+        break;
+      case "source_system":
+        for (const table of tablesOfSystem(t.id)) {
+          w.table(table);
+          self.add(key("source_table", table));
+        }
         break;
       case "mapping": {
         const m = l.mapping.get(t.id)!;
@@ -430,6 +452,9 @@ export function lineageIndex(index: RequirementIndex, model: LineageModel): Line
       case "source_table":
         for (const c of l.columnsOf.get(t.id) ?? []) fromColumn(c.id);
         break;
+      case "source_system":
+        for (const table of tablesOfSystem(t.id)) for (const c of l.columnsOf.get(table) ?? []) fromColumn(c.id);
+        break;
       case "mapping":
         start(l.mapping.get(t.id)!.attribute_id);
         break;
@@ -498,6 +523,8 @@ export function lineageIndex(index: RequirementIndex, model: LineageModel): Line
   const systemsOf = (t: LineageTarget): readonly Uuid[] => {
     if (!exists(t)) return NONE;
     switch (t.kind) {
+      case "source_system":
+        return [t.id];
       case "source_table":
         return systemsOfTables([t.id]);
       case "source_column":

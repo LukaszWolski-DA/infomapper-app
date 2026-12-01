@@ -11,7 +11,7 @@ import type { Entity, ModuleTable, Relationship } from "../types";
 import { physicalName, tableLocation } from "./physical";
 
 /** A mark on a result: Personal data, a status, a source object gone from its source. */
-export type CatalogMark = { t: "pii" } | { t: "status"; status: string } | { t: "missing" } | { t: "retired" };
+export type CatalogMark = { t: "pii" } | { t: "status"; status: string } | { t: "missing" } | { t: "retired" } | { t: "catalog" };
 
 /** What a search reads besides the name (A3.1 less the catalog's own fields). */
 export interface CatalogFields {
@@ -46,10 +46,15 @@ export interface CatalogItem {
    * workspace's home; none: the first of its entities' cards on the canvas (a concept).
    */
   readonly open?: CatalogOpen;
+  /**
+   * Slice 42 (S42-04, S42-05): the item's tags in the catalog (a module's own content, given after the items are built);
+   * a "#" query matches them whole (`match.ts`).
+   */
+  readonly tags?: readonly string[];
 }
 
 /** A canvas's arrival parameter (`?entity=`, `?row=`, …, Q9), or a workspace home's tab. */
-export type CatalogOpen = { readonly param: "entity" | "row" | "map" | "rel" | "card" | "req" | "ext"; readonly value: string } | { readonly tab: string };
+export type CatalogOpen = { readonly param: "entity" | "row" | "map" | "rel" | "card" | "req" | "ext" | "system"; readonly value: string } | { readonly tab: string };
 
 /** A kind tab: its key in the address, its label, the kinds it holds. */
 export interface CatalogTab {
@@ -64,6 +69,8 @@ export const CORE_TABS: readonly CatalogTab[] = [
   { key: "attributes", label: "Attributes", kinds: ["attribute"] },
   { key: "relationships", label: "Relationships", kinds: ["relationship"] },
   { key: "concepts", label: "Concepts", kinds: ["concept"] },
+  // slice 42 (S42-01): a source system is an item of its own, before its tables
+  { key: "systems", label: "Source systems", kinds: ["source_system"] },
   { key: "tables", label: "Source tables", kinds: ["source_table"] },
   { key: "columns", label: "Source columns", kinds: ["source_column"] },
   { key: "mappings", label: "Mappings", kinds: ["mapping"] },
@@ -166,6 +173,29 @@ export function coreCatalogItems(snapshot: WorkspaceSnapshot<ModuleTable>): Cata
       marks: [],
       anchors: { entities: [...new Set([r.from_entity_id, r.to_entity_id])], tables: [] },
       open: { param: "rel", value: r.id },
+    });
+  }
+
+  // slice 42 (S42-01): a source system, its live tables and their columns
+  const tablesOf = new Map<Uuid, Uuid[]>();
+  for (const t of m.sourceTables) if (t.deleted_at === null) (tablesOf.get(t.source_system_id) ?? tablesOf.set(t.source_system_id, []).get(t.source_system_id)!).push(t.id);
+  const columnCount = new Map<Uuid, number>();
+  for (const c of m.sourceColumns) if (c.deleted_at === null) columnCount.set(c.source_table_id, (columnCount.get(c.source_table_id) ?? 0) + 1);
+  for (const s of m.sourceSystems) {
+    if (s.deleted_at !== null) continue;
+    const ids = tablesOf.get(s.id) ?? [];
+    const columns = ids.reduce((n, id) => n + (columnCount.get(id) ?? 0), 0);
+    add({
+      kind: "source_system",
+      kindLabel: "Source system",
+      id: s.id,
+      name: s.name,
+      path: `${ids.length.toLocaleString("en")} source ${ids.length === 1 ? "table" : "tables"} · ${columns.toLocaleString("en")} ${columns === 1 ? "column" : "columns"}`,
+      definition: s.description,
+      fields: { alias: [], definition: present(s.description), other: [] },
+      marks: [],
+      anchors: { entities: [], tables: ids },
+      open: { param: "system", value: s.id },
     });
   }
 

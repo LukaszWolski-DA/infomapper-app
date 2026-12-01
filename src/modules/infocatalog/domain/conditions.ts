@@ -16,7 +16,6 @@
 import { foldText } from "@/domain/catalog/fold";
 import type { CatalogItem } from "@/domain/catalog/items";
 import type { Uuid } from "@/domain/ids";
-import { classificationIndex } from "@/domain/model/classifications";
 import type { LineageIndex, LineageTarget } from "@/domain/model/lineage";
 import type { ModelLookup } from "@/domain/model/requirements";
 import { KIND_NAMES, PRIORITY_NAMES, STATUS_NAMES } from "@/domain/model/requirements";
@@ -24,6 +23,7 @@ import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import type { ModuleTable } from "@/domain/types";
 import { REQUIREMENT_KINDS, REQUIREMENT_PRIORITIES, REQUIREMENT_STATUSES } from "@/domain/types";
 import { GAP_WORDS, type FilterLabel } from "./facets";
+import { personalDataRule } from "./personal-data";
 
 export type ConditionLayer = "mapping" | "requirement" | "relationship" | "definition" | "pii";
 
@@ -139,7 +139,6 @@ const ATTRIBUTE_KINDS: ReadonlySet<string> = new Set(["attribute", "measure", "k
 const MAPPING_KINDS: ReadonlySet<string> = new Set([...ENTITY_KINDS, ...ATTRIBUTE_KINDS, "concept", "source_column", "source_table"]);
 const NO_REQUIREMENTS: ReadonlySet<string> = new Set(["requirement", "classification", "stereotype"]);
 const RELATIONSHIP_KINDS: ReadonlySet<string> = new Set([...ENTITY_KINDS, ...ATTRIBUTE_KINDS, "concept"]);
-const PII_KINDS: ReadonlySet<string> = new Set([...ENTITY_KINDS, ...ATTRIBUTE_KINDS, "concept", "source_column", "source_table", "mapping", "cube_mapping"]);
 
 /** Every item's layers in one workspace, and the named values the dialog offers (`options`, filled as it goes). */
 export function workspaceItemLayers(snapshot: WorkspaceSnapshot<ModuleTable>, items: readonly CatalogItem[], lineage: ConditionLineage, options: ConditionOptions): Map<string, ItemLayers> {
@@ -152,8 +151,6 @@ export function workspaceItemLayers(snapshot: WorkspaceSnapshot<ModuleTable>, it
   for (const e of entities.values()) (conceptEntities.get(e.concept_id) ?? conceptEntities.set(e.concept_id, []).get(e.concept_id)!).push(e.id);
   const relationships = m.relationships.filter((r) => r.deleted_at === null && entities.has(r.from_entity_id) && entities.has(r.to_entity_id));
   const requirements = new Map(snapshot.requirements.filter((r) => r.deleted_at === null).map((r) => [r.id, r]));
-  const classes = classificationIndex(m.classifications, m.classificationLinks);
-  const columnPii = (id: Uuid) => classes.has(id, "PII");
   const offer = (key: string, value: string, label: string) => {
     const map = options.get(key) ?? options.set(key, new Map()).get(key)!;
     if (!map.has(value)) map.set(value, label);
@@ -175,8 +172,7 @@ export function workspaceItemLayers(snapshot: WorkspaceSnapshot<ModuleTable>, it
     });
   const ofAttribute = (id: Uuid) => [...(l.mappingsOfAttribute.get(id) ?? []).map((x) => mappingRow(x.id)), ...feedRows(id)];
   const ofEntity = (id: Uuid) => (l.attributesOf.get(id) ?? []).flatMap((a) => ofAttribute(a.id));
-  const attributePii = (id: Uuid) => !!l.attribute.get(id)?.is_pii;
-  const entityPii = (id: Uuid) => (l.attributesOf.get(id) ?? []).some((a) => a.is_pii);
+  const personalData = personalDataRule(snapshot, lineage);
   /** An entity's (or several's) relationships, each by its other end: itself for a loop; both ends for one inside a concept. */
   const relationshipsOf = (entityIds: readonly Uuid[]) => {
     const own = new Set(entityIds);
@@ -194,8 +190,6 @@ export function workspaceItemLayers(snapshot: WorkspaceSnapshot<ModuleTable>, it
     }
     return out;
   };
-  const feedTarget = new Map<Uuid, { target: Uuid; inputs: readonly Uuid[] }>();
-  for (const a of l.attribute.keys()) for (const f of l.feedsOf(a)) feedTarget.set(f.id, { target: a, inputs: f.inputs });
   for (const r of requirements.values()) offer("requirement.name", foldText(r.key), `${r.key} ${r.name}`);
 
   const out = new Map<string, ItemLayers>();
@@ -220,20 +214,8 @@ export function workspaceItemLayers(snapshot: WorkspaceSnapshot<ModuleTable>, it
         : null;
     const relationship: ItemLayers["relationship"] = RELATIONSHIP_KINDS.has(kind) && entityIds.length ? relationshipsOf(entityIds) : null;
     const definition = DEFINED_KINDS.has(kind) ? !!item.definition?.trim() : null;
-    let pii: boolean | null = null;
-    if (PII_KINDS.has(kind) && (target || kind === "source_column" || kind === "source_table")) {
-      if (ATTRIBUTE_KINDS.has(kind)) pii = target ? attributePii(target.id) : false;
-      else if (ENTITY_KINDS.has(kind) || kind === "concept") pii = entityIds.some(entityPii);
-      else if (kind === "source_column") pii = columnPii(item.id);
-      else if (kind === "source_table") pii = (l.columnsOf.get(item.id) ?? []).some((c) => columnPii(c.id));
-      else if (kind === "mapping") {
-        const x = l.mapping.get(item.id);
-        pii = !!x && (attributePii(x.attribute_id) || (l.inputsOf.get(x.id) ?? []).some((c) => columnPii(c.id)));
-      } else if (kind === "cube_mapping" && target?.kind === "feed") {
-        const f = feedTarget.get(target.id);
-        pii = !!f && (attributePii(f.target) || f.inputs.some(attributePii));
-      }
-    }
+    // slice 42 (C7 a): S40-04's rule, moved unchanged into one function the entry asks too
+    const pii = personalData(item);
     out.set(`${item.workspaceId}:${item.kind}:${item.id}`, { mapping, requirement, relationship, definition, pii });
   }
   return out;

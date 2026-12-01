@@ -14,7 +14,7 @@ import { getDataStore, isPostgresMode } from "@/data";
 import { LAST_WORKSPACE_COOKIE } from "../_lib/preferences";
 import { getSession } from "../_lib/session";
 import { TimingRecord } from "../_lib/timing";
-import { catalogItemAction, catalogSearchAction, catalogTableAction } from "./actions";
+import { catalogEntryTagsAction, catalogItemAction, catalogSearchAction, catalogTableAction, saveCatalogEntryAction } from "./actions";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -50,6 +50,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
         openItem={catalogItemAction}
         table={table}
         tableAction={catalogTableAction}
+        entryActions={{ save: saveCatalogEntryAction, tags: catalogEntryTagsAction }}
       />
       {/* slice 39, step 7b: the page's timing record, last (AD-37; INFOMAPPER_TIMING=1 only) */}
       <TimingRecord />

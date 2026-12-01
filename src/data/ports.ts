@@ -159,6 +159,13 @@ export interface CatalogRepository {
    * never another answer that would say it exists. A table the store does not know throws.
    */
   read<T extends ModuleTable>(userId: Uuid, unlocked: ReadonlySet<Uuid>, scope: CatalogScope, tables: readonly T[]): Promise<CatalogRead<T> | null>;
+  /**
+   * Slice 42 (S42-04): the `tags` of a module table's live rows in **every** live workspace of the organization,
+   * including those the person does not read: the tag list is the organization's, and only the names leave (never an
+   * item or a workspace). Empty unless the person reads the organization's catalog (`catalogReadable`). In the stored
+   * order; the domain folds and sorts them (`tagList`). A table the store does not know throws.
+   */
+  organizationTags(userId: Uuid, unlocked: ReadonlySet<Uuid>, organizationId: Uuid, table: ModuleTable): Promise<string[][]>;
 }
 
 export interface ModelRepository {

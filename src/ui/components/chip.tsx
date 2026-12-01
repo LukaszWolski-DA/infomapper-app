@@ -79,6 +79,13 @@ export const CONDITION_REMOVE =
 export const ADD_CONDITION =
   "inline-flex h-control-sm items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-im-logical bg-im-surface px-3 text-small font-medium text-im-logical outline-none hover:bg-im-logical-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-im-logical"
 
+/**
+ * Slice 42 (S42-04, S42-05): a tag "#Tag" that does something (the drawer's searches for it, the entry dialog's adds it to
+ * the Tags field): the neutral chip as a button, 24 px for its target, a long tag wrapping inside it.
+ */
+export const TAG_CHIP =
+  "inline-flex min-h-target max-w-full items-center rounded-sm bg-im-hover px-2 text-left text-small font-medium text-im-ink-2 [overflow-wrap:anywhere] outline-none enabled:hover:bg-im-logical-soft enabled:hover:text-im-logical focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-im-logical disabled:opacity-45"
+
 function Chip({ className, tone, ...props }: React.ComponentProps<"span"> & VariantProps<typeof chipVariants>) {
   return <span data-slot="chip" className={cn(chipVariants({ tone }), className)} {...props} />
 }

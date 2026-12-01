@@ -3,7 +3,7 @@
 // requirements by their scope (C1) and Impact's requirements (§ 2.4).
 
 import { describe, expect, it } from "vitest";
-import { attribute, entity, ids, mapping, mappingInput, relationship, requirement, requirementLink, sourceColumn, sourceTable, T0 } from "../__fixtures__/domain";
+import { attribute, entity, ids, mapping, mappingInput, relationship, requirement, requirementLink, sourceColumn, sourceSystem, sourceTable, T0 } from "../__fixtures__/domain";
 import type { AttributeInput } from "../types";
 import { lineageIndex, type LineageTarget } from "./lineage";
 import { buildRequirementIndex } from "./requirement-index";
@@ -27,6 +27,7 @@ const X = {
   feed: id(40),
   req105: id(50),
   web2System: id(60),
+  emptySystem: id(61),
 };
 
 const ws = { workspace_id: ids.ws, version: 1, created_at: T0, created_by: ids.actor, updated_at: T0, updated_by: ids.actor, deleted_at: null };
@@ -48,6 +49,8 @@ const model = {
   // the e-mail mapping is a draft (every status counts), the web one in review
   mappings: [mapping(), mapping({ id: X.mapFn, attribute_id: X.firstName, status: "approved", approved_by: ids.someoneElse, approved_at: T0 }), mapping({ id: X.mapWeb, attribute_id: ids.email, status: "review" })],
   mappingInputs: [mappingInput(), mappingInput(X.inFn, { mapping_id: X.mapFn, source_column_id: ids.colFirstName }), mappingInput(X.inWeb, { mapping_id: X.mapWeb, source_column_id: X.webEmail })],
+  // slice 42: CRM has two tables, WEB one, the third system none
+  sourceSystems: [sourceSystem(), sourceSystem({ id: X.web2System, name: "WEB" }), sourceSystem({ id: X.emptySystem, name: "Empty" })],
   sourceTables: [sourceTable(), sourceTable({ id: X.web, source_system_id: X.web2System, name: "web_users" }), sourceTable({ id: X.web2, name: "unused_table" })],
   sourceColumns: [sourceColumn(ids.colCustId), sourceColumn(ids.colEmail), sourceColumn(ids.colFirstName), sourceColumn(X.webEmail, { source_table_id: X.web, name: "email" })],
   relationships: [relationship()],
@@ -307,5 +310,53 @@ describe("slice 41's two reverses for the lineage table (correction 1)", () => {
     expect(on.requirementsOf(t("entity", ids.customer)).length).toBeGreaterThan(1);
     expect(on.entityItemRequirements(ids.salesOrder)).toEqual([]);
     expect(on.entityItemRequirements(id(999))).toEqual([]);
+  });
+});
+
+describe("slice 42: a source system is the union of its tables (S42-01)", () => {
+  const union = <T>(lists: readonly (readonly T[])[]) => [...new Set(lists.flat())].sort();
+  const sorted = <T>(xs: readonly T[]) => [...xs].sort();
+  const tablesOf = (system: string) => model.sourceTables.filter((x) => x.source_system_id === system).map((x) => x.id);
+
+  for (const [name, index] of [["with the feeds", on], ["without them", off]] as const) {
+    it(`gives a system's lineage, impact and requirements as its tables' together (${name})`, () => {
+      for (const system of [ids.crm, X.web2System]) {
+        const tables = tablesOf(system);
+        const own = index.lineageOf(t("source_system", system))!;
+        const each = tables.map((x) => index.lineageOf(t("source_table", x))!);
+        for (const layer of ["tables", "columns", "attributes", "entities", "dimensional", "mappings", "feeds"] as const) {
+          expect(sorted(own[layer])).toEqual(union(each.map((l) => l[layer])));
+        }
+        expect(sorted(own.requirements)).toEqual(union(tables.map((x) => index.requirementsOf(t("source_table", x)))));
+        expect(sorted([...own.self])).toEqual(sorted(tables.map((x) => `source_table:${x}`)));
+        expect(own.touched).toBe(each.some((l) => l.touched));
+
+        const impact = index.impactOf(t("source_system", system))!;
+        const impacts = tables.map((x) => index.impactOf(t("source_table", x))!);
+        for (const layer of ["attributes", "calculated", "dimensional", "entities", "relationships", "requirements"] as const) {
+          expect(sorted(impact[layer])).toEqual(union(impacts.map((i) => i[layer])));
+        }
+        expect(index.systemsOf(t("source_system", system))).toEqual([system]);
+      }
+    });
+  }
+
+  it("keeps the tables' order and finds CRM's mapped columns and their attributes", () => {
+    const crm = on.lineageOf(t("source_system", ids.crm))!;
+    expect(crm.tables).toEqual([ids.crmCustomer, X.web2]);
+    expect(crm.attributes).toContain(ids.email);
+    expect(crm.attributes).toContain(X.firstName);
+  });
+
+  it("answers a system without tables with empty sets, and an unknown or deleted one with nothing", () => {
+    const empty = on.lineageOf(t("source_system", X.emptySystem))!;
+    expect([empty.tables, empty.columns, empty.attributes, empty.requirements]).toEqual([[], [], [], []]);
+    expect(empty.touched).toBe(false);
+    expect(on.impactOf(t("source_system", X.emptySystem))!.attributes).toEqual([]);
+    expect(on.lineageOf(t("source_system", id(999)))).toBeNull();
+    expect(on.impactOf(t("source_system", id(999)))).toBeNull();
+    expect(on.systemsOf(t("source_system", id(999)))).toEqual([]);
+    const gone = lineageIndex(buildRequirementIndex(requirements, links, model), { ...model, sourceSystems: [sourceSystem({ deleted_at: T0 })] });
+    expect(gone.lineageOf(t("source_system", ids.crm))).toBeNull();
   });
 });

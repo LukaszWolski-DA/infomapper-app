@@ -43,6 +43,8 @@ export interface CatalogText {
   readonly title: string;
   readonly text: string;
   readonly mono?: boolean;
+  /** Slice 42: the text says that the model has none (a system's "No definition in the model yet."). */
+  readonly missing?: true;
 }
 
 /** Connected items of one kind: the first 50 (`GROUP_LIMIT`), and how many more. */
@@ -66,6 +68,8 @@ export interface DetailsInput {
 }
 
 export const GROUP_LIMIT = 50;
+/** Slice 42 (S42-01): a source system without a description. */
+export const SYSTEM_NO_DEFINITION = "No definition in the model yet.";
 const yesNo = (v: boolean | null | undefined) => (v ? "Yes" : "No");
 
 /** The builder's helpers over one workspace's items. */
@@ -177,6 +181,27 @@ export function coreCatalogDetails(snapshot: WorkspaceSnapshot<ModuleTable>, ite
       const entities = item.anchors.entities;
       return k.details([k.fact("Entities", String(entities.length))], [k.text("Description", c.description_text)], [k.group("Entities", entities.map((id) => k.link("entity", id)))]);
     }
+    case "source_system": {
+      // slice 42 (S42-01): a system's tables, their columns, the columns a live mapping reads
+      const s = m.sourceSystems.find((x) => x.id === item.id)!;
+      const tables = m.sourceTables.filter((t) => t.deleted_at === null && t.source_system_id === s.id);
+      const tableIds = new Set(tables.map((t) => t.id));
+      const columns = m.sourceColumns.filter((c) => c.deleted_at === null && tableIds.has(c.source_table_id));
+      const columnsOf = new Map<Uuid, number>();
+      for (const c of columns) columnsOf.set(c.source_table_id, (columnsOf.get(c.source_table_id) ?? 0) + 1);
+      const read = new Set(m.mappingInputs.filter((i) => i.deleted_at === null && m.mappings.some((x) => x.id === i.mapping_id && x.deleted_at === null)).map((i) => i.source_column_id));
+      const mapped = columns.filter((c) => read.has(c.id)).length;
+      const count = (n: number, one: string, many: string) => `${n.toLocaleString("en")} ${n === 1 ? one : many}`;
+      return k.details(
+        [
+          k.fact("Source tables", tables.length.toLocaleString("en")),
+          k.fact("Columns", columns.length.toLocaleString("en")),
+          k.fact("Columns mapped", mapped.toLocaleString("en")),
+        ],
+        [s.description?.trim() ? { title: "Definition", text: s.description } : { title: "Definition", text: SYSTEM_NO_DEFINITION, missing: true }],
+        [k.group("Source tables", tables.map((t) => k.link("source_table", t.id, count(columnsOf.get(t.id) ?? 0, "column", "columns"))))],
+      );
+    }
     case "source_table": {
       const t = m.sourceTables.find((x) => x.id === item.id)!;
       const system = m.sourceSystems.find((s) => s.id === t.source_system_id);
@@ -188,7 +213,8 @@ export function coreCatalogDetails(snapshot: WorkspaceSnapshot<ModuleTable>, ite
       const classes = classNames(snapshot, t.id);
       return k.details(
         [
-          k.fact("System", system?.name ?? "?"),
+          // slice 42 (S42-01): a table's system is an item of its own
+          k.linked("System", [k.link("source_system", t.source_system_id)], system?.name ?? "?"),
           k.fact("Physical name", physicalName(system?.name, t), { mono: true }),
           k.fact("Object", t.object_type === "view" ? "View" : t.object_type === "file" ? `File${t.file_format ? ` (${t.file_format})` : ""}` : "Table"),
           k.fact("Columns", String(columns.length)),
