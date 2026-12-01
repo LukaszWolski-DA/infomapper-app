@@ -23,7 +23,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { addSeedDemoData } from "../src/compose/seed";
+import { addAllDemoData } from "../src/compose/seed";
 import { resetDevData } from "../src/data/local/dev-data";
 import { SEED_IDS } from "../src/data/local/seed";
 import { uuidv7 } from "../src/domain/ids";
@@ -74,6 +74,11 @@ interface Ids {
   fact: string;
   dimension: string;
   document: string;
+  /** Slice 42: Customer's segment_code (the check's rich entry), email (personal data), last_order_id (no entry), CRM. */
+  segmentCode: string;
+  email: string;
+  noEntry: string;
+  crm: string;
 }
 type Row = Record<string, unknown> & { id: string; workspace_id?: string; deleted_at?: string | null };
 const rows = (db: DevDb, table: string) => ((db as unknown as Record<string, Row[]>)[table] ?? []).filter((r) => !r.deleted_at);
@@ -93,6 +98,40 @@ function longNames(db: DevDb, ws: string): void {
   named(db, "canvas", "Order lines & products", ws).name = "Order lines, products and their price history per sales channel";
   const doc = named(db, "document_definition", "Order management – S2T for the ETL team", ws) as Row & { sections: { heading: string | null }[] };
   if (doc.sections[0]) doc.sections[0].heading = "Source-to-target mapping of every order table into the logical model, with its transformation rules";
+}
+
+const attributeOf = (db: DevDb, entity: string, name: string) => rows(db, "attribute").find((a) => a.entity_id === entity && a.name === name)!.id;
+
+/**
+ * Slice 42: an entry with everything the box draws, in the check's own file: a description of several lines with a long
+ * word, three examples (a real one, a long value, a note), five tags (one of 40 characters), on Customer.segment_code.
+ */
+function richEntry(db: DevDb, ws: string): void {
+  const entity = named(db, "entity", "Customer", ws).id;
+  const at = new Date().toISOString();
+  const by = SEED_IDS.userAnna;
+  const columns = ["concept_id", "entity_id", "attribute_id", "relationship_id", "source_system_id", "source_table_id", "source_column_id", "mapping_id", "requirement_id", "classification_id", "stereotype_id"];
+  const entries = ((db as unknown as Record<string, Row[]>).catalog_entry ??= []);
+  entries.push({
+    id: uuidv7(),
+    workspace_id: ws,
+    ...Object.fromEntries(columns.map((c) => [c, null])),
+    attribute_id: attributeOf(db, entity, "segment_code"),
+    description:
+      "The marketing segment the CRM gives a customer every night.\nSegments: VIP, Regular, Occasional and Dormant; a customer without orders for two years becomes Dormant.\n\nThe code is the CRM's segmentationcodewithoutanyspacesatall, unchanged.",
+    examples: [
+      { value: "VIP", note: "the top 2 % by turnover", made_up: false },
+      { value: "REGULAR-WITH-A-VERY-LONG-SEGMENT-CODE-FROM-THE-CRM-EXPORT", note: null, made_up: true },
+      { value: "DORMANT", note: "no order for two years; the note of an example may be a little longer than the value", made_up: true },
+    ],
+    tags: ["Core", "CRM", "Marketing", "Zażółć gęślą jaźń", "A tag of exactly forty characters, long!"],
+    version: 1,
+    created_at: at,
+    created_by: by,
+    updated_at: at,
+    updated_by: by,
+    deleted_at: null,
+  });
 }
 
 function idsOf(db: DevDb): Ids {
@@ -125,6 +164,10 @@ function idsOf(db: DevDb): Ids {
     fact: cube.find((c) => c.role === "fact")!.entity_id as string,
     dimension: cube.find((c) => c.role === "dimension")!.entity_id as string,
     document: named(db, "document_definition", "Order management – S2T for the ETL team", ws).id,
+    segmentCode: attributeOf(db, entity, "segment_code"),
+    email: attributeOf(db, entity, "email"),
+    noEntry: attributeOf(db, entity, "last_order_id"),
+    crm: named(db, "source_system", "CRM", ws).id,
   };
 }
 
@@ -462,6 +505,44 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         }
       },
     })),
+    // slice 42, step 6: the Catalog box (a rich entry, none, a personal-data item with its examples shut and open), the
+    // entry dialog (examples and the tag chips; a personal-data item with "Real value" disabled), a source system's
+    // details, and results with the mark "Catalog" and their tags
+    ...([
+      ["catalog-entry-box", `attribute:${ids.ws}:${ids.segmentCode}`, null],
+      ["catalog-entry-none", `attribute:${ids.ws}:${ids.noEntry}`, null],
+      ["catalog-entry-pii", `attribute:${ids.ws}:${ids.email}`, null],
+      ["catalog-entry-pii-open", `attribute:${ids.ws}:${ids.email}`, "show"],
+      ["catalog-entry-dialog", `attribute:${ids.ws}:${ids.segmentCode}`, "dialog"],
+      ["catalog-entry-dialog-pii", `attribute:${ids.ws}:${ids.email}`, "dialog"],
+      ["catalog-system", `source_system:${ids.ws}:${ids.crm}`, "top"],
+    ] as const).map(([id, item, what]) => ({
+      id,
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&q=customer&item=${encodeURIComponent(item)}`,
+      ready: '[data-testid="details-catalog-item"]:not([aria-busy])',
+      then: async (page: Page) => {
+        await page.waitForFunction(() => {
+          const d = document.querySelector('[data-testid="drawer-catalog"]');
+          return !!d && Math.round(d.getBoundingClientRect().right) === window.innerWidth;
+        });
+        // hydrated: a click on a button the server drew is lost before it
+        await page.waitForFunction(() => {
+          const b = document.querySelector('[data-testid="section-drawer-catalog"] button');
+          return !b || Object.keys(b).some((k) => k.startsWith("__reactProps$"));
+        });
+        if (what === "top") return;
+        const box = page.getByTestId("section-drawer-catalog");
+        if (what === "show") await box.getByTestId("button-catalog-show-examples").click();
+        if (what === "dialog") {
+          await box.getByTestId("button-catalog-edit").click();
+          await page.locator('[data-testid="list-catalog-org-tags"][data-loaded="true"]').waitFor();
+          if (item.includes(ids.email)) await page.getByTestId("button-catalog-example-add").click();
+          return;
+        }
+        await box.evaluate((e) => e.scrollIntoView({ block: "start" }));
+      },
+    })),
+    { id: "catalog-results-tags", path: `/catalog?org=${SEED_IDS.orgInfoMate}&q=%23Core`, ready: '[data-testid="row-catalog-result"]' },
     // slice 37, step 6: the Markdown dialog and the list of section types
     {
       id: "editor-markdown",
@@ -932,8 +1013,10 @@ async function main() {
   if (REFUSED.includes(DATA.toLowerCase())) throw new Error(`${DATA} is not the check's own data file.`);
   let db: DevDb | undefined;
   await resetDevData(DATA, (d) => {
-    addSeedDemoData(d);
+    // slice 42: with InfoCatalog's demo entries and one more that draws every part of the box
+    addAllDemoData(d);
     longNames(d, named(d, "workspace", "Retail Co – DWH").id);
+    richEntry(d, named(d, "workspace", "Retail Co – DWH").id);
     // slice 39: InfoMate holds InfoCatalog's licence in the check's own file, for the landing zone and the search
     const at = new Date().toISOString();
     const owner = SEED_IDS.userLukasz;

@@ -598,3 +598,10 @@ Accepted, with the toasts "Catalog entry saved." and "Catalog entry removed.".
 - Specs on the local e2e server, nothing else running: S42-05, S42-04, S39-01, S39-03, S40-03, S41-03: 32 passed, first
   run.
 - No full run in this step (C9 a).
+
+### Łukasz's answer to step 5 (1 December 2026)
+
+Accepted. "customer #core" as built (the words before the first "#" an ordinary search combined with the tags).
+**Claude's technical call, recorded on Łukasz's instruction:** in an item's Markdown, "{n} examples, hidden (personal
+data)." counts the examples the reader receives, never the stored count: a reader never receives a real value on a
+personal-data item, and a stored count would tell a reader that hidden real values exist.

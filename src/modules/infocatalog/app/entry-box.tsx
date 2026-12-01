@@ -285,8 +285,9 @@ export function EntryDialog({
                     value={r.value}
                     onChange={(e) => change(r.key, { value: e.currentTarget.value })}
                   />
-                  <Input data-testid="input-catalog-example-note" aria-label={`${DIALOG_TEXTS.note} ${i + 1}`} placeholder={DIALOG_TEXTS.note} value={r.note} onChange={(e) => change(r.key, { note: e.currentTarget.value })} />
-                  <div className="flex items-center gap-1">
+                  <Input data-testid="input-catalog-example-note" aria-label={`${DIALOG_TEXTS.note} ${i + 1}`} placeholder={DIALOG_TEXTS.note} className="max-[600px]:col-span-2" value={r.note} onChange={(e) => change(r.key, { note: e.currentTarget.value })} />
+                  {/* below 600 px the value and the note each on a line of their own, the mark and remove under them */}
+                  <div className="flex items-center gap-1 max-[600px]:col-span-2 max-[600px]:justify-end">
                     <Segmented
                       testId="seg-catalog-example-mark"
                       value={r.madeUp ? "made" : "real"}

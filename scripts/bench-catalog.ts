@@ -11,6 +11,10 @@
 // then the paths) for "Everything in the scope" with "Full path" and with every column, on both adapters; the rows as
 // JSON (all, and the first 500 the page gets) and the exports' text (CSV and a Markdown table of every row, before
 // Show's details).
+// Slice 42, step 6: InfoCatalog's entries on a third of each workspace's entities, attributes, source tables, source
+// columns and mappings (a description of about 200 characters, two examples, two or three tags of a list of 30), unless
+// BENCH_ENTRIES=0; timed besides: a "#" search, the save (`catalogEntryState`, `saveCatalogEntry` and the store's write)
+// and the organization's tags (`catalog.organizationTags`).
 // Run: npx tsx scripts/bench-catalog.ts
 //      BENCH_PG=postgres://user@127.0.0.1:<port>/<empty database> npx tsx scripts/bench-catalog.ts   (also Postgres;
 //      a database on this machine only, emptied first, never infomapper-dev)
@@ -38,6 +42,8 @@ import { lineageTableRows, PICKABLE, QUICK_PICKS, tableRowsView, type TableRows 
 import { csvText } from "../src/modules/infocatalog/domain/csv";
 import { escapeText, tableLines } from "../src/domain/markdown/markdown";
 import { assertLocalDatabase, preparePostgres } from "../tests/contract/shared";
+import { catalogEntryState, saveCatalogEntry } from "../src/compose/catalog";
+import type { CommandContext } from "../src/domain/changes";
 import { seedRows } from "./lib/seed-rows";
 
 type Row = Record<string, unknown> & { id?: string; workspace_id?: string };
@@ -45,7 +51,7 @@ const ROUNDS = 9;
 const ms = (v: number) => `${v.toFixed(1)} ms`;
 /** The size of Łukasz's test model (rows, slice 31's copy); its catalog items are fewer. */
 const MODEL_ITEMS = 4_871;
-const QUERIES = ["customer", "cust id", "zrodlo", "a", "qqqq", "order date key"];
+const QUERIES = ["customer", "cust id", "zrodlo", "a", "qqqq", "order date key", "#Core", "#core #finance", "customer #core", "stewards"];
 
 async function time(label: string, run: () => unknown): Promise<number> {
   await run();
@@ -88,7 +94,40 @@ function model(workspaces: number): DevDb {
   for (let c = 2; c <= workspaces; c++) cloneWorkspace(db, LARGE_IDS.workspace, c, clock);
   const iso = at.toISOString();
   db.organization_licence!.push({ id: uuidv7(clock.t++), version: 1, created_at: iso, created_by: SEED_IDS.userLukasz, updated_at: iso, updated_by: SEED_IDS.userLukasz, deleted_at: null, organization_id: SEED_IDS.orgInfoMate, module: "infocatalog" });
+  if (process.env.BENCH_ENTRIES !== "0") addEntries(db, clock, iso);
   return db as unknown as DevDb;
+}
+
+const ITEM_COLUMNS = ["concept_id", "entity_id", "attribute_id", "relationship_id", "source_system_id", "source_table_id", "source_column_id", "mapping_id", "requirement_id", "classification_id", "stereotype_id"];
+const TAGS = Array.from({ length: 30 }, (_, i) => (i === 0 ? "Core" : i === 1 ? "Finance" : `Tag ${i}`));
+
+/** Slice 42: an entry on every third live entity, attribute, source table, source column and mapping. */
+function addEntries(db: Record<string, Row[]>, clock: { t: number }, iso: string): void {
+  const entries = (db.catalog_entry ??= []);
+  let k = 0;
+  for (const [table, column] of [["entity", "entity_id"], ["attribute", "attribute_id"], ["source_table", "source_table_id"], ["source_column", "source_column_id"], ["mapping", "mapping_id"]] as const) {
+    for (const r of db[table] ?? []) {
+      if (r.deleted_at || (table === "entity" && r.model_level === "dimensional") || k++ % 3) continue;
+      entries.push({
+        id: uuidv7(clock.t++),
+        workspace_id: r.workspace_id,
+        ...Object.fromEntries(ITEM_COLUMNS.map((c) => [c, c === column ? r.id : null])),
+        description: `What ${String(r.name ?? "it")} means in practice, how the teams use it and the quirks people found: loaded every night, checked by the data stewards, kept for seven years. Item ${k}.`,
+        examples: [
+          { value: `example-${k}`, note: "made up for the catalog", made_up: true },
+          { value: `${k}`, note: null, made_up: true },
+        ],
+        // the n-th entry: every tag of the 30 used about as often (k itself is always 1 more than a multiple of 3)
+        tags: ((n) => [TAGS[n % 30]!, TAGS[(n * 7 + 3) % 30]!, ...(n % 2 ? [TAGS[(n * 11 + 5) % 30]!] : [])])(entries.length).filter((t, i, all) => all.indexOf(t) === i),
+        version: 1,
+        created_at: iso,
+        created_by: SEED_IDS.userAnna,
+        updated_at: iso,
+        updated_by: SEED_IDS.userAnna,
+        deleted_at: null,
+      });
+    }
+  }
 }
 
 /** Slice 40, step 2: the lineage over one read (pure: the same on both adapters, so measured once). */
@@ -261,6 +300,29 @@ async function measure(side: string, raw: DataStore): Promise<void> {
       bytes = Buffer.byteLength((await catalogResultsExport(SEED_IDS.userLukasz, unlocked, readable, { ...everything, q: "a", tab: "search" }, format, when))?.text ?? "");
     });
     console.log(`      ${(bytes / 1024).toFixed(0)} KB`);
+  }
+  // slice 42, step 6: the organization's tags (names only, every workspace) and a save's work before its transaction
+  // (the state read through the catalog's port, the command), then the store's write of the one row
+  const entries = once.snapshots.reduce((n, s) => n + ((s.modules as unknown as Record<string, readonly unknown[]>).catalog_entry ?? []).length, 0);
+  console.log(`    ${entries.toLocaleString("en")} catalog entries`);
+  let tags = 0;
+  await time("the organization's tags (catalog.organizationTags)", async () => (tags = (await store.catalog.organizationTags(SEED_IDS.userLukasz, unlocked, SEED_IDS.orgInfoMate, "catalog_entry")).length));
+  console.log(`      ${tags.toLocaleString("en")} entries' tag lists`);
+  if (side === "local adapter" && retail && customer) {
+    const ref = `entity:${retail.workspace.id}:${customer.id}`;
+    let n = 0;
+    const ctx = (): CommandContext => ({ actorId: SEED_IDS.userLukasz, now: new Date().toISOString(), newId: () => uuidv7() });
+    await time("a save's state and command (catalogEntryState, saveCatalogEntry)", async () => {
+      const state = (await catalogEntryState(raw, SEED_IDS.userLukasz, unlocked, SEED_IDS.orgInfoMate, ref, null))!;
+      const r = saveCatalogEntry(ctx(), { ...state, knownVersion: state.current?.version ?? null }, { description: `Saved ${n++}.`, examples: [], tags: "Core, Finance" });
+      if (!r.ok) throw new Error(r.error.message);
+    });
+    await time("a save with the local adapter's write (the file written whole)", async () => {
+      const state = (await catalogEntryState(raw, SEED_IDS.userLukasz, unlocked, SEED_IDS.orgInfoMate, ref, null))!;
+      const r = saveCatalogEntry(ctx(), { ...state, knownVersion: state.current?.version ?? null }, { description: `Written ${n++}.`, examples: [], tags: "Core" });
+      if (!r.ok) throw new Error(r.error.message);
+      await raw.apply(r.writeSet);
+    });
   }
   for (const [label, ref] of drawers) {
     let lineage = 0;
