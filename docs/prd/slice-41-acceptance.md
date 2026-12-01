@@ -1027,3 +1027,60 @@ open; the window's focus is the browser's) and `docs/ideas.md` (slice 41's follo
 
 No part passes 1,900 MB; the highest peak is part 4's 1,502 MB. A later commit that touches only Markdown in `docs/` keeps
 the run valid (`git diff --stat 14d944b..HEAD`).
+
+## After the merge: the measurement on `dev`'s preview (1 December 2026)
+
+**The deployment:** `dev`'s head is the merge `cb25b810b6e19650663a7a049f73db8af0b7bcfa` (`git fetch`, `origin/dev`), and
+GitHub's commit status for it from Vercel reads "Deployment has completed" (`success`, 08:26 UTC, project
+`infomapper-app-dev`); the branch address serves `dev`'s newest deployment, and no later commit is on `dev`.
+`scripts/preview-probe.ts` still answers "fetch failed" (its known limitation); the measuring specs send the bypass
+header themselves.
+
+**How:** `e2e/slice-29/S41-measure.spec.ts` against `dev`'s preview through the Protection Bypass for Automation that
+`playwright.pg.config.ts` sends, from the laptop's headless Chromium: `MEASURE=1 PG_BASE_URL=<dev's preview> npx
+playwright test --config playwright.pg.config.ts S41-measure`. On this branch the spec measures both demo accounts
+(`lukasz@infomate.pl`, `anna.nowak@infomate.pl`, was Łukasz only) with the whole InfoMate organization in scope (its
+window part searched one workspace), and waits for the main page's hydration before opening the window. Nothing written,
+no switch or Vercel variable changed (the table's settings are the page's address, the window reads only). 2 tries
+discarded, then 7 counted. "Shown" is from the click until the answer is on the screen: the table of the new settings,
+not busy, with its rows; the export dialog with its line; the window with the new item and its Lineage. "The request" is
+the action's own (`catalogTableAction`, `GET /catalog/export`, the window's `catalogItemAction`).
+
+| What | Shown, median (fastest–slowest) | The request, median | Over the bar | Bar | |
+| --- | --- | --- | --- | --- | --- |
+| Łukasz: the lineage table opened by its tab (everything in the scope, Model → requirements) | **907 ms** (892–916) | 523 ms | 0 of 7 | 1 s | met |
+| Łukasz: a column change (Full path) | **869 ms** (733–973) | 498 ms | 0 of 7 | 1 s | met |
+| Łukasz: an export (the table's Markdown, everything in the scope, Full path, through the route) | **759 ms** (731–1,073) | 556 ms | 0 of 7 | 2 s | met |
+| Łukasz: the details window's next item | **901 ms** (882–921) | 421 ms | 0 of 7 | 1 s | met |
+| Anna: the lineage table opened by its tab | **886 ms** (867–896) | 573 ms | 0 of 7 | 1 s | met |
+| Anna: a column change (Full path) | **837 ms** (733–980) | 517 ms | 0 of 7 | 1 s | met |
+| Anna: an export (the table's Markdown, everything in the scope, Full path) | **775 ms** (733–925) | 579 ms | 0 of 7 | 2 s | met |
+| Anna: the details window's next item | **899 ms** (882–902) | 415 ms | 0 of 7 | 1 s | met |
+
+**S40-measure again** (unchanged spec, the same way), against slice 40's figures on the preview:
+
+| What | Shown, median (fastest–slowest) | The request, median | Over 1 s | Slice 40, shown |
+| --- | --- | --- | --- | --- |
+| Łukasz: "customer", plain | 863 ms (856–873) | 410 ms | 0 of 7 | 853 ms |
+| Łukasz: "a", plain | 871 ms (853–885) | 395 ms | 0 of 7 | 860 ms |
+| Łukasz: "a", the Filters open | 872 ms (860–895) | 455 ms | 0 of 7 | 864 ms |
+| Łukasz: "a", one facet | 870 ms (854–871) | 467 ms | 0 of 7 | 853 ms |
+| Łukasz: "a", two conditions | 868 ms (852–871) | 422 ms | 0 of 7 | 850 ms |
+| Łukasz: the drawer, Customer | 453 ms (416–473) | 293 ms | 0 of 7 | 432 ms |
+| Łukasz: the drawer, the 200-attribute entity | 941 ms (925–956) | 449 ms | 0 of 7 | 926 ms |
+| Anna: "customer", plain | 873 ms (854–1,391) | 494 ms | 1 of 7 | 844 ms |
+| Anna: "a", plain | 866 ms (855–895) | 457 ms | 0 of 7 | 850 ms |
+| Anna: "a", the Filters open | 876 ms (862–887) | 490 ms | 0 of 7 | 866 ms |
+| Anna: "a", one facet | 853 ms (852–869) | 452 ms | 0 of 7 | 838 ms |
+| Anna: "a", two conditions | 853 ms (849–855) | 434 ms | 0 of 7 | 846 ms |
+
+**Verdict: the preview meets S41-06's bars.** The lineage table opened by its tab answers in 886 to 907 ms and a column
+change in 837 to 869 ms (1 s bar), the details window's next item in 899 to 901 ms (1 s), and the table's Markdown of
+everything in the scope in 759 to 775 ms (2 s); none of the 56 counted tries passed its bar. The narrowest is the table
+by its tab, 93 ms under the bar: its request is 523 to 573 ms (the catalog's read and every row built on the server),
+and about 0.35 s is spent in the browser drawing the tab and its rows. The window's new item is the window's request
+(415 to 421 ms) plus drawing the item with its Lineage and Impact in two columns, as the drawer's 200-attribute entity
+does. The search and the drawer did not get slower: every median is within 0 to 29 ms of slice 40's (the drawer's
+Customer 453 against 432 ms, the 200-attribute entity 941 against 926 ms; the drawer's header has two more buttons),
+within the preview's spread; one try over 1 s (Anna's "customer", 1,391 ms), the preview's occasional slow answer, as in
+slices 39 and 40. No `fix/` is needed.
