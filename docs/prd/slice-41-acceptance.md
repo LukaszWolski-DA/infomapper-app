@@ -984,3 +984,24 @@ the long attribute wrapped after an underscore, the table scrolling sideways in 
 files, nothing else running: S41-01 9, S41-02 12, S41-03 5, S41-04 3 passed; S41-05 failed once in its last test ("the
 window's Open as a table and +{n} more …"), then passed three times in a row as a single file (7 passed each). The
 failing run's trace was lost to the reruns; the GitHub single-file check on `628bb95` passed all three rounds ([46589446781](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46589446781)): a flake, its cause not found.
+
+## Step 8: the closing (1 December 2026)
+
+**Łukasz's re-check on `dev:pg`** (1 December 2026): notes 1 to 5 and step 7c pass by hand (the context, "← Back" and
+the start link, the arrows and the two buttons, "Column added: Mapping" with the highlighted rows, short names on one
+line). Slice 41's acceptance is done; `dev:pg` is stopped.
+
+**S41-05's flake, found and fixed.** Ten runs as a single file, nothing else running, traces kept: run 1 passed, run 2
+failed in "the window's Open as a table and +{n} more …" (`data-tab` stayed "search"). Its trace: the details window's
+document was asked for at 99.00 s and the spec clicked the window's "Open as a table" at 99.74 s, before the window had
+hydrated; a server-rendered button has no handler yet, so the click was lost and no message reached the main page. The
+cause is the spec, not the app: it waited for the window's `data-item`, which the server renders. The spec now waits
+until the window has hydrated (`windowHydrated`: React's props on its pin button, as slice 9's `hydrated` reads Back's)
+after opening it and after its `goto`. The loop was stopped and ten fresh runs of the fixed spec passed (7 passed each).
+
+**The docs:** `docs/decisions.md` (D-93, its note of Łukasz's calls, AD-43, its note of Claude's technical calls, and
+notes on D-86, D-89, D-91, D-92, AD-33 and AD-42), CLAUDE.md (the summary, the extension points of the lineage table,
+the exports and the details window, the proxy's exception for `/catalog/export`, slice 41's helpers), README,
+`docs/inventory-prototype-vs-app.md` (slice 41 built, its deliberate differences), `docs/known-limitations.md` (a
+duplicated tab shares its details window; "not in these rows" reads only the rows shown; no line while the window is
+open; the window's focus is the browser's) and `docs/ideas.md` (slice 41's follow-ups).
