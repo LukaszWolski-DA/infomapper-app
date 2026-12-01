@@ -2,7 +2,7 @@
 // the demo accounts only (never Łukasz's own model or account). Runs only with MEASURE=1, against `dev`'s preview
 // through the Protection Bypass for Automation (`playwright.pg.config.ts`), or `npm run dev:pg`:
 //   MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts S41-measure
-// As the demo's Łukasz: the lineage table opened by its tab (everything in the scope, Model → requirements) and a
+// As the demo's Łukasz and Anna (slice 41's preview measurement), the whole InfoMate organization in scope: the lineage table opened by its tab (everything in the scope, Model → requirements) and a
 // column change (Full path); the details window's next item (a pick in the main page until the window shows it); an
 // export (the table's Markdown, Full path, through `GET /catalog/export`, until the dialog shows it). Each WARMUP times
 // discarded, then TRIES counted, from the click until the answer is on the screen, with the request's own time. Writes
@@ -133,29 +133,33 @@ test("S41 after the merge: the lineage table, the details window's next item and
   expect(org && customer && address, "the demo's InfoMate, its Customer and Customer Address").toBeTruthy();
   const ref = (e: { id: string; workspace_id: string }) => `entity:${e.workspace_id}:${e.id}`;
 
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await fillSignIn(page, PEOPLE.lukasz);
-  await expect(page.getByTestId("page-landing")).toBeVisible({ timeout: 60_000 });
-  await tries("Łukasz: the lineage table opened by its tab (everything, Model → requirements)", 1000, (r) => openByTab(page, org!.id, r));
-  await tries("Łukasz: a column change (Full path)", 1000, (r) => fullPath(page, r));
-  await page.locator('[data-testid="button-table-pick"][data-pick="Full path"]').click();
-  await tableShown(page, tableKey({ cols: FULL_PATH }));
-  await tries("Łukasz: an export (the table's Markdown, Full path, through the route)", 2000, (r) => exportTable(page, r));
+  for (const who of ["lukasz", "anna"] as const) {
+    const name = who === "lukasz" ? "Łukasz" : "Anna";
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await fillSignIn(page, PEOPLE[who]);
+    await expect(page.getByTestId("page-landing")).toBeVisible({ timeout: 60_000 });
+    await tries(`${name}: the lineage table opened by its tab (everything, Model → requirements)`, 1000, (r) => openByTab(page, org!.id, r));
+    await tries(`${name}: a column change (Full path)`, 1000, (r) => fullPath(page, r));
+    await page.locator('[data-testid="button-table-pick"][data-pick="Full path"]').click();
+    await tableShown(page, tableKey({ cols: FULL_PATH }));
+    await tries(`${name}: an export (the table's Markdown, everything, Full path, through the route)`, 2000, (r) => exportTable(page, r));
 
-  // the details window: open it on Customer, then pick Customer Address and Customer in turn
-  const workspace = customer!.workspace_id;
-  await page.goto(`/catalog?${new URLSearchParams({ org: org!.id, q: "customer", scope: workspace, item: ref(customer!) })}`);
-  await expect(page.getByTestId("details-catalog-item")).toHaveAttribute("data-item", ref(customer!), { timeout: 60_000 });
-  const [popup] = await Promise.all([page.waitForEvent("popup"), page.getByTestId("button-drawer-window").click()]);
-  await expect(popup.getByTestId("page-catalog-window")).toHaveAttribute("data-item", ref(customer!), { timeout: 60_000 });
-  await expect(catalog(page)).toHaveAttribute("data-window", "open");
-  let next = address!;
-  await tries("Łukasz: the details window's next item (a result's click until the window shows it)", 1000, async (r) => {
-    await nextInWindow(page, popup, ref(next), r);
-    next = next === address ? customer! : address!;
-  });
-  await context.close();
+    // the details window, the whole organization in scope: open it on Customer, then pick Customer Address and Customer in turn
+    await page.goto(`/catalog?${new URLSearchParams({ org: org!.id, q: "customer", item: ref(customer!) })}`);
+    await expect(page.getByTestId("details-catalog-item")).toHaveAttribute("data-item", ref(customer!), { timeout: 60_000 });
+    // hydrated (a click on a server-rendered button before it is lost): React's props on the window's button
+    await expect.poll(() => page.getByTestId("button-drawer-window").evaluate((e) => Object.keys(e).some((k) => k.startsWith("__reactProps$"))), { timeout: 60_000 }).toBe(true);
+    const [popup] = await Promise.all([page.waitForEvent("popup"), page.getByTestId("button-drawer-window").click()]);
+    await expect(popup.getByTestId("page-catalog-window")).toHaveAttribute("data-item", ref(customer!), { timeout: 60_000 });
+    await expect(catalog(page)).toHaveAttribute("data-window", "open");
+    let next = address!;
+    await tries(`${name}: the details window's next item (a result's click until the window shows it)`, 1000, async (r) => {
+      await nextInWindow(page, popup, ref(next), r);
+      next = next === address ? customer! : address!;
+    });
+    await context.close();
+  }
 
   const lines = rows.map((r) => `| ${r.label} | ${median(r.shownMs).toFixed(0)} ms (${Math.min(...r.shownMs)}–${Math.max(...r.shownMs)}) | ${median(r.requestMs).toFixed(0)} ms | ${r.bar / 1000} s | ${r.shownMs.filter((x) => x > r.bar).length} of ${r.shownMs.length} |`);
   const out = ["| What | Shown, median (fastest–slowest) | The request, median | Bar | Over the bar |", "| --- | --- | --- | --- | --- |", ...lines].join("\n");
