@@ -983,4 +983,4 @@ the long attribute wrapped after an underscore, the table scrolling sideways in 
 **Checks:** `npm run lint`, `npm run typecheck` and `npm test` (2,848 passed, 18 skipped) pass. Slice 41's specs as single
 files, nothing else running: S41-01 9, S41-02 12, S41-03 5, S41-04 3 passed; S41-05 failed once in its last test ("the
 window's Open as a table and +{n} more …"), then passed three times in a row as a single file (7 passed each). The
-failing run's trace was lost to the reruns; the GitHub single-file check (three rounds) on this commit is the record.
+failing run's trace was lost to the reruns; the GitHub single-file check on `628bb95` passed all three rounds ([46589446781](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46589446781)): a flake, its cause not found.
