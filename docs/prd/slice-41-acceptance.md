@@ -1005,3 +1005,25 @@ the exports and the details window, the proxy's exception for `/catalog/export`,
 `docs/inventory-prototype-vs-app.md` (slice 41 built, its deliberate differences), `docs/known-limitations.md` (a
 duplicated tab shares its details window; "not in these rows" reads only the rows shown; no line while the window is
 open; the window's focus is the browser's) and `docs/ideas.md` (slice 41's follow-ups).
+
+**The full run:** [46601419553](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46601419553) on
+`14d944bff0f7612efbff5d8a9aa4cb5aa30e7634` (it contains `dev`'s head), 17 min 42 s: **1,024 passed, 0 failed, 0 flaky,
+16 skipped, 0 expected failures**. One server per part, no restart.
+
+| Part | Folders | Tests | Heap peak |
+| --- | --- | --- | --- |
+| 1 | `fixes` to `slice-01b` | 9:53 (593 s) | 1,163 MB |
+| 2 | `slice-02a` to `slice-03b` | **14:46** (886 s) | 1,346 MB |
+| 3 | `slice-04a` to `slice-06b` | 13:48 (828 s) | 1,238 MB |
+| 4 | `slice-07a` to `slice-08` | 11:19 (679 s) | **1,502 MB** |
+| 5 | `slice-09` to `slice-10b` | 9:20 (560 s) | 1,262 MB |
+| 6 | `slice-10c` to `slice-13` | 5:36 (336 s) | 1,474 MB |
+| 7 | `slice-14a` to `slice-15c` | 9:38 (578 s) | 1,104 MB |
+| 8 | `slice-15d` to `slice-19` | 8:50 (530 s) | 1,188 MB |
+| 9 | `slice-20` to `slice-25` | 10:31 (631 s) | 1,385 MB |
+| 10 | `slice-26` to `slice-33` | 7:08 (428 s) | 1,293 MB |
+| 11 | `slice-34` to `slice-38` | 4:39 (279 s) | 1,287 MB |
+| 12 | `slice-39` to `slice-41` | 3:22 (202 s) | 1,448 MB |
+
+No part passes 1,900 MB; the highest peak is part 4's 1,502 MB. A later commit that touches only Markdown in `docs/` keeps
+the run valid (`git diff --stat 14d944b..HEAD`).
