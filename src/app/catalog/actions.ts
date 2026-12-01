@@ -5,6 +5,7 @@
 
 import {
   catalogEntryState,
+  catalogEntryTags,
   catalogItemView,
   catalogReadableFor,
   catalogSearchView,
@@ -106,4 +107,13 @@ export async function saveCatalogEntryAction(input: CatalogEntrySave): Promise<A
     await store.workspaces.getMember(state.workspace.id, user.id);
     return saveCatalogEntry(ctx, state, save);
   });
+}
+
+/** Slice 42 (S42-04): the organization's tags for the entry dialog's chips; null unless the person writes there. */
+export async function catalogEntryTagsAction(org: string, ref: string): Promise<{ ok: true; tags: string[] } | { ok: false }> {
+  const session = await getSession();
+  if (!session || typeof org !== "string" || typeof ref !== "string") return { ok: false };
+  const readable = await catalogReadableFor(session.user.id, session.unlocked);
+  const tags = await catalogEntryTags(session.user.id, session.unlocked, readable, org, ref);
+  return tags ? { ok: true, tags } : { ok: false };
 }

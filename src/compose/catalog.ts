@@ -39,6 +39,7 @@ import { itemMarkdown, resultsCsv, resultsMarkdown, tableCsv, tableMarkdown, typ
 import type { ExportRequest } from "@/modules/infocatalog/domain/export-request";
 import { entryAt, entryTargetOf, tagList, type EntryState } from "@/modules/infocatalog/domain/entry";
 import { personalDataRule } from "@/modules/infocatalog/domain/personal-data";
+import { catalogBoxView, type CatalogBoxView } from "@/modules/infocatalog/domain/entry-view";
 import { INFOCATALOG_TABLES, type CatalogEntry } from "@/modules/infocatalog/domain/types";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
@@ -443,10 +444,11 @@ export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>,
   const viewer = { userId, member };
   // slice 40 (§ 2.12): the document state is built once, its requirement index read by the lineage too
   const state = documentStateFor(snapshot);
+  const itemLineage = catalogLineage(snapshot, state.requirements);
   const { lineage, impact } = lineageViews({
     snapshot,
     item,
-    lineage: catalogLineage(snapshot, state.requirements),
+    lineage: itemLineage,
     canvasesShowing: (anchors) => canvasesShowing(snapshot, { ...item, anchors, open: undefined }),
     documentsIncluding: (anchors) => catalogAnchorDocuments(state, anchors, viewer),
     unlimited,
@@ -468,7 +470,39 @@ export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>,
     impact,
     owners: snapshot.members.filter((m) => m.role === "owner").map((m) => names.get(m.user_id) ?? "someone").sort((a, b) => a.localeCompare(b, "en")),
     homeTab: item.open && "tab" in item.open ? item.open.tab : null,
+    catalog: catalogBoxOf(snapshot, item, itemLineage, { writable: workspace.writable, organization: organization.name, nameOf: (id) => names.get(id) }),
   };
+}
+
+/** Slice 42 (S42-02, S42-03): the item's Catalog box, from the entries the catalog's read holds (C1 a, C7 a). */
+function catalogBoxOf(
+  snapshot: WorkspaceSnapshot<ModuleTable>,
+  item: CatalogItem,
+  lineage: CatalogLineage,
+  who: { writable: boolean; organization: string; nameOf: (id: Uuid) => string | undefined },
+): CatalogBoxView {
+  const target = entryTargetOf(item, lineage.target(item));
+  const entries = ((snapshot.modules as Record<string, readonly unknown[]>).catalog_entry ?? []) as readonly CatalogEntry[];
+  return catalogBoxView({
+    hasPlace: !!target,
+    entry: target ? entryAt(entries, target) : null,
+    writable: who.writable,
+    personalData: personalDataRule(snapshot, { lookup: lineage.requirements.lookup, target: lineage.target })(item) === true,
+    organization: who.organization,
+    nameOf: who.nameOf,
+  });
+}
+
+/**
+ * Slice 42 (S42-04): the organization's tag list for the entry dialog, names only, across every workspace of the
+ * organization (the PRD's option a); null unless the person may write catalog entries in the item's workspace.
+ */
+export async function catalogEntryTags(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], org: Uuid, refText: string): Promise<string[] | null> {
+  const ref = parseItemRef(refText);
+  const organization = readable.find((o) => o.id === org);
+  const workspace = ref && organization?.workspaces.find((w) => w.id === ref.workspaceId);
+  if (!organization || !workspace?.writable) return null;
+  return tagList(await getDataStore(STORE_SCHEMA).catalog.organizationTags(userId, unlocked, organization.id, "catalog_entry"));
 }
 
 /** S41-03: one item as Markdown, read as its drawer is (the same rights), with every item of its Lineage. */

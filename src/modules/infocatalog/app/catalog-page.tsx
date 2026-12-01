@@ -63,6 +63,7 @@ import { LineageTable } from "./lineage-table";
 import { ExportButtons, useExports } from "./exports";
 import { FacetChips, FiltersLine } from "./filters";
 import { ItemDrawer } from "./item-drawer";
+import type { EntryActions } from "./entry-box";
 import { channelName, MAIN_START, mainReduce, WINDOW_FEATURES, WINDOW_TEXTS, windowAddress, windowMessageOf, windowName, type MainSide, type WindowMessage } from "../domain/window";
 
 /** This tab's channel id, kept in the tab's `sessionStorage` so a reload finds its window again (§ 8). */
@@ -97,13 +98,16 @@ export interface CatalogPageProps {
   /** Slice 41: the lineage table's first answer (when the address opens that tab), or none. */
   table: CatalogTableView | null;
   tableAction: (state: CatalogState) => Promise<{ ok: true; view: CatalogTableView } | { ok: false }>;
+  /** Slice 42 (S42-02, S42-04): the entry's save and the organization's tags. */
+  entryActions: EntryActions;
 }
 
 const NOT_IN_CATALOG = "That item is not in InfoCatalog.";
 const rowRef = (r: CatalogRowView) => itemRefText({ kind: r.kind, workspaceId: r.workspaceId, id: r.id });
 const inTextField = (t: EventTarget | null) => {
   const el = t as HTMLElement | null;
-  return !!el && typeof el.closest === "function" && (!!el.closest("input, textarea, select, [contenteditable='true']") || el.isContentEditable);
+  // slice 42: a dialog's own keys (Esc closes it, not the drawer)
+  return !!el && typeof el.closest === "function" && (!!el.closest("input, textarea, select, [contenteditable='true'], [role='dialog']") || el.isContentEditable);
 };
 
 export const TAB_SEARCH = "Search";
@@ -116,7 +120,7 @@ const tableKey = (tab: CatalogTabKey, t: TableState) => {
   return p.toString();
 };
 
-export function CatalogPage({ user, organization, organizations, view: first, search, item: firstItem, openItem, table: firstTable, tableAction }: CatalogPageProps) {
+export function CatalogPage({ user, organization, organizations, view: first, search, item: firstItem, openItem, table: firstTable, tableAction, entryActions }: CatalogPageProps) {
   const [view, setView] = useState(first);
   const [q, setQ] = useState(first.state.q);
   const asked = useRef(0);
@@ -518,6 +522,13 @@ export function CatalogPage({ user, organization, organizations, view: first, se
       () => toast(text),
     );
   };
+  /** Slice 42 (S42-05): a tag chip in the drawer searches for "#{tag}" in the current scope, in every kind. */
+  const searchTag = (tag: string) => {
+    const text = `#${tag}`;
+    if (tabNow.current !== "search") showTab("search");
+    setQ(text);
+    change({ q: text, kind: ALL_TAB });
+  };
   const example = (text: string) => {
     setQ(text);
     change({ q: text });
@@ -716,7 +727,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
       </main>
       {item && !win.open && (
         <Drawer label="Details" onClose={close} testId="drawer-catalog">
-          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item.ref, item.kind, layer)} onMarkdown={() => exports.run("item", "md", { ...stateForExport(), item: item.ref })} markdownBusy={exports.busy === "item:md"} onPopOut={() => popOut(item)} onStep={(dir) => (tab === "search" ? stepSearch(dir) : stepTable(dir))} canPrevious={!!stepTarget(-1, picked, tab)} canNext={!!stepTarget(1, picked, tab)} />
+          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item.ref, item.kind, layer)} onMarkdown={() => exports.run("item", "md", { ...stateForExport(), item: item.ref })} markdownBusy={exports.busy === "item:md"} onPopOut={() => popOut(item)} onStep={(dir) => (tab === "search" ? stepSearch(dir) : stepTable(dir))} canPrevious={!!stepTarget(-1, picked, tab)} canNext={!!stepTarget(1, picked, tab)} entry={{ actions: entryActions, org: organization.id, onSaved: () => show(item.ref, trail) }} onTag={searchTag} />
         </Drawer>
       )}
       {exports.dialog}

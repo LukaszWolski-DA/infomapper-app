@@ -480,3 +480,70 @@ restart.
 No part passes 1,900 MB; the highest peak is part 12's 1,468 MB (1,448 MB on slice 41's last run). The commits after
 `a3c3f67` change a contract test and this document only (`git diff --stat a3c3f67..HEAD`): neither is run by the E2E
 workflow.
+
+## Step 4: the entry on the screen (1 December 2026)
+
+### What was built
+
+- **The box** "Catalog · written in InfoCatalog", after Context in the drawer and the details window
+  (`src/modules/infocatalog/app/entry-box.tsx`, `CatalogBoxBody`): the description with its line breaks, the examples as a
+  short list (the value in a code font, the note, the mark "Made up" or "Real value"), the tags as chips "#Tag", "Changed
+  by {person}, {date}" (the date in the browser's zone, `LocalMinute`; "someone" for a person no longer in the workspace),
+  or "No catalog entry yet."; a dimensional mapping says "Catalog entries for dimensional mappings come later." (C1 a).
+- **The view on the server** (`domain/entry-view.ts`, `catalogBoxView`; `CatalogItemView.catalog`, built in
+  `catalogItemView` from the entries the catalog's read already holds): the entry, `catalogWritable` for the workspace,
+  S40-04's rule (C7 a) and the organization's name. **A reader of a personal-data item never receives a real value**: it
+  is dropped there, not hidden in the browser. A writer receives every example.
+- **Personal data** in the box: examples behind "Show examples" (and "Hide examples") for everyone; a writer sees a
+  stored real one marked "Real value on personal data: remove it or mark it made up".
+- **The dialog** (`EntryDialog`, on the shared `Dialog`): "Catalog entry: {name}", the prototype's sentence, Description,
+  Examples (up to 10 rows: value, note, "Made up" / "Real value", remove; "+ Add an example" until ten), "Tags (comma
+  between them)" with "One list for {organization}:" and the organization's tags as chips (a click adds one, once,
+  compared folded), Cancel and Save. On a personal-data item "Real value" is disabled under the PRD's warning, and a
+  stored real one is marked as in the box. Every refusal shows in the dialog with the command's words; "changed
+  meanwhile" says who and when in the browser's zone, keeps the text, disables Save, and Cancel reads the item again.
+  After a save the toast "Catalog entry saved." (or **"Catalog entry removed."** when every field was empty: wording not
+  in the PRD, Łukasz to confirm) and the drawer reads the item again.
+- **The organization's list** is asked when the dialog opens (`catalogEntryTagsAction` → `catalogEntryTags` in
+  `src/compose/catalog.ts`: null unless the person writes in the item's workspace; names only), as step 1's § 7 planned;
+  the drawer's read is unchanged for readers.
+- **A tag chip in the drawer** (until step 5): it switches to the Search tab, fills the field with "#{tag}" and runs
+  today's search in the current scope over every kind. Today's search folds the "#" away, so "#Core" finds what "core"
+  finds; step 5 makes it a tag search (C6 a). In the details window the tags are marks, not buttons.
+- **Read only:** no button for a person `catalogWritable` refuses (a Reviewer, a Reader, a member without a role in a
+  workspace whose switch is on), in an archived workspace, and in the details window (no `entry` prop); the window shows a
+  change once the item is opened again (a reload).
+- **The design system:** `TAG_CHIP` in `src/ui/components/chip.tsx` (a tag as a button, 24 px) and `Segmented`'s
+  `disabledValues` (one choice disabled, the others not); everything else is `Button`, `IconButton`, `Input`, `Textarea`,
+  `Field`, `chipVariants` and the drawer's section. The catalog page's keys (Esc, ↑ ↓) leave a dialog alone.
+
+### Tests
+
+| Test | What |
+| --- | --- |
+| `tests/catalog-entry-view.test.ts` (new, 5) | a kind without entries, an item without one, the writer or "someone", a real value dropped for a reader of a personal-data item (not in the answer at all), kept for a writer |
+| `e2e/slice-42/S42-02.spec.ts` (new, 10) | the box after Context with the demo's entry; write an entry of several lines with Polish letters, reload, empty it (the entry goes); a stale save from a second page; Anna (Modeler) writes; a Reviewer and Anna without a role: no button; Bank X (archived): no button; the details window read only, a change after a reload; a fact, a measure (stored on the entity and the attribute), a dimensional mapping (none); an attribute deleted in InfoMapper takes its entry, Undo brings both back; a description of 10,000 characters kept, 10,001 refused in the dialog, no sideways scroll |
+| `e2e/slice-42/S42-03.spec.ts` (new, 3) | Customer.email: "Show examples", "Real value" disabled under the warning; two examples (real and made up) on an item that is not personal data, the short list, ten at most; an item that becomes personal data later: a Reviewer's page never holds the real value, the writer's save refused until it is marked made up |
+| `e2e/slice-42/S42-04.spec.ts` (new, 3) | three tags (new, another letter case, a chip; a chip adds once); the new tag joins the list; 40 characters kept, 41 refused; a tag no entry uses leaves the list; a drawer chip fills the search |
+| `e2e/slice-42/S42-screens.spec.ts` (new, on demand) | the screenshots below |
+
+No earlier test changed. Earlier specs run as single files because the drawer changed: `S39-04`, `S39-05`, `S40-01`,
+`S40-02` (section order), `S41-05` (the window).
+
+### Checks
+
+- `npm run lint`, `npm run typecheck`: clean. `npm test`: 2,888 passed, 18 skipped.
+- Specs on the local e2e server (nothing else running): S42-02, S42-03, S42-04 (16 tests) and S39-04, S39-05, S40-01,
+  S40-02, S41-05: all passed. The first run had five failures, all in the new specs' own data or waits (a table name that
+  does not exist, a description 21 characters short of the limit, a poll that read a restored entry as gone, a second click
+  the delete asks for an attribute that feeds a dimensional mapping, and a wait for the dialog's tag list that matched
+  before the list had loaded; the list now carries `data-loaded`). No application fix came from them.
+- No full run in this step (C9 a).
+
+### Screenshots
+
+`SCREENS=.data/screens-s42 npm run e2e -- e2e/slice-42/S42-screens.spec.ts` (git-ignored): `box-entry`, `box-empty`,
+`box-pii-hidden`, `box-pii-shown`, `dialog-entry`, `dialog-pii`, each at 1,440 px light and 390 px dark.
+
+**Seen in them:** the demo's Customer counts as personal data under S40-04's rule (C7 a: an entity with a personal-data
+attribute), so its two made-up examples are behind "Show examples" too.

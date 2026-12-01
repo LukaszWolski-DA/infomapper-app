@@ -6,6 +6,7 @@ import type { CatalogCanvas } from "@/domain/catalog/canvases";
 import type { CatalogDocument } from "@/domain/catalog/contribution";
 import type { CatalogDetails } from "@/domain/catalog/details";
 import { isUuid, type Uuid } from "@/domain/ids";
+import type { CatalogBoxView } from "./entry-view";
 import type { ImpactView, LineageView } from "./lineage-view";
 
 export interface ItemRef {
@@ -47,6 +48,8 @@ export interface CatalogItemView {
   readonly lineage: LineageView | null;
   /** Slice 40 (S40-02): what depends on it; null for a kind without one (a requirement, a relationship, C5's). */
   readonly impact: ImpactView | null;
+  /** Slice 42 (S42-02, S42-03): the Catalog box, written in InfoCatalog. */
+  readonly catalog: CatalogBoxView;
 }
 
 /** "You have no role in {workspace}. Ask its owner for access: {owners}." */

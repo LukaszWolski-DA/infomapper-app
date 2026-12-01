@@ -13,7 +13,7 @@
 // (note 3): the keys' "Previous item" and "Next item" as buttons in the drawer's header.
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { canvasHref, documentHref, workspaceHref } from "@/app/_lib/paths";
 import type { CatalogCanvas } from "@/domain/catalog/canvases";
 import type { CatalogFact, CatalogLink } from "@/domain/catalog/details";
@@ -29,6 +29,8 @@ import { IMPACT_NOTE, LINEAGE_NOTE, NO_IMPACT, NO_LINEAGE, type LineageChip, typ
 import { opensTable } from "../domain/lineage-table";
 import { FOLLOW_TEXTS } from "../domain/table-follow";
 import { WINDOW_TEXTS } from "../domain/window";
+import { BOX_TEXTS } from "../domain/entry-view";
+import { CatalogBoxBody, EntryDialog, type EntryActions } from "./entry-box";
 
 export const OPEN_AS_TABLE = "Open as a table";
 
@@ -68,6 +70,10 @@ export interface ItemDrawerProps {
   onStep?: (step: 1 | -1) => void;
   canPrevious?: boolean;
   canNext?: boolean;
+  /** Slice 42 (S42-02): the entry's save and the organization's tags; absent (the details window): the box read only. */
+  entry?: { actions: EntryActions; org: string; onSaved: () => void };
+  /** Slice 42 (S42-05): a tag chip searches for "#{tag}"; absent: the chips are marks. */
+  onTag?: (tag: string) => void;
 }
 
 /** The details window's icon (the prototype's `POP_IC`): a box with an arrow out of it. */
@@ -81,7 +87,8 @@ function PopOutIcon() {
   );
 }
 
-export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose, onOpen, onTable, onMarkdown, markdownBusy, variant = "drawer", onPopOut, onNavigate, onStep, canPrevious, canNext }: ItemDrawerProps) {
+export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose, onOpen, onTable, onMarkdown, markdownBusy, variant = "drawer", onPopOut, onNavigate, onStep, canPrevious, canNext, entry, onTag }: ItemDrawerProps) {
+  const [editing, setEditing] = useState<string | null>(null);
   /** A link into InfoMapper: the way back kept, then followed, or handed to `onNavigate` (the details window). */
   const go = (href: string) => (e: React.MouseEvent) => {
     if (onNavigate) {
@@ -299,7 +306,15 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
             )}
           </Section>
         )}
+
+        {/* slice 42 (S42-02): the catalog's own content, after Context */}
+        <Section title={BOX_TEXTS.title} note={BOX_TEXTS.note} testId="section-drawer-catalog">
+          <CatalogBoxBody key={item.ref} box={item.catalog} onEdit={entry ? () => setEditing(item.ref) : undefined} onTag={onTag} />
+        </Section>
       </div>
+      {entry && editing === item.ref && item.catalog.kind === "entry" && (
+        <EntryDialog name={item.name} org={entry.org} itemRef={item.ref} box={item.catalog} actions={entry.actions} onClose={() => setEditing(null)} onSaved={entry.onSaved} />
+      )}
     </div>
   );
 }
