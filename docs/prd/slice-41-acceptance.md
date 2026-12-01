@@ -962,3 +962,25 @@ else running: S41-01 9, S41-02 10, S41-03 5, S41-04 3, S41-05 7 passed; slice 39
   separators), and each column has a minimum width, so a short name such as "Customer" stays on one line; long names
   still wrap at spaces. Checked in ui:check's `catalog-lineage` and `catalog-lineage-drawer` at 1,280 px and 390 px (the
   table scrolls sideways inside its frame; the page is never wider).
+
+## Step 7c: Łukasz's answers to step 7b built (1 December 2026)
+
+| Commit | What it holds |
+| --- | --- |
+| `519392b6af89227cccc91f183ddb2349c282e43e` | Łukasz's answers to step 7b |
+| `5a7fd10122981eaff1c563529421fc1ad77bd2a5` | "Column added: {Column}"; "{name} is not in the first 500 rows." while the table has more rows than it shows (`FOLLOW_TEXTS`, its unit test) |
+| `953568e8b2079308fd507b1e0f6a1911e4e0cbff` | The shared `TABLE_CELL`: at least 96 px, no break inside a word; `BreakAt` offers a break after `.`, `/` and `_` (a path's separators and an identifier's underscore) |
+| `604cd3c456e7f93d8ba3228b70737d5ecb90da27` | S41-02: the toast's new text, an item beyond the first 500 rows ("Performance test"), and a short name on one line with no text broken inside a word at 1,280 and 390 px, the page never wider |
+
+**The underscore** counts as a separator: an attribute such as `preferred_contact_channel_for_marketing_and_service_messages`
+has no space, and without it the column would be as wide as the whole name.
+
+**ui:check** (`--label s41-step7c --only catalog-lineage --widths 1280,390`: `catalog-lineage`, `catalog-lineage-empty`,
+`catalog-lineage-drawer`, 1,280 px light and dark and 390 px light, 9 views): no finding; by eye "Customer" on one line,
+the long attribute wrapped after an underscore, the table scrolling sideways in its frame.
+`.data/ui-check/s41-step7c-20261201-0704/`.
+
+**Checks:** `npm run lint`, `npm run typecheck` and `npm test` (2,848 passed, 18 skipped) pass. Slice 41's specs as single
+files, nothing else running: S41-01 9, S41-02 12, S41-03 5, S41-04 3 passed; S41-05 failed once in its last test ("the
+window's Open as a table and +{n} more …"), then passed three times in a row as a single file (7 passed each). The
+failing run's trace was lost to the reruns; the GitHub single-file check (three rounds) on this commit is the record.
