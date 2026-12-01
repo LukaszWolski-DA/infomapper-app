@@ -3,6 +3,29 @@
 Branch `slice/42-infocatalog-catalog-entry`, from `dev` at `e863dfe`. PRD:
 [slice-42-infocatalog-catalog-entry.md](slice-42-infocatalog-catalog-entry.md).
 
+## Łukasz's decisions on step 1 (1 December 2026, 14:35)
+
+- **His decisions:** C1 (a) (a fact or a dimension through its entity, a measure and a key through the dimensional
+  attribute behind them; dimensional mappings get entries in a later slice), C3 (a) (a create's Undo after an entry was
+  written is refused, as today's rule), C6 (a) (each "#" starts one tag that runs to the next "#").
+- **Claude's technical calls, accepted:** C2 (a) (`ownSteps: false` in a module's undo registration), C4 (a) (one table
+  `catalog_entry`, examples and tags as JSON, at most 20 tags), C5 (a) (owner and steward columns in slice 43), C7 (a)
+  (S40-04's rule as it stands, one function), C8 (a) (no write port: saves through `runCommand`, AD-38; reads through the
+  catalog port), C9 (a) (full runs in steps 3, 6 and 8). Everything sections 2 to 15 of step 1 take "unless Łukasz says
+  otherwise" stands. **S42-06's "catalog write port" is read as C8 (a).**
+- **Known limitations accepted:** a merged entity's entry is not moved to the entity kept; "Changed by someone" for a
+  writer who left the workspace; change events keep the example values saved.
+- **The manual acceptance** (PRD, section 6) changes: no seeded entries on `dev:pg` (§ 5), so "Customer's Catalog box from
+  the seed" is dropped; Łukasz writes the entries himself. The list as it now stands, after the migration: as Łukasz
+  (Owner), the "Source systems" tab, CRM's details, "Open as a table" and "Open in InfoMapper"; a table's System link;
+  write an entry on an attribute with a description of several lines, two examples and three tags (one new, one typed in
+  another letter case, one picked from the chips); "#Core" and a word from the description in the search; the "Catalog"
+  mark; Markdown of the item; empty every field and save (the entry goes); an entry with an example on Customer.email
+  (personal data): "Show examples", "Real value" disabled; in InfoMapper delete an attribute that has an entry, check the
+  catalog, Undo, check again; as Anna (Modeler) write an entry; as Kasia (Reader, guest: no catalog) and as a Reviewer: no
+  button; in an archived workspace: no button; as Anna in "Lighthouse Źródło programme" with its switch on (no role): read
+  only, then the switch off again. Long texts, Polish letters, a tag of 40 characters.
+
 ## Step 1: the check against the code (1 December 2026)
 
 No application code, no migration, no change to any data file, no online database. The facts below were read on `dev`
@@ -286,3 +309,70 @@ dropped, the version check. The search: tier 5 for the description and tags; "#"
 - An entry follows a merge to the entity kept (§ 2.9).
 - Searching example values of items that are not personal data.
 - A fold for a long description in the drawer.
+
+## Step 2: source systems in the catalog (1 December 2026)
+
+S42-01 as step 1's § 3 describes it. No migration, no catalog entry, no data file changed.
+
+**What was built**
+
+- **The kind** `source_system` (`src/domain/catalog/items.ts`): every live system of the workspace, after concepts and
+  before source tables; its name, "{n} source tables · {m} columns" (live ones), its description as the definition
+  (searched on the fourth tier), anchors its live tables, `open: { param: "system" }` (`CatalogOpen` gains `"system"`).
+  The tab `{ key: "systems", label: "Source systems" }` before "Source tables" in `CORE_TABS`.
+- **Details** (`src/domain/catalog/details.ts`): Source tables, Columns, Columns mapped (its columns a live mapping
+  reads); the text "Definition", or "No definition in the model yet." (`SYSTEM_NO_DEFINITION`); the group "Source tables"
+  with each table's column count (the first 50). A table's "System" is now a link to its system.
+- **Lineage and Impact** (`src/domain/model/lineage.ts`): `LineageKind` gains `source_system`, handled as a concept is,
+  as the union of its live tables (`tablesOfSystem`): its lineage walks each table as a table's own lineage does (the
+  walk moved into the walker's `table`, shared by both), its impact starts from each table's columns, its requirements
+  are its tables', `systemsOf` answers itself; its tables are the item's own (highlighted). `LineageModel` gains
+  `sourceSystems` (both callers pass the model). `CORE_TARGETS` (`src/domain/catalog/lineage.ts`) gains the kind.
+- **"Open as a table"** (`lineage-table.ts`): `LAYERS_FOR.source_system` = System, Source table, Source column, Mapping,
+  Entity, Attribute; a system's start adds its tables' untouched columns as gap rows (slice 41's C1). The System cell is
+  now a reference to the system (it opens it in the drawer; `KIND_COLUMN.source_system` in `table-follow.ts`, so the
+  table follows a system in the drawer like any item).
+- **"Open in InfoMapper"**: through the existing code: the first canvas of `canvasesShowing` with `?system={id}` (the
+  canvas's `arrivalSelection` selects the system and opens its panel), or `?gone=off-canvas` when no canvas shows any of
+  its tables.
+- **The System facet, Markdown, the results' exports:** no change; they read `systemsOf`, the details and `kindLabel`.
+
+**Tests changed, with their reasons**
+
+| Test | Change | Reason |
+| --- | --- | --- |
+| `e2e/slice-39/S39-03.spec.ts:118` | "Source systems" in the tab labels, before "Source tables" | the new tab |
+| `tests/catalog.test.ts:83` | the same in `CATALOG_TABS`' labels | the new tab |
+| `tests/catalog-lineage-table.test.ts` ("the same answer as the drawer's Lineage") | a system's own columns are its tables' (as a table's are its own), and a table without columns leaves the expected tables for both | a system is now an item the table starts from |
+| `src/domain/model/lineage.test.ts` | the model gains `sourceSystems` (CRM, WEB, one without tables) | `LineageModel.sourceSystems` |
+
+Checked and unchanged (they pass as they are): `e2e/slice-40/S40-03.spec.ts`, `tests/catalog-facets.test.ts`,
+`tests/catalog-lineage.test.ts`.
+
+**New tests:** `src/domain/model/lineage.test.ts` "slice 42: a source system is the union of its tables" (lineage, impact,
+requirements and `self` equal its tables' union, with the feeds and without; the tables' order; a system without tables;
+an unknown and a deleted one); `tests/catalog-drawer.test.ts` "a source system" (the item, its details, the table's link,
+`?system=` on the canvases); `e2e/slice-42/S42-01.spec.ts`, six tests (the tab and the result; the details and the
+table's System link; Lineage, Impact and Context; Open as a table; Open in InfoMapper with the system selected; a
+reader without a role, no button).
+
+**Checks** (nothing else running in the checkout)
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | passed |
+| `npm run typecheck` | passed |
+| `npm test` | 241 files passed, 2 skipped; 2,853 tests passed, 18 skipped |
+| `e2e/slice-42/S42-01.spec.ts` | 6 passed (on the second run; the first run's 4 failures were the spec's own expectations: the tables are in the model's order, by name; the result's workspace shows only with more than one workspace in scope; the canvas drops its arrival parameters from the address, as S39-05 expects) |
+| `e2e/slice-39/S39-03.spec.ts` | 8 passed |
+| `e2e/slice-39/S39-04.spec.ts` | 11 passed (the table's System fact is now a link) |
+| `e2e/slice-40/S40-03.spec.ts` | 5 passed |
+| `e2e/slice-41/S41-01.spec.ts` | 9 passed (the System cell is now a reference) |
+| `e2e/slice-41/S41-02.spec.ts` | 12 passed |
+
+No full run in this step (C9 a).
+
+**Assumed:** a system without a description shows the "Definition" text "No definition in the model yet." in the drawer
+(S42-01's words), and its Markdown then prints that sentence as the definition's paragraph rather than the italic
+`_No definition in the model yet._` of the other kinds. The System cell in the lineage table opening its system is a
+small step beyond the PRD's list: without it a system could be the table's start but never its current item.
