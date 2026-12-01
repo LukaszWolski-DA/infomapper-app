@@ -101,22 +101,29 @@ test("S41-05: the window opens with the item; the drawer closes; a pick follows,
 test("S41-05: a lineage table's cell steers the window; a chip opens there with ← Back; Open in InfoMapper acts in the main page", async ({ page }) => {
   await signInTo(page, "Łukasz");
   const { popup } = await popOut(page, "entity", "Customer");
-  // the lineage table: a cell's item goes to the window
+  // the lineage table (step 7, note 2: it starts from the window's item, Customer): a cell's item goes to the window
   await viewTab(page, "lineage").click();
   await expect(main(page)).toHaveAttribute("data-tab", "lineage");
-  const product = await demoId("entity", "Product");
-  const cell = page.locator(`[data-testid="cell-lineage"][data-ref="entity:${RETAIL}:${product}"]`).first();
-  await cell.getByTestId("button-lineage-cell").click();
-  await expect(windowOf(popup)).toHaveAttribute("data-item", `entity:${RETAIL}:${product}`);
+  await expect(page.getByTestId("button-table-start-item")).toHaveText("entity Customer");
+  const refs = await page.locator('[data-testid="cell-lineage"][data-column="attr"]').evaluateAll((xs) => xs.map((x) => x.getAttribute("data-ref")));
+  const at = refs.findIndex(Boolean);
+  const picked = refs[at]!;
+  await page.locator('[data-testid="cell-lineage"][data-column="attr"]').nth(at).getByTestId("button-lineage-cell").click();
+  await expect(windowOf(popup)).toHaveAttribute("data-item", picked);
   await expect(drawer(page)).toHaveCount(0);
+  // step 7 (note 3): ↓ in the table moves the window to the column's next item
+  const next = refs.find((r, j) => j > at && r && r !== picked)!;
+  await page.keyboard.press("ArrowDown");
+  await expect(windowOf(popup)).toHaveAttribute("data-item", next);
+  await expect(main(page)).toHaveAttribute("data-item", next);
   // a chip opens its item in the window, with ← Back; the main page is unchanged
   const chip = popup.getByTestId("button-drawer-link").first();
   const chipRef = `${await chip.getAttribute("data-kind")}:${RETAIL}:${await chip.getAttribute("data-id")}`;
   await chip.click();
   await expect(windowOf(popup)).toHaveAttribute("data-item", chipRef);
-  await expect(main(page)).toHaveAttribute("data-item", `entity:${RETAIL}:${product}`);
+  await expect(main(page)).toHaveAttribute("data-item", next);
   await popup.getByTestId("button-drawer-back").click();
-  await expect(windowOf(popup)).toHaveAttribute("data-item", `entity:${RETAIL}:${product}`);
+  await expect(windowOf(popup)).toHaveAttribute("data-item", next);
   // Open in InfoMapper: the main page opens the canvas, the window says so
   await popup.getByTestId("button-open-in-infomapper").click();
   await expect(toast(popup, "Opened in the main window.")).toBeVisible();

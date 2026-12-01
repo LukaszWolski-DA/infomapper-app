@@ -3,6 +3,8 @@
 // in scope; repeated leading values blank while unsorted; "(whole entity)" no gap; a column nobody maps a row of its
 // own; a cell opens its item in the drawer; the ways in ("Open as a table", "+{n} more" with its layer ticked); the
 // settings in the address (a reload keeps the table); a reader without a role sees the same rows; long names.
+// Step 7 (Łukasz's notes 1 and 2): a cell's item goes on "← Back"'s trail and the start item's name opens it; the tab
+// takes the context (the drawer's item, the search) when it changed since the table last saw it.
 
 import { expect, test } from "./fixtures";
 import {
@@ -23,10 +25,13 @@ import {
   layerOf,
   lineage,
   openItem,
+  resultRows,
   openTable,
   RETAIL,
   renameEntity,
   rowCount,
+  searchField,
+  searchFor,
   signInTo,
   startSelect,
   summary,
@@ -78,7 +83,8 @@ test("S41-01: Open as a table from Customer: its kind's layers, This item, every
   await lineage(page).getByTestId("button-lineage-table").click();
   const key = tableKey({ start: ref, cols: "table,col,map,attr,req" });
   await expectTable(page, key);
-  await expect(startSelect(page).locator("option:checked")).toHaveText("This item: entity Customer");
+  await expect(startSelect(page).locator("option:checked")).toHaveText("This item:");
+  await expect(page.getByTestId("button-table-start-item")).toHaveText("entity Customer");
   // Łukasz, step 3's deviation 1: every row of the item's workspace, so no Workspace column
   expect(await headers(page)).toEqual(["Source table", "Source column", "Mapping", "Attribute", "Requirement or rule"]);
   // every attribute of Customer (C1: its untouched ones too); others only where Customer's paths reach them (a calculation)
@@ -92,7 +98,8 @@ test("S41-01: Open as a table from Customer: its kind's layers, This item, every
   await page.reload();
   await expectTable(page, key);
   expect(await rowCount(page)).toBe(n);
-  await expect(startSelect(page).locator("option:checked")).toHaveText("This item: entity Customer");
+  await expect(startSelect(page).locator("option:checked")).toHaveText("This item:");
+  await expect(page.getByTestId("button-table-start-item")).toHaveText("entity Customer");
 });
 
 test("S41-01: +{n} more opens the table from the item with that layer ticked; Canvases' stays a text", async ({ page }) => {
@@ -160,4 +167,69 @@ test("S41-01: long names wrap in their cells; the table scrolls in its frame, ne
   expect((await cellTexts(page, "entity")).some((x) => x === long)).toBe(true);
   await expectPageNotWider(page, "390 px");
   expect(await page.getByTestId("frame-table-lineage").evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+});
+
+test("S41-01, note 1: a cell's item goes on ← Back's trail; the start item's name opens it in the drawer", async ({ page }) => {
+  await signInTo(page, "Łukasz");
+  const customer = await demoId("entity", "Customer");
+  const ref = await openItem(page, "entity", customer);
+  await lineage(page).getByTestId("button-lineage-table").click();
+  await expectTable(page, tableKey({ start: ref, cols: "table,col,map,attr,req" }));
+  // a cell while the drawer shows Customer: ← Back returns to Customer
+  const cell = page.locator('[data-testid="cell-lineage"][data-column="attr"][data-ref]').first();
+  const attr = (await cell.getAttribute("data-ref"))!;
+  await cell.getByTestId("button-lineage-cell").click();
+  await expectDrawerAt(page, attr);
+  await drawer(page).getByTestId("button-drawer-back").click();
+  await expectDrawerAt(page, ref, "Customer");
+  await expect(drawer(page).getByTestId("button-drawer-back")).toHaveCount(0);
+  // the start item's name: from another item, Customer with ← Back to it
+  await cell.getByTestId("button-lineage-cell").click();
+  await expectDrawerAt(page, attr);
+  await page.getByTestId("button-table-start-item").click();
+  await expectDrawerAt(page, ref, "Customer");
+  await drawer(page).getByTestId("button-drawer-back").click();
+  await expectDrawerAt(page, attr);
+  // a closed drawer: a cell opens its item with no way back
+  await drawer(page).getByTestId("button-drawer-close").click();
+  await cell.getByTestId("button-lineage-cell").click();
+  await expectDrawerAt(page, attr);
+  await expect(drawer(page).getByTestId("button-drawer-back")).toHaveCount(0);
+});
+
+test("S41-01, note 2: the tab takes the context when it changed: the search's results, the drawer's item, everything; unchanged it keeps", async ({ page }) => {
+  await signInTo(page, "Łukasz");
+  await page.goto(catalogUrl({ scope: RETAIL }));
+  // the first time without a context: correction 8's defaults
+  await viewTab(page, "lineage").click();
+  await expectTable(page, tableKey());
+  // a search text: Search results, the columns kept
+  await viewTab(page, "search").click();
+  await searchFor(page, "customer");
+  await viewTab(page, "lineage").click();
+  await expectTable(page, tableKey({ start: "results" }));
+  await expect(startSelect(page).locator("option:checked")).toHaveText(/^Search results: “customer” \(\d+\)$/);
+  // an item in the drawer: This item with its kind's layers
+  await viewTab(page, "search").click();
+  const row = resultRows(page).and(page.locator('[data-kind="entity"]')).first();
+  const ref = (await row.getAttribute("data-ref"))!;
+  await row.click();
+  await expectDrawerAt(page, ref);
+  await viewTab(page, "lineage").click();
+  await expectTable(page, tableKey({ start: ref, cols: "table,col,map,attr,req" }));
+  // a setting changed in the table, nothing changed in the search: the table keeps its settings
+  await page.getByTestId("button-table-pick").filter({ hasText: "Source → model" }).click();
+  const kept = tableKey({ start: ref, cols: "table,col,map,entity,attr" });
+  await expectTable(page, kept);
+  await viewTab(page, "search").click();
+  await viewTab(page, "lineage").click();
+  await expectTable(page, kept);
+  // nothing left (no item, no search): everything in the scope, the columns kept
+  await viewTab(page, "search").click();
+  await drawer(page).getByTestId("button-drawer-close").click();
+  await searchField(page).fill("");
+  await expect(page.getByTestId("page-catalog")).toHaveAttribute("data-query", "");
+  await viewTab(page, "lineage").click();
+  await expectTable(page, tableKey({ cols: "table,col,map,entity,attr" }));
+  await expect(startSelect(page).locator("option:checked")).toHaveText("Everything in the scope");
 });

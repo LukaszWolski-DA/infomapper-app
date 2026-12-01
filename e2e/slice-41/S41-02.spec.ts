@@ -2,9 +2,19 @@
 // (Data types, Statuses, Classifications, "Only rows with a gap" with its tooltip), "Filter the rows" (every word, 150 ms
 // after the last keystroke), the gaps (a break from the source to the model) and the summary, sorting in three states,
 // "Pick at least one column" and "No rows" with its reason, "Related to" with the picker; every setting in the address.
+// Step 7 (Łukasz's notes 3 to 5): ↑ ↓ and j k walk a column of the table, "Previous item" and "Next item" in the drawer;
+// the drawer's item ticks its column ("{Column} column added"), its rows highlighted, or "{name} is not in these rows."
+// with "Start from this item"; a pick in the drawer asks the server for no table.
 
-import { expect, test } from "./fixtures";
+import { expect, test, type Page } from "./fixtures";
 import {
+  catalogUrl,
+  demoId,
+  drawer,
+  expectDrawerAt,
+  itemRef,
+  resultRows,
+  searchFor,
   cellsOf,
   cellTexts,
   columnCheck,
@@ -157,4 +167,131 @@ test("S41-02: Related to: the picker narrows to an entity and the entities relat
   // every relationship shown is one of Customer's
   const related = new Set((await cellTexts(page, "relEnt")).filter((x) => x && x !== "–"));
   for (const e of entities) if (e !== "Customer") expect(related.has("Customer"), e).toBe(true);
+});
+
+/** The items of a column's cells, in the rows' order (null for none). */
+const refsOf = (page: Page, column: string) => cellsOf(page, column).evaluateAll((xs) => xs.map((x) => x.getAttribute("data-ref")));
+/** The next row's item after `from` that is another one (the arrows' rule, `nextInColumn`). */
+const nextOther = (refs: (string | null)[], from: number, step: 1 | -1) => {
+  for (let j = from + step; j >= 0 && j < refs.length; j += step) if (refs[j] && refs[j] !== refs[from]) return j;
+  return -1;
+};
+const toast = (page: Page, text: string) => page.getByTestId("toast").filter({ hasText: text });
+const highlighted = (page: Page) => tableRows(page).and(page.locator('[data-current="true"]'));
+
+test("S41-02, note 3: ↑ ↓ and j k walk the column of the cell opened, skipping the same item; the drawer's buttons too", async ({ page }) => {
+  await signInTo(page, "Łukasz");
+  const cols = "table,col,map,entity,attr";
+  await openTable(page, { scope: RETAIL, cols });
+  const refs = await refsOf(page, "attr");
+  const first = refs.findIndex(Boolean);
+  await cellsOf(page, "attr").nth(first).getByTestId("button-lineage-cell").click();
+  await expectDrawerAt(page, refs[first]!);
+  await expect(drawer(page).getByTestId("button-drawer-previous")).toBeDisabled();
+  await expect(drawer(page).getByTestId("button-drawer-next")).toBeEnabled();
+  await expect(drawer(page).getByTestId("button-drawer-next")).toHaveAttribute("aria-label", "Next item");
+  await expect(drawer(page).getByTestId("button-drawer-previous")).toHaveAttribute("aria-label", "Previous item");
+  const second = nextOther(refs, first, 1);
+  await page.keyboard.press("ArrowDown");
+  await expectDrawerAt(page, refs[second]!);
+  await expect(highlighted(page).first()).toBeInViewport();
+  expect(await highlighted(page).evaluateAll((xs, r) => xs.every((x) => x.querySelector(`[data-ref="${r}"]`)), refs[second]!)).toBe(true);
+  const third = nextOther(refs, second, 1);
+  await page.keyboard.press("j");
+  await expectDrawerAt(page, refs[third]!);
+  await page.keyboard.press("k");
+  await expectDrawerAt(page, refs[nextOther(refs, third, -1)]!);
+  await drawer(page).getByTestId("button-drawer-next").click();
+  await expectDrawerAt(page, refs[third]!);
+  await drawer(page).getByTestId("button-drawer-previous").click();
+  await expectDrawerAt(page, refs[second]!);
+  await page.keyboard.press("ArrowUp");
+  await expectDrawerAt(page, refs[first]!);
+  // the column of the cell opened: a mapping's cells, its own column
+  const maps = await refsOf(page, "map");
+  const m = maps.findIndex(Boolean);
+  await cellsOf(page, "map").nth(m).getByTestId("button-lineage-cell").click();
+  await expectDrawerAt(page, maps[m]!);
+  await page.keyboard.press("ArrowDown");
+  await expectDrawerAt(page, maps[nextOther(maps, m, 1)]!);
+});
+
+test("S41-02, note 3: in the search, Previous item and Next item move through the results, disabled at the ends", async ({ page }) => {
+  await signInTo(page, "Łukasz");
+  await page.goto(catalogUrl({ scope: RETAIL }));
+  await searchFor(page, "customer");
+  const refs = await resultRows(page).evaluateAll((xs) => xs.map((x) => x.getAttribute("data-ref")!));
+  await resultRows(page).first().click();
+  await expectDrawerAt(page, refs[0]!);
+  await expect(drawer(page).getByTestId("button-drawer-previous")).toBeDisabled();
+  await drawer(page).getByTestId("button-drawer-next").click();
+  await expectDrawerAt(page, refs[1]!);
+  await drawer(page).getByTestId("button-drawer-previous").click();
+  await expectDrawerAt(page, refs[0]!);
+  await resultRows(page).last().click();
+  await expectDrawerAt(page, refs.at(-1)!);
+  await expect(drawer(page).getByTestId("button-drawer-next")).toBeDisabled();
+});
+
+test("S41-02, notes 4 and 5: a pick asks for no table; an item of a column not ticked ticks it with a toast; its rows highlighted", async ({ page }) => {
+  await signInTo(page, "Łukasz");
+  await openTable(page, { scope: RETAIL });
+  // the table's own action: its id from a change of the table
+  const ids = new Set<string>();
+  const onTable = page.waitForRequest((r) => r.method() === "POST" && !!r.headers()["next-action"]);
+  await pickButton(page, "Full path").click();
+  ids.add((await onTable).headers()["next-action"]!);
+  await expectTable(page, tableKey({ cols: "table,col,map,entity,attr,req" }));
+  await pickButton(page, "Model → requirements").click();
+  await expectTable(page, tableKey());
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    const id = r.headers()["next-action"];
+    if (r.method() === "POST" && id && ids.has(id)) asked.push(r.url());
+  });
+  // picks in the drawer: a cell, a chip of a ticked column, ← Back, the arrows
+  const customer = itemRef("entity", await demoId("entity", "Customer"));
+  const customerCell = page.locator(`[data-testid="cell-lineage"][data-ref="${customer}"]`).first();
+  await customerCell.getByTestId("button-lineage-cell").click();
+  await expectDrawerAt(page, customer, "Customer");
+  await expect(highlighted(page).first()).toBeVisible();
+  expect(await highlighted(page).count()).toBe(await tableRows(page).filter({ has: page.locator(`[data-ref="${customer}"]`) }).count());
+  const attribute = drawer(page).locator('[data-testid="button-drawer-link"][data-kind="attribute"]').first();
+  const attributeRef = itemRef("attribute", (await attribute.getAttribute("data-id"))!);
+  await attribute.click();
+  await expectDrawerAt(page, attributeRef);
+  await drawer(page).getByTestId("button-drawer-back").click();
+  await expectDrawerAt(page, customer);
+  await page.keyboard.press("ArrowDown");
+  await expect(drawer(page).getByTestId("details-catalog-item")).not.toHaveAttribute("data-item", customer);
+  await expect(drawer(page).getByTestId("details-catalog-item")).not.toHaveAttribute("aria-busy", "true");
+  expect(asked, "no table request on a pick").toEqual([]);
+  // a concept: its column is not ticked; the table ticks it and says so (one table request)
+  await customerCell.getByTestId("button-lineage-cell").click();
+  await expectDrawerAt(page, customer);
+  const concept = drawer(page).locator('[data-testid="button-drawer-link"][data-kind="concept"]').first();
+  const conceptRef = itemRef("concept", (await concept.getAttribute("data-id"))!);
+  await concept.click();
+  await expectDrawerAt(page, conceptRef);
+  await expect(toast(page, "Concept column added")).toBeVisible();
+  await expectTable(page, tableKey({ cols: "concept,entity,attr,req" }));
+  expect(asked.length).toBe(1);
+  await expect(highlighted(page).first()).toBeInViewport();
+  expect(await highlighted(page).count()).toBe(await tableRows(page).filter({ has: page.locator(`[data-ref="${conceptRef}"]`) }).count());
+});
+
+test("S41-02, note 4: the drawer's item in none of the rows: the quiet line and Start from this item", async ({ page }) => {
+  await signInTo(page, "Łukasz");
+  const customer = itemRef("entity", await demoId("entity", "Customer"));
+  const product = itemRef("entity", await demoId("entity", "Product"));
+  // related to Customer: Product is in none of the rows
+  await openTable(page, { scope: RETAIL, cols: "entity,rel", rel: customer, item: product });
+  await expectDrawerAt(page, product, "Product");
+  const line = page.getByTestId("text-table-missing");
+  await expect(line).toContainText("Product is not in these rows.");
+  await expect(highlighted(page)).toHaveCount(0);
+  await line.getByTestId("button-table-start-here").click();
+  await expectTable(page, tableKey({ start: product, cols: "table,col,map,attr,req" }));
+  await expect(line).toHaveCount(0);
+  await expect(page.getByTestId("button-table-start-item")).toHaveText("entity Product");
 });
