@@ -40,6 +40,7 @@ import type { ExportRequest } from "@/modules/infocatalog/domain/export-request"
 import { entryAt, entryTargetOf, tagList, type EntryState } from "@/modules/infocatalog/domain/entry";
 import { personalDataRule } from "@/modules/infocatalog/domain/personal-data";
 import { catalogBoxView, type CatalogBoxView } from "@/modules/infocatalog/domain/entry-view";
+import { withEntries } from "@/modules/infocatalog/domain/entry-items";
 import { INFOCATALOG_TABLES, type CatalogEntry } from "@/modules/infocatalog/domain/types";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
@@ -60,11 +61,17 @@ export const CATALOG_TABLES: readonly ModuleTable[] = [...new Set([...CATALOG_CO
 /** The tabs after "All": InfoMapper's, then the modules' in the contributions' order. */
 export const CATALOG_TABS: readonly CatalogTab[] = [...CORE_TABS, ...CATALOG_CONTRIBUTIONS.flatMap((c) => c.tabs ?? [])];
 
-/** Every item of one workspace: InfoMapper's kinds, then each module's. */
-export const workspaceCatalogItems = (snapshot: WorkspaceSnapshot<ModuleTable>): CatalogItem[] => [
-  ...coreCatalogItems(snapshot),
-  ...CATALOG_CONTRIBUTIONS.flatMap((c) => c.items?.(snapshot) ?? []),
-];
+/**
+ * Every item of one workspace: InfoMapper's kinds, then each module's; slice 42 (S42-05): with InfoCatalog's entries
+ * (their description and tags searched, the tags and the mark "Catalog"), a module kind placed by its lineage target.
+ */
+export function workspaceCatalogItems(snapshot: WorkspaceSnapshot<ModuleTable>): CatalogItem[] {
+  const items = [...coreCatalogItems(snapshot), ...CATALOG_CONTRIBUTIONS.flatMap((c) => c.items?.(snapshot) ?? [])];
+  const entries = ((snapshot.modules as Record<string, readonly unknown[]>).catalog_entry ?? []) as readonly CatalogEntry[];
+  if (!entries.length) return items;
+  const kinds = CATALOG_CONTRIBUTIONS.flatMap((c) => (c.lineage ? [c.lineage(snapshot)] : []));
+  return withEntries(items, entries, (item) => kinds.reduce<LineageTarget | null>((t, k) => t ?? k.target(item), null));
+}
 
 /** The index of a read: its workspaces' items, in the scope's order. */
 export function catalogIndexOf(read: CatalogRead<ModuleTable>): CatalogIndex {
@@ -462,7 +469,8 @@ export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>,
     name: item.name,
     path: item.path,
     workspace: { name: workspace.name, archived: workspace.archived, hasRole: workspace.hasRole },
-    marks: [...item.marks.map(markText), ...(workspace.archived ? [{ text: "Archived", tone: "plain" as const }] : [])],
+    // slice 42: the drawer has the Catalog box, so not the results' mark "Catalog"
+    marks: [...item.marks.filter((m) => m.t !== "catalog").map(markText), ...(workspace.archived ? [{ text: "Archived", tone: "plain" as const }] : [])],
     details,
     canvases: canvasesShowing(snapshot, item),
     documents: catalogDocuments(snapshot, item, viewer, state),
@@ -521,6 +529,7 @@ export async function catalogItemExport(userId: Uuid, unlocked: ReadonlySet<Uuid
     impact: item.impact,
     generated: when.generated,
     timeText: timeIn(when.offset),
+    catalog: item.catalog,
   });
 }
 

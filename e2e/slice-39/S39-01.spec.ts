@@ -20,7 +20,7 @@ import {
 } from "./helpers";
 
 const MAPPER_BULLETS = ["Entities, attributes, relationships and source tables on canvases", "Source-to-target mappings with review and approval", "Requirements, baselines and documentation"];
-const CATALOG_BULLETS = ["Entities, attributes, mappings, sources, requirements and classifications", "From the source column to the attribute and the requirement", "Where each item is used, on canvases and in documents"];
+const CATALOG_BULLETS = ["Entities, attributes, mappings, sources, requirements and classifications", "From the source column to the attribute and the requirement", "Descriptions, examples and tags written in the catalog"]; // slice 42 (S42-05): the third bullet
 const LEAD = "Two apps on one metadata repository: the model is built in InfoMapper and found, read and described in InfoCatalog. A change in one is seen in the other at once.";
 
 test("S39-01: without the licence sign-in goes to InfoMapper, there is no All apps, and /catalog is not found", async ({ page }) => {

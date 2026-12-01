@@ -11,7 +11,7 @@ import type { Entity, ModuleTable, Relationship } from "../types";
 import { physicalName, tableLocation } from "./physical";
 
 /** A mark on a result: Personal data, a status, a source object gone from its source. */
-export type CatalogMark = { t: "pii" } | { t: "status"; status: string } | { t: "missing" } | { t: "retired" };
+export type CatalogMark = { t: "pii" } | { t: "status"; status: string } | { t: "missing" } | { t: "retired" } | { t: "catalog" };
 
 /** What a search reads besides the name (A3.1 less the catalog's own fields). */
 export interface CatalogFields {
@@ -46,6 +46,11 @@ export interface CatalogItem {
    * workspace's home; none: the first of its entities' cards on the canvas (a concept).
    */
   readonly open?: CatalogOpen;
+  /**
+   * Slice 42 (S42-04, S42-05): the item's tags in the catalog (a module's own content, given after the items are built);
+   * a "#" query matches them whole (`match.ts`).
+   */
+  readonly tags?: readonly string[];
 }
 
 /** A canvas's arrival parameter (`?entity=`, `?row=`, …, Q9), or a workspace home's tab. */

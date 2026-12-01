@@ -547,3 +547,54 @@ No earlier test changed. Earlier specs run as single files because the drawer ch
 
 **Seen in them:** the demo's Customer counts as personal data under S40-04's rule (C7 a: an entity with a personal-data
 attribute), so its two made-up examples are behind "Show examples" too.
+
+### Łukasz's answer to step 4 (1 December 2026)
+
+Accepted, with the toasts "Catalog entry saved." and "Catalog entry removed.".
+
+## Step 5: shown and searched (1 December 2026)
+
+### What was built
+
+- **The entries in the items** (`src/modules/infocatalog/domain/entry-items.ts`, `withEntries`, applied by
+  `workspaceCatalogItems` in `src/compose/catalog.ts` whenever the read holds an entry): an item with a live entry gets its
+  description and its tags into `fields.other`, the ranking's last tier ("in a rule or another field"), its tags
+  (`CatalogItem.tags`) and the mark `{ t: "catalog" }`. A module kind finds its entry through its contribution's lineage
+  target (C1 a), without building the lineage index. **Examples are never searched.** Every reader of the items (the
+  search, the facets, the conditions, the lineage table, the drawer) sees the same items; the drawer leaves the mark out
+  (it has the box).
+- **"#" queries** (`src/domain/catalog/match.ts`, C6 a): `catalogQuery` splits at "#"; each part after a "#" is one tag,
+  folded as the search folds (case, accents, blanks); an item must have every tag asked, whole (`foldTag`). **Words before
+  the first "#" are an ordinary search combined with the tags** ("customer #core": items tagged Core that also match
+  "customer", ranked by the words' tier). I chose it because it costs nothing more, refuses nothing the person typed and
+  narrows as every other word does; a query of tags only puts every item found on tier 5, the usual order after it. A
+  lone "#" asks for nothing (the page's examples, as an empty query).
+- **Results:** the mark "Catalog" with the others, the tags "#Tag" under the path in Details. The app has one result
+  style (the table, one column below 900 px), not the prototype's compact and cards: both widths are tested.
+- **The drawer's tag chip** now runs the real tag search "#{tag}" in the current scope, every kind.
+- **Markdown of an item:** "## Catalog" after "## Impact": "*Written in InfoCatalog by {person}, {date}.*" (the date as
+  the export's other times, in the browser's offset), the description as a paragraph escaped as other text, "Tags: #a, #b",
+  the examples as a list ("- `value` — note — Made up"); on a personal-data item "{n} examples, hidden (personal data)."
+  (singular for one: "1 example, hidden (personal data)."; n is what the reader receives: a reader never receives a real
+  value, so a reader's n counts the made-up ones), or "_No catalog entry yet._"; a dimensional mapping "Catalog entries
+  for dimensional mappings come later.". The results' and the lineage table's exports are unchanged.
+- **The tile's third bullet:** "Descriptions, examples and tags written in the catalog".
+- **The address:** nothing needed. `q` is read and written by `URLSearchParams` (`#` as `%23`), so a reload and a link
+  keep a "#" search (S42-05 reloads one).
+
+### Tests
+
+| Test | What |
+| --- | --- |
+| `tests/catalog-tags.test.ts` (new, 5) | a query's tags (C6 a); tags matched whole and folded; on the demo "#Core" (three items), "#core", "#contact data", "#core #Contact data"; a description's word on tier 5 below a name; examples not searched; the mark and the tags |
+| `tests/catalog-exports.test.ts` (2 new, 5 changed) | "## Catalog" after Impact with an entry (escaping, tags, examples), on a personal-data item, without one, a dimensional mapping; the five earlier cases pass an item without an entry (`ItemExportInput.catalog` is required) |
+| `e2e/slice-42/S42-05.spec.ts` (new, 6) | "#Core", "#core", "#Contact data", "#core #contact data", a reload keeps it; "loyalty" and "crm" (a description below a name); the mark and the tags at 1,280 and 600 px; the drawer's chip; Markdown of the customers table (an entry), segment_code (none) and Customer.email (personal data); the tile's bullet |
+| `e2e/slice-39/S39-01.spec.ts` (changed) | the tile's third bullet, as expected |
+| `e2e/slice-41/S41-03.spec.ts` (changed) | it asserted no "## Catalog" ("until InfoCatalog 2"); now the item ends with "## Catalog" and "_No catalog entry yet._" (its seed has no entries); the other catalog sections still absent |
+
+### Checks
+
+- `npm run lint`, `npm run typecheck`: clean. `npm test`: 2,895 passed, 18 skipped.
+- Specs on the local e2e server, nothing else running: S42-05, S42-04, S39-01, S39-03, S40-03, S41-03: 32 passed, first
+  run.
+- No full run in this step (C9 a).

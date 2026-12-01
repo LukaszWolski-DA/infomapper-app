@@ -1,4 +1,4 @@
-// The landing zone's words (slice 39, S39-01: the PRD's texts; InfoCatalog's third bullet as agreed on 27 November 2026).
+// The landing zone's words (slice 39, S39-01: the PRD's texts; InfoCatalog's third bullet as agreed on 27 November 2026; slice 42, S42-05: the catalog's own content).
 
 export const LANDING_TITLE = "InfoLabs apps";
 export const LANDING_LEAD =
@@ -14,7 +14,7 @@ export const CATALOG_TILE = {
   name: "InfoCatalog",
   tag: "Find and describe",
   text: (organization: string) => `Search everything the modellers have built, across ${organization} or in one workspace, and see where each item comes from.`,
-  bullets: ["Entities, attributes, mappings, sources, requirements and classifications", "From the source column to the attribute and the requirement", "Where each item is used, on canvases and in documents"],
+  bullets: ["Entities, attributes, mappings, sources, requirements and classifications", "From the source column to the attribute and the requirement", "Descriptions, examples and tags written in the catalog"],
   button: "Open InfoCatalog",
 } as const;
 

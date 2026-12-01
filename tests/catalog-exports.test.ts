@@ -10,6 +10,7 @@ import { coreCatalogDetails, type CatalogDetails } from "@/domain/catalog/detail
 import { workspaceSnapshotOf, type StoredRows } from "@/domain/model/workspace-model";
 import type { ModuleTable } from "@/domain/types";
 import { BOM } from "@/modules/infocatalog/domain/csv";
+import type { CatalogBoxView } from "@/modules/infocatalog/domain/entry-view";
 import { GENERATOR, itemMarkdown, NO_DEFINITION, resultsCsv, resultsMarkdown, tableCsv, tableMarkdown, type ResultRow, type TableExportInput } from "@/modules/infocatalog/domain/exports";
 import { lineageTableRows, PICKABLE, QUICK_PICKS, type TableRows } from "@/modules/infocatalog/domain/lineage-table";
 
@@ -36,6 +37,8 @@ const tableInput = (t: TableRows, o: Partial<TableExportInput> = {}): TableExpor
   generated: GENERATED,
   ...o,
 });
+/** Slice 42: an item without a catalog entry (what every earlier case exports). */
+const NO_ENTRY: CatalogBoxView = { kind: "entry", writable: false, personalData: false, organization: "InfoMate", entry: null };
 const frontOf = (text: string) => text.split("\n---\n")[0]!.replace(/^---\n/, "");
 
 describe("an item as Markdown (S41-03)", () => {
@@ -54,7 +57,7 @@ describe("an item as Markdown (S41-03)", () => {
   };
   const lineage = { layers: [{ key: "columns", title: "Source columns", count: 14, chips: Array.from({ length: 14 }, (_, i) => ({ key: `c${i}`, label: `customers.col_${i}`, look: "physical" as const, ref: null })), more: 0 }] };
   const impact = { layers: [{ key: "fed", title: "Attributes fed", count: 3, chips: [], more: 0 }], total: 3 };
-  const md = itemMarkdown({ name: "Źródło | e-mail", kindLabel: "Attribute", path: "Customer", workspace: "Retail Co – DWH", organization: "InfoMate", details, lineage, impact, generated: GENERATED, timeText: () => "2026-11-20 09:30" });
+  const md = itemMarkdown({ name: "Źródło | e-mail", kindLabel: "Attribute", path: "Customer", workspace: "Retail Co – DWH", organization: "InfoMate", details, lineage, impact, catalog: NO_ENTRY, generated: GENERATED, timeText: () => "2026-11-20 09:30" });
 
   it("writes the front matter, the name, the line under it and the definition from InfoMapper", () => {
     expect(frontOf(md.text)).toBe(
@@ -79,12 +82,12 @@ describe("an item as Markdown (S41-03)", () => {
   });
 
   it("says when there is no definition, no lineage and nothing depending; a mapping has no Definition", () => {
-    const empty = itemMarkdown({ name: "X", kindLabel: "Entity", path: "", workspace: "W", organization: "O", details: { facts: [], texts: [], groups: [] }, lineage: { layers: [] }, impact: { layers: [], total: 0 }, generated: GENERATED, timeText: (x) => x });
+    const empty = itemMarkdown({ name: "X", kindLabel: "Entity", path: "", workspace: "W", organization: "O", details: { facts: [], texts: [], groups: [] }, lineage: { layers: [] }, impact: { layers: [], total: 0 }, catalog: NO_ENTRY, generated: GENERATED, timeText: (x) => x });
     expect(empty.text).toContain(`*From InfoMapper.*\n\n${NO_DEFINITION}`);
     expect(empty.text).toContain("Nothing feeds or uses it yet.");
     expect(empty.text).toContain("Nothing depends on it yet.");
     expect(empty.text).not.toContain("## Characteristics");
-    const mapping = itemMarkdown({ name: "m", kindLabel: "Mapping", path: "", workspace: "W", organization: "O", details: { facts: [], texts: [], groups: [] }, lineage: null, impact: null, generated: GENERATED, timeText: (x) => x });
+    const mapping = itemMarkdown({ name: "m", kindLabel: "Mapping", path: "", workspace: "W", organization: "O", details: { facts: [], texts: [], groups: [] }, lineage: null, impact: null, catalog: NO_ENTRY, generated: GENERATED, timeText: (x) => x });
     expect(mapping.text).not.toContain("## Definition");
     expect(mapping.text).not.toContain("## Lineage");
   });
@@ -95,12 +98,57 @@ describe("an item as Markdown (S41-03)", () => {
     const items = new Map(workspaceCatalogItems(snapshot).map((i) => [`${i.kind}:${i.id}`, i]));
     const item = items.get(`source_system:${crm.id}`)!;
     const details = coreCatalogDetails(snapshot, item, { item: (kind, id) => items.get(`${kind}:${id}`), lastImports: {} })!;
-    const md = itemMarkdown({ name: item.name, kindLabel: item.kindLabel, path: item.path, workspace: "Retail Co – DWH", organization: "InfoMate", details, lineage: { layers: [] }, impact: { layers: [], total: 0 }, generated: GENERATED, timeText: (x) => x });
+    const md = itemMarkdown({ name: item.name, kindLabel: item.kindLabel, path: item.path, workspace: "Retail Co – DWH", organization: "InfoMate", details, lineage: { layers: [] }, impact: { layers: [], total: 0 }, catalog: NO_ENTRY, generated: GENERATED, timeText: (x) => x });
     expect(md.text).toContain(`## Definition\n\n*From InfoMapper.*\n\n${NO_DEFINITION}\n`);
     expect(md.text).not.toContain("\nNo definition in the model yet.");
     // with a description, the description
     const described = { ...details, texts: [{ title: "Definition", text: "Customers and contacts." }] };
-    expect(itemMarkdown({ name: "CRM", kindLabel: "Source system", path: "", workspace: "W", organization: "O", details: described, lineage: null, impact: null, generated: GENERATED, timeText: (x) => x }).text).toContain("*From InfoMapper.*\n\nCustomers and contacts.");
+    expect(itemMarkdown({ name: "CRM", kindLabel: "Source system", path: "", workspace: "W", organization: "O", details: described, lineage: null, impact: null, catalog: NO_ENTRY, generated: GENERATED, timeText: (x) => x }).text).toContain("*From InfoMapper.*\n\nCustomers and contacts.");
+  });
+});
+
+describe("an item's Catalog section (slice 42, S42-05)", () => {
+  const base = { name: "email", kindLabel: "Attribute", path: "Customer", workspace: "W", organization: "InfoMate", details: { facts: [], texts: [], groups: [] }, lineage: null, impact: { layers: [], total: 0 }, generated: GENERATED, timeText: (x: string) => `at ${x.slice(0, 10)}` };
+  const entry = {
+    version: 2,
+    description: "Line one | two\n# not a heading",
+    examples: [
+      { value: "a`b", note: "the note", madeUp: true },
+      { value: "REAL", note: null, madeUp: false },
+    ],
+    tags: ["Core", "Contact data"],
+    changedBy: "Anna Nowak",
+    changedAt: "2026-12-01T10:00:00.000Z",
+  };
+  const box = (over: Partial<Extract<CatalogBoxView, { kind: "entry" }>> = {}): CatalogBoxView => ({ ...(NO_ENTRY as Extract<CatalogBoxView, { kind: "entry" }>), entry, ...over });
+
+  it("comes after Impact: who and when, the description escaped, the tags, the examples", () => {
+    const md = itemMarkdown({ ...base, catalog: box() }).text;
+    expect(md.indexOf("## Catalog")).toBeGreaterThan(md.indexOf("## Impact"));
+    expect(md).toContain(
+      [
+        "## Catalog",
+        "",
+        "*Written in InfoCatalog by Anna Nowak, at 2026-12-01.*",
+        "",
+        "Line one \\| two",
+        "\\# not a heading",
+        "",
+        "Tags: #Core, #Contact data",
+        "",
+        "- ``a`b`` — the note — Made up",
+        "- `REAL` — Real value",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("on a personal-data item only the examples' number; without an entry the italic line; a dimensional mapping's own words", () => {
+    const pii = itemMarkdown({ ...base, catalog: box({ personalData: true }) }).text;
+    expect(pii).toContain("Tags: #Core, #Contact data\n\n2 examples, hidden (personal data).\n");
+    expect(pii).not.toContain("REAL");
+    expect(itemMarkdown({ ...base, catalog: NO_ENTRY }).text).toContain("## Catalog\n\n_No catalog entry yet._\n");
+    expect(itemMarkdown({ ...base, catalog: { kind: "none" } }).text).toContain("## Catalog\n\nCatalog entries for dimensional mappings come later.\n");
   });
 });
 

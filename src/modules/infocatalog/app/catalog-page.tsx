@@ -862,6 +862,12 @@ function Row({ row, cols, many, current, onOpen }: { row: CatalogRowView; cols: 
       </span>
       <span role="cell" data-testid="text-result-path" className="min-w-0 text-[12.5px] text-im-ink-2 [overflow-wrap:anywhere]">
         <Marked text={row.path} ranges={row.pathRanges} />
+        {/* slice 42 (S42-05): the item's catalog tags after the path */}
+        {row.tags.length > 0 && (
+          <span data-testid="text-result-tags" className="mt-0.5 block text-xs text-im-ink-3">
+            {row.tags.map((t) => `#${t}`).join(" ")}
+          </span>
+        )}
       </span>
       {many && (
         <span role="cell" data-testid="text-result-workspace" className="min-w-0 text-[12.5px] text-im-ink-2 [overflow-wrap:anywhere]">
