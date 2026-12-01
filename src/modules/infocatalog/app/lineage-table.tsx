@@ -12,7 +12,7 @@ import { Popover } from "radix-ui";
 import { buttonVariants } from "@/ui/components/button";
 import { Check } from "@/ui/components/check";
 import { chipVariants, filterChipVariants } from "@/ui/components/chip";
-import { SortHeader, TABLE, TABLE_CELL, TABLE_CELL_BUTTON, TABLE_CURRENT_ROW, TABLE_FRAME, TABLE_LINK, TABLE_GAP_CELL, TABLE_GAP_ROW, TABLE_GROUP_ROW, type SortDirection } from "@/ui/components/data-table";
+import { BreakAt, SortHeader, TABLE, TABLE_CELL, TABLE_CELL_BUTTON, TABLE_CURRENT_ROW, TABLE_FRAME, TABLE_LINK, TABLE_GAP_CELL, TABLE_GAP_ROW, TABLE_GROUP_ROW, type SortDirection } from "@/ui/components/data-table";
 import { Input } from "@/ui/components/input";
 import { MENU_CONTENT, MENU_HEAD } from "@/ui/components/menu";
 import { Select } from "@/ui/components/select";
@@ -178,7 +178,7 @@ export function LineageTable({ view, organization, busy, drawerItem, current, fi
       <div className="pt-3">
         {missing && (
           <p data-testid="text-table-missing" className="m-0 mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-im-ink-3">
-            <span className="min-w-0 [overflow-wrap:anywhere]">{FOLLOW_TEXTS.notInRows(missing.name)}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{FOLLOW_TEXTS.notInRows(missing.name, view.total > view.rows.length)}</span>
             <button type="button" data-testid="button-table-start-here" className={buttonVariants({ variant: "quiet", size: "sm" })} onClick={missing.onStart}>
               {FOLLOW_TEXTS.startHere}
             </button>
@@ -243,9 +243,13 @@ function Cell({ cell, column, cellRef: ref, current, onOpen }: { cell: TableCell
     <>
       <span className="inline-flex max-w-full items-baseline gap-1">
         {cell.dq && <span className="flex-none rounded-[3px] bg-im-warn-soft px-1 text-[10.5px] font-medium text-im-warn">DQ</span>}
-        <span data-testid="text-lineage-cell" className={cn("min-w-0", cell.m && "font-mono text-[12px]", cell.mu && "text-im-ink-3")}>{cell.t}</span>
+        <span data-testid="text-lineage-cell" className={cn("min-w-0", cell.m && "font-mono text-[12px]", cell.mu && "text-im-ink-3")}>
+          <BreakAt text={cell.t} />
+        </span>
       </span>
-      {cell.s && <small className="block text-[11.5px] text-im-ink-3">{cell.s}</small>}
+      {cell.s && <small className="block text-[11.5px] text-im-ink-3">
+          <BreakAt text={cell.s} />
+        </small>}
       {cell.mk && cell.mk.length > 0 && (
         <span className="mt-0.5 flex flex-wrap gap-1">
           {cell.mk.map((m) => (

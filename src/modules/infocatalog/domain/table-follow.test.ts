@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { columnsFor, DEFAULT_COLUMNS, QUICK_PICKS } from "./lineage-table";
-import { columnOfKind, contextKey, followColumn, nextInColumn, tableOnOpen, type TableContext } from "./table-follow";
+import { columnOfKind, contextKey, FOLLOW_TEXTS, followColumn, nextInColumn, tableOnOpen, type TableContext } from "./table-follow";
 import { DEFAULT_TABLE, RESULTS_START, SCOPE_START, type TableState } from "./table-address";
 import { columnRefs, rowsHolding, type CatalogTableView } from "./table-view";
 
@@ -99,5 +99,13 @@ describe("the arrows' next cell (slice 41, step 7, note 3)", () => {
     expect(rowsHolding(view, ENTITY)).toEqual([0, 1]);
     expect(rowsHolding(view, COLUMN)).toEqual([0]);
     expect(rowsHolding(view, null)).toEqual([]);
+  });
+});
+
+describe("the follow texts (slice 41, Łukasz's answers to step 7b)", () => {
+  it("names the column added and says which rows the item is not in", () => {
+    expect(FOLLOW_TEXTS.columnAdded("Source column")).toBe("Column added: Source column");
+    expect(FOLLOW_TEXTS.notInRows("Customer", false)).toBe("Customer is not in these rows.");
+    expect(FOLLOW_TEXTS.notInRows("Customer", true)).toBe("Customer is not in the first 500 rows.");
   });
 });

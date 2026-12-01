@@ -5,7 +5,7 @@
 //     results or everything in the scope; an unchanged context keeps the table's settings.
 //   - The arrows' next cell (note 3): the previous or next row's item in one column, skipping rows with the same item.
 
-import { columnsFor, startsTable, type ColumnKey, type PickKey } from "./lineage-table";
+import { columnsFor, startsTable, TABLE_LIMIT, type ColumnKey, type PickKey } from "./lineage-table";
 import { DEFAULT_TABLE, RESULTS_START, SCOPE_START, type TableState } from "./table-address";
 import { parseItemRef } from "./item";
 
@@ -77,10 +77,13 @@ export function followColumn(shown: readonly ColumnKey[], opened: ColumnKey | nu
   return col && shown.includes(col) ? col : null;
 }
 
-/** Note 4: "{Column} column added", "{name} is not in these rows.", "Start from this item". */
+/**
+ * Note 4: "Column added: {Column}" (Łukasz's answers to step 7b), "{name} is not in these rows." or, when the table has
+ * more rows than it shows, "{name} is not in the first 500 rows.", "Start from this item".
+ */
 export const FOLLOW_TEXTS = {
-  columnAdded: (label: string) => `${label} column added`,
-  notInRows: (name: string) => `${name} is not in these rows.`,
+  columnAdded: (label: string) => `Column added: ${label}`,
+  notInRows: (name: string, more: boolean) => (more ? `${name} is not in the first ${TABLE_LIMIT.toLocaleString("en")} rows.` : `${name} is not in these rows.`),
   startHere: "Start from this item",
   previous: "Previous item",
   next: "Next item",
