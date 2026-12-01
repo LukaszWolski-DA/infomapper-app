@@ -9,12 +9,12 @@
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { CatalogHome, catalogOrganization, catalogReadableFor } from "@/compose/catalog-pages";
-import { catalogItemView, catalogSearchView, stateOf } from "@/compose/catalog";
+import { catalogItemView, catalogSearchView, catalogTableView, stateOf } from "@/compose/catalog";
 import { getDataStore, isPostgresMode } from "@/data";
 import { LAST_WORKSPACE_COOKIE } from "../_lib/preferences";
 import { getSession } from "../_lib/session";
 import { TimingRecord } from "../_lib/timing";
-import { catalogItemAction, catalogSearchAction } from "./actions";
+import { catalogItemAction, catalogSearchAction, catalogTableAction } from "./actions";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -36,6 +36,8 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
   // slice 39 (S39-04, C7): an item's own address opens its drawer; one the person may not read is not found
   const item = state.item ? await catalogItemView(user.id, session.unlocked, readable, organization.id, state.item) : null;
   if (state.item && !item) notFound();
+  // slice 41 (S41-01): an address on the lineage table opens it with its rows
+  const table = state.tab === "lineage" ? await catalogTableView(user.id, session.unlocked, readable, view.state) : null;
   return (
     <>
       <CatalogHome
@@ -46,6 +48,8 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
         search={catalogSearchAction}
         item={item}
         openItem={catalogItemAction}
+        table={table}
+        tableAction={catalogTableAction}
       />
       {/* slice 39, step 7b: the page's timing record, last (AD-37; INFOMAPPER_TIMING=1 only) */}
       <TimingRecord />

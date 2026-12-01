@@ -14,7 +14,8 @@ import type { ModuleTable } from "@/domain/types";
 import { buildDocument } from "@/modules/infodocumenter/domain/document";
 import type { DocumentTree } from "@/modules/infodocumenter/domain/document";
 import { label, type LabelKey } from "@/modules/infodocumenter/domain/labels";
-import { codeSpan, documentMarkdown, escapeText, localTimestamp, markdownFileName } from "@/modules/infodocumenter/domain/markdown";
+import { codeSpan, escapeText, localTimestamp } from "@/domain/markdown/markdown";
+import { documentMarkdown, markdownFileName } from "@/modules/infodocumenter/domain/markdown";
 import { attributeWord, erDiagram, figureDiagram, MERMAID_MAX_CHARS, typeWord } from "@/modules/infodocumenter/domain/mermaid";
 import { demoDb, demoDocuments, documentOf, everySection, framedDb, GENERATED, stageOneDocument, treeOf } from "./lib/markdown-documents";
 

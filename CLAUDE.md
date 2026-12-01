@@ -139,7 +139,14 @@ both ways along mappings, calculations and dimensional mappings; requirements by
 attributes it feeds) and Impact (what depends on an item, with its canvases and documents), from one lineage function in
 InfoMapper's domain; the facets (Classification, Status, System, Gaps) with live counts, conditions across layers ("has"
 or "has no"), the query line with Copy, and `f=` and `c=` in the catalog's address. Its 1 s bar for a filtered search
-and the drawer is judged on `dev`'s preview after the merge.
+and the drawer is judged on `dev`'s preview after the merge. Slice 41 (D-93, AD-43) adds the "Lineage table" tab (one
+row per path over the ticked columns, from the one lineage function, built on the server, the first 500 drawn; quick
+picks, Columns, Show, gaps as breaks from the source to the model, the row filter, three-state sort, "related to", every
+setting in the address; it takes the drawer's item or the search as its start when the context changed, follows the
+drawer's item and walks a column with ↑ ↓), Markdown of an item, the results and the table and CSV of the results and the
+table (streamed by `GET /catalog/export`), and the details window for a second screen (`/catalog/window`, steered over a
+`BroadcastChannel` that carries only an item's address); its bars (1 s, 1 s, 2 s) are judged on `dev`'s preview after
+the merge.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -542,6 +549,31 @@ list up to date in each sub-slice):
   `src/ui/components/chip.tsx` (`conditionChipVariants`, …) and `drawer.tsx` (`LINEAGE_*`, `lineageNodeVariants`).
   `<main>` adds `data-filters` and `data-conditions`. **A later facet or condition layer** adds its values or layers there
   and its words to the query line.
+- **The lineage table** (slice 41, D-93): the rows in `src/modules/infocatalog/domain/lineage-table.ts` (`lineageTableRows`
+  over each workspace's `LineageIndex` and snapshot; the columns, the picks, the kinds' layers `columnsFor`, the gaps
+  `GAP_COLUMNS`, the sort, `tableRowsView`, `TABLE_LIMIT` 500), the page's answer in `table-view.ts` (`CatalogTableView`:
+  short keys, `cellRef`, `columnRefs`, `rowsHolding`), the address in `table-address.ts` (`tab`, `start`, `cols`, `show`,
+  `rel`, `lf`, `sort`; `TableState`, `DEFAULT_TABLE`), the table and the drawer together in `table-follow.ts`
+  (`tableOnOpen`, `contextKey`, `nextInColumn`, `followColumn`, `columnOfKind`, `FOLLOW_TEXTS`); the server's request is
+  `catalogTableView` (`src/compose/catalog.ts`) through `catalogTableAction`; the screen `app/lineage-table.tsx`, the shared
+  `src/ui/components/data-table.tsx` (`SortHeader`, `BreakAt`, `TABLE_*`). The table adds no rule to the lineage:
+  `LineageIndex.feedsReading` and `entityItemRequirements` are the function's own reverses (AD-42's note).
+  `<main>` adds `data-tab` and `data-table` (the table's settings as the address writes them). **A later column** goes
+  into `COLUMN_ORDER` with its label, its cell and, if it can break the chain from the source, `GAP_COLUMNS`.
+- **The exports** (slice 41, D-93): the Markdown pieces are InfoMapper's (`src/domain/markdown/markdown.ts`), guarded for
+  InfoDocumenter by `tests/document-markdown-bytes.test.ts` (a later intended change of its Markdown updates the hashes in
+  the same pull request, with the reason); InfoCatalog's files in `domain/exports.ts` and `csv.ts` (semicolons, CRLF,
+  the byte order mark, the formula guard), made on the server by `catalogExportResponse` (`src/compose/catalog.ts`) and
+  streamed by `GET /catalog/export` (`src/app/catalog/export/route.ts`, the request `export-request.ts`); the dialog is
+  `src/ui/components/export-dialog.tsx` (InfoDocumenter's `MarkdownDialog` its texts over it), InfoCatalog's buttons
+  `app/exports.tsx`. **A later export** is made on the server through the same route and rights, never from the rows the
+  page holds.
+- **The details window** (slice 41, AD-43): the route `/catalog/window` (`src/app/catalog/window/page.tsx`,
+  `app/window-page.tsx`), the drawer's `variant: "window"` and `onNavigate`; the messages and both sides' reducers in
+  `domain/window.ts` (`windowMessageOf` drops anything but an item's address and the lifecycle); the main tab's channel in
+  `catalog-page.tsx` (`im-catalog-window` in `sessionStorage`, `BroadcastChannel("infocatalog-window:{id}")`, the popup
+  named per tab). **A later message** carries an address or a lifecycle step only, never model data; each window reads
+  through the port.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables (InfoCatalog, slice 39) has nothing in the registry, no baseline flags and no cascades.
@@ -1414,6 +1446,17 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   without a role (`annaWithoutRole`). `<main>`'s `data-filters` (joined by `|`) and `data-conditions` (by `;`) say which
   answer the page shows.
 
+  Slice 41's fixtures are slice 40's (`seed` "full" by default). Its helpers open the tab and the table (`viewTab`,
+  `openTable`, `expectTable` with `tableKey`: `<main>`'s `data-tab` and `data-table`, never the address, which changes
+  before the answer), read its settings and rows (`startSelect`, `pickButton`, `columnCheck`, `showCheck`, `rowFilter`,
+  `summary`, `rowCount`, `tableRows`, `cellsOf`, `cellTexts`, `headers`, `sortButton`, `emptyBox`) and check the page's
+  width (`expectPageNotWider`). A table's row holding the drawer's item has `data-current`; a cell its item's `data-ref`
+  (repeated cells too). S41-02 tells the table's own server action from the item's by the `next-action` header of a
+  table change. S41-05 drives the details window as a second page of the same context (`page.waitForEvent("popup")`)
+  and a blocked one by stubbing `window.open` in an init script; it waits until the window has hydrated
+  (`windowHydrated`: React's props on its pin button) before a click in it, since a click on a server-rendered button
+  before hydration is lost (step 8's flake). Downloads are read from Playwright's `download` event.
+
   The undo history lives in the server's memory and is empty again after each reseed.
 - In development the canvas counts its commits in `window.__imCanvasCommits` (slice 2c): `S2C-12.spec.ts` checks that
   nothing re-renders a canvas with collapsed frames while it is idle or panned and zoomed, `S3A-14-idle.spec.ts` the same
@@ -1613,7 +1656,8 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   - **Access** is `workspaceAccess` (`shell.ts`), shared with `loadShellFor`.
   - **The proxy's exception:** without a session a thumbnail's path answers 401 instead of the redirect, and the proxy
     writes no preference cookie on it (`THUMBNAIL_PATH` in `src/proxy.ts`). A later resource the browser fetches for a
-    page follows AD-32 and needs the same exception.
+    page follows AD-32 and needs the same exception, as InfoCatalog's export does since slice 41 (`EXPORT_PATH`,
+    `/catalog/export`).
   - **F3:** nothing of the thumbnails goes into `loadProjectView` or the canvas page.
   - `NOTE_MINI` is in `src/ui/note-colors.ts` and `NO_CONCEPT_COLOR` in `src/domain/model/concept-colors.ts`, shared
     with the canvas.

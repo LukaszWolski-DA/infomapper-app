@@ -17,27 +17,67 @@
 // open, the four facets' chips. The values ticked are in the address (`f=`, C7); an answer the server cleaned of
 // values no item in scope has writes its own address. S40-04: the conditions' chips, "+ Condition" and the query line
 // with "Copy" under them, the conditions in the address too (`c=`).
+//
+// Slice 41 (S41-01, S41-02): the tabs "Search" and "Lineage table" in the bar; the table's settings in the address too
+// (`table-address.ts`), each change asking the server for the table (`catalogTableAction`), the row filter 150 ms after
+// the last keystroke; a cell opens its item in the drawer, which works in both tabs; the drawer's "Open as a table" and
+// its "+{n} more" open the table from its item.
+//
+// S41-05: the drawer's icon button opens the details window (`window-page.tsx`) for a second screen, named per tab and
+// joined by this tab's `BroadcastChannel` (`domain/window.ts`); while it is open the drawer stays closed, the results or
+// the table take the width, and every item picked (a result, ↑ ↓ or j k, a table's cell) is sent to it as an address
+// only; when it closes the drawer comes back with the current item. A reload finds the window again (`hello`, `here`).
+//
+// Step 7 (Łukasz's acceptance notes, `domain/table-follow.ts`): a table's cell puts the drawer's item on "← Back"'s
+// trail, and the start item's name opens it (1); the tab takes the context when it changed since the table last saw it
+// (2); in the table ↑ ↓ and j k walk one column, and the drawer has "Previous item" and "Next item" in both tabs (3); the
+// table ticks the column of the drawer's item, highlights its rows and says when it is in none (4); a pick asks the
+// server for the item only, never for the table (5).
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PlatformBar, type PlatformUser } from "@/app/_components/platform-bar";
 import type { CatalogLink } from "@/domain/catalog/details";
 import type { TextRange } from "@/domain/catalog/match";
 import type { CatalogOrganization } from "@/domain/permissions";
-import { dropCatalogReturn } from "@/ui/catalog-return";
+import { dropCatalogReturn, keepCatalogReturn } from "@/ui/catalog-return";
+import { shownTheme } from "@/ui/theme-sync";
 import { chipVariants, filterChipVariants } from "@/ui/components/chip";
 import { Drawer, DRAWER_ROOM } from "@/ui/components/drawer";
 import { useToast } from "@/ui/components/toast";
 import { Input } from "@/ui/components/input";
 import { Select } from "@/ui/components/select";
 import { TAB_COUNT, tabsListVariants, tabVariants } from "@/ui/components/tabs";
+import { buttonVariants } from "@/ui/components/button";
 import { cn } from "@/ui/lib/utils";
 import { addressOf } from "../domain/address";
-import { itemRefText, type CatalogItemView } from "../domain/item";
+import { DEFAULT_TABLE } from "../domain/table-address";
+import { itemRefText, parseItemRef, type CatalogItemView } from "../domain/item";
 import { ALL_TAB } from "../domain/search";
 import { scopeOptions, type CatalogRowView, type CatalogState, type CatalogView } from "../domain/view";
+import { tableParams, type CatalogTabKey, type TableState } from "../domain/table-address";
+import { COLUMN_LABELS, columnsFor, PICKABLE, startsTable, type ColumnKey } from "../domain/lineage-table";
+import { columnRefs, rowsHolding, type CatalogTableView } from "../domain/table-view";
+import { columnOfKind, contextKey, FOLLOW_TEXTS, followColumn, nextInColumn, tableOnOpen, type TableContext } from "../domain/table-follow";
 import { ConditionChips, QueryLine } from "./conditions";
+import { LineageTable } from "./lineage-table";
+import { ExportButtons, useExports } from "./exports";
 import { FacetChips, FiltersLine } from "./filters";
 import { ItemDrawer } from "./item-drawer";
+import { channelName, MAIN_START, mainReduce, WINDOW_FEATURES, WINDOW_TEXTS, windowAddress, windowMessageOf, windowName, type MainSide, type WindowMessage } from "../domain/window";
+
+/** This tab's channel id, kept in the tab's `sessionStorage` so a reload finds its window again (§ 8). */
+const WINDOW_ID_KEY = "im-catalog-window";
+function tabChannelId(): string {
+  try {
+    const known = window.sessionStorage.getItem(WINDOW_ID_KEY);
+    if (known && /^[a-z0-9-]{8,64}$/.test(known)) return known;
+    const id = crypto.randomUUID();
+    window.sessionStorage.setItem(WINDOW_ID_KEY, id);
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
 
 export const SEARCH_PLACEHOLDER = "Search entities, attributes, sources, mappings, requirements, relationships…";
 export const EXAMPLE_SEARCHES = ["customer", "personal data", "cust_no", "email", "REQ-102", "order status"] as const;
@@ -54,6 +94,9 @@ export interface CatalogPageProps {
   /** The item its address opens (step 6), or none. */
   item: CatalogItemView | null;
   openItem: (org: string, ref: string) => Promise<{ ok: true; item: CatalogItemView } | { ok: false }>;
+  /** Slice 41: the lineage table's first answer (when the address opens that tab), or none. */
+  table: CatalogTableView | null;
+  tableAction: (state: CatalogState) => Promise<{ ok: true; view: CatalogTableView } | { ok: false }>;
 }
 
 const NOT_IN_CATALOG = "That item is not in InfoCatalog.";
@@ -63,7 +106,17 @@ const inTextField = (t: EventTarget | null) => {
   return !!el && typeof el.closest === "function" && (!!el.closest("input, textarea, select, [contenteditable='true']") || el.isContentEditable);
 };
 
-export function CatalogPage({ user, organization, organizations, view: first, search, item: firstItem, openItem }: CatalogPageProps) {
+export const TAB_SEARCH = "Search";
+export const TAB_LINEAGE = "Lineage table";
+
+/** The table's settings as the address writes them: what `data-table` says the page shows. */
+const tableKey = (tab: CatalogTabKey, t: TableState) => {
+  const p = new URLSearchParams();
+  tableParams(tab, t, p);
+  return p.toString();
+};
+
+export function CatalogPage({ user, organization, organizations, view: first, search, item: firstItem, openItem, table: firstTable, tableAction }: CatalogPageProps) {
   const [view, setView] = useState(first);
   const [q, setQ] = useState(first.state.q);
   const asked = useRef(0);
@@ -75,14 +128,46 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   const [trail, setTrail] = useState<readonly CatalogItemView[]>([]);
   const [busy, setBusy] = useState(false);
   const itemNow = useRef<string | null>(firstItem?.ref ?? null);
+  // S41-05: the item picked (the drawer's, or the window's while it is open) and the details window's side
+  const [picked, setPicked] = useState<string | null>(firstItem?.ref ?? null);
+  const [win, setWin] = useState<MainSide>(MAIN_START);
+  const winNow = useRef<MainSide>(MAIN_START);
+  const winRef = useRef<Window | null>(null);
+  const channel = useRef<{ id: string; ch: BroadcastChannel } | null>(null);
+  const post = (m: WindowMessage) => channel.current?.ch.postMessage(m);
   const itemAsked = useRef(0);
   const stateNow = useRef({ state: first.state, q: first.state.q });
   useEffect(() => {
     stateNow.current = { state: view.state, q };
   }, [view.state, q]);
 
-  /** The address of what the page shows now: the search, and the item in the drawer. */
-  const addressNow = useCallback(() => addressOf({ ...stateNow.current.state, q: stateNow.current.q, item: itemNow.current }), []);
+  // slice 41: the tab and the table's settings, the newest asked for (the search's state keeps its own)
+  const [tab, setTab] = useState<CatalogTabKey>(first.state.tab);
+  const tabNow = useRef<CatalogTabKey>(first.state.tab);
+  const tableNow = useRef<TableState>(firstTable?.state.table ?? first.state.table);
+  const [tableView, setTableView] = useState<CatalogTableView | null>(firstTable);
+  const [tableBusy, setTableBusy] = useState(false);
+  const [rowFilter, setRowFilter] = useState((firstTable?.state.table ?? first.state.table).filter);
+  const tableAsked = useRef(0);
+  const filterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // step 7 (note 3): the table's cell last opened (its row and column), which the arrows walk from
+  const [cursor, setCursor] = useState<{ row: number | null; column: ColumnKey | null }>({ row: null, column: null });
+  // step 7 (note 2): the context the table saw last (null: never opened in this page and its settings the defaults)
+  const contextNow = (): TableContext => ({ item: itemNow.current, q: stateNow.current.q, kind: stateNow.current.state.kind, filters: stateNow.current.state.filters, conditions: stateNow.current.state.conditions });
+  const lastContext = useRef<string | null>(
+    first.state.tab === "lineage" || tableKey("lineage", first.state.table) !== tableKey("lineage", DEFAULT_TABLE)
+      ? contextKey({ item: first.state.item, q: first.state.q, kind: first.state.kind, filters: first.state.filters, conditions: first.state.conditions })
+      : null,
+  );
+  // step 7 (note 4): the drawer's item the table has followed already (its column ticked once, not again)
+  const followed = useRef<string | null>(first.state.tab === "lineage" ? first.state.item : null);
+
+  // slice 41 (S41-03, S41-04): the exports, each made on the server from the state the page shows
+  const exports = useExports();
+  const stateForExport = (): CatalogState => ({ ...stateNow.current.state, q: stateNow.current.q, item: itemNow.current, tab: tabNow.current, table: tableNow.current });
+
+  /** The address of what the page shows now: the search, the tab and the table, and the item in the drawer. */
+  const addressNow = useCallback(() => addressOf({ ...stateNow.current.state, q: stateNow.current.q, item: itemNow.current, tab: tabNow.current, table: tableNow.current }), []);
 
   // slice 40: the filters open (the facets' chips and counts come with every answer while they are)
   const [panel, setPanel] = useState(false);
@@ -90,8 +175,8 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   const ask = (state: CatalogState, open: boolean = panelNow.current) => {
     const n = ++asked.current;
     stateNow.current = { state, q: state.q };
-    window.history.replaceState(null, "", addressOf({ ...state, item: itemNow.current }));
-    void search({ ...state, panel: open }).then((r) => {
+    window.history.replaceState(null, "", addressNow());
+    void search({ ...state, tab: tabNow.current, table: tableNow.current, panel: open }).then((r) => {
       if (n !== asked.current || !r.ok) return;
       setView(r.view);
       // values no item in scope has are dropped by the server (C7): the address says what is shown
@@ -102,9 +187,80 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     });
   };
 
+  /** Slice 41: asks the server for the table of these settings (and the search's scope, text, filters and conditions). */
+  const askTable = useCallback(
+    (table: TableState, scope: string | null = stateNow.current.state.scope) => {
+      const n = ++tableAsked.current;
+      tableNow.current = table;
+      stateNow.current = { state: { ...stateNow.current.state, scope }, q: stateNow.current.q };
+      window.history.replaceState(null, "", addressNow());
+      setTableBusy(true);
+      void tableAction({ ...stateNow.current.state, q: stateNow.current.q, item: itemNow.current, tab: "lineage", table }).then((r) => {
+        if (n !== tableAsked.current) return;
+        setTableBusy(false);
+        if (!r.ok) return;
+        setTableView(r.view);
+        setCursor((c) => ({ ...c, row: null }));
+        // a start or a "related to" the server dropped: the address says what is shown
+        if (tableKey("lineage", r.view.state.table) !== tableKey("lineage", table)) {
+          tableNow.current = r.view.state.table;
+          window.history.replaceState(null, "", addressNow());
+        }
+      });
+    },
+    [addressNow, tableAction],
+  );
+  const showTab = (next: CatalogTabKey) => {
+    if (next === tabNow.current) return;
+    // step 7 (note 2): what the table leaves with is the context it saw; opening it again compares
+    if (tabNow.current === "lineage") lastContext.current = contextKey(contextNow());
+    tabNow.current = next;
+    setTab(next);
+    window.history.replaceState(null, "", addressNow());
+    const st = stateNow.current;
+    if (next === "lineage") {
+      const context = contextNow();
+      const taken = tableOnOpen(lastContext.current, context, tableNow.current);
+      lastContext.current = contextKey(context);
+      if (taken) {
+        if (filterTimer.current) clearTimeout(filterTimer.current);
+        setRowFilter(taken.filter);
+        // the table starts from the drawer's item: nothing to follow (note 4)
+        followed.current = itemNow.current;
+        askTable(taken);
+        return;
+      }
+    }
+    // the other tab may have changed the scope or the search meanwhile: ask again
+    if (next === "lineage" && (!tableView || tableView.state.scope !== st.state.scope || tableView.state.q !== st.q)) askTable(tableNow.current);
+    if (next === "search" && view.state.scope !== st.state.scope) ask({ ...view.state, q: st.q, scope: st.state.scope });
+  };
+  const changeTable = (patch: Partial<TableState>) => askTable({ ...tableNow.current, ...patch });
+  const typeRowFilter = (text: string) => {
+    setRowFilter(text);
+    if (filterTimer.current) clearTimeout(filterTimer.current);
+    filterTimer.current = setTimeout(() => askTable({ ...tableNow.current, filter: text }), DEBOUNCE_MS);
+  };
+  /**
+   * The drawer's "Open as a table" and "+{n} more" (S41-01), and the details window's (step 5's answers): the table from
+   * an item, its kind's layers and the layer clicked.
+   */
+  const tableFrom = (ref: string, kind: string, layer?: string) => {
+    followed.current = ref;
+    tabNow.current = "lineage";
+    setTab("lineage");
+    setRowFilter("");
+    askTable({ start: ref, columns: columnsFor(kind, layer), show: tableNow.current.show, gapsOnly: false, relatedTo: null, filter: "", sort: null });
+  };
+  const tableFromNow = useRef(tableFrom);
+  useEffect(() => {
+    tableFromNow.current = tableFrom;
+  });
+
   const close = useCallback(() => {
     itemAsked.current++;
     itemNow.current = null;
+    setPicked(null);
     setItem(null);
     setTrail([]);
     setBusy(false);
@@ -114,8 +270,15 @@ export function CatalogPage({ user, organization, organizations, view: first, se
   /** Opens an item in the drawer; `back`: the items "← Back" then returns to. */
   const show = useCallback(
     (ref: string, back: readonly CatalogItemView[]) => {
-      const n = ++itemAsked.current;
       itemNow.current = ref;
+      setPicked(ref);
+      // S41-05: while the details window is open, the pick goes there as an address (it follows unless pinned)
+      if (winNow.current.open) {
+        window.history.replaceState(null, "", addressNow());
+        channel.current?.ch.postMessage({ t: "show", ref } satisfies WindowMessage);
+        return;
+      }
+      const n = ++itemAsked.current;
       setBusy(true);
       window.history.replaceState(null, "", addressNow());
       void openItem(organization.id, ref).then((r) => {
@@ -141,10 +304,140 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     if (!last) return;
     itemAsked.current++;
     itemNow.current = last.ref;
+    setPicked(last.ref);
     setItem(last);
     setTrail(trail.slice(0, -1));
     setBusy(false);
     window.history.replaceState(null, "", addressNow());
+  };
+
+  /** Step 7 (note 1): a table's cell opens its item with the drawer's item on "← Back"'s trail. */
+  const openCell = (ref: string, column: ColumnKey, row: number) => {
+    setCursor({ row, column });
+    if (ref === itemNow.current) return;
+    show(ref, item && item.ref === itemNow.current ? [...trail, item] : []);
+  };
+  const openStartItem = (ref: string) => {
+    if (ref === itemNow.current) return;
+    show(ref, item && item.ref === itemNow.current ? [...trail, item] : []);
+  };
+
+  /** Step 7 (note 3): the next or previous item, in the search's results or the table's column; null where there is none. */
+  const stepTarget = (dir: 1 | -1, now: string | null, inTab: CatalogTabKey): { ref: string; row?: number; column?: ColumnKey } | null => {
+    if (inTab === "search") {
+      const at = now ? view.rows.findIndex((r) => rowRef(r) === now) : -1;
+      const next = at < 0 ? undefined : view.rows[at + dir];
+      return next ? { ref: rowRef(next) } : null;
+    }
+    if (!tableView) return null;
+    const column = followColumn(tableView.columns.map((c) => c.key), cursor.column, now);
+    if (!column) return null;
+    const refs = columnRefs(tableView, column);
+    const j = nextInColumn(refs, cursor.row, now, dir);
+    return j === null ? null : { ref: refs[j]!, row: j, column };
+  };
+  const stepTable = (dir: 1 | -1) => {
+    const to = stepTarget(dir, itemNow.current, tabNow.current);
+    if (!to || to.row === undefined) return;
+    setCursor({ row: to.row, column: to.column ?? null });
+    show(to.ref, []);
+  };
+
+  // S41-05: the details window's channel, this tab's own; a reload asks whether its window is still open
+  const showNow = useRef(show);
+  useEffect(() => {
+    showNow.current = show;
+  }, [show]);
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    const id = tabChannelId();
+    const ch = new BroadcastChannel(channelName(id));
+    channel.current = { id, ch };
+    ch.onmessage = (e) => {
+      const m = windowMessageOf(e.data);
+      if (!m) return;
+      const step = mainReduce(winNow.current, m);
+      winNow.current = step.state;
+      setWin(step.state);
+      if (step.reply) ch.postMessage(step.reply);
+      if (step.drawerBack) {
+        winRef.current = null;
+        if (itemNow.current) showNow.current(itemNow.current, []);
+      }
+      if (step.table) {
+        const r = parseItemRef(step.table.ref);
+        if (r) {
+          window.focus();
+          tableFromNow.current(step.table.ref, r.kind, step.table.layer);
+        }
+      }
+      if (step.navigate) {
+        keepCatalogReturn(window.sessionStorage, { path: addressNow(), workspaceId: step.navigate.workspaceId });
+        window.focus();
+        window.location.assign(step.navigate.href);
+      }
+    };
+    ch.postMessage({ t: "hello" } satisfies WindowMessage);
+    const gone = () => ch.postMessage({ t: "main-closed" } satisfies WindowMessage);
+    window.addEventListener("pagehide", gone);
+    // C6: the window takes this tab's theme when the person chooses one
+    const watch = new MutationObserver(() => ch.postMessage({ t: "theme", theme: shownTheme() } satisfies WindowMessage));
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("pagehide", gone);
+      ch.close();
+      channel.current = null;
+    };
+  }, [addressNow]);
+  /** Step 5's answers: "Details window ↗" while the window is open: brings it forward and sends it the current item. */
+  const raiseWindow = () => {
+    const id = channel.current?.id;
+    if (!id) return;
+    // after a reload of this page the window's handle is gone: its name finds it again without loading anything
+    let w = winRef.current;
+    if (!w || w.closed) {
+      try {
+        w = window.open("", windowName(id));
+      } catch {
+        w = null;
+      }
+      winRef.current = w;
+    }
+    w?.focus();
+    if (itemNow.current) post({ t: "show", ref: itemNow.current });
+  };
+  const windowButton = win.open ? (
+    <button type="button" data-testid="button-catalog-window" title={WINDOW_TEXTS.windowButtonTitle} className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "px-2")} onClick={raiseWindow}>
+      {WINDOW_TEXTS.windowButton}
+    </button>
+  ) : null;
+
+  /** S41-05: the drawer's icon button: opens the details window, or brings it forward with the current item. */
+  const popOut = (from: CatalogItemView) => {
+    const id = channel.current?.id;
+    if (!id) return;
+    if (winNow.current.open) {
+      // a second click: the window to the front (where the browser allows it) and the current item shown
+      winRef.current?.focus();
+      post({ t: "show", ref: from.ref });
+      return;
+    }
+    let opened: Window | null = null;
+    try {
+      opened = window.open(windowAddress(organization.id, from.ref, id), windowName(id), WINDOW_FEATURES);
+    } catch {
+      opened = null;
+    }
+    if (!opened) {
+      toast(WINDOW_TEXTS.blocked);
+      return;
+    }
+    winRef.current = opened;
+    const next = { open: true, pinned: false };
+    winNow.current = next;
+    setWin(next);
+    toast(WINDOW_TEXTS.opened);
   };
 
   // the catalog is open again: InfoMapper's way back to it ends (C7)
@@ -158,15 +451,26 @@ export function CatalogPage({ user, organization, organizations, view: first, se
 
   // Esc closes the drawer; ↑ ↓ (or j k) move through the results and the drawer follows (outside a text field)
   const rows = view.rows;
+  const stepTableNow = useRef(stepTable);
+  useEffect(() => {
+    stepTableNow.current = stepTable;
+  });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || inTextField(e.target)) return;
-      if (e.key === "Escape" && itemNow.current) {
+      if (e.key === "Escape" && itemNow.current && !winNow.current.open) {
         e.preventDefault();
         close();
         return;
       }
       const step = e.key === "ArrowDown" || e.key === "j" ? 1 : e.key === "ArrowUp" || e.key === "k" ? -1 : 0;
+      // step 7 (note 3): in the lineage table they walk the column of the item last opened there
+      if (tabNow.current !== "search") {
+        if (!step || !itemNow.current) return;
+        e.preventDefault();
+        stepTableNow.current(step);
+        return;
+      }
       if (!step || !itemNow.current || !rows.length) return;
       e.preventDefault();
       const at = rows.findIndex((r) => rowRef(r) === itemNow.current);
@@ -180,6 +484,13 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [rows, close, openRow]);
+  /** Step 7 (note 3): the drawer's "Previous item" and "Next item" in the search: the results' neighbour, as the keys. */
+  const stepSearch = (dir: 1 | -1) => {
+    const to = stepTarget(dir, itemNow.current, "search");
+    if (!to) return;
+    show(to.ref, []);
+    document.querySelector<HTMLElement>(`[data-testid="row-catalog-result"][data-ref="${CSS.escape(to.ref)}"]`)?.scrollIntoView({ block: "nearest" });
+  };
   const change = (patch: Partial<CatalogState>, open?: boolean) => {
     if (timer.current) clearTimeout(timer.current);
     ask({ ...view.state, q, ...patch }, open);
@@ -213,6 +524,27 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     field.current?.focus();
   };
 
+  // step 7 (note 4): the drawer's item in the table: its column ticked once (with a toast), its rows highlighted and the
+  // first (or the row the arrows reached) scrolled into view; a pick otherwise asks nothing of the server (note 5)
+  useEffect(() => {
+    if (tab !== "lineage" || !tableView || tableBusy || !picked || followed.current === picked) return;
+    followed.current = picked;
+    const t = tableView.state.table;
+    if (picked === t.start) return;
+    const kind = parseItemRef(picked)?.kind;
+    const col = kind ? columnOfKind(kind) : null;
+    if (!col || t.columns.includes(col) || (col === "dim" && !tableView.infocube)) return;
+    toast(FOLLOW_TEXTS.columnAdded(COLUMN_LABELS[col]));
+    askTable({ ...tableNow.current, columns: PICKABLE.filter((k) => k === col || tableNow.current.columns.includes(k)) });
+  }, [tab, tableView, tableBusy, picked, askTable, toast]);
+  useEffect(() => {
+    if (tab !== "lineage" || !tableView || !picked) return;
+    const holding = rowsHolding(tableView, picked);
+    if (!holding.length) return;
+    const at = cursor.row !== null && holding.includes(cursor.row) ? cursor.row : holding[0]!;
+    document.querySelectorAll<HTMLElement>('[data-testid="row-lineage"]')[at]?.scrollIntoView({ block: "nearest" });
+  }, [tab, tableView, picked, cursor.row]);
+
   // "/" puts the cursor in the field, outside a text field
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -227,9 +559,17 @@ export function CatalogPage({ user, organization, organizations, view: first, se
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
+  useEffect(() => () => void (filterTimer.current && clearTimeout(filterTimer.current)), []);
 
   const { state } = view;
   const browsing = !state.q.trim();
+  // step 7 (note 4): the drawer's item in none of the table's rows, even with its column ticked
+  const pickedKind = picked ? parseItemRef(picked)?.kind : undefined;
+  const pickedColumn = pickedKind ? columnOfKind(pickedKind) : null;
+  const missing =
+    tab === "lineage" && tableView && !tableBusy && picked && pickedKind && item && item.ref === picked && picked !== tableView.state.table.start && startsTable(pickedKind) && (!pickedColumn || tableView.state.table.columns.includes(pickedColumn)) && !rowsHolding(tableView, picked).length
+      ? { name: item.name, onStart: () => tableFrom(picked, pickedKind) }
+      : null;
   const many = organizations.length > 1;
   return (
     <div className="flex min-h-dvh flex-col bg-im-surface">
@@ -242,6 +582,18 @@ export function CatalogPage({ user, organization, organizations, view: first, se
         }
         user={user}
       >
+        <div role="tablist" aria-label="Views" data-testid="tabs-catalog-view" className={cn(tabsListVariants({ density: "bar" }), "ml-2 max-[601px]:ml-0")}>
+          {(
+            [
+              ["search", TAB_SEARCH],
+              ["lineage", TAB_LINEAGE],
+            ] as const
+          ).map(([key, label]) => (
+            <button key={key} type="button" role="tab" data-testid="tab-catalog-view" data-view={key} aria-selected={tab === key} className={tabVariants({ density: "bar" })} onClick={() => showTab(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
         {many && (
           <Select
             size="bar"
@@ -249,7 +601,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
             data-testid="select-catalog-organization"
             className="w-auto max-w-[240px] max-[601px]:max-w-[110px]"
             value={organization.id}
-            onChange={(e) => window.location.assign(addressOf({ org: e.currentTarget.value, q: "", scope: null, kind: ALL_TAB, item: null, filters: [], conditions: [] }))}
+            onChange={(e) => window.location.assign(addressOf({ org: e.currentTarget.value, q: "", scope: null, kind: ALL_TAB, item: null, filters: [], conditions: [], tab: "search", table: DEFAULT_TABLE }))}
           >
             {organizations.map((o) => (
               <option key={o.id} value={o.id}>
@@ -259,81 +611,115 @@ export function CatalogPage({ user, organization, organizations, view: first, se
           </Select>
         )}
       </PlatformBar>
-      <main data-testid="page-catalog" data-organization={organization.id} data-query={state.q} data-kind={state.kind} data-scope={state.scope ?? ""} data-filters={state.filters.join("|")} data-conditions={state.conditions.join(";")} data-item={item?.ref ?? ""} className={cn("mx-auto w-full max-w-[1100px] px-6 pb-16 pt-9 max-[601px]:px-4", item && DRAWER_ROOM)}>
-        <div className="relative">
-          <svg viewBox="0 0 18 18" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 fill-none stroke-im-ink-3 stroke-[1.6]" aria-hidden>
-            <circle cx="8" cy="8" r="5.5" />
-            <path d="M12 12l4 4" />
-          </svg>
-          <Input
-            ref={field}
-            size="search"
-            type="search"
-            data-testid="input-catalog-search"
-            aria-label="Search the catalog"
-            placeholder={SEARCH_PLACEHOLDER}
-            autoComplete="off"
-            value={q}
-            onChange={(e) => type(e.currentTarget.value)}
-          />
-        </div>
-        <div className="flex min-h-[30px] flex-wrap items-center gap-2.5 pt-3">
-          <FiltersLine open={panel} labels={view.filterLabels} conditions={view.conditions} onToggle={togglePanel} onClear={() => change({ filters: [], conditions: [] })} />
-          <Select
-            size="sm"
-            aria-label="Where to search"
-            data-testid="select-catalog-scope"
-            className="w-auto max-w-[320px]"
-            value={state.scope ?? ""}
-            onChange={(e) => change({ scope: e.currentTarget.value || null })}
-          >
-            {scopeOptions(organization).map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-        {panel && view.facets && (
+      <main data-testid="page-catalog" data-tab={tab} data-table={tab === "lineage" && tableView ? tableKey("lineage", tableView.state.table) : undefined} data-organization={organization.id} data-query={state.q} data-kind={state.kind} data-scope={state.scope ?? ""} data-filters={state.filters.join("|")} data-conditions={state.conditions.join(";")} data-item={picked ?? ""} data-window={win.open ? (win.pinned ? "pinned" : "open") : undefined} className={cn("mx-auto w-full max-w-[1100px] px-6 pb-16 pt-9 max-[601px]:px-4", item && !win.open && DRAWER_ROOM)}>
+        {tab === "lineage" ? (
+          tableView && (
+            <LineageTable
+              view={tableView}
+              organization={organization}
+              busy={tableBusy}
+              drawerItem={item ? { ref: item.ref, label: `${item.kindLabel.toLowerCase()} ${item.name}` } : null}
+              current={picked}
+              filterText={rowFilter}
+              onTable={changeTable}
+              onScope={(scope) => askTable(tableNow.current, scope)}
+              onFilter={typeRowFilter}
+              onOpen={openCell}
+              onStartItem={openStartItem}
+              missing={missing}
+              exportButtons={
+                <>
+                  {windowButton}
+                  <ExportButtons what="table" formats={["md", "csv"]} busy={exports.busy} onExport={(f) => exports.run("table", f, stateForExport())} />
+                </>
+              }
+            />
+          )
+        ) : (
           <>
-            <FacetChips facets={view.facets} onToggle={toggleFilter} onClearFacet={(f) => change({ filters: view.state.filters.filter((t) => !f.options.some((o) => o.token === t)) })} />
-            <ConditionChips view={view} onChange={(conditions) => change({ conditions })} />
-            <QueryLine query={view.query} onCopy={copyQuery} />
+            <div className="relative">
+              <svg viewBox="0 0 18 18" className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 fill-none stroke-im-ink-3 stroke-[1.6]" aria-hidden>
+                <circle cx="8" cy="8" r="5.5" />
+                <path d="M12 12l4 4" />
+              </svg>
+              <Input
+                ref={field}
+                size="search"
+                type="search"
+                data-testid="input-catalog-search"
+                aria-label="Search the catalog"
+                placeholder={SEARCH_PLACEHOLDER}
+                autoComplete="off"
+                value={q}
+                onChange={(e) => type(e.currentTarget.value)}
+              />
+            </div>
+            <div className="flex min-h-[30px] flex-wrap items-center gap-2.5 pt-3">
+              <FiltersLine open={panel} labels={view.filterLabels} conditions={view.conditions} onToggle={togglePanel} onClear={() => change({ filters: [], conditions: [] })} />
+              <Select
+                size="sm"
+                aria-label="Where to search"
+                data-testid="select-catalog-scope"
+                className="w-auto max-w-[320px]"
+                value={state.scope ?? ""}
+                onChange={(e) => change({ scope: e.currentTarget.value || null })}
+              >
+                {scopeOptions(organization).map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            {panel && view.facets && (
+              <>
+                <FacetChips facets={view.facets} onToggle={toggleFilter} onClearFacet={(f) => change({ filters: view.state.filters.filter((t) => !f.options.some((o) => o.token === t)) })} />
+                <ConditionChips view={view} onChange={(conditions) => change({ conditions })} />
+                <QueryLine query={view.query} onCopy={copyQuery} />
+              </>
+            )}
+            <div role="tablist" aria-label="Kinds" data-testid="tabs-catalog-kinds" className={cn(tabsListVariants({ density: "panel" }), "mt-3 flex-wrap gap-x-3.5 border-b border-im-line max-[600px]:flex-nowrap")}>
+              {view.tabs.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  data-testid="tab-catalog-kind"
+                  data-kind={t.key}
+                  aria-selected={state.kind === t.key}
+                  disabled={t.key !== ALL_TAB && t.key !== state.kind && t.count === 0}
+                  onClick={() => change({ kind: state.kind === t.key && t.key !== ALL_TAB ? ALL_TAB : t.key })}
+                  className={cn(tabVariants({ density: "panel" }), "disabled:cursor-default disabled:opacity-45 disabled:hover:text-im-ink-3")}
+                >
+                  {t.label}
+                  <span className={TAB_COUNT}>{t.count.toLocaleString("en")}</span>
+                </button>
+              ))}
+            </div>
+            <div className="pt-4">
+              {browsing && state.kind === ALL_TAB ? (
+                <EmptyState view={view} onExample={example} onBrowse={(kind) => change({ kind })} />
+              ) : view.rows.length === 0 ? (
+                <Nothing view={view} organization={organization.name} />
+              ) : (
+                <Results view={view} current={picked} onOpen={openRow} exportButtons={
+                  <span className="flex items-center gap-1">
+                    {windowButton}
+                    <ExportButtons what="results" formats={["md", "csv"]} busy={exports.busy} onExport={(f) => exports.run("results", f, stateForExport())} />
+                  </span>
+                }
+              />
+              )}
+            </div>
           </>
         )}
-        <div role="tablist" aria-label="Kinds" data-testid="tabs-catalog-kinds" className={cn(tabsListVariants({ density: "panel" }), "mt-3 flex-wrap gap-x-3.5 border-b border-im-line max-[600px]:flex-nowrap")}>
-          {view.tabs.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              role="tab"
-              data-testid="tab-catalog-kind"
-              data-kind={t.key}
-              aria-selected={state.kind === t.key}
-              disabled={t.key !== ALL_TAB && t.key !== state.kind && t.count === 0}
-              onClick={() => change({ kind: state.kind === t.key && t.key !== ALL_TAB ? ALL_TAB : t.key })}
-              className={cn(tabVariants({ density: "panel" }), "disabled:cursor-default disabled:opacity-45 disabled:hover:text-im-ink-3")}
-            >
-              {t.label}
-              <span className={TAB_COUNT}>{t.count.toLocaleString("en")}</span>
-            </button>
-          ))}
-        </div>
-        <div className="pt-4">
-          {browsing && state.kind === ALL_TAB ? (
-            <EmptyState view={view} onExample={example} onBrowse={(kind) => change({ kind })} />
-          ) : view.rows.length === 0 ? (
-            <Nothing view={view} organization={organization.name} />
-          ) : (
-            <Results view={view} current={item ? item.ref : null} onOpen={openRow} />
-          )}
-        </div>
       </main>
-      {item && (
+      {item && !win.open && (
         <Drawer label="Details" onClose={close} testId="drawer-catalog">
-          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} />
+          <ItemDrawer item={item} catalogPath={addressNow} canGoBack={trail.length > 0} busy={busy} onBack={goBack} onClose={close} onOpen={openLink} onTable={(layer) => tableFrom(item.ref, item.kind, layer)} onMarkdown={() => exports.run("item", "md", { ...stateForExport(), item: item.ref })} markdownBusy={exports.busy === "item:md"} onPopOut={() => popOut(item)} onStep={(dir) => (tab === "search" ? stepSearch(dir) : stepTable(dir))} canPrevious={!!stepTarget(-1, picked, tab)} canNext={!!stepTarget(1, picked, tab)} />
         </Drawer>
       )}
+      {exports.dialog}
     </div>
   );
 }
@@ -395,12 +781,15 @@ function Nothing({ view, organization }: { view: CatalogView; organization: stri
 const COLUMNS = "grid-cols-[minmax(0,2.3fr)_108px_minmax(0,1.3fr)_minmax(0,1.5fr)]";
 const COLUMNS_MANY = "grid-cols-[minmax(0,2.1fr)_108px_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.4fr)]";
 
-function Results({ view, current, onOpen }: { view: CatalogView; current: string | null; onOpen: (r: CatalogRowView) => void }) {
+function Results({ view, current, onOpen, exportButtons }: { view: CatalogView; current: string | null; onOpen: (r: CatalogRowView) => void; exportButtons: ReactNode }) {
   const cols = view.many ? COLUMNS_MANY : COLUMNS;
   return (
     <>
-      <div data-testid="text-catalog-summary" className="px-0.5 pb-1 text-xs text-im-ink-3">
-        {view.total.toLocaleString("en")} result{view.total === 1 ? "" : "s"}
+      <div className="flex items-center justify-between gap-2 pb-1">
+        <div data-testid="text-catalog-summary" className="px-0.5 text-xs text-im-ink-3">
+          {view.total.toLocaleString("en")} result{view.total === 1 ? "" : "s"}
+        </div>
+        {exportButtons}
       </div>
       <div role="table" aria-label="Results" data-testid="table-catalog-results" className="flex flex-col">
         <div role="row" className={cn("grid items-baseline gap-x-4 border-b border-im-line px-2.5 py-1.5 text-[11.5px] text-im-ink-3 max-[900px]:hidden", cols)}>

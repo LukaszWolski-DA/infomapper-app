@@ -60,7 +60,8 @@ import { hasSpec, ModuleOptions, SectionOptions, type OptionContext } from "./se
 import type { SectionOptionField } from "@/domain/document/sections";
 import { StylePanel } from "./style-panel";
 import { MARKDOWN_TEXTS, MarkdownDialog, type MarkdownShown } from "./markdown-dialog";
-import { documentMarkdown, localTimestamp, markdownFileName } from "../domain/markdown";
+import { localTimestamp } from "@/domain/markdown/markdown";
+import { documentMarkdown, markdownFileName } from "../domain/markdown";
 import { DocumentPreview, LAYOUT_THRESHOLD_MS, PREVIEW_TEXTS, type PreviewHandle, type PreviewMode, type PreviewZoom } from "./preview";
 import { cn } from "@/ui/lib/utils";
 import { Select } from "@/ui/components/select";

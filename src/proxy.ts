@@ -40,11 +40,15 @@ const LINK_PATH = /^\/(invite|reset)\/[^/]+$/;
 /** A thumbnail's drawing (`/w/{workspaceId}/thumbnail/{canvasId}`). */
 const THUMBNAIL_PATH = /^\/w\/[^/]+\/thumbnail\/[^/]+$/;
 
+/** Slice 41: InfoCatalog's export, a file the page fetches (AD-32's rule for a resource, as a thumbnail). */
+const EXPORT_PATH = /^\/catalog\/export$/;
+
 export async function proxy(request: NextRequest) {
   if (isMeasurementBuild() && !isLocalHost(request.headers.get("host"))) return new NextResponse("Not found", { status: 404 });
   const { pathname } = request.nextUrl;
   if (pathname === "/sign-in" || LINK_PATH.test(pathname)) return NextResponse.next();
-  const thumbnail = THUMBNAIL_PATH.test(pathname);
+  // a resource the page fetches: 401 without a session, never the sign-in page; no preference cookies
+  const thumbnail = THUMBNAIL_PATH.test(pathname) || EXPORT_PATH.test(pathname);
   if (isPostgresMode()) return postgresProxy(request, thumbnail);
   if (!request.cookies.has(DEV_SESSION_COOKIE)) return thumbnail ? new NextResponse(null, { status: 401 }) : NextResponse.redirect(new URL("/sign-in", request.url));
   return withPreferences(request, NextResponse.next(), thumbnail);

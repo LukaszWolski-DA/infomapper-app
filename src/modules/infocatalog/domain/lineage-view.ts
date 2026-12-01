@@ -79,6 +79,8 @@ export interface LineageViewInput {
   readonly canvasesShowing: (anchors: CatalogAnchors) => readonly CatalogCanvas[];
   /** The documents that include any of these entities or tables, as the reader sees them (none without a role). */
   readonly documentsIncluding: (anchors: CatalogAnchors) => readonly CatalogDocument[];
+  /** Slice 41 (S41-03): every item per layer (an item's Markdown), instead of the drawer's first 12 and 10. */
+  readonly unlimited?: boolean;
 }
 
 const layer = (key: string, title: string, chips: readonly LineageChip[], limit: number): LineageLayer | null =>
@@ -88,6 +90,8 @@ const present = (xs: readonly (LineageLayer | null)[]): LineageLayer[] => xs.fil
 /** Lineage and Impact for the drawer; null each where the item has none (C5: Impact also not for a requirement or a relationship). */
 export function lineageViews(input: LineageViewInput): { lineage: LineageView | null; impact: ImpactView | null } {
   const { snapshot, item } = input;
+  const lineageLimit = input.unlimited ? Number.MAX_SAFE_INTEGER : LINEAGE_LIMIT;
+  const impactLimit = input.unlimited ? Number.MAX_SAFE_INTEGER : IMPACT_LIMIT;
   const target = input.lineage.target(item);
   if (!target) return { lineage: null, impact: null };
   const index = input.lineage.index;
@@ -157,13 +161,13 @@ export function lineageViews(input: LineageViewInput): { lineage: LineageView | 
   const lineageView: LineageView = lineage.touched
     ? {
         layers: present([
-          layer("tables", "Source tables", lineage.tables.map(tableChip), LINEAGE_LIMIT),
-          layer("columns", "Source columns", lineage.columns.map(columnChip), LINEAGE_LIMIT),
-          layer("attributes", "Attributes", lineage.attributes.map((id) => attributeChip(id)), LINEAGE_LIMIT),
-          layer("entities", "Entities", lineage.entities.map((id) => entityChip(id)), LINEAGE_LIMIT),
+          layer("tables", "Source tables", lineage.tables.map(tableChip), lineageLimit),
+          layer("columns", "Source columns", lineage.columns.map(columnChip), lineageLimit),
+          layer("attributes", "Attributes", lineage.attributes.map((id) => attributeChip(id)), lineageLimit),
+          layer("entities", "Entities", lineage.entities.map((id) => entityChip(id)), lineageLimit),
           // only while InfoCube is on in the workspace (with it off nothing dimensional is live: C-7)
-          snapshot.workspace.infocube ? layer("dimensional", "Dimensional attributes", lineage.dimensional.map((id) => attributeChip(id)), LINEAGE_LIMIT) : null,
-          layer("requirements", "Requirements and rules", lineage.requirements.map((id) => requirementChip(id)), LINEAGE_LIMIT),
+          snapshot.workspace.infocube ? layer("dimensional", "Dimensional attributes", lineage.dimensional.map((id) => attributeChip(id)), lineageLimit) : null,
+          layer("requirements", "Requirements and rules", lineage.requirements.map((id) => requirementChip(id)), lineageLimit),
         ]),
       }
     : { layers: [] };
@@ -183,14 +187,14 @@ export function lineageViews(input: LineageViewInput): { lineage: LineageView | 
   }
   const documents: LineageChip[] = input.documentsIncluding(anchors).map((d) => ({ key: `document:${d.id}`, label: d.name, look: "context", ref: null, document: d }));
   const layers = present([
-    layer("fed", "Attributes fed", impact.attributes.map((id) => attributeChip(id, false)), IMPACT_LIMIT),
-    layer("calculated", "Calculated attributes", impact.calculated.map((id) => attributeChip(id, false)), IMPACT_LIMIT),
-    snapshot.workspace.infocube ? layer("dimensional", "Dimensional attributes", impact.dimensional.map((id) => attributeChip(id, false)), IMPACT_LIMIT) : null,
-    layer("entities", "Entities", impact.entities.map((id) => entityChip(id, false)), IMPACT_LIMIT),
-    layer("relationships", "Relationships", impact.relationships.map(relationshipChip), IMPACT_LIMIT),
-    layer("requirements", "Requirements and rules", impact.requirements.map((id) => requirementChip(id, false)), IMPACT_LIMIT),
-    layer("canvases", "Canvases", canvases, IMPACT_LIMIT),
-    layer("documents", "Documents", documents, IMPACT_LIMIT),
+    layer("fed", "Attributes fed", impact.attributes.map((id) => attributeChip(id, false)), impactLimit),
+    layer("calculated", "Calculated attributes", impact.calculated.map((id) => attributeChip(id, false)), impactLimit),
+    snapshot.workspace.infocube ? layer("dimensional", "Dimensional attributes", impact.dimensional.map((id) => attributeChip(id, false)), impactLimit) : null,
+    layer("entities", "Entities", impact.entities.map((id) => entityChip(id, false)), impactLimit),
+    layer("relationships", "Relationships", impact.relationships.map(relationshipChip), impactLimit),
+    layer("requirements", "Requirements and rules", impact.requirements.map((id) => requirementChip(id, false)), impactLimit),
+    layer("canvases", "Canvases", canvases, impactLimit),
+    layer("documents", "Documents", documents, impactLimit),
   ]);
   return { lineage: lineageView, impact: { layers, total: layers.reduce((n, l) => n + l.count, 0) } };
 }

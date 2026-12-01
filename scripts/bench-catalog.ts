@@ -7,6 +7,10 @@
 // Slice 40, step 2: the lineage (`catalogLineage`, `src/domain/model/lineage.ts`) over the same read, pure: its build for
 // every workspace, one entity's Lineage and Impact (the one with the most attributes), and every item's lineage target
 // asked for its requirements and systems (what a filtered search would ask of every item, step 4).
+// Slice 41, step 2: the lineage table's rows over the same read (`lineageTableRows`, pure: each workspace's lineage built,
+// then the paths) for "Everything in the scope" with "Full path" and with every column, on both adapters; the rows as
+// JSON (all, and the first 500 the page gets) and the exports' text (CSV and a Markdown table of every row, before
+// Show's details).
 // Run: npx tsx scripts/bench-catalog.ts
 //      BENCH_PG=postgres://user@127.0.0.1:<port>/<empty database> npx tsx scripts/bench-catalog.ts   (also Postgres;
 //      a database on this machine only, emptied first, never infomapper-dev)
@@ -15,7 +19,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
-import { CATALOG_TABLES, catalogIndexOf, catalogItemView, catalogLineage, catalogSearchView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
+import { CATALOG_TABLES, catalogIndexOf, catalogItemView, catalogLineage, catalogExportResponse, catalogItemExport, catalogResultsExport, catalogSearchView, catalogTableView, workspaceCatalogItems, type CatalogLineage } from "../src/compose/catalog";
 import { STORE_SCHEMA } from "../src/compose/tables";
 import type { DevDb } from "../src/data/local/schema";
 import { SEED_IDS } from "../src/data/local/seed";
@@ -29,6 +33,10 @@ import { uuidv7 } from "../src/domain/ids";
 import { searchCatalog, textMatches } from "../src/modules/infocatalog/domain/search";
 import { facetAnswer, workspaceFacetValues, type FacetValue } from "../src/modules/infocatalog/domain/facets";
 import { workspaceItemLayers, type ConditionOptions } from "../src/modules/infocatalog/domain/conditions";
+import { DEFAULT_TABLE } from "../src/modules/infocatalog/domain/table-address";
+import { lineageTableRows, PICKABLE, QUICK_PICKS, tableRowsView, type TableRows } from "../src/modules/infocatalog/domain/lineage-table";
+import { csvText } from "../src/modules/infocatalog/domain/csv";
+import { escapeText, tableLines } from "../src/domain/markdown/markdown";
 import { assertLocalDatabase, preparePostgres } from "../tests/contract/shared";
 import { seedRows } from "./lib/seed-rows";
 
@@ -133,6 +141,27 @@ async function measureLineage(read: CatalogRead<ModuleTable>): Promise<void> {
   });
 }
 
+/** Slice 41, step 2: the lineage table for everything in the scope, Full path and every column. */
+async function measureTable(read: CatalogRead<ModuleTable>): Promise<void> {
+  const kb = (s: string) => `${(Buffer.byteLength(s) / 1024).toFixed(0)} KB`;
+  for (const [label, columns] of [["Full path", QUICK_PICKS[2]!.columns], ["every column", PICKABLE]] as const) {
+    let t: TableRows | null = null;
+    await time(`the lineage table, everything, ${label} (lineageTableRows, each workspace's lineage built)`, () => {
+      const workspaces = read.snapshots.map((snapshot) => {
+        const l = catalogLineage(snapshot);
+        return { snapshot, index: l.index, requirements: l.requirements, target: l.target, ref: l.ref };
+      });
+      t = lineageTableRows({ workspaces, start: { kind: "scope" }, columns, show: [], gapsOnly: false, relatedTo: null, filter: "", sort: null });
+    });
+    const rows = t as unknown as TableRows;
+    const header = rows.columns.map(String);
+    const texts = rows.rows.map((r) => r.cells.map((c) => c.text));
+    const csv = csvText(header, texts);
+    const md = tableLines(header.map(escapeText), texts.map((r) => r.map((x) => (x ? escapeText(x) : "–"))));
+    console.log(`      ${rows.rows.length.toLocaleString("en")} rows (${rows.gaps.toLocaleString("en")} with a gap); as JSON ${kb(JSON.stringify(rows.rows))}, the first 500 ${kb(JSON.stringify(tableRowsView(rows, false)))}; CSV ${kb(csv)}, Markdown ${kb(md)}`);
+  }
+}
+
 async function measure(side: string, raw: DataStore): Promise<void> {
   console.log(`  -- ${side}`);
   const store = timedStore(raw);
@@ -149,6 +178,7 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   await time(`the index (${once.snapshots.length} workspaces)`, () => (index = catalogIndexOf(once)));
   console.log(`    ${index.items.length.toLocaleString("en")} items`);
   if (side === "local adapter") await measureLineage(once);
+  await measureTable(once);
   for (const q of QUERIES) {
     let n = 0;
     await time(`search "${q}"`, () => (n = searchCatalog(index, q).counts.all!));
@@ -159,7 +189,7 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   const readable = await store.catalog.readable(SEED_IDS.userLukasz, unlocked);
   if (process.env.INFOMAPPER_DATA !== "postgres" && !process.env.INFOMAPPER_DEV_DB?.includes("im-bench-catalog-")) throw new Error("The bench's store must be its temporary copy.");
   for (const q of ["customer", "a"]) {
-    await time(`the page's search "${q}" (catalogSearchView)`, () => catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters: [], conditions: [] }));
+    await time(`the page's search "${q}" (catalogSearchView)`, () => catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters: [], conditions: [], tab: "search", table: DEFAULT_TABLE }));
   }
   // slice 40, step 4: a filtered search (every workspace's lineage and facet values, the facets' counts): the filters
   // open with none ticked, then with two facets ticked (Personal data, and "Not mapped" or "No definition")
@@ -177,7 +207,7 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   for (const [label, q, filters, conditions] of filtered) {
     let shown = 0;
     await time(`the page's filtered search: ${label} (catalogSearchView)`, async () => {
-      const v = await catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters, conditions }, true);
+      const v = await catalogSearchView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q, scope: null, kind: "all", item: null, filters, conditions, tab: "search", table: DEFAULT_TABLE }, true);
       shown = v?.total ?? 0;
     });
     console.log(`      ${shown.toLocaleString("en")} results`);
@@ -194,8 +224,51 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   const customer = retail?.model.entities.find((e) => e.name === "Customer" && e.model_level === "logical");
   const drawers: [string, string][] = [[`the entity with ${big[1]} attributes`, `entity:${LARGE_IDS.workspace}:${big[0]}`]];
   if (retail && customer) drawers.unshift(["Customer", `entity:${retail.workspace.id}:${customer.id}`]);
+  // slice 41, step 3: the table's request (catalogTableAction less the session: the rights, the read, every workspace's
+  // lineage, the rows, the first 500 for the page), everything in the scope, and the JSON the page receives
+  for (const [label, columns] of [["Full path", QUICK_PICKS[2]!.columns], ["every column", PICKABLE]] as const) {
+    let bytes = 0;
+    let n = 0;
+    await time(`the table's request, everything, ${label} (catalogTableView)`, async () => {
+      const v = await catalogTableView(SEED_IDS.userLukasz, unlocked, readable, { org: SEED_IDS.orgInfoMate, q: "", scope: null, kind: "all", item: null, filters: [], conditions: [], tab: "lineage", table: { ...DEFAULT_TABLE, columns, show: [] } });
+      bytes = Buffer.byteLength(JSON.stringify(v));
+      n = v?.rows.length ?? 0;
+    });
+    console.log(`      the page's answer: ${n} rows, ${(bytes / 1024).toFixed(0)} KB as JSON`);
+  }
+  // slice 41, step 4: the largest exports (catalogTableExport: its own read, every row, every column and every Show
+  // detail), Markdown and CSV, and the results' (the search "a", every result)
+  const when = { generated: "2026-11-29T21:05+01:00", offset: 60 };
+  const everything = { org: SEED_IDS.orgInfoMate, q: "", scope: null, kind: "all", item: null, filters: [], conditions: [], tab: "lineage" as const, table: { ...DEFAULT_TABLE, columns: PICKABLE, show: ["types", "status", "classes"] as const } };
+  for (const format of ["md", "csv"] as const) {
+    let bytes = 0;
+    // slice 41, step 4's answers: through the route's answer (catalogExportResponse), its stream read to its end
+    let pieces = 0;
+    let status = 0;
+    await time(`the table's export through GET /catalog/export, everything, every column and detail, ${format} (catalogExportResponse, the stream read)`, async () => {
+      const res = await catalogExportResponse(SEED_IDS.userLukasz, unlocked, readable, { what: "table", format, state: everything, ...when });
+      status = res.status;
+      const reader = res.body!.getReader();
+      bytes = 0;
+      pieces = 0;
+      for (let r = await reader.read(); !r.done; r = await reader.read()) {
+        bytes += r.value.length;
+        pieces++;
+      }
+    });
+    console.log(`      ${status}: ${(bytes / 1024).toFixed(0)} KB (${(bytes / 1024 / 1024).toFixed(2)} MB) in ${pieces} pieces`);
+    await time(`the results' export, "a", ${format} (catalogResultsExport)`, async () => {
+      bytes = Buffer.byteLength((await catalogResultsExport(SEED_IDS.userLukasz, unlocked, readable, { ...everything, q: "a", tab: "search" }, format, when))?.text ?? "");
+    });
+    console.log(`      ${(bytes / 1024).toFixed(0)} KB`);
+  }
   for (const [label, ref] of drawers) {
     let lineage = 0;
+    let md = 0;
+    await time(`the item's Markdown, ${label} (catalogItemExport)`, async () => {
+      md = Buffer.byteLength((await catalogItemExport(SEED_IDS.userLukasz, unlocked, readable, SEED_IDS.orgInfoMate, ref, when))?.text ?? "");
+    });
+    console.log(`      ${(md / 1024).toFixed(0)} KB`);
     await time(`the drawer with Lineage and Impact, ${label} (catalogItemView)`, async () => {
       const v = await catalogItemView(SEED_IDS.userLukasz, unlocked, readable, SEED_IDS.orgInfoMate, ref);
       lineage = (v?.lineage?.layers.length ?? 0) + (v?.impact?.layers.length ?? 0);

@@ -36,7 +36,7 @@ docs (some are repeated below where they explain an item).
 | Projects and workspace | workspace export, export and delete, duplicate, transfer | – |
 | Settings and roles | inviting people by e-mail (slice 8 adds them at once instead) | database (AD-04) |
 | The look and the layout (slices 37 and 38) | "Proposals"; a canvas in a second window | InfoCatalog 3; the look **done** (slice 37, D-89), the layout **done** (slice 38, D-90); "All apps" **done** (slice 39, D-91) |
-| InfoCatalog | lineage and impact, facets, the query line, the lineage table, Markdown and CSV, the details window; catalog content; proposals; ✦ Ask | slice 40; InfoCatalog 2 and 3; entry and search **done** (slice 39, D-91) |
+| InfoCatalog | catalog content; proposals; ✦ Ask | InfoCatalog 2 and 3; entry and search **done** (slice 39, D-91); lineage and impact, facets and the query line **done** (slice 40, D-92); the lineage table, Markdown and CSV and the details window **done** (slice 41, D-93) |
 | InfoDocumenter | logos, versions, links | idea (slice D); documents from a baseline and changes since a baseline **done** (slice 36, D-88) |
 
 ## Canvas
@@ -653,8 +653,9 @@ InfoCatalog".
 | Facets, "has / has no", the query line | filters beside the search | the Search tab's filters row | built, slice 40 (D-92) |
 | Saved filters | "Saved filters ▾" and "Save…" | the filters row | later |
 | Conditions on catalog content, proposals, notes and owners; a mapping's kind and a relationship's name as a "where" | more condition layers and fields | the condition dialog | InfoCatalog 2 and 3, later |
-| The lineage table, Markdown and CSV | the results as a lineage table; an export | the Search tab, the summary's buttons | slice 41 |
-| "Open in a window" | the drawer's item in a second window | the drawer's header | slice 41 |
+| The lineage table, Markdown and CSV | the results as a lineage table; an export | the Search tab, the summary's buttons | built, slice 41 (D-93) |
+| "Open in a window" | the drawer's item in a second window | the drawer's header | built, slice 41 (D-93, AD-43) |
+| Tags in Show and the exports, catalog sections in Markdown, a CSV separator choice, saved tables | the table's and the exports' catalog content | the lineage table, the export dialog | InfoCatalog 2, later |
 | The Display menu | how results are drawn (rows, blocks), dark styles of the blocks | the Search tab | idea |
 | Context kinds as tabs | projects, canvases, documents and baselines as kind tabs | the kind tabs | idea |
 | Catalog content | descriptions, examples, notes, stewards, owners, tags, completeness, "Catalog editors"; the tile's full third bullet | the drawer, the landing tile | InfoCatalog 2 |
@@ -692,6 +693,28 @@ conventions tab.
   passes every item without the layer); the query line writes "has personal data".
 - **The address** holds the filters and the conditions (`f=`, `c=`) as codes and folded names (C7); the prototype keeps
   them in the page.
+
+**Deliberate differences in slice 41** (D-93, AD-43, `docs/prd/slice-41-acceptance.md`):
+- **The rows** follow AD-42's function and D-92's C1, not the prototype's direct links (`reqLinks`): a requirement stands
+  on the attributes its scope concerns (through a mapping, a calculation or a feed too), a mapping of several columns
+  gives a row per column, a calculated attribute's rows come through its inputs (C2), and the dimensional level is only in
+  the Dimensional attribute column (C4). A start from an item adds its untouched attributes or columns as gap rows (C1).
+- **A gap** is a break from the source to the model (Source table, Source column, Mapping, Entity, Attribute); the
+  prototype counts any ticked column that is empty.
+- **The Workspace column** shows only while the rows span more than one workspace; the scope's labels are the search's.
+- **"Filter the rows"** keeps a row when every word is in some cell, folded; the prototype looks for the whole text in one
+  cell. **"Related to"** is the page's picker with a filter, not a native select.
+- **The tab takes the context** (the drawer's item, the search) when it changed, and follows the drawer's item ("Column
+  added: {Column}", the highlighted rows, "{name} is not in these rows."); ↑ ↓ and j k walk a column; the drawer has
+  "Previous item" and "Next item"; a table cell puts the item on "← Back"'s trail; the start item's name is a link. The
+  prototype has none of these.
+- **A name in a cell** never breaks inside a word (spaces, `.`, `/` and `_` only), each column at least 96 px.
+- **The exports** are made on the server (the table, the results, an item), streamed by `GET /catalog/export`; the
+  front matter's keys are snake case (D-86), with `only_gaps` and `rows`; CSV has the formula guard; the item's Markdown
+  has "## Characteristics" and no catalog sections; a mapping reads "Direct copy" or "Transformation" everywhere.
+- **The details window** is named per tab and joined by a channel per tab (the prototype's one name would let two tabs
+  steer one window); "Details window ↗" in the summary lines brings it forward; every link into InfoMapper acts in the
+  main window; the window's "Open as a table" and "+{n} more" open the table in the main window.
 
 ## The app ahead of the prototype (slice 22)
 

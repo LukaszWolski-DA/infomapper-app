@@ -15,11 +15,11 @@
 // - every model text escaped (F11): Markdown's punctuation where it would become markup, `|` in a table.
 
 import type { DocColumn, DocFigure, DocNode, DocRow, DocRun, DocRuns, FigureContent } from "@/domain/document/content";
+import { codeSpan, escapeLineStart, escapeText, exportFileName, frontMatter, localTimestamp, tableLines } from "@/domain/markdown/markdown";
 import type { DocLanguage } from "@/domain/types";
 import type { DocumentTree } from "./document";
 import { label, type LabelKey } from "./labels";
 import { figureDiagram, mermaidMarkers } from "./mermaid";
-
 export interface MarkdownInput {
   readonly tree: DocumentTree;
   /** The document's name (the Documentation tab's): the front matter's `document`. */
@@ -28,68 +28,8 @@ export interface MarkdownInput {
   readonly generated: string;
 }
 
-/** A time as ISO 8601 to the minute with its offset from UTC, in the zone the date is read in. */
-export function localTimestamp(d: Date): string {
-  const p = (n: number) => String(Math.abs(n)).padStart(2, "0");
-  const off = -d.getTimezoneOffset();
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}${off < 0 ? "-" : "+"}${p(Math.trunc(off / 60))}:${p(off % 60)}`;
-}
-
-const TRANSLITERATE: Readonly<Record<string, string>> = { ą: "a", ć: "c", ę: "e", ł: "l", ń: "n", ó: "o", ś: "s", ź: "z", ż: "z", ä: "a", ö: "o", ü: "u", ß: "ss" };
-
-/**
- * The file's name from the document's name (F9): lower case, Polish and German letters as plain ones, every other run of
- * characters one hyphen; `document.md` when nothing is left.
- */
-export function markdownFileName(name: string): string {
-  const plain = name
-    .toLowerCase()
-    .replace(/[ąćęłńóśźżäöüß]/g, (c) => TRANSLITERATE[c] ?? c)
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "");
-  const slug = plain.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  return `${slug || "document"}.md`;
-}
-
-// ---- escaping (F11) ----
-
-/** Model text as Markdown text: what would become markup escaped, the rest left readable (`cust_id` stays). */
-export function escapeText(s: string): string {
-  let out = "";
-  const chars = [...s];
-  for (let i = 0; i < chars.length; i++) {
-    const c = chars[i]!;
-    const prev = chars[i - 1] ?? "";
-    const next = chars[i + 1] ?? "";
-    if ("\\`*[]~$|".includes(c)) out += `\\${c}`;
-    // an underscore inside a word never starts emphasis; at a word's edge it may
-    else if (c === "_" && !(/[\p{L}\p{N}]/u.test(prev) && /[\p{L}\p{N}]/u.test(next))) out += "\\_";
-    else if (c === "<" && /[A-Za-z/!?]/.test(next)) out += "\\<";
-    else if (c === "&" && /^#?[A-Za-z0-9]+;/.test(chars.slice(i + 1, i + 12).join(""))) out += "\\&";
-    else out += c;
-  }
-  return out;
-}
-
-/** A line's start that would open a block (a heading, a quote, a list item, a rule) escaped. */
-function escapeLineStart(line: string): string {
-  const m = /^(\s*)(.*)$/s.exec(line)!;
-  const [, lead, rest] = m as unknown as [string, string, string];
-  if (/^[#>+=-]/.test(rest)) return `${lead}\\${rest}`;
-  const num = /^(\d+)([.)])/.exec(rest);
-  if (num) return `${lead}${num[1]}\\${rest.slice(num[1]!.length)}`;
-  return line;
-}
-
-/** A code span around a text: a fence longer than any run of backticks in it. */
-export function codeSpan(s: string, inTable = false): string {
-  const text = s.replace(/\s*\n\s*/g, " ");
-  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
-  const fence = "`".repeat(longest + 1);
-  const pad = text.startsWith("`") || text.endsWith("`") || (text.startsWith(" ") && text.endsWith(" ") && text.trim()) ? " " : "";
-  const body = inTable ? text.replace(/\|/g, "\\|") : text;
-  return `${fence}${pad}${body}${pad}${fence}`;
-}
+/** D-86's file name: `{name}.md`, `document.md` when nothing is left (the rule is shared, `exportFileName`). */
+export const markdownFileName = (name: string): string => exportFileName(name, "md", "document");
 
 // ---- runs ----
 
@@ -222,9 +162,7 @@ function table(node: Extract<DocNode, { kind: "table" }>, ctx: Ctx): string[] {
   const cols = columns.filter((_, i) => keep[i]);
   if (!cols.length) return [];
   const header = cols.map((c) => escapeText(c.label.trim() || w.t("mark")));
-  const lines = [`| ${header.join(" | ")} |`, `|${cols.map(() => " --- ").join("|")}|`];
-  for (const cells of body) lines.push(`|${cells.filter((_, i) => keep[i]).map((c) => (c.trim() ? ` ${c.trim()} ` : " ")).join("|")}|`);
-  const out = [lines.join("\n")];
+  const out = [tableLines(header, body.map((cells) => cells.filter((_, i) => keep[i])))];
   // a long text under a row the table does not name as a column (none known today): a list after it, nothing lost
   if (!long.length) {
     const below = node.rows.flatMap((r) => (r.below ?? []).map((b) => inline(b, "para")).filter(Boolean));
@@ -372,8 +310,6 @@ function anchors(texts: readonly string[]): string[] {
   });
 }
 
-const yaml = (s: string) => JSON.stringify(s);
-
 /** The whole document as Markdown (MT1 to MT4, the nine rules). */
 export function documentMarkdown({ tree, name, generated }: MarkdownInput): string {
   const t = (key: LabelKey, values?: Readonly<Record<string, string | number>>) => label(tree.language, key, values);
@@ -417,7 +353,7 @@ export function documentMarkdown({ tree, name, generated }: MarkdownInput): stri
   const offset = 1 + (contents ? 1 : 0);
 
   const blocks: string[] = [
-    ["---", ...front.map(([k, v]) => `${k}: ${yaml(v)}`), "---"].join("\n"),
+    frontMatter(front),
     `# ${escapeText(tree.cover.title)}`,
     escapeText(t("md_note")),
   ];

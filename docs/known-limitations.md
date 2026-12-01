@@ -2201,6 +2201,31 @@ The catalog's Lineage and conditions give a column the requirements of the attri
 column on the canvas still lights only the requirements linked to the column itself (`lit.ts`). The two answer
 different questions until Focus follows the same rule (`docs/ideas.md`).
 
+### A duplicated tab shares its details window (slice 41)
+
+The main tab's channel id is kept in its `sessionStorage` (AD-43), and a browser copies `sessionStorage` into a tab
+duplicated from it. Both tabs then steer the same details window, and its pin and its "closed" reach both, until one of
+them opens a window of its own after the other closed it. A new tab, a link opened in a new tab and a reload are not
+affected.
+
+### "Not in these rows" reads only the rows shown (slice 41)
+
+The lineage table draws its first 500 rows. When the drawer's item is in none of them, the quiet line says "{name} is not
+in the first 500 rows." while the table has more, even if a later row holds it; "Start from this item" shows its own
+rows. The highlight and the arrows work on the rows shown too.
+
+### No "not in these rows" line while the details window is open (slice 41)
+
+While the details window is open the main page has the item's address but not its name, so the table does not show the
+line for an item in none of its rows; the column is still ticked with its toast, and the rows holding the item are
+highlighted.
+
+### The details window's focus is the browser's (slice 41)
+
+"Details window ↗" and the drawer's icon button call `focus()` on the window. Browsers may refuse to raise another
+window; Playwright cannot tell which window the browser raises. Łukasz saw it brought forward on a second screen in his
+acceptance (step 7).
+
 ### Organizations not unlocked on the local adapter are not in the catalog
 
 On the local adapter the catalog, its organization select and the landing tile's count read only the organizations the

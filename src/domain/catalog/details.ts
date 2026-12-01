@@ -233,7 +233,7 @@ export function coreCatalogDetails(snapshot: WorkspaceSnapshot<ModuleTable>, ite
         [
           k.linked("Source", inputsOf(x.id).map((id) => k.link("source_column", id))),
           k.linked("Target", [k.link("attribute", x.attribute_id)]),
-          k.fact("Kind", x.kind === "transform" ? "Transform" : "Direct"),
+          k.fact("Kind", x.kind === "transform" ? "Transformation" : "Direct copy"),
           k.fact("Status", status),
           x.approved_by ? { label: "Approved by", text: person(x.approved_by)!, ...(x.approved_at ? { time: x.approved_at } : {}) } : null,
         ],

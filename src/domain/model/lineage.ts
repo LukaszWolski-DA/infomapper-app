@@ -74,6 +74,19 @@ export interface LineageIndex {
   requirementsOf: (target: LineageTarget) => readonly Uuid[];
   /** The source systems its lineage reads, in the tables' order (a table's or a column's own); none for a concept, relationship or requirement. */
   systemsOf: (target: LineageTarget) => readonly Uuid[];
+  /**
+   * Slice 41 (correction 1): the feeds that read a logical attribute, each with the dimensional attribute it fills, in the
+   * feeds' order; none for an unknown attribute. The reverse the walks already use, not a rule of its own.
+   */
+  feedsReading: (attributeId: Uuid) => readonly LineageFeed[];
+  /** Slice 41 (correction 1, C3): the requirements with this entity as an item (D-31), in the index's order. */
+  entityItemRequirements: (entityId: Uuid) => readonly Uuid[];
+}
+
+/** A feed (a dimensional mapping) as the lineage table reads it: its id and the dimensional attribute it fills. */
+export interface LineageFeed {
+  readonly feedId: Uuid;
+  readonly target: Uuid;
 }
 
 /** What the index reads besides the requirement index (whose lookup holds the attributes, mappings, columns and feeds). */
@@ -505,5 +518,9 @@ export function lineageIndex(index: RequirementIndex, model: LineageModel): Line
     }
   };
 
-  return { lineageOf, impactOf, requirementsOf, systemsOf };
+  const feedsReadingOf = (attributeId: Uuid): readonly LineageFeed[] =>
+    ordered(new Set((feedsReading.get(attributeId) ?? []).map((f) => f.feed.id)), feedOrder).map((feedId) => ({ feedId, target: feedById.get(feedId)!.target }));
+  const entityItemRequirements = (entityId: Uuid): readonly Uuid[] => ordered(entityItemOf.get(entityId) ?? [], requirementOrder);
+
+  return { lineageOf, impactOf, requirementsOf, systemsOf, feedsReading: feedsReadingOf, entityItemRequirements };
 }

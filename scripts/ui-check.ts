@@ -394,6 +394,43 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.getByTestId(`section-drawer-${section}`).evaluate((e) => e.scrollIntoView({ block: "start" }));
       },
     })),
+    // slice 41, step 3: the lineage table (Full path with every Show tick, one workspace) and its empty state (no column)
+    {
+      id: "catalog-lineage",
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&tab=lineage&cols=table%2Ccol%2Cmap%2Centity%2Cattr%2Creq&show=types%2Cstatus%2Cclasses`,
+      ready: '[data-testid="row-lineage"]',
+    },
+    { id: "catalog-lineage-empty", path: `/catalog?org=${SEED_IDS.orgInfoMate}&tab=lineage&cols=`, ready: '[data-testid="box-table-empty"]' },
+    // slice 41, step 7: the table from an item (its name a link) with the item in the drawer: its rows highlighted, the
+    // drawer's "Previous item" and "Next item"
+    {
+      id: "catalog-lineage-drawer",
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&tab=lineage&start=${encodeURIComponent(`entity:${ids.ws}:${ids.entity}`)}&cols=entity%2Cattr%2Creq&item=${encodeURIComponent(`entity:${ids.ws}:${ids.entity}`)}`,
+      ready: '[data-testid="row-lineage"][data-current="true"]',
+      then: async (page: Page) => {
+        await page.locator('[data-testid="details-catalog-item"]:not([aria-busy])').waitFor();
+        await page.waitForFunction(() => {
+          const d = document.querySelector('[data-testid="drawer-catalog"]');
+          return !!d && Math.round(d.getBoundingClientRect().right) === window.innerWidth;
+        });
+      },
+    },
+    // slice 41, step 5: the details window (an entity, its Lineage and Impact; two columns from 900 px)
+    {
+      id: "catalog-window",
+      path: `/catalog/window?org=${SEED_IDS.orgInfoMate}&item=${encodeURIComponent(`entity:${ids.ws}:${ids.entity}`)}&ch=ui-check-window`,
+      ready: '[data-testid="page-catalog-window"]',
+    },
+    // slice 41, step 4: the export dialog over the table (its Markdown, the preview and the line)
+    {
+      id: "catalog-export",
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&tab=lineage&cols=table%2Ccol%2Cmap%2Centity%2Cattr%2Creq`,
+      ready: '[data-testid="row-lineage"]',
+      then: async (page: Page) => {
+        await page.locator('[data-testid="button-export"][data-what="table"][data-format="md"]').click();
+        await page.getByTestId("dialog-export").waitFor();
+      },
+    },
     // slice 40, step 4: the filters open with two values ticked, and a chip's pop-over open over them
     ...(["open", "popover"] as const).map((what) => ({
       id: `catalog-filters-${what}`,
