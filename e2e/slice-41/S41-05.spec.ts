@@ -36,6 +36,14 @@ const windowOf = (page: Page) => page.getByTestId("page-catalog-window");
 const main = (page: Page) => page.getByTestId("page-catalog");
 const toast = (page: Page, text: string) => page.getByTestId("toast").filter({ hasText: text });
 
+/**
+ * Waits until the details window has hydrated: before that its server-rendered buttons have no handler and a click is
+ * lost (step 8: a click on its "Open as a table" 0.7 s after its document was asked for sent nothing). React's props on
+ * the pin button are set by hydration, as slice 9's `hydrated` reads Back's.
+ */
+const windowHydrated = (popup: Page) =>
+  expect.poll(() => popup.getByTestId("button-window-pin").evaluate((e) => Object.keys(e).some((k) => k.startsWith("__reactProps$")))).toBe(true);
+
 /** Opens the item's drawer, then its details window; waits until the main page knows it is open. */
 async function popOut(page: Page, kind: string, name: string, scope: string | null = RETAIL) {
   await page.goto(catalogUrl(scope ? { q: name, scope } : { q: name }));
@@ -50,6 +58,7 @@ async function popOut(page: Page, kind: string, name: string, scope: string | nu
   const [popup] = await Promise.all([page.waitForEvent("popup"), drawer(page).getByTestId("button-drawer-window").click()]);
   await expect(windowOf(popup)).toHaveAttribute("data-item", ref);
   await expect(main(page)).toHaveAttribute("data-window", "open");
+  await windowHydrated(popup);
   return { popup, ref };
 }
 
@@ -213,6 +222,7 @@ test("S41-05: the window's Open as a table and +{n} more open the lineage table 
   await page.getByTestId("view-lineage-table").getByTestId("button-lineage-cell").first().waitFor();
   await popup.goto(popup.url().replace(/item=[^&]+/, `item=${encodeURIComponent(big)}`));
   await expect(windowOf(popup)).toHaveAttribute("data-item", big);
+  await windowHydrated(popup);
   await popup.locator('[data-testid="row-lineage-layer"][data-layer="attributes"]').getByTestId("text-lineage-more").click();
   await expect(main(page)).toHaveAttribute("data-table", new URLSearchParams({ tab: "lineage", start: big, cols: "table,col,map,attr,req" }).toString());
   await expect(windowOf(popup)).toHaveAttribute("data-item", big);
