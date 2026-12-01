@@ -376,3 +376,107 @@ No full run in this step (C9 a).
 (S42-01's words), and its Markdown then prints that sentence as the definition's paragraph rather than the italic
 `_No definition in the model yet._` of the other kinds. The System cell in the lineage table opening its system is a
 small step beyond the PRD's list: without it a system could be the table's start but never its current item.
+
+### Łukasz's answers to step 2 (1 December 2026)
+
+Step 2 accepted. The System cell in the lineage table opening the system stays. Markdown of a system without a
+description prints "_No definition in the model yet._" in italics like every other kind: fixed in step 3 (below).
+
+## Step 3: the table and the write path (1 December 2026)
+
+S42-06 and the data side of S42-02 to S42-04, by step 1's C1 a, C2 a, C3 a, C4 a, C5 a, C7 a and C8 a. No screen changes.
+The migration is not run on `infomapper-dev` (Łukasz, step 7).
+
+**Step 2's note, fixed:** a system's details mark its fallback text as the model's missing one (`CatalogText.missing`,
+`details.ts`), and the item's Markdown then writes `_No definition in the model yet._` (`exports.ts`), with its unit test
+in `tests/catalog-exports.test.ts`.
+
+**What was built**
+
+- **The migration** `supabase/migrations/20261202120000_infocatalog_entries.sql`: one table, `catalog_entry`: the usual
+  columns; the eleven nullable item columns with their foreign keys and `catalog_entry_one_item_ck` (exactly one set); a
+  partial unique index per item column for live rows (each also its index), and one on the workspace; `description`
+  (null, or 1 to 10,000 characters without surrounding blanks); `examples` and `tags` as `jsonb` arrays (at most 10 and
+  20); `catalog_entry_not_empty_ck`; RLS on. No owner or steward columns (C5 a). It only adds a table.
+- **The module's table** (`src/modules/infocatalog/`): `domain/types.ts` (`CatalogEntry`, `CatalogExample`,
+  `ENTRY_ITEM_COLUMNS` and their tables, `ENTRY_LIMITS`, the `WritableRows` augmentation), `data/tables.ts` (the local rules
+  mirroring the SQL: the key, the eleven partial unique indexes, the checks), `domain/tables.ts` (baseline flag "out";
+  undo: the eleven parents, `ownSteps: false`); joined in `src/compose/tables.ts` (`ComposedDb` and the three records).
+  The schema check's list (`tests/schema/compare-schema.test.ts`) names the table.
+- **C2 a:** `ModuleUndoTable.ownSteps` (`false` only) and `UndoTables.noOwnSteps` (`src/domain/commands/undo.ts`):
+  `isUndoable` needs one event of a table with steps of its own, so a group of only catalog entries is no undo step,
+  while an item's delete with its entry is one; the cascade and the revert are unchanged. Only InfoCatalog sets it.
+- **C1 a:** `entryTargetOf` (`domain/entry.ts`): InfoMapper's kinds by their own column; a module's kind by its lineage
+  target (a fact or a dimension its entity, a measure or a key its attribute); a dimensional mapping has no entry
+  ("Catalog entries for dimensional mappings come later."). InfoCatalog names no InfoCube table.
+- **Rights:** `catalogWritable(input, workspaceId)` beside `catalogReadable` (`src/domain/permissions.ts`); each readable
+  workspace carries `writable` (Owners, Admins and Modelers, not archived), so the port's `readable` answers it too.
+- **C7 a:** `domain/personal-data.ts` (`personalDataRule`): S40-04's rule moved unchanged out of `workspaceItemLayers`,
+  which now calls it.
+- **C8 a:** `saveCatalogEntry` (`domain/entry.ts`, pure) with `parseTags`, `tagList` and `entryAt`; the composition's
+  `catalogEntryState` (`src/compose/catalog.ts`: the rights, the item, its entry, the rule and the organization's tags,
+  through the catalog port); the action `saveCatalogEntryAction` (`src/app/catalog/actions.ts`) through `runCommand`,
+  which reads the workspace and the role through `store.workspaces.get` and `getMember` so the write compares them
+  (AD-38). The command reaches `src/app` through the composition root (lint: `app` never imports a module). The refusals
+  are step 1's § 8 table, word for word; a stale one carries `changedBy` and `changedAt` as fields, for step 4's dialog
+  to say the time in the browser's zone.
+- **Reads:** `catalog_entry` in `CATALOG_TABLES` (InfoCatalog's `INFOCATALOG_TABLES`), so a search and an item read the
+  entries in the catalog's one read under its rights; the port's new `catalog.organizationTags(userId, unlocked,
+  organizationId, table)` on both adapters: the `tags` of every live entry in the organization's live workspaces, names
+  only, empty unless the person reads its catalog. The table is passed in, as `read`'s are, so `src/data` names no module.
+- **The demo:** `src/modules/infocatalog/data/demo.ts` (`addCatalogDemo`) through `addCatalogDemoData` and
+  `addAllDemoData` (`src/compose/seed.ts`): Customer (a two-line description, two made-up examples, Core and CRM),
+  Customer.email (one made-up example, Core and Contact data), `customers` (a description, CRM), CRM (a description,
+  Core), so "#Core" will find three. Written by `npm run seed`, `reset-dev-data`, `demo` and slice 42's fixtures; never
+  by `addSeedDemoData`, which the earlier fixtures and `pg:seed` call. **Assumed:** Customer.email has the tags Core and
+  Contact data (the PRD's list gave "#Core" two items; the third is it, its second tag from the prototype's seed).
+
+**Tests added or changed, with their reasons**
+
+| Test | Added or changed | Why |
+| --- | --- | --- |
+| `tests/catalog-entry.test.ts` | added (12) | every refusal with its words; the tag rules; real values on personal data (a stored one too); an empty save; the version, a first entry written meanwhile, an entry removed meanwhile; C1 a on every kind of the demo; the demo's four entries under the table's rules, none in `addSeedDemoData` |
+| `tests/catalog-entry-undo.test.ts` | added (5) | C2 a and C3 a: the registration; a save, change and removal are no undo step; an attribute's delete takes its entry in its group and Undo brings both back; a Redo refused after the entry changed; a create's Undo refused once an entry was written |
+| `tests/catalog-personal-data.test.ts` | added (3) | the moved rule answers as the condition's code at `e863dfe` (copied unchanged as the reference) for every item of the demo, InfoCube on and off, and the condition layer reads it |
+| `src/domain/permissions-catalog.test.ts` | added 7 cases; one expectation changed | `catalogWritable`: every role, a member by the switch, a guest, an organization owner and admin without a role, an archived workspace, no licence, a locked organization; a readable workspace now carries `writable` (a Reader's is false) |
+| `src/modules/infocatalog/domain/view.test.ts` | changed | the workspace fixture has `writable` |
+| `tests/catalog-exports.test.ts` | added 1 | step 2's note: a system's missing definition in italics |
+| `tests/catalog-drawer.test.ts` | changed | the system's fallback text carries `missing: true` |
+| `tests/contract/writes.test.ts` | added a block (13 answers) | on both adapters: a save, a second live entry (the unique index), a row on two items (the check), a change, the attribute's delete taking its entry and its undo, an empty save removing it |
+| `tests/contract/catalog.test.ts` | added 2 cases and the read | `organizationTags` "across all its live workspaces, those the person does not read too; names only" (a deleted entry and another organization's leave nothing; a guest, another organization's person and a locked organization get none); the entries in the catalog's read, readable workspaces only |
+| `tests/contract/copy.test.ts` | changed | the copied demo has the four entries, and the copy (`pg:kb`) carries them; `pg:backup` and `pg:restore` read the table by the store's rules, so their code needs no change |
+| `tests/schema/compare-schema.test.ts` | changed | the stored tables' list names `catalog_entry` |
+
+**Checks**
+
+| Check | Result |
+| --- | --- |
+| `npm run lint`, `npm run typecheck` | passed |
+| `npm test` | 244 files passed, 2 skipped; 2,883 tests passed, 18 skipped |
+| The contract tests on Postgres (CI's Schema workflow, `migrations`) | failed on `a3c3f67`: my contract fixture gave two entries the same entity, which Postgres's unique index refused (the local file loads unchecked); fixed in `46c1d0f`, then `migrations`, `smoke` and `check` passed |
+
+**The full run** (C9 a: this step touches undo and change groups, the table registry and the local adapter), the
+workflow E2E on `a3c3f67`, [run 46669802100](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46669802100):
+**1,030 passed, 0 failed, 0 flaky, 16 skipped, 0 expected failures**. Parts 1 to 11 ran in its first attempt; part 12's
+runner failed before any test, installing Playwright's system packages (an apt download from Ubuntu's mirror timed
+out), so the failed jobs were run again in the same run on the same commit and part 12 passed. One server per part, no
+restart.
+
+| Part | Folders | Time | Heap peak |
+| --- | --- | --- | --- |
+| 1 | `fixes` to `slice-01b` | 12:46 (766 s) | 1,249 MB |
+| 2 | `slice-02a` to `slice-03b` | **14:29** (869 s) | 1,449 MB |
+| 3 | `slice-04a` to `slice-06b` | 13:59 (839 s) | 1,281 MB |
+| 4 | `slice-07a` to `slice-08` | 13:07 (787 s) | 1,320 MB |
+| 5 | `slice-09` to `slice-10b` | 9:36 (576 s) | 1,044 MB |
+| 6 | `slice-10c` to `slice-13` | 6:17 (377 s) | 1,390 MB |
+| 7 | `slice-14a` to `slice-15c` | 7:35 (455 s) | 1,465 MB |
+| 8 | `slice-15d` to `slice-19` | 8:53 (533 s) | 1,212 MB |
+| 9 | `slice-20` to `slice-25` | 10:22 (622 s) | 1,293 MB |
+| 10 | `slice-26` to `slice-33` | 6:40 (400 s) | 1,323 MB |
+| 11 | `slice-34` to `slice-38` | 4:41 (281 s) | 1,240 MB |
+| 12 | `slice-39` to `slice-42` | 4:28 (268 s) | **1,468 MB** |
+
+No part passes 1,900 MB; the highest peak is part 12's 1,468 MB (1,448 MB on slice 41's last run). The commits after
+`a3c3f67` change a contract test and this document only (`git diff --stat a3c3f67..HEAD`): neither is run by the E2E
+workflow.
