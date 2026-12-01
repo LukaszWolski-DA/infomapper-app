@@ -92,6 +92,8 @@ const LAYERS_FOR: Readonly<Record<string, readonly PickKey[]>> = {
   attribute: ["table", "col", "map", "attr", "req"],
   source_column: ["table", "col", "map", "entity", "attr", "req"],
   source_table: ["table", "col", "map", "entity", "attr"],
+  // slice 42 (S42-01): a system's paths are its tables'
+  source_system: ["system", "table", "col", "map", "entity", "attr"],
   mapping: ["table", "col", "map", "entity", "attr", "req"],
   requirement: ["req", "entity", "attr", "col"],
   fact: ["table", "col", "map", "attr", "dim", "req"],
@@ -239,13 +241,15 @@ function seedOf(w: TableWorkspace, items: readonly CatalogItem[]): Seed {
     for (const id of [...lineage.attributes, ...lineage.dimensional]) s.attributes.add(id);
     for (const id of lineage.columns) s.columns.add(id);
     for (const id of lineage.requirements) s.requirements.add(id);
-    // C1: an entity's, a concept's or a table's own untouched attributes and columns are gap rows
+    // C1: an entity's, a concept's, a table's (slice 42: a system's) own untouched attributes and columns are gap rows
     const own = t.kind === "entity" ? [t.id] : t.kind === "concept" ? w.snapshot.model.entities.filter((e) => e.deleted_at === null && e.concept_id === t.id).map((e) => e.id) : [];
     for (const e of own) {
       s.entities.add(e);
       for (const a of l.attributesOf.get(e) ?? []) s.attributes.add(a.id);
     }
     if (t.kind === "source_table") for (const c of l.columnsOf.get(t.id) ?? []) s.columns.add(c.id);
+    // slice 42: a system's tables' untouched columns too
+    if (t.kind === "source_system") for (const table of lineage.tables) for (const c of l.columnsOf.get(table) ?? []) s.columns.add(c.id);
     if (t.kind === "relationship") (relationships ??= new Set()).add(t.id);
     else other = true;
   }
@@ -336,7 +340,8 @@ function workspaceRows(w: TableWorkspace, input: TableInput, columns: readonly C
       case "ws":
         return { text: snapshot.workspace.name };
       case "system":
-        return table ? { text: systems.get(table.source_system_id) ?? "" } : { text: "" };
+        // slice 42: a system is an item, its cell opens it
+        return table ? { text: systems.get(table.source_system_id) ?? "", ref: { kind: "source_system", id: table.source_system_id } } : { text: "" };
       case "table": {
         if (!table) return { text: "" };
         const classes = classesOf.get(table.id) ?? [];

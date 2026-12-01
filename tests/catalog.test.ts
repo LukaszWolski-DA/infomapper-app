@@ -80,7 +80,7 @@ describe("InfoCube's kinds (C2)", () => {
     const off = snapshotOf(SEED_IDS.wsRetailDwh, { ...db, workspace: db.workspace.map((w) => (w.id === SEED_IDS.wsRetailDwh ? { ...w, infocube: false } : w)) });
     expect(Object.keys(kinds(workspaceCatalogItems(off))).filter((x) => ["fact", "dimension", "measure", "key", "cube_mapping"].includes(x))).toEqual([]);
     expect(CATALOG_TABS.map((t) => t.label)).toEqual([
-      "Entities", "Attributes", "Relationships", "Concepts", "Source tables", "Source columns", "Mappings", "Requirements",
+      "Entities", "Attributes", "Relationships", "Concepts", "Source systems", "Source tables", "Source columns", "Mappings", "Requirements",
       "Classifications and stereotypes", "Facts", "Dimensions", "Measures", "Keys", "Dimensional mappings",
     ]);
   });

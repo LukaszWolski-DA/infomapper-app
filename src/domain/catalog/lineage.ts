@@ -10,7 +10,7 @@ import type { LineageKinds, LineageNode } from "./contribution";
 import type { CatalogRef } from "./details";
 import type { CatalogItem } from "./items";
 
-const CORE_TARGETS: ReadonlySet<string> = new Set<LineageKind>(["entity", "attribute", "source_table", "source_column", "mapping", "relationship", "concept", "requirement"]);
+const CORE_TARGETS: ReadonlySet<string> = new Set<LineageKind>(["entity", "attribute", "source_system", "source_table", "source_column", "mapping", "relationship", "concept", "requirement"]);
 
 /** The lineage target of one of InfoMapper's items; null for a classification, a stereotype or a module's kind. */
 export const coreLineageTarget = (item: CatalogItem): LineageTarget | null =>
