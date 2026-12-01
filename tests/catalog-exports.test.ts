@@ -3,10 +3,10 @@
 // as markup (|, backticks, line breaks, long names, Polish letters).
 
 import { describe, expect, it } from "vitest";
-import { CATALOG_TABLES, catalogLineage } from "@/compose/catalog";
+import { CATALOG_TABLES, catalogLineage, workspaceCatalogItems } from "@/compose/catalog";
 import { addSeedDemoData } from "@/compose/seed";
 import { buildSeed, SEED_IDS } from "@/data/local/seed";
-import type { CatalogDetails } from "@/domain/catalog/details";
+import { coreCatalogDetails, type CatalogDetails } from "@/domain/catalog/details";
 import { workspaceSnapshotOf, type StoredRows } from "@/domain/model/workspace-model";
 import type { ModuleTable } from "@/domain/types";
 import { BOM } from "@/modules/infocatalog/domain/csv";
@@ -87,6 +87,20 @@ describe("an item as Markdown (S41-03)", () => {
     const mapping = itemMarkdown({ name: "m", kindLabel: "Mapping", path: "", workspace: "W", organization: "O", details: { facts: [], texts: [], groups: [] }, lineage: null, impact: null, generated: GENERATED, timeText: (x) => x });
     expect(mapping.text).not.toContain("## Definition");
     expect(mapping.text).not.toContain("## Lineage");
+  });
+
+  it("slice 42: a source system without a description writes the italic line, as every other kind", () => {
+    const crm = snapshot.model.sourceSystems.find((x) => x.name === "CRM")!;
+    expect(crm.description).toBeNull();
+    const items = new Map(workspaceCatalogItems(snapshot).map((i) => [`${i.kind}:${i.id}`, i]));
+    const item = items.get(`source_system:${crm.id}`)!;
+    const details = coreCatalogDetails(snapshot, item, { item: (kind, id) => items.get(`${kind}:${id}`), lastImports: {} })!;
+    const md = itemMarkdown({ name: item.name, kindLabel: item.kindLabel, path: item.path, workspace: "Retail Co – DWH", organization: "InfoMate", details, lineage: { layers: [] }, impact: { layers: [], total: 0 }, generated: GENERATED, timeText: (x) => x });
+    expect(md.text).toContain(`## Definition\n\n*From InfoMapper.*\n\n${NO_DEFINITION}\n`);
+    expect(md.text).not.toContain("\nNo definition in the model yet.");
+    // with a description, the description
+    const described = { ...details, texts: [{ title: "Definition", text: "Customers and contacts." }] };
+    expect(itemMarkdown({ name: "CRM", kindLabel: "Source system", path: "", workspace: "W", organization: "O", details: described, lineage: null, impact: null, generated: GENERATED, timeText: (x) => x }).text).toContain("*From InfoMapper.*\n\nCustomers and contacts.");
   });
 });
 

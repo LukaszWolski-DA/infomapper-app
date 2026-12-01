@@ -127,7 +127,7 @@ describe("each kind's details (S39-04)", () => {
     ]);
     expect(mapped.length).toBeGreaterThan(0);
     const description = m.sourceSystems.find((s) => s.id === crm.id)!.description;
-    expect(d.texts).toEqual([{ title: "Definition", text: description?.trim() ? description : "No definition in the model yet." }]);
+    expect(d.texts).toEqual([description?.trim() ? { title: "Definition", text: description } : { title: "Definition", text: "No definition in the model yet.", missing: true }]);
     const g = group(d, "Source tables")!;
     expect(g.links.map((l) => l.name)).toEqual(tables.map((t) => t.name));
     expect(g.links.map((l) => l.note)).toEqual(tables.map((t) => `${m.sourceColumns.filter((c) => c.source_table_id === t.id).length} columns`));

@@ -43,6 +43,8 @@ export interface CatalogText {
   readonly title: string;
   readonly text: string;
   readonly mono?: boolean;
+  /** Slice 42: the text says that the model has none (a system's "No definition in the model yet."). */
+  readonly missing?: true;
 }
 
 /** Connected items of one kind: the first 50 (`GROUP_LIMIT`), and how many more. */
@@ -196,7 +198,7 @@ export function coreCatalogDetails(snapshot: WorkspaceSnapshot<ModuleTable>, ite
           k.fact("Columns", columns.length.toLocaleString("en")),
           k.fact("Columns mapped", mapped.toLocaleString("en")),
         ],
-        [{ title: "Definition", text: s.description?.trim() ? s.description : SYSTEM_NO_DEFINITION }],
+        [s.description?.trim() ? { title: "Definition", text: s.description } : { title: "Definition", text: SYSTEM_NO_DEFINITION, missing: true }],
         [k.group("Source tables", tables.map((t) => k.link("source_table", t.id, count(columnsOf.get(t.id) ?? 0, "column", "columns"))))],
       );
     }

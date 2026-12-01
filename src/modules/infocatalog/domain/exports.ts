@@ -66,7 +66,7 @@ export function itemMarkdown(x: ItemExportInput): ExportFile {
     escapeText([x.kindLabel, x.path, classes].filter((s) => s.trim()).join(" · ")),
   ];
   const definition = x.details.texts.find((t) => DEFINITION_TITLES.includes(t.title));
-  if (x.kindLabel !== "Mapping") blocks.push("## Definition", FROM_INFOMAPPER_MD, definition ? paragraph(definition.text) : NO_DEFINITION);
+  if (x.kindLabel !== "Mapping") blocks.push("## Definition", FROM_INFOMAPPER_MD, definition && !definition.missing ? paragraph(definition.text) : NO_DEFINITION);
   // the kind's characteristics as the drawer shows them (S39-04), and its other texts (a rule, a comment, a note)
   const facts = x.details.facts.map((f) => {
     const value = [f.links?.length ? f.links.map((l) => l.name).join(", ") : (f.text ?? ""), f.time ? x.timeText(f.time) : ""].filter(Boolean).join(", ");
