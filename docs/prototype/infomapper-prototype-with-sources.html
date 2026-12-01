@@ -1627,7 +1627,7 @@ body.plat-on #toast{z-index:95}
 .pf-row mark,.pf-det mark{background:#FFE7A3;color:inherit;border-radius:2px;padding:0 1px}
 .pf-k{align-self:start;justify-self:start;font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;border-radius:4px;padding:3px 6px;white-space:nowrap}
 .pf-k.entity,.pf-k.attr,.pf-k.concept{background:var(--logical-soft);color:var(--logical)}
-.pf-k.table,.pf-k.col{background:var(--physical-soft);color:var(--physical)}
+.pf-k.system,.pf-k.table,.pf-k.col{background:var(--physical-soft);color:var(--physical)}
 .pf-k.map{background:var(--map-soft);color:var(--map)}
 .pf-k.req{background:var(--req-soft);color:var(--req)}
 .pf-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
@@ -2188,6 +2188,10 @@ aside .ib:not(.card .ib){height:28px;min-width:28px;border-radius:8px}
 .pf-rtb .m .cp{color:var(--warn)}
 .pf-eds{display:grid;gap:2px;margin-bottom:4px}
 .pf-prop .pf-flow.ppl,.pf-prop .pf-flow.ppl *{font-family:var(--sans)}
+/* iteration 9: the organization's tag list in the entry dialog; the read-only editors list */
+.pf-tagsug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 10px;font-size:12px;color:var(--ink-2)}
+.pf-tagsug button.pf-tag{cursor:pointer;border:0;font:inherit}
+.pf-edlist{margin:0 0 12px;padding-left:18px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -7175,7 +7179,7 @@ ins.addEventListener("click", ev => { const g = ev.target.closest("[data-wsgo]")
 function openOrgMenu() {
   const b = $("#tOrg").getBoundingClientRect();
   cmenu.innerHTML = `<div class="msec">Organizations</div>${ROOT.orgs.map(o => `<button data-orgpick="${o.id}" aria-checked="${o.id === V.org}"><span>${esc(o.name)}</span><kbd>${o.you === "Guest" ? "guest" : ROOT.workspaces.filter(w => w.orgId === o.id).length + " workspaces"}</kbd></button>`).join("")}
-<hr><div class="ctx-search"><input id="org-new" placeholder="New organization name, then Enter" autocomplete="off" spellcheck="false"></div>`;
+${PLAT.orgAdmin(V.org) ? `<hr><button data-orgset><span>Organization settings…</span><kbd>${esc(curOrg().name)}</kbd></button>` : ""}<hr><div class="ctx-search"><input id="org-new" placeholder="New organization name, then Enter" autocomplete="off" spellcheck="false"></div>`;
   ctxItems = [{}]; cmenu.hidden = false; cmenu.style.left = b.left + "px"; cmenu.style.top = (b.bottom + 6) + "px";
   const q = $("#org-new"); q.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") closeCtx();
     if (e.key === "Enter" && q.value.trim()) { const o = {id:uid("org"), name:q.value.trim(), you:"Owner"}, w = {id:uid("ws"), orgId:o.id, name:"First workspace", client:"", desc:"", lang:"English", settings:{dv2:false, fourEyes:false}, archived:false, data:emptyModel(), ui:{}, created:new Date().toISOString().slice(0, 10), members:[{id:ME, you:true, name:ROOT.user.name + " (you)", email:ROOT.user.email, role:"Owner"}], baselines:[]};
@@ -7197,6 +7201,7 @@ cmenu.addEventListener("click", ev => {
     const w = ROOT.workspaces.find(x => x.orgId === id); if (w) switchWorkspace(w.id); else toast("No workspace here yet."); return; }
   const w = ev.target.closest("[data-wspick]"); if (w) { closeCtx(); switchWorkspace(w.dataset.wspick); return; }
   if (ev.target.closest("[data-wshome]")) { closeCtx(); goWsHome(); }
+  if (ev.target.closest("[data-orgset]")) { closeCtx(); PLAT.editorsDlg(V.org); }
 }, true);
 
 
@@ -11351,7 +11356,7 @@ const PLAT = (() => {
   try { const o = JSON.parse(sessionStorage.getItem(SKEY) || "null"); if (o) { signed = !!o.signed; st.view = o.view || null; st.org = o.org || null; st.tab = o.tab || "search"; } } catch (e) {}
   const keep = () => { try { sessionStorage.setItem(SKEY, JSON.stringify({signed, view:st.view, org:st.org, tab:st.tab})); } catch (e) {} };
   const el = document.getElementById("plat");
-  const KINDS = [["entity", "Entity", "Entities"], ["attr", "Attribute", "Attributes"], ["table", "Source table", "Source tables"], ["col", "Source column", "Source columns"],
+  const KINDS = [["entity", "Entity", "Entities"], ["attr", "Attribute", "Attributes"], ["system", "Source system", "Source systems"], ["table", "Source table", "Source tables"], ["col", "Source column", "Source columns"],
                  ["map", "Mapping", "Mappings"], ["req", "Requirement", "Requirements"], ["rel", "Relationship", "Relationships"], ["concept", "Concept", "Concepts"]];
   const KL = Object.fromEntries(KINDS.map(k => [k[0], k[1]])), KP = Object.fromEntries(KINDS.map(k => [k[0], k[2]])), KO = Object.fromEntries(KINDS.map((k, i) => [k[0], i]));
   const MAPST = {draft:"Draft", review:"In review", approved:"Approved"};
@@ -11392,7 +11397,7 @@ const PLAT = (() => {
       {status:"rejected", answer:"Segments are defined by marketing outside this model; see the note on Customer.", answeredBy:"Łukasz", answeredAt:"2026-11-20 11:45"});
     return c;
   }
-  const CAT = () => { const c = ROOT.catalog || (ROOT.catalog = seedCatalog()); if (!c.v7) up7(c); if (!c.v8) up8(c); return c; };
+  const CAT = () => { const c = ROOT.catalog || (ROOT.catalog = seedCatalog()); if (!c.v7) up7(c); if (!c.v8) up8(c); if (!c.v9) up9(c); return c; };
   const entry = (ws, k, id) => CAT().entries[keyOf(ws, k, id)] || null;
   const notesOf = (ws, k, id) => CAT().notes[keyOf(ws, k, id)] || [];
   const propsOf = (ws, k, id) => CAT().props.filter(p => p.ws === ws && p.k === k && p.oid === id);
@@ -11417,6 +11422,7 @@ const PLAT = (() => {
 
   /* ---------- the index: one entry per object, built from each workspace's own model ---------- */
   const cache = new WeakMap();
+  const sysIdOf = (m, n) => "sys:" + n;   // iteration 9: a table's system as a catalog object, keyed by its name (its id in InfoMapper is looked up when opened)
   function indexWs(w) {
     const m = w.data; if (cache.has(m) && cache.get(m).sig === sig(m)) return cache.get(m);
     const ent = Object.fromEntries(m.entities.map(e => [e.id, e])), con = Object.fromEntries((m.concepts || []).map(c => [c.id, c]));
@@ -11429,6 +11435,9 @@ const PLAT = (() => {
     m.entities.forEach(e => add({k:"entity", id:e.id, title:e.name, path:[con[e.conceptId]?.name, e.level === "dimensional" ? "Dimensional" : "Logical", e.stereotype].filter(Boolean).join(" · "), def:e.description || ""}));
     m.attributes.forEach(a => add({k:"attr", id:a.id, title:aName(a.id), path:[a.dataType, a.isPrimaryKey && "PK", a.isForeignKey && "FK", a.isNullable === false ? "not null" : ""].filter(Boolean).join(" · "),
                                    def:a.description || "", cls:a.isPII ? ["PII"] : []}));
+    const sysNames = [...new Set(m.sources.map(t => t.system).filter(Boolean))].sort((a, b) => a.localeCompare(b)), sys = {};
+    sysNames.forEach(n => { const id = sysIdOf(m, n), ts = m.sources.filter(t => t.system === n); sys[id] = {id, name:n, tables:ts};
+      add({k:"system", id, title:n, path:`${ts.length} source ${ts.length === 1 ? "table" : "tables"} · ${ts.reduce((s, t) => s + t.columns.length, 0)} columns`, def:((m.systems || []).find(s => s.name === n) || {}).description || ""}); });
     m.sources.forEach(t => add({k:"table", id:t.id, title:t.name, path:[t.system, [t.database, t.schema].filter(Boolean).join("."), t.objectType].filter(Boolean).join(" · "), def:t.comment || "", cls:t.tags || [], mono:true}));
     m.sources.forEach(t => t.columns.forEach(c => add({k:"col", id:c.id, title:t.name + "." + c.name, path:[t.system, c.dataType, c.isPrimaryKey && "PK", c.isForeignKey && "FK"].filter(Boolean).join(" · "),
                                                         def:c.comment || "", cls:c.tags || [], mono:true})));
@@ -11436,7 +11445,7 @@ const PLAT = (() => {
                                  def:x.rule || x.note || "", status:x.status, mono:true}));
     (m.requirements || []).forEach(r => add({k:"req", id:r.id, title:`${r.key} ${r.name}`, path:[REQK[r.kind] || r.kind, PRIO[r.priority], r.owner].filter(Boolean).join(" · "), def:r.desc || "", status:r.status}));
     (m.relationships || []).forEach(r => { const a = ent[r.from], b = ent[r.to]; if (a && b) add({k:"rel", id:r.id, title:`${a.name} ${r.label || "relates to"} ${b.name}`, path:[`${card(r.fromMin, r.fromMax)} : ${card(r.toMin, r.toMax)}`, r.identifying ? "Identifying" : ""].filter(Boolean).join(" · "), def:r.description || r.desc || ""}); });
-    const ix = {sig:sig(m), items, ent, attr, col, tbl, tblOf, con, aName, cName, m};
+    const ix = {sig:sig(m), items, ent, attr, col, tbl, tblOf, con, aName, cName, m, sys};
     cache.set(m, ix); return ix;
   }
   const sig = m => [m.entities.length, m.attributes.length, m.mappings.length, (m.requirements || []).length, m.sources.length, JSON.stringify(m.entities.map(e => e.name + e.description)).length,
@@ -11524,7 +11533,7 @@ const PLAT = (() => {
     const codes = [...new Set(all.flatMap(w => indexWs(w).items.flatMap(it => it.cls)))].sort();
     const tags = [...new Set(Object.entries(CAT().entries).filter(([k]) => all.some(w => k.startsWith(w.id + "|"))).flatMap(([, e]) => e.tags))].sort();
     const tabs = `<nav class="pf-tabs" role="tablist">${[["search", "Search"], ["lineage", "Lineage<span class=\"hide-s\"> table</span>"]].map(([k, l]) => `<button role="tab" data-pftab="${k}" aria-selected="${st.tab === k}">${l}</button>`).join("")}</nav><button class="pf-dispb" data-pfdispb title="Theme and the look of results and tables" aria-label="Display"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /><path d="M8 2.5a5.5 5.5 0 010 11z" fill="currentColor" stroke="none"/></svg><span class="hide-s">Display</span></button>`;
-    const eds = orgAdmin() ? `<button class="pf-dispb" data-pfeds title="Who may write catalog content in ${esc(org().name)}">Catalog editors</button>` : "";
+    const eds = `<button class="pf-dispb" data-pfeds title="Who writes catalog content in ${esc(org().name)}"><span class="hide-s">Catalog&nbsp;</span>editors</button>`;
     if (st.tab === "lineage") return bar(os.length > 1 ? "InfoCatalog" : `InfoCatalog<small>${esc(org().name)}</small>`, orgSel + tabs + eds) + linView();
     return bar(os.length > 1 ? "InfoCatalog" : `InfoCatalog<small>${esc(org().name)}</small>`, orgSel + tabs + eds) + `<div class="pf-cat pf-b${st.sel && !popped() ? " det-open" : ""}" id="pf-cat">
       <div class="pf-bcol">
@@ -11596,9 +11605,13 @@ const PLAT = (() => {
       const a = ix.attr[it.id], e = ix.ent[a.entityId];
       facts = kv([["Entity", "§REF§"], ["Type", esc(a.dataType)], ["Primary key", yn(a.isPrimaryKey)], ["Foreign key", yn(a.isForeignKey)], ["May be empty", yn(a.isNullable !== false)], ["Personal data", yn(a.isPII)]]).replace("§REF§", `${link("entity", e.id, e.name)}`);
       more = sec("Mappings", list(mapsTo(a.id).map(x => link("map", x.id, ix.cName(x.columnId) + " → " + a.name, stChip("map", x.status)))) || `<p class="muted">Not mapped yet.</p>`);
+    } else if (it.k === "system") {
+      const s = ix.sys[it.id];
+      facts = kv([["Source tables", String(s.tables.length)], ["Columns", String(s.tables.reduce((n, t) => n + t.columns.length, 0))], ["Columns mapped", String(s.tables.reduce((n, t) => n + t.columns.filter(c => mapsFrom(c.id).length).length, 0))]]);
+      more = sec("Source tables", list(s.tables.map(t => link("table", t.id, t.name, `<span class="pf-st">${t.columns.length} columns</span>`))), `${s.tables.length}`);
     } else if (it.k === "table") {
       const t = ix.tbl[it.id], targets = [...new Set(t.columns.flatMap(c => mapsFrom(c.id).map(x => ix.attr[x.attributeId]?.entityId)).filter(Boolean))];
-      facts = kv([["System", esc(t.system)], ["Database", esc(t.database || "–")], ["Schema", esc(t.schema || "–")], ["Object type", esc(t.objectType || "table")], ["Rows", t.rowCount != null ? Number(t.rowCount).toLocaleString("en-US") : "–"], ["On canvases", onCanvases("src", t.id) || "–"]]);
+      facts = kv([["System", t.system ? link("system", sysIdOf(m, t.system), t.system) : "–"], ["Database", esc(t.database || "–")], ["Schema", esc(t.schema || "–")], ["Object type", esc(t.objectType || "table")], ["Rows", t.rowCount != null ? Number(t.rowCount).toLocaleString("en-US") : "–"], ["On canvases", onCanvases("src", t.id) || "–"]]);
       more = sec("Columns", list(t.columns.map(c => link("col", c.id, c.name, `<span class="pf-meta" style="margin:0">${(c.tags || []).map(clsChip).join("")}<span class="pf-st">${esc(c.dataType)}</span></span>`))), `${t.columns.length}`)
 
     } else if (it.k === "col") {
@@ -11656,6 +11669,7 @@ const PLAT = (() => {
     else if (it.k === "concept") { m.entities.filter(e => e.conceptId === it.id).forEach(e => addEnt(e.id)); wide = true; }
     else if (it.k === "attr") { addAttr(it.id); mark.add("attr|" + it.id); }
     else if (it.k === "col") { addCol(it.id); mark.add("col|" + it.id); }
+    else if (it.k === "system") { ix.sys[it.id].tables.forEach(t => { L.table.add(t.id); t.columns.filter(c => byCol(c.id).length).forEach(c => addCol(c.id)); }); }
     else if (it.k === "table") { L.table.add(it.id); ix.tbl[it.id].columns.filter(c => byCol(c.id).length).forEach(c => addCol(c.id)); mark.add("table|" + it.id); }
     else if (it.k === "map") { const x = m.mappings.find(y => y.id === it.id); if (x) { L.col.add(x.columnId); const t = ix.tblOf[x.columnId]; if (t) L.table.add(t.id); L.attr.add(x.attributeId); const a = ix.attr[x.attributeId]; if (a) L.entity.add(a.entityId); mark.add("col|" + x.columnId); mark.add("attr|" + x.attributeId); } }
     else if (it.k === "rel") { const r = (m.relationships || []).find(x => x.id === it.id); if (r) { mark.add("entity|" + r.from); mark.add("entity|" + r.to); addEnt(r.from); addEnt(r.to); wide = true; } }
@@ -11703,12 +11717,12 @@ const PLAT = (() => {
     const none = it.k === "req" ? "No proposals. The requirement's owner belongs to the model: a change goes to the modeller as a proposal." : "No proposals. The name and the definition belong to the model and go to the modeller; the owner goes to a catalog editor.";
     const body = (ps.length ? ps.map(p => propCard(p, w, {actions:acts(p)})).join("") : `<p class="muted">${none}</p>`)
       + (canPropose(w) ? `<button class="pf-btn sm" data-pfprop>Suggest a change…</button>` : "");
-    return secH("Proposals", body, `${ps.filter(p => p.status === "proposed").length} open`);
+    return secH("Proposals", body, `${ps.filter(p => p.status === "proposed").length} open · InfoCatalog 3`);
   }
   function notesHtml(it, w) {
     const ns = notesOf(w.id, it.k, it.id);
     return secH("Notes", `${ns.map(n => `<div class="pf-note1"><div class="pf-by"><b>${esc(n.by)}</b> · ${esc(n.at)}</div><p>${esc(n.text)}</p></div>`).join("") || '<p class="muted">No notes yet.</p>'}
-      ${w.archived ? "" : `<div class="pf-addnote"><textarea id="pf-note" rows="2" placeholder="Add a note: a question, a caveat, where the data looks odd…" aria-label="New note"></textarea><button class="pf-btn sm" data-pfnote>Add note</button></div>`}`, "informal, never in the model");
+      ${w.archived ? "" : `<div class="pf-addnote"><textarea id="pf-note" rows="2" placeholder="Add a note: a question, a caveat, where the data looks odd…" aria-label="New note"></textarea><button class="pf-btn sm" data-pfnote>Add note</button></div>`}`, "informal, never in the model · InfoCatalog 3");
   }
 
   /* ---------- dialogs (a <dialog> lies above every screen) ---------- */
@@ -11726,24 +11740,29 @@ const PLAT = (() => {
 
   function editEntry() {
     const c = cur(); if (!c) return; const {w, it} = c, e = entry(w.id, it.k, it.id) || {desc:"", examples:[], tags:[], owner:"", steward:""}, pii = it.cls.includes("PII");
-    const exRow = (x, i) => `<div class="pf-exrow" data-i="${i}"><input class="pf-exv" placeholder="Value" value="${esc(x.v)}" aria-label="Example value"><input class="pf-exn" placeholder="Note" value="${esc(x.note || "")}" aria-label="Note"><label class="pf-chk"><input type="checkbox" class="pf-exr" ${x.real ? "checked" : ""}> Real</label><button class="tb" data-pfexdel aria-label="Remove example">✕</button></div>`;
+    const exRow = (x, i) => `<div class="pf-exrow" data-i="${i}"><input class="pf-exv" placeholder="Value" value="${esc(x.v)}" aria-label="Example value"><input class="pf-exn" placeholder="Note" value="${esc(x.note || "")}" aria-label="Note"><label class="pf-chk"${pii ? ' title="Personal data: made-up values only"' : ""}><input type="checkbox" class="pf-exr" ${x.real ? "checked" : ""} ${pii ? "disabled" : ""}> Real</label><button class="tb" data-pfexdel aria-label="Remove example">✕</button></div>`;
     openDlg(`Catalog entry: ${it.title}`,
       `<p style="margin:12px 0">Written in InfoCatalog for the people who use the data. The model's name and definition stay as the modeller keeps them.</p>
       ${fld("pf-e-desc", "Longer description", `<textarea id="pf-e-desc" rows="6" placeholder="What it means in practice, how people use it, known quirks…">${esc(e.desc)}</textarea>`)}
-      <div class="pf-fld"><label>Examples</label>${pii ? '<p class="pf-warn" style="margin:0 0 6px">Personal data: use made-up values only.</p>' : ""}<div id="pf-exs">${e.examples.map(exRow).join("")}</div><button class="pf-link" data-pfexadd style="justify-self:start">+ Add an example</button></div>
+      <div class="pf-fld"><label>Examples</label>${pii ? '<p class="pf-warn" style="margin:0 0 6px">Personal data: made-up values only. InfoCatalog cannot check that a value is made up: marking it “Made up” is your statement.</p>' : ""}<div id="pf-exs">${e.examples.map(exRow).join("")}</div><button class="pf-link" data-pfexadd style="justify-self:start">+ Add an example</button></div>
       ${fld("pf-e-tags", "Tags (comma between them)", `<input id="pf-e-tags" value="${esc(e.tags.join(", "))}" placeholder="e.g. Finance, KPI">`)}
-      <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${respPick(it, w, "owner", e.owner)}${respPick(it, w, "steward", e.steward)}</div>
-      <p class="pf-hint" style="margin:4px 0 0">Named users of ${esc(org().name)}. ${parentOf(it, indexWs(w)) ? "Left on “Inherit”, the item follows its " + (it.k === "attr" ? "entity" : "table") + "; set here, it keeps its own." : it.k === "entity" || it.k === "table" ? "Its " + (it.k === "entity" ? "attributes" : "columns") + " inherit what you set here unless they set their own." : ""}</p>`,
+      ${(() => { const ts = orgTags(w.orgId); return `<div class="pf-tagsug"><span>One list for ${esc(orgName(w.orgId))}${ts.length ? ":" : ". A new tag joins it when you save."}</span>${ts.map(t => `<button type="button" class="pf-tag" data-pftagadd="${esc(t)}">#${esc(t)}</button>`).join("")}</div>`; })()}
+      ${RESP_K.includes(it.k) ? `<div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${respPick(it, w, "owner", e.owner)}${respPick(it, w, "steward", e.steward)}</div>
+      <p class="pf-hint" style="margin:4px 0 0">Named users of ${esc(orgName(w.orgId))}. ${parentOf(it, indexWs(w)) ? "Left on “Inherit”, the item follows its " + {attr:"entity", col:"table", table:"system"}[it.k] + "; set here, it keeps its own." : {entity:"Its attributes inherit", system:"Its tables and their columns inherit"}[it.k] ? {entity:"Its attributes inherit", system:"Its tables and their columns inherit"}[it.k] + " what you set here unless they set their own." : ""}</p>` : it.k === "map" ? '<p class="pf-hint" style="margin:4px 0 0">A mapping has no owner or steward of its own: it shows its target attribute’s.</p>' : ""}`,
       `<button class="btn" data-pfcancel>Cancel</button><button class="btn pri" data-pfok>Save</button>`, () => {
         const exs = [...dlg.querySelectorAll(".pf-exrow")].map(r => ({v:r.querySelector(".pf-exv").value.trim(), note:r.querySelector(".pf-exn").value.trim(), real:r.querySelector(".pf-exr").checked})).filter(x => x.v);
         if (pii && exs.some(x => x.real)) { dErr("Personal data: real values cannot be stored as examples."); return; }
-        CAT().entries[keyOf(w.id, it.k, it.id)] = {desc:$("#pf-e-desc").value.trim(), examples:exs, tags:[...new Set($("#pf-e-tags").value.split(",").map(t => t.trim().replace(/^#/, "")).filter(Boolean))],
-          owner:it.k === "req" ? "" : $("#pf-e-own").value.trim(), steward:$("#pf-e-stw").value.trim(), by:me(), at:stamp()};
+        const tg = [...new Set($("#pf-e-tags").value.split(",").map(t => t.trim().replace(/^#/, "")).filter(Boolean))].map(t => orgTags(w.orgId).find(x => x.toLowerCase() === t.toLowerCase()) || t);
+        CAT().entries[keyOf(w.id, it.k, it.id)] = {desc:$("#pf-e-desc").value.trim(), examples:exs, tags:tg,
+          owner:it.k === "req" || !RESP_K.includes(it.k) ? "" : $("#pf-e-own").value.trim(), steward:RESP_K.includes(it.k) ? $("#pf-e-stw").value.trim() : "", by:me(), at:stamp()};
+        addOrgTags(w.orgId, tg);
         dlg.close(); persist("Catalog entry saved."); drawList(); drawDet();
       });
     dlg.onclick = ev => {
       if (ev.target.closest("[data-pfexadd]")) { const box = $("#pf-exs"); box.insertAdjacentHTML("beforeend", exRow({v:"", note:"", real:false}, box.children.length)); box.lastElementChild.querySelector("input").focus(); }
       else if (ev.target.closest("[data-pfexdel]")) ev.target.closest(".pf-exrow").remove();
+      else if (ev.target.closest("[data-pftagadd]")) { const t = ev.target.closest("[data-pftagadd]").dataset.pftagadd, inp = $("#pf-e-tags"), have = inp.value.split(",").map(x => x.trim().replace(/^#/, "").toLowerCase()).filter(Boolean);
+        if (!have.includes(t.toLowerCase())) inp.value = [...inp.value.split(",").map(x => x.trim()).filter(Boolean), t].join(", "); inp.focus(); }
     };
   }
   function proposeDlg() {
@@ -11871,11 +11890,12 @@ const PLAT = (() => {
       else if (it.k === "attr") addAttr(it.id);
       else if (it.k === "col") addCol(it.id);
       else if (it.k === "table") ix.tbl[it.id].columns.forEach(c => addCol(c.id));
+      else if (it.k === "system") ix.sys[it.id].tables.forEach(t => t.columns.forEach(c => addCol(c.id)));
       else if (it.k === "map") { const x = m.mappings.find(y => y.id === it.id); if (x) { s.map.add(x.id); s.col.add(x.columnId); addAttr(x.attributeId); } }
       else if (it.k === "rel") { const r = (m.relationships || []).find(x => x.id === it.id); if (r) { s.ent.add(r.from); s.ent.add(r.to); s.rel = r.id; } }
       else if (it.k === "req") { s.req.add(it.id); (m.reqLinks || []).filter(l => l.reqId === it.id).forEach(l => l.t === "entity" ? s.ent.add(l.id) : l.t === "attr" ? addAttr(l.id) : null); }
     }
-    if (L.from === "item" && items[0]) s.only = items[0].k;            // one column, mapping or requirement: keep only its own paths
+    if (L.from === "item" && items[0]) s.only = items[0].k === "system" ? "table" : items[0].k;           // one column, mapping or requirement: keep only its own paths
     return s;
   }
   function relTo(m, e) { return (m.relationships || []).filter(r => r.from === e.id || r.to === e.id); }
@@ -12037,7 +12057,7 @@ const PLAT = (() => {
     dlg.querySelector("[data-pfcopy]").onclick = async () => { try { await navigator.clipboard.writeText(text.replace(/^﻿/, "")); toast(title + " copied."); } catch (e) { const r = document.createRange(); r.selectNodeContents(dlg.querySelector(".pf-md")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Selected: press Ctrl+C to copy."); } };
     dlg.querySelector("[data-pfdl]").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = file; document.body.appendChild(a); a.click(); a.remove(); };
   }
-  const LFOR = {rel:["entity", "rel"], entity:["table", "col", "map", "attr", "req"], concept:["concept", "entity", "attr", "req"], attr:["table", "col", "map", "attr", "req"], col:["table", "col", "map", "entity", "attr", "req"], table:["table", "col", "map", "entity", "attr"], map:["table", "col", "map", "entity", "attr", "req"], req:["req", "entity", "attr", "col"]};
+  const LFOR = {system:["system", "table", "col", "map", "entity", "attr"], rel:["entity", "rel"], entity:["table", "col", "map", "attr", "req"], concept:["concept", "entity", "attr", "req"], attr:["table", "col", "map", "attr", "req"], col:["table", "col", "map", "entity", "attr", "req"], table:["table", "col", "map", "entity", "attr"], map:["table", "col", "map", "entity", "attr", "req"], req:["req", "entity", "attr", "col"]};
   function linFromSel() { const s = st.sel; if (!s) return; st.lin.item = {...s}; st.lin.from = "item"; st.lin.layers = LFOR[s.k] || ["entity", "attr", "req"]; st.lin.sort = null; st.lin.f = ""; st.lin.rel = ""; st.lin.gaps = false; st.tab = "lineage"; render(); }
   function linEvent(t) {
     const L = st.lin;
@@ -12108,7 +12128,7 @@ const PLAT = (() => {
     if (f === "cls") return it.cls;
     if (f === "tag") return (entry(it.ws.id, it.k, it.id)?.tags || []).map(t => "#" + t);
     if (f === "status") return it.status ? [it.k === "map" ? MAPST[it.status] : REQS[it.status] || it.status] : [];
-    if (f === "system") { const ix = indexWs(it.ws); return it.k === "table" ? [ix.tbl[it.id].system] : it.k === "col" ? [ix.tblOf[it.id]?.system] : uniq(nb(it, "mapping").map(x => sysOfMap(ix, x))).filter(Boolean); }
+    if (f === "system") { const ix = indexWs(it.ws); return it.k === "system" ? [it.title] : it.k === "table" ? [ix.tbl[it.id].system] : it.k === "col" ? [ix.tblOf[it.id]?.system] : uniq(nb(it, "mapping").map(x => sysOfMap(ix, x))).filter(Boolean); }
     if (f === "owner") { const r = resp(it); return uniq([r.owner.v, r.steward.v].filter(Boolean)); }
     if (f === "comp") { const c = compOf(it); return !c ? [] : c.ok === c.n ? ["Complete"] : c.n - c.ok === 1 ? ["Missing 1"] : ["Missing 2 or more"]; }
     if (f === "flag") return Object.keys(FLAGS).filter(k => { const save = st.has; st.has = k; const ok = hasOk(it); st.has = save; return ok; });
@@ -12378,7 +12398,7 @@ const PLAT = (() => {
     const srcId = k === "table" ? id : k === "col" ? colTbl(id)?.id : null;
     const d = rr ? m.diagrams.find(dd => dd.ent && dd.ent[rr.from] && dd.ent[rr.to]) || m.diagrams.find(dd => dd.ent && dd.ent[rr.from]) : entId ? m.diagrams.find(dd => dd.ent && dd.ent[entId]) : srcId ? m.diagrams.find(dd => dd.src && dd.src[srcId]) : null;
     if (d) { V.dia = d.id; const p = (m.projects || []).find(pp => (pp.canvasIds || []).includes(d.id)); if (p) V.project = p.id; const v = V.views[d.id]; if (v) Object.assign(V, {zoom:v.zoom, px:v.px, py:v.py}); }
-    V.sel = {t:{entity:"entity", attr:"attr", table:"source", col:"col", map:"map", req:"req", rel:"rel"}[k] || null, id}; if (!V.sel.t) V.sel = null; V.msel = new Set();
+    V.sel = {t:{entity:"entity", attr:"attr", table:"source", col:"col", map:"map", req:"req", rel:"rel", system:"system"}[k] || null, id}; if (k === "system") { const sy = (m.systems || []).find(s => s.name === String(id).slice(4)); V.sel = sy ? {t:"system", id:sy.id} : null; } if (!V.sel.t) V.sel = null; V.msel = new Set();
     save(); rebuild(); applyT(); setTimeout(() => { try { centerOnSel(); } catch (e) {} }, 60);
     if (here) return;
     toast(`Opened in InfoMapper: ${curWs().name}.`);
@@ -12471,20 +12491,27 @@ const PLAT = (() => {
   /* ---------- iteration 7 (26 November 2026, round A3): responsibility, impact, completeness ---------- */
   /* the organization's named users (A2.1): members of its workspaces who are not guests */
   const namedUsers = w => { const n = new Set(); ROOT.workspaces.filter(x => x.orgId === w.orgId).forEach(x => x.members.forEach(mb => { if (!mb.guest && !mb.pending && mb.name) n.add(mb.you ? (ROOT.user?.name || "Łukasz") : mb.name); })); return [...n].sort((a, b) => a.localeCompare(b)); };
-  /* A3.3: an attribute inherits from its entity, a column from its table, unless it sets its own */
+  /* A3.3, made precise in A7.2: two chains, source system → table → column and entity → attribute. An item inherits
+     from its nearest parent that sets a value, unless it sets its own. A mapping has no people of its own: it shows its
+     target attribute's. A relationship and a concept have none. */
   function parentOf(it, ix) {
     if (it.k === "attr") { const a = ix.attr[it.id], e = a && ix.ent[a.entityId]; return e ? {k:"entity", id:e.id, name:e.name} : null; }
     if (it.k === "col") { const t = ix.tblOf[it.id]; return t ? {k:"table", id:t.id, name:t.name} : null; }
+    if (it.k === "table") { const t = ix.tbl[it.id]; return t && t.system ? {k:"system", id:sysIdOf(ix.m, t.system), name:t.system} : null; }
     return null;
   }
-  const RESP_K = ["entity", "attr", "table", "col", "req"];
+  const RESP_K = ["system", "entity", "attr", "table", "col", "req"];
+  const inherited = (ws, q, ix, f) => { while (q) { const qe = entry(ws.id, q.k, q.id); if (qe && qe[f]) return {v:qe[f], src:q}; q = parentOf(q, ix); } return null; };
   function resp(it) {
-    const ix = indexWs(it.ws), en = entry(it.ws.id, it.k, it.id), p = RESP_K.includes(it.k) ? parentOf(it, ix) : null, pe = p && entry(it.ws.id, p.k, p.id);
+    const ix = indexWs(it.ws), en = entry(it.ws.id, it.k, it.id), p = RESP_K.includes(it.k) ? parentOf(it, ix) : null;
     const one = f => {
+      if (it.k === "map") { const x = ix.m.mappings.find(y => y.id === it.id), a = x && ix.attr[x.attributeId], ai = a && ix.items.find(y => y.k === "attr" && y.id === a.id);
+        if (!ai) return {v:"", from:""}; const r = resp(ai)[f]; return {v:r.v, from:"target", src:{k:"attr", id:a.id, name:ix.aName(a.id)}}; }
       if (!RESP_K.includes(it.k)) return {v:"", from:""};
       if (it.k === "req" && f === "owner") { const r = (ix.m.requirements || []).find(x => x.id === it.id); return {v:r?.owner || "", from:"model"}; }   // A3.4: the model keeps it
       if (en && en[f]) return {v:en[f], from:"here"};
-      if (pe && pe[f]) return {v:pe[f], from:"parent"};
+      if (it.k === "req") return {v:"", from:""};   // A7.2: a requirement's steward is set directly, never inherited
+      const h = inherited(it.ws, p, ix, f); if (h) return {v:h.v, from:"parent", src:h.src};
       return {v:"", from:""};
     };
     return {owner:one("owner"), steward:one("steward"), p};
@@ -12493,17 +12520,20 @@ const PLAT = (() => {
     const lab = f === "owner" ? "Owner" : "Data steward", id = f === "owner" ? "pf-e-own" : "pf-e-stw", ix = indexWs(w), p = parentOf(it, ix);
     if (it.k === "req" && f === "owner") { const r = (ix.m.requirements || []).find(x => x.id === it.id);
       return fld(id, lab, `<select id="${id}" disabled><option>${esc(r?.owner || "Not set")}</option></select><span class="pf-hint">Kept in InfoMapper, on the requirement.</span>`); }
-    const pv = p && entry(w.id, p.k, p.id)?.[f], users = namedUsers(w); if (cur && !users.includes(cur)) users.unshift(cur);
-    const none = p ? `Inherit from ${p.name}${pv ? ": " + pv : " (not set)"}` : "Not set";
+    const pv = p && inherited(w, p, ix, f), users = namedUsers(w); if (cur && !users.includes(cur)) users.unshift(cur);
+    const none = p ? `Inherit from ${p.name}${pv ? ": " + pv.v + (pv.src.id !== p.id ? ` (set on ${pv.src.name})` : "") : " (not set)"}` : "Not set";
     return fld(id, lab, `<select id="${id}"><option value="">${esc(none)}</option>${users.map(u => `<option ${u === cur ? "selected" : ""}>${esc(u)}</option>`).join("")}</select>`);
   }
   function respHtml(it, w) {
-    if (!RESP_K.includes(it.k)) return "";
-    const r = resp(it), may = canWriteCat(w);
+    if (!RESP_K.includes(it.k) && it.k !== "map") return "";
+    const r = resp(it), may = canWriteCat(w) && it.k !== "map";
+    const src = x => `<button class="pf-link" data-pfsel="${w.id}|${x.src.k}|${esc(x.src.id)}">${esc(x.src.name)}</button>`;
     const row = (lab, x) => `<dt>${lab}</dt><dd>${x.v ? `<b class="pf-who">${esc(x.v)}</b>` : '<span class="muted">Not set</span>'}${x.from === "here" ? '<span class="pf-from">set here</span>'
-      : x.from === "parent" ? `<span class="pf-from">inherited from <button class="pf-link" data-pfsel="${w.id}|${r.p.k}|${esc(r.p.id)}">${esc(r.p.name)}</button></span>`
+      : x.from === "parent" ? `<span class="pf-from">inherited from ${src(x)}</span>`
+      : x.from === "target" ? `<span class="pf-from">from ${src(x)}, the mapping’s target</span>`
       : x.from === "model" ? '<span class="pf-from">from InfoMapper (the requirement’s owner)</span>' : ""}</dd>`;
-    return secH("Responsibility", `<dl class="pf-kv pf-resp">${row("Owner", r.owner)}${row("Data steward", r.steward)}</dl>${may ? '<button class="pf-btn sm" data-pfedit>Set owner and steward</button>' : ""}`, "named users of the organization");
+    return secH("Responsibility", `<dl class="pf-kv pf-resp">${row("Owner", r.owner)}${row("Data steward", r.steward)}</dl>${may ? '<button class="pf-btn sm" data-pfedit>Set owner and steward</button>' : ""}`,
+      it.k === "map" ? "the target attribute’s" : "named users of the organization");
   }
 
   /* impact: everything that depends on the item, downstream (round A3.6); the same model the lineage reads */
@@ -12520,6 +12550,7 @@ const PLAT = (() => {
     let self = null, tables = new Set();
     if (it.k === "col") { fromCol(it.id); tables.add(ix.tblOf[it.id]?.id); }
     else if (it.k === "table") { ix.tbl[it.id].columns.forEach(c => fromCol(c.id)); tables.add(it.id); }
+    else if (it.k === "system") { ix.sys[it.id].tables.forEach(t => { t.columns.forEach(c => fromCol(c.id)); tables.add(t.id); }); }
     else if (it.k === "map") { const x = m.mappings.find(y => y.id === it.id); if (x) startAttr(x.attributeId); }
     else if (it.k === "attr") { self = ix.attr[it.id]?.entityId; fromAttr(it.id); }
     else if (it.k === "entity") { self = it.id; m.attributes.filter(a => a.entityId === it.id).forEach(a => fromAttr(a.id)); (m.relationships || []).forEach(r => { if (r.from === it.id || r.to === it.id) R.rel.add(r.id); }); }
@@ -12549,24 +12580,26 @@ const PLAT = (() => {
     return secH("Impact", `<p class="pf-impsum">If it changes, <b>${n}</b> ${n === 1 ? "object" : "objects"} in <b>${lay.length}</b> ${lay.length === 1 ? "layer" : "layers"} may be affected.</p><div class="pf-lin">${rows}</div>`, "what depends on this", "pf-impsec");
   }
 
-  /* completeness: what is filled, per kind (round A3.6); the gaps say where they are fixed */
+  /* completeness: what is filled, per kind (round A3.6, made precise in A7.4: what is needed to trust an object; the
+     catalog's longer description is an extra and not counted); the gaps say where they are fixed */
+  const COMP_K = ["entity", "attr", "table", "col", "req"];
   function compOf(it) {
-    if (!RESP_K.includes(it.k)) return null;
+    if (!COMP_K.includes(it.k)) return null;
     const ix = indexWs(it.ws), m = ix.m, en = entry(it.ws.id, it.k, it.id), r = resp(it), C = [], cube = m.cube || {maps:[]};
     const add = (ok, label, fix) => C.push({ok:!!ok, label, fix});
     const fed = a => a.calc || m.mappings.some(x => x.attributeId === a.id) || (cube.maps || []).some(c => c.to === a.id);
     if (it.k === "entity") { const un = m.attributes.filter(a => a.entityId === it.id && !fed(a)).length;
-      add(it.def, "Definition", "InfoMapper, or a proposal"); add(en?.desc, "Catalog description", "the catalog entry"); add(r.owner.v, "Owner", "the catalog entry"); add(r.steward.v, "Data steward", "the catalog entry");
+      add(it.def, "Definition", "InfoMapper, or a proposal"); add(r.owner.v, "Owner", "the catalog entry"); add(r.steward.v, "Data steward", "the catalog entry");
       add(!un, un ? `${un} ${un === 1 ? "attribute" : "attributes"} not fed` : "Every attribute fed", "InfoMapper: map or calculate them"); }
     else if (it.k === "attr") { const a = ix.attr[it.id];
       add(it.def, "Definition", "InfoMapper, or a proposal"); add(fed(a), "Fed (mapped or calculated)", "InfoMapper"); add(r.owner.v, "Owner", "the catalog entry, or its entity"); add(r.steward.v, "Data steward", "the catalog entry, or its entity");
       if (a.isPII) add((m.reqLinks || []).some(l => l.t === "attr" && l.id === a.id), "Personal data covered by a rule", "InfoMapper: link a requirement or rule"); }
-    else if (it.k === "table") { add(it.def || en?.desc, "Description", "the catalog entry"); add(r.owner.v, "Owner", "the catalog entry"); add(r.steward.v, "Data steward", "the catalog entry");
+    else if (it.k === "table") { add(it.def || en?.desc, "Description", "the import’s comment, or the catalog entry"); add(r.owner.v, "Owner", "the catalog entry, or its system"); add(r.steward.v, "Data steward", "the catalog entry, or its system");
       add(ix.tbl[it.id].columns.some(c => m.mappings.some(x => x.columnId === c.id)), "Used by the model", "InfoMapper"); }
     else if (it.k === "col") { const c = ix.col[it.id];
-      add(it.def || en?.desc, "Description", "the catalog entry"); add(r.owner.v, "Owner", "the catalog entry, or its table"); add(r.steward.v, "Data steward", "the catalog entry, or its table");
+      add(it.def || en?.desc, "Description", "the import’s comment, or the catalog entry"); add(r.owner.v, "Owner", "the catalog entry, or its table or system"); add(r.steward.v, "Data steward", "the catalog entry, or its table or system");
       add(m.mappings.some(x => x.columnId === it.id) || c.notNeeded, "Used, or marked not needed", "InfoMapper"); }
-    else if (it.k === "req") { add(it.def, "Description", "InfoMapper"); add(r.owner.v, "Owner", "InfoMapper"); add(r.steward.v, "Data steward", "the catalog entry");
+    else if (it.k === "req") { add(r.owner.v, "Owner", "InfoMapper, or a proposal"); add(r.steward.v, "Data steward", "the catalog entry");
       add((m.reqLinks || []).some(l => l.reqId === it.id), "Traced to the model", "InfoMapper"); }
     return {C, ok:C.filter(x => x.ok).length, n:C.length};
   }
@@ -12577,7 +12610,7 @@ const PLAT = (() => {
   }
   function it7Md(it, ix) {
     const out = [], r = resp(it), R = impactOf(it, ix), cp = compOf(it);
-    if (RESP_K.includes(it.k)) { const f = x => x.v ? `${x.v}${x.from === "parent" ? ` (inherited from ${r.p.name})` : x.from === "model" ? " (from InfoMapper)" : ""}` : "not set";
+    if (RESP_K.includes(it.k) || it.k === "map") { const f = x => x.v ? `${x.v}${x.from === "parent" ? ` (inherited from ${x.src.name})` : x.from === "target" ? ` (from ${x.src.name}, the target)` : x.from === "model" ? " (from InfoMapper)" : ""}` : "not set";
       out.push("## Responsibility", `- Owner: ${f(r.owner)}\n- Data steward: ${f(r.steward)}`); }
     if (R) { const lay = IMP.filter(([k]) => R[k].size); if (lay.length) out.push("## Impact", "What depends on it.", lay.map(([k, h]) => `- **${h}:** ${R[k].size}`).join("\n")); }
     if (cp) out.push("## Completeness", `${cp.ok} of ${cp.n} filled.`, cp.C.map(c => `- [${c.ok ? "x" : " "}] ${c.label}${c.ok ? "" : ` (${c.fix})`}`).join("\n"));
@@ -12595,12 +12628,23 @@ const PLAT = (() => {
 
   /* ---------- iteration 8 (26 November 2026, rounds A4 and A5): catalog editors, the owner proposal ---------- */
   /* prototype: an organization's owners and admins are the people who are Owner or Admin of one of its workspaces */
-  const orgAdmin = () => myWs(org().id).some(w => ["Owner", "Admin"].includes(roleIn(w)));
-  function editorsDlg() {
-    const o = org(), w0 = myWs(o.id)[0]; if (!w0) return; dlg.onclick = null;
-    const users = namedUsers(w0), on = new Set((CAT().editors || {})[o.id] || []);
+  const orgAdmin = (orgId = org().id) => myWs(orgId).some(w => ["Owner", "Admin"].includes(roleIn(w)));
+  const EDTXT = o => `Catalog editors write catalog content (descriptions, examples, tags, owners and stewards) in every workspace of ${esc(o.name)} and decide owner proposals, without a role in the workspace. The Owners, Admins and Modelers of a workspace do it there anyway.`;
+  /* iteration 9 (A7.3): InfoCatalog shows who the editors are; they are granted in the organization's settings */
+  function editorsView() {
+    const o = org(), eds = (CAT().editors || {})[o.id] || []; dlg.onclick = null;
     openDlg(`Catalog editors in ${o.name}`,
-      `<p style="margin:12px 0">Catalog editors write catalog content (descriptions, examples, tags, owners and stewards) in every workspace of ${esc(o.name)} and decide owner proposals, without a role in the workspace. The Owners, Admins and Modelers of a workspace do it there anyway. Everyone in the organization reads the catalog and may propose.</p>
+      `<p style="margin:12px 0">${EDTXT(o)}</p>
+      ${eds.length ? `<ul class="pf-edlist">${eds.map(u => `<li>${esc(u)}</li>`).join("")}</ul>` : '<p class="muted">No catalog editors yet.</p>'}
+      <p class="pf-hint">Granted by the organization’s owners and admins in InfoMapper: the organization menu, Organization settings.</p>`,
+      orgAdmin(o.id) ? `<button class="btn" data-pfcancel>Close</button><button class="btn pri" data-pfok>Change in organization settings</button>` : `<button class="btn pri" data-pfcancel>Close</button>`,
+      () => { dlg.close(); const id = o.id; st.view = null; keep(); render(); if (typeof V !== "undefined" && V.org !== id) { const w = ROOT.workspaces.find(x => x.orgId === id && x.members.some(mb => mb.you)); if (w) switchWorkspace(w.id); } setTimeout(() => editorsDlg(id), 30); });
+  }
+  function editorsDlg(orgId) {
+    const o = ROOT.orgs.find(x => x.id === (orgId || org().id)), w0 = o && myWs(o.id)[0]; if (!w0 || !orgAdmin(o.id)) return; dlg.onclick = null;
+    const users = namedUsers(w0), on = new Set((CAT().editors || {})[o.id] || []);
+    openDlg(`Organization settings: ${o.name}`,
+      `<div class="pf-sub" style="margin-top:12px">Catalog editors</div><p style="margin:6px 0 12px">${EDTXT(o)} Everyone in the organization reads the catalog.</p>
       <div class="pf-eds">${users.map(u => `<label class="pf-ck"><input type="checkbox" data-pfed="${esc(u)}" ${on.has(u) ? "checked" : ""}><span>${esc(u)}</span></label>`).join("")}</div>`,
       `<button class="btn" data-pfcancel>Cancel</button><button class="btn pri" data-pfok>Save</button>`, () => {
         const c = CAT(); c.editors = c.editors || {}; c.editors[o.id] = [...dlg.querySelectorAll("[data-pfed]")].filter(x => x.checked).map(x => x.dataset.pfed);
@@ -12626,10 +12670,23 @@ const PLAT = (() => {
   }
   document.addEventListener("click", ev => {
     const b = ev.target.closest("[data-pfeds],[data-pfoacc],[data-pforej]"); if (!b) return;
-    if (b.hasAttribute("data-pfeds")) editorsDlg();
+    if (b.hasAttribute("data-pfeds")) editorsView();
     else if (b.dataset.pfoacc) ownerDecide(b.dataset.pfoacc, true);
     else ownerDecide(b.dataset.pforej, false);
   });
+  /* ---------- iteration 9 (1 December 2026, round A7) ---------- */
+  /* A7.1: catalog tags are one list per organization, on every kind of object; a new tag joins it when an entry is saved */
+  const orgName = id => (ROOT.orgs.find(o => o.id === id) || {}).name || "";
+  const orgTags = id => ((CAT().tags || {})[id] || []).slice();
+  const addOrgTags = (id, ts) => { const c = CAT(); c.tags = c.tags || {}; const have = c.tags[id] || [], low = new Set(have.map(x => x.toLowerCase()));
+    c.tags[id] = [...have, ...ts.filter(t => !low.has(t.toLowerCase()))].sort((a, b) => a.localeCompare(b)); };
+  function up9(c) {
+    c.v9 = 1; c.tags = c.tags || {};
+    Object.entries(c.entries).forEach(([k, e]) => { const w = ROOT.workspaces.find(x => x.id === k.split("|")[0]); if (w) addOrgTags(w.orgId, e.tags || []); });
+    const w = ROOT.workspaces.find(x => x.id === "ws_retail_dwh"); if (!w) return;
+    const m = w.data, crm = m.sources.find(t => t.system === "CRM");
+    if (crm) c.entries[keyOf(w.id, "system", sysIdOf(m, "CRM"))] = {desc:"The customer relationship management system: customers, contacts and loyalty cards. Exported to the warehouse every night.", examples:[], tags:["Core"], owner:"Piotr Wiśniewski", steward:"Anna Nowak", by:"Anna Nowak", at:"2026-12-01 09:30"};
+  }
   /* seeds: one catalog editor (a reviewer in the workspace) and two owner proposals */
   function up8(c) {
     c.v8 = 1; const w = ROOT.workspaces.find(x => x.id === "ws_retail_dwh"); if (!w) return;
@@ -12639,7 +12696,7 @@ const PLAT = (() => {
     if (r105) c.props.push({id:"prop_o2", ws:w.id, k:"req", oid:r105.id, field:"owner", from:r105.owner || "", to:"Piotr Wiśniewski", reason:"Piotr leads the encryption project.", by:"Anna Nowak", at:"2026-11-25 15:20", status:"proposed"});
   }
   function boot() { if (/^#cvwin=/.test(location.hash)) { st.view = null; render(); return; } if (IS_WIN) { st.view = "win"; render(); try { window.opener && window.opener.postMessage({pf:"ready"}, "*"); } catch (e) {} document.title = "InfoCatalog details"; return; } if (!signed) st.view = "signin"; render(); }
-  return {boot, go, render, st, CAT, openProps, propsOf, canDecide, modelVal, propLabel, FIELD, decide, rejectDlg, editAcceptDlg, backBtn, mapperSection, propsTab, openCount, openInMapper};
+  return {boot, go, render, st, CAT, editorsDlg, orgAdmin, openProps, propsOf, canDecide, modelVal, propLabel, FIELD, decide, rejectDlg, editAcceptDlg, backBtn, mapperSection, propsTab, openCount, openInMapper};
 })();
 document.getElementById("tApps").addEventListener("click", () => PLAT.go("landing"));
 /* InfoMapper's side of InfoCatalog's proposals (prototype): a section in the inspector, a button in the status bar,
