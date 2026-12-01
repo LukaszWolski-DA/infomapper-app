@@ -46,13 +46,15 @@ function catalogRows(): DevDb {
   db.workspace_member.push(owner(SHOWN), owner(HIDDEN));
   // slice 42: catalog entries with tags in three InfoMate workspaces (one hidden from Anna, one entry deleted) and in
   // Retail Co's; each points to one of the seed's entities (the key checks the row exists, not its workspace)
-  const entity = (ws: string) => (db.entity.find((e) => e.workspace_id === ws && e.deleted_at === null) ?? db.entity.find((e) => e.deleted_at === null))!.id;
+  // a different live entity for each (one live entry per item: the partial unique index)
+  const liveEntities = db.entity.filter((e) => e.deleted_at === null);
+  const entity = (n: number) => liveEntities[n]!.id;
   const rows = db as unknown as { catalog_entry: CatalogEntry[] };
   const entry = (n: number, workspaceId: string, tags: string[], deleted = false): CatalogEntry => ({
     id: `01a0f9e9-2039-7a10-8c42-00000000000${n}`,
     workspace_id: workspaceId,
     ...(Object.fromEntries(ENTRY_ITEM_COLUMNS.map((c) => [c, null])) as Pick<CatalogEntry, (typeof ENTRY_ITEM_COLUMNS)[number]>),
-    entity_id: entity(workspaceId),
+    entity_id: entity(n),
     description: `Entry ${n}`,
     examples: [],
     tags,
