@@ -101,6 +101,9 @@ const LAYERS_FOR: Readonly<Record<string, readonly PickKey[]>> = {
   cube_mapping: ["table", "col", "map", "entity", "attr", "dim", "req"],
 };
 
+/** Whether a table can start from an item of this kind (a classification or a stereotype has no Lineage). */
+export const startsTable = (kind: string): boolean => kind in LAYERS_FOR;
+
 /** A drawer layer's column (correction 6): the "+{n} more" clicked ticks its own column too. */
 const LAYER_COLUMN: Readonly<Record<string, PickKey>> = {
   tables: "table",

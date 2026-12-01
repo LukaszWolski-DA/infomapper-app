@@ -96,3 +96,26 @@ export const columnViews = (columns: readonly ColumnKey[]) => columns.map((key) 
 
 /** "Search results: "{q}" ({n})" or "Search results ({n})". */
 export const resultsLabel = (q: string, n: number): string => `Search results${q.trim() ? `: “${q.trim()}”` : ""} (${n.toLocaleString("en")})`;
+
+/** A cell's item as the drawer's reference (`{kind}:{workspaceId}:{id}`), or none (slice 41, step 7). */
+export function cellRef(view: Pick<CatalogTableView, "workspaces">, row: TableRowOut, cell: TableCellOut): string | null {
+  if (!cell.r) return null;
+  const i = cell.r.indexOf(":");
+  return `${cell.r.slice(0, i)}:${view.workspaces[row.w]}:${cell.r.slice(i + 1)}`;
+}
+
+/** Each row's item in one column (null for none, or when the column is not shown): what the arrows walk (note 3). */
+export function columnRefs(view: Pick<CatalogTableView, "workspaces" | "columns" | "rows">, column: ColumnKey): (string | null)[] {
+  const j = view.columns.findIndex((c) => c.key === column);
+  return view.rows.map((r) => (j < 0 ? null : cellRef(view, r, r.c[j]!)));
+}
+
+/** The rows holding an item in any cell, in order (note 4: highlighted, the first scrolled into view). */
+export function rowsHolding(view: Pick<CatalogTableView, "workspaces" | "rows">, ref: string | null): number[] {
+  if (!ref) return [];
+  const out: number[] = [];
+  view.rows.forEach((r, i) => {
+    if (r.c.some((c) => cellRef(view, r, c) === ref)) out.push(i);
+  });
+  return out;
+}
