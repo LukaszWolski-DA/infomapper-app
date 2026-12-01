@@ -3,11 +3,12 @@
 // after the last keystroke), the gaps (a break from the source to the model) and the summary, sorting in three states,
 // "Pick at least one column" and "No rows" with its reason, "Related to" with the picker; every setting in the address.
 // Step 7 (Łukasz's notes 3 to 5): ↑ ↓ and j k walk a column of the table, "Previous item" and "Next item" in the drawer;
-// the drawer's item ticks its column ("{Column} column added"), its rows highlighted, or "{name} is not in these rows."
+// the drawer's item ticks its column ("Column added: {Column}"), its rows highlighted, or "{name} is not in these rows."
 // with "Start from this item"; a pick in the drawer asks the server for no table.
 
 import { expect, test, type Page } from "./fixtures";
 import {
+  addPerformanceTest,
   catalogUrl,
   demoId,
   drawer,
@@ -20,6 +21,7 @@ import {
   columnCheck,
   columnsButton,
   emptyBox,
+  expectPageNotWider,
   expectTable,
   grantCatalogLicence,
   headers,
@@ -37,6 +39,9 @@ import {
   tableKey,
   tableRows,
 } from "./helpers";
+import { readDb } from "../../src/data/local/file";
+import { LARGE_IDS } from "../../src/data/local/seed-large";
+import { E2E_DB } from "../config";
 
 test.beforeEach(async () => {
   await grantCatalogLicence();
@@ -273,7 +278,7 @@ test("S41-02, notes 4 and 5: a pick asks for no table; an item of a column not t
   const conceptRef = itemRef("concept", (await concept.getAttribute("data-id"))!);
   await concept.click();
   await expectDrawerAt(page, conceptRef);
-  await expect(toast(page, "Concept column added")).toBeVisible();
+  await expect(toast(page, "Column added: Concept")).toBeVisible();
   await expectTable(page, tableKey({ cols: "concept,entity,attr,req" }));
   expect(asked.length).toBe(1);
   await expect(highlighted(page).first()).toBeInViewport();
@@ -294,4 +299,55 @@ test("S41-02, note 4: the drawer's item in none of the rows: the quiet line and 
   await expectTable(page, tableKey({ start: product, cols: "table,col,map,attr,req" }));
   await expect(line).toHaveCount(0);
   await expect(page.getByTestId("button-table-start-item")).toHaveText("entity Product");
+});
+
+test("S41-02, note 4 (step 7b): more than 500 rows and the item not in the first 500: the line says so, Start from this item", async ({ page }) => {
+  await addPerformanceTest();
+  const db = await readDb(E2E_DB);
+  await signInTo(page, "Łukasz");
+  await openTable(page, { scope: LARGE_IDS.workspace, cols: "entity,attr" });
+  expect(await rowCount(page)).toBeGreaterThan(500);
+  const shown = new Set(await cellsOf(page, "entity").evaluateAll((xs) => xs.map((x) => x.getAttribute("data-ref"))));
+  const later = db.entity.filter((e) => e.workspace_id === LARGE_IDS.workspace && e.deleted_at === null).find((e) => !shown.has(itemRef("entity", e.id, LARGE_IDS.workspace)))!;
+  const ref = itemRef("entity", later.id, LARGE_IDS.workspace);
+  await openTable(page, { scope: LARGE_IDS.workspace, cols: "entity,attr", item: ref });
+  await expectDrawerAt(page, ref, later.name);
+  const line = page.getByTestId("text-table-missing");
+  await expect(line).toContainText(`${later.name} is not in the first 500 rows.`);
+  await line.getByTestId("button-table-start-here").click();
+  await expectTable(page, tableKey({ start: ref, cols: "table,col,map,attr,req" }));
+});
+
+test("S41-02, step 7b: a short name stays on one line, a long name wraps only at spaces or separators; the page is never wider", async ({ page }) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await signInTo(page, "Łukasz");
+    await openTable(page, { scope: RETAIL, cols: "table,col,map,entity,attr,req" });
+    // "Customer" in its cell: one line
+    const customer = page.locator('[data-testid="cell-lineage"][data-column="entity"] [data-testid="text-lineage-cell"]').filter({ hasText: /^Customer$/ }).first();
+    const lines = await customer.evaluate((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)));
+    expect(lines, `Customer at ${width} px`).toBe(1);
+    // no cell's text breaks inside a word: each line of a text ends at a space or after a separator
+    const broken = await page.getByTestId("text-lineage-cell").evaluateAll((xs) => {
+      const out: string[] = [];
+      const range = document.createRange();
+      for (const x of xs) {
+        // every character's line, through the text's nodes (the separators' spans included)
+        const chars: { c: string; top: number }[] = [];
+        const walk = document.createTreeWalker(x, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode() as Text | null; n; n = walk.nextNode() as Text | null) {
+          for (let i = 0; i < n.length; i++) {
+            range.setStart(n, i);
+            range.setEnd(n, i + 1);
+            chars.push({ c: n.data[i]!, top: Math.round(range.getBoundingClientRect().top) });
+          }
+        }
+        for (let i = 1; i < chars.length; i++)
+          if (chars[i]!.top > chars[i - 1]!.top + 2 && !/[\s./_→·-]/.test(chars[i - 1]!.c) && chars[i]!.c !== " ") out.push(chars.map((y) => y.c).join(""));
+      }
+      return out;
+    });
+    expect(broken, `texts broken inside a word at ${width} px`).toEqual([]);
+    await expectPageNotWider(page, `${width} px`);
+  }
 });
