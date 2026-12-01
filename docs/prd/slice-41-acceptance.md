@@ -948,3 +948,17 @@ dark and 390 px light, 21 views): no finding. By eye: the start line's link, the
 **Checks:** `npm run lint`, `npm run typecheck` and `npm test` (2,847 passed, 18 skipped) pass. As single files, nothing
 else running: S41-01 9, S41-02 10, S41-03 5, S41-04 3, S41-05 7 passed; slice 39's seven (3, 5, 4, 3, 8, 11, 5) and slice
 40's four (7, 5, 5, 6) passed. No full run in this step: step 8's run on the final commit covers it.
+
+### Łukasz's answers to step 7b (1 December 2026)
+
+- **Deviations 1 to 6 are accepted as proposed:** the start item ticks nothing and gets no line; the arrows and the two
+  buttons do not add to "← Back"'s trail; the kind tab alone means "Everything in the scope"; a dimensional mapping gets
+  the "not in these rows" line, a classification or a stereotype nothing; no line while the details window is open.
+- **Deviation 7, the text changed:** the toast reads "Column added: {Column}" (e.g. "Column added: Source column").
+- **Deviation 5, a text added:** when the table has more than 500 rows and the item is not in the first 500, the line
+  reads "{name} is not in the first 500 rows." with the same "Start from this item"; with 500 rows or fewer it stays
+  "{name} is not in these rows."
+- **A layout fix:** a name in a table's cell never breaks inside a word (it wraps only at spaces or the path's
+  separators), and each column has a minimum width, so a short name such as "Customer" stays on one line; long names
+  still wrap at spaces. Checked in ui:check's `catalog-lineage` and `catalog-lineage-drawer` at 1,280 px and 390 px (the
+  table scrolls sideways inside its frame; the page is never wider).
