@@ -131,7 +131,7 @@ describe("an item's Catalog section (slice 42, S42-05)", () => {
         "",
         "*Written in InfoCatalog by Anna Nowak, at 2026-12-01.*",
         "",
-        "Line one \\| two",
+        "Line one \\| two\\",
         "\\# not a heading",
         "",
         "Tags: #Core, #Contact data",
@@ -149,6 +149,28 @@ describe("an item's Catalog section (slice 42, S42-05)", () => {
     expect(pii).not.toContain("REAL");
     expect(itemMarkdown({ ...base, catalog: NO_ENTRY }).text).toContain("## Catalog\n\n_No catalog entry yet._\n");
     expect(itemMarkdown({ ...base, catalog: { kind: "none" } }).text).toContain("## Catalog\n\nCatalog entries for dimensional mappings come later.\n");
+  });
+
+  it("keeps the description's lines apart with hard line breaks; an empty line stays a paragraph break (step 7's note 1)", () => {
+    const description = "First line  \nsecond line ends C:\\\nthird line\n\nA new paragraph\n   \nlast one";
+    const md = itemMarkdown({ ...base, catalog: box({ entry: { ...entry, description, examples: [], tags: [] } }) }).text;
+    expect(md).toContain(
+      [
+        "*Written in InfoCatalog by Anna Nowak, at 2026-12-01.*",
+        "",
+        // each line followed by another ends with a backslash, its trailing blanks gone; a text's own backslash is escaped
+        "First line\\",
+        "second line ends C:\\\\\\",
+        "third line",
+        "",
+        "A new paragraph",
+        "",
+        "last one",
+        "",
+      ].join("\n"),
+    );
+    // a one-line description takes no break
+    expect(itemMarkdown({ ...base, catalog: box({ entry: { ...entry, description: "One line.", examples: [], tags: [] } }) }).text).toContain("2026-12-01.*\n\nOne line.\n");
   });
 });
 

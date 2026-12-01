@@ -146,7 +146,14 @@ setting in the address; it takes the drawer's item or the search as its start wh
 drawer's item and walks a column with ↑ ↓), Markdown of an item, the results and the table and CSV of the results and the
 table (streamed by `GET /catalog/export`), and the details window for a second screen (`/catalog/window`, steered over a
 `BroadcastChannel` that carries only an item's address); its bars (1 s, 1 s, 2 s) are judged on `dev`'s preview after
-the merge.
+the merge. Slice 42 (D-94, AD-44) makes source systems a kind of the catalog and gives every item a catalog entry written
+in InfoCatalog and kept apart from the model (a description, up to 10 examples, up to 20 tags; never shown in
+InfoMapper, a baseline or a document): the drawer's box "Catalog · written in InfoCatalog" and its dialog for the
+workspace's Owners, Admins and Modelers (`catalogWritable`); personal data's examples hidden and real values refused;
+one tag list per organization read from its entries; the description and tags searched on the last tier and "#" queries
+over tags; the mark "Catalog"; "## Catalog" in an item's Markdown. InfoCatalog's first table, `catalog_entry`, is taken
+and restored with its item by undo's cascade but is never an undo step of its own (`ownSteps: false`); its saves go
+through `runCommand`. Its 1 s bars (a search, the drawer, a save) are judged on `dev`'s preview after the merge.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -266,6 +273,9 @@ list up to date in each sub-slice):
   (`tests/baseline-upgrade.test.ts`, `tests/baseline-shape.test.ts` compares the fixture's shape with the columns).
 - **Cascades:** `moduleCascade` (`src/domain/commands/module-cascade.ts`, run by `runCommand`): a module's rows that
   point to a deleted InfoMapper row go in the same change group; the parents are the ones the module registered for undo.
+  Since slice 42 (AD-44) a module's undo registration may say `ownSteps: false` (`ModuleUndoTable.ownSteps`,
+  `UndoTables.noOwnSteps`): its rows follow their parents and come back with a revert, but a change group that writes only
+  such tables is no undo step (`isUndoable`). InfoCatalog's `catalog_entry` is the first such table.
   Since slice 15c a table may also go whole with a row that points to it (`goesWhole` in its undo registration, Q-5):
   a dimensional mapping goes when the cascade deletes one of its inputs; an input removed on purpose leaves it. Since
   slice 18 a row may outlive a row it points to (`follows: [column, table, rule]`, F16): when that row is deleted, the
@@ -574,9 +584,30 @@ list up to date in each sub-slice):
   `catalog-page.tsx` (`im-catalog-window` in `sessionStorage`, `BroadcastChannel("infocatalog-window:{id}")`, the popup
   named per tab). **A later message** carries an address or a lifecycle step only, never model data; each window reads
   through the port.
+- **The catalog entry** (slice 42, D-94, AD-44): InfoCatalog's first table, `catalog_entry`
+  (`src/modules/infocatalog/domain/types.ts`, `tables.ts`; `data/tables.ts` its local rules; migration
+  `20261202120000_infocatalog_entries.sql`): one nullable foreign key per InfoMapper kind (`ENTRY_ITEM_COLUMNS`, exactly
+  one set, one live entry per item), `description`, `examples` and `tags` as JSON; baseline flag "out"; its eleven parents
+  registered for the cascade with `ownSteps: false`. InfoCube's kinds use the rows behind them (`entryTargetOf`: a fact's or
+  a dimension's entity, a measure's or a key's attribute, through the contribution's lineage target), so InfoCatalog never
+  names InfoCube's tables; a dimensional mapping has no entry. **The write:** `saveCatalogEntry`
+  (`domain/entry.ts`, pure: the refusals `ENTRY_TEXTS`, the tags `parseTags`, the version check) run by
+  `saveCatalogEntryAction` (`src/app/catalog/actions.ts`) through `runCommand`, which reads the workspace and the role
+  through `store.workspaces.get` and `getMember` so the write compares them (AD-38); `catalogEntryState`
+  (`src/compose/catalog.ts`) reads what the command needs through the catalog port. **The rights:** `catalogWritable`
+  (`src/domain/permissions.ts`; `CatalogWorkspace.writable`). **The reads:** the entries come with `catalog.read`
+  (`CATALOG_TABLES`); `withEntries` (`domain/entry-items.ts`) gives items their searched description and tags, their
+  `tags` and the mark `{ t: "catalog" }` in `workspaceCatalogItems`; the drawer's box is `catalogBoxView`
+  (`domain/entry-view.ts`: a reader of a personal-data item never receives a real value); `catalog.organizationTags`
+  (both adapters, names only, across the organization's workspaces) through `catalogEntryTagsAction`. **The personal-data
+  rule** is `personalDataRule` (`domain/personal-data.ts`), asked by the condition, the box, the dialog and the save.
+  **The screen:** `app/entry-box.tsx` (`CatalogBoxBody`, `EntryDialog`, `EntryActions`), in the drawer after Context;
+  the window has no `entry` prop (read only). **"#" queries** are `catalogQuery`'s `tags` (`src/domain/catalog/match.ts`,
+  `foldTag`, `asksAnything`). **A later catalog content** (owner, steward, completeness) goes into this table or one
+  registered the same way, written through `runCommand`, read through the port.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
-  A module without tables (InfoCatalog, slice 39) has nothing in the registry, no baseline flags and no cascades.
+  A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).
 
 **Writes (AD-23).**
 - Every write goes through the server (server actions or route handlers) and then through a `domain` command.
@@ -1456,6 +1487,16 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   and a blocked one by stubbing `window.open` in an init script; it waits until the window has hydrated
   (`windowHydrated`: React's props on its pin button) before a click in it, since a click on a server-rendered button
   before hydration is lost (step 8's flake). Downloads are read from Playwright's `download` event.
+
+  Slice 42's fixtures reseed with `seed` "full" by default: `addAllDemoData` (slice 40's demo and InfoCatalog's four demo
+  entries: Customer, Customer.email, the table customers and the system CRM, written by Anna), which `npm run seed`,
+  `reset-dev-data` and `demo` also write; `pg:seed` and every earlier fixture do not. A test grants `infocatalog` as test
+  data. Its helpers find a system and its tables (`systemId`, `tablesOf`), read the box (`catalogSection`, `editButton`,
+  `boxDescription`, `boxBy`, `boxTags`, `boxExamples`), drive the dialog (`openEntryDialog`, which waits for the button's
+  hydration, `hydratedButton`, and for the organization's tags, `data-loaded`; `descriptionField`, `tagsField`,
+  `exampleRows`, `fillExample`, `orgTag`, `dialogError`, `saveButton`, `saveEntry`) and read and write the e2e file
+  (`storedEntries`, `liveEntryOn`, `setPersonalData`, `classificationOf`, `starRows`). A result's path is
+  `text-result-path` and its tags `text-result-tags`, both in the cell `cell-result-details`.
 
   The undo history lives in the server's memory and is empty again after each reseed.
 - In development the canvas counts its commits in `window.__imCanvasCommits` (slice 2c): `S2C-12.spec.ts` checks that

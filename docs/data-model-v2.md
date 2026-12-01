@@ -53,7 +53,7 @@ Table groups (AD-10):
 | Working layer | `label`, `label_link`, `note` |
 | Organisation of work | `project`, `project_canvas`, `project_pinned_label`, `canvas`, `canvas_item`, `frame` |
 | History | `change_event`, `baseline` |
-| Modules (section 15) | InfoCube: `cube_entity`, `cube_measure`, `cube_key`, `cube_mapping`, `cube_mapping_input`, `cube_attribute`; InfoDocumenter: `document_definition` |
+| Modules (section 15) | InfoCube: `cube_entity`, `cube_measure`, `cube_key`, `cube_mapping`, `cube_mapping_input`, `cube_attribute`; InfoDocumenter: `document_definition`; InfoCatalog: `catalog_entry` (slice 42) |
 
 ---
 
@@ -107,7 +107,8 @@ the client never writes `_text`.
 
 **JSON (AD-18).** Only three places use JSON: `canvas.look`, `baseline.snapshot` and the before/after images in
 `change_event`; since slice 25 (AD-18's addition as proposed, step 1's F5 a) a fourth, InfoDocumenter's document recipe
-(`document_definition.scope`, `cover`, `sections`, and since slice 26 `style`), read and written whole and never searched. Everything that is
+(`document_definition.scope`, `cover`, `sections`, and since slice 26 `style`), read and written whole and never searched;
+since slice 42 (AD-44, step 1's C4 a) InfoCatalog's `catalog_entry.examples` and `tags`, the same way. Everything that is
 queried, filtered or joined is a real column.
 
 **Portability (AD-18).** The model core avoids database-specific features: no enum types, no triggers, no stored
@@ -729,7 +730,7 @@ flag fails the guard test), with both ends live for link tables: the model (conc
 calculation inputs, relationships, stereotypes, source systems, tables and columns, their keys, classifications and their
 links, mappings with inputs, the deleted originals that live copies point to as id, name and entity name), requirements
 and their links, projects, canvases, their items and frames, every module's model tables (InfoCube's;
-InfoDocumenter's `document_definition` is "out"), and the settings `dv2_mode`, `four_eyes`, `naming_conventions` and
+InfoDocumenter's `document_definition` and InfoCatalog's `catalog_entry` are "out"), and the settings `dv2_mode`, `four_eyes`, `naming_conventions` and
 `infocube`. Left out: labels and their links, project pins, notes, change events, source changes and imports, people,
 members and access.
 
@@ -979,3 +980,27 @@ upgrade (`upgradeDocument`, AD-33's `TableRules.upgrade`), with no change to the
 `document_definition_author_ix`. Turning InfoDocumenter off keeps every row (AD-35's addition as proposed); while it is
 off, nothing creates, changes or deletes one. The local data file needs no new format for the table: it appears with
 the first document.
+
+### InfoCatalog: `catalog_entry`
+An item's catalog entry (slice 42, D-94, AD-44; migration `20261202120000_infocatalog_entries.sql`): one per item of the
+catalog, written in InfoCatalog and kept apart from the model: never shown in InfoMapper, never in a baseline's content
+(flag "out"), never read by InfoDocumenter. It points to InfoMapper's rows, never the other way. **Outside undo, but
+taken with its item:** its undo registration names its eleven item columns as parents and says `ownSteps: false`
+(AD-33's note): a save, a change or a removal of an entry writes its change event (AD-13) and checks the row's version
+(AD-12) and is no undo step; an item's delete soft-deletes its entry in the same change group, and that delete's Undo
+brings both back. Written only by `saveCatalogEntry` through `runCommand` (Owners, Admins and Modelers of the workspace,
+not archived, the organization licensed: `catalogWritable`); read with the catalog's rows (`catalog.read`) and, for the
+organization's tag list, by `catalog.organizationTags` (names only).
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| standard columns | | | AD-12 |
+| `concept_id`, `entity_id`, `attribute_id`, `relationship_id`, `source_system_id`, `source_table_id`, `source_column_id`, `mapping_id`, `requirement_id`, `classification_id`, `stereotype_id` | uuid | yes | FK to the kind's table; exactly one set (CHECK `catalog_entry_one_item_ck`); one live entry per item (a partial unique index per column, `catalog_entry_{kind}_uq`, which is also its index). InfoCube's kinds use the rows behind them: a fact or a dimension its `entity_id`, a measure or a key the `attribute_id` of the dimensional attribute behind it; a dimensional mapping has no entry yet |
+| `description` | text | yes | plain text with line breaks, trimmed, 1 to 10,000 characters, or null (CHECK `catalog_entry_description_ck`) |
+| `examples` | jsonb | no | an array of at most 10 `{ value, note, made_up }` in the order written (CHECK `catalog_entry_examples_ck`, default `[]`): `value` 1 to 500 characters, `note` null or at most 500, `made_up` true by default; the elements checked by the domain and the local adapter's rules. On a personal-data item (S40-04's rule) a real value is refused; one stored before the item became personal data stays, never sent to a reader |
+| `tags` | jsonb | no | an array of at most 20 names (CHECK `catalog_entry_tags_ck`, default `[]`), each 1 to 40 characters, no comma, no leading "#", unique per entry by its folded name; a name the organization's list has in another letter case is stored in the list's spelling. **No tag table:** the organization's list is the tags of its live entries |
+
+CHECK `catalog_entry_not_empty_ck`: a description, an example or a tag; a save with every field empty soft-deletes the
+entry instead. Index `catalog_entry_workspace_ix` on `workspace_id` (live rows); Row Level Security on, no policies. Owner and
+steward columns come with slice 43. The local data file needs no new format for the table: it appears with the first
+entry. `pg:backup` and `pg:restore` carry it with KB's rows.

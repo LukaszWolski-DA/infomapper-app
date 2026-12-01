@@ -749,3 +749,65 @@ peak is the dev server's (`child` in each part's memory log).
 
 The highest is part 2's 1,562 MB, under 1,900 MB: no recut. Part 12 (with `e2e/slice-42/`) is the shortest. After
 `56732a7` only this file changes.
+
+## Step 7: Łukasz's migration and acceptance (1 December 2026)
+
+### The migration on `infomapper-dev` (Łukasz, 21:28 to 21:30, from the slice branch)
+
+| Step | Result |
+| --- | --- |
+| `npm run pg:backup` | `kb-20261201-2128.json`, 4,917 rows |
+| `npm run pg:migrate -- --dry-run` | 27 applied, 1 to apply |
+| `npm run pg:migrate` | applied `20261202120000_infocatalog_entries.sql` |
+| `npm run pg:backup` | `kb-20261201-2129.json`, 4,917 rows; every table the same as before |
+| `npm run schema:check -- --existing` | 48 tables, 649 columns, Row Level Security on every table |
+
+### The acceptance on `npm run dev:pg` (Łukasz, 21:35 to 21:56, the demo accounts): passed
+
+He checked:
+- the landing zone's tile, its third bullet;
+- the "Source systems" tab and CRM's details; CRM's "Open as a table" (the System cell opens the system); "Open in
+  InfoMapper" and back; a table's System link;
+- entries written on Customer, Customer.email and CRM (as Anna);
+- the organization's tag chips, a chip clicked twice, "crm" taking the list's spelling, a new tag;
+- "Real value" disabled on a personal-data item;
+- "#Core", "#core", "#core #contact data", a word of a description, a reload, the drawer's tag chip;
+- Markdown of the results and of Customer;
+- an empty save removing the entry, and its unused tag leaving the list;
+- an attribute deleted in InfoMapper taking its entry, and Undo bringing both back;
+- "Lighthouse Źródło programme" (switch on, no role) and an archived workspace: read only;
+- the details window: read only;
+- a stale save from a second tab keeping the text;
+- a long description; a tag of 40 characters (41 refused).
+
+**Note 1 (fixed in step 8, Claude's technical call):** in an item's Markdown the entry's description kept its line breaks
+as plain newlines, which a Markdown viewer joins into one paragraph.
+
+## Step 8: the closing (1 December 2026)
+
+### Note 1, fixed (Claude's technical call)
+
+An item's Markdown now ends every line of the entry's description that another line follows with a hard line break (a
+trailing backslash, CommonMark), its trailing blanks dropped; an empty line (or one of blanks only) stays a paragraph
+break, and a paragraph's last line takes none. A backslash of the text itself is escaped first, so "C:\" at a line's end
+reads `C:\\\`. `hardBreaks` in `src/modules/infocatalog/domain/exports.ts`; the test "keeps the description's lines apart
+with hard line breaks…" in `tests/catalog-exports.test.ts`, and the section's earlier test now expects the backslash.
+The drawer is unchanged (it draws the description with `white-space: pre-wrap` from the same text; S42-02's multi-line
+case passes as before).
+
+### The docs
+
+- `docs/decisions.md`: **D-94** and **AD-44** (new) with a note of the calls Łukasz made (D-94) and of Claude's technical
+  calls (AD-44); notes on D-89, D-91, D-92, D-93, AD-33, AD-38, AD-41 and AD-42.
+- `CLAUDE.md`: slice 42 in the overview; the cascade's `ownSteps`; "The catalog entry" among the extension points (the
+  table, the write, the rights, the reads, the personal-data rule, the screen, "#" queries); the module rule for a module
+  without tables; slice 42's e2e fixtures and helpers.
+- `docs/data-model-v2.md`: `catalog_entry` (section 15), the table groups, AD-18's JSON places, the baseline content's
+  "out" tables.
+- `docs/inventory-prototype-vs-app.md`: the prototype's iteration 9; source systems and the catalog entry present;
+  slice 42's deliberate differences.
+- `docs/known-limitations.md`: a merged entity's entry not moved; "Changed by someone"; change events keep example
+  values; the Markdown count; the search's cost with entries.
+- `docs/ideas.md`: entries on dimensional mappings; an entry following a merge; searching example values; folding a long
+  description; the search's cost with entries.
+- `README.md`: slice 42's paragraph and its acceptance doc.

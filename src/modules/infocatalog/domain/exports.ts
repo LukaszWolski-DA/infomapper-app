@@ -31,6 +31,15 @@ const csvFile = (text: string, name: string): ExportFile => ({ text, file: expor
 const cell = (text: string) => escapeText(text.replace(/\s*\n\s*/g, " ").trim());
 /** A paragraph of model text: its lines' starts escaped. */
 const paragraph = (text: string) => escapeText(text).split("\n").map(escapeLineStart).join("\n");
+/**
+ * Slice 42 (step 7's note 1): a text's lines kept apart when the Markdown is rendered: a line followed by another ends
+ * with a hard line break (a trailing backslash, CommonMark), its trailing blanks dropped; an empty line stays a
+ * paragraph break, and the last line of a paragraph takes none.
+ */
+const hardBreaks = (text: string) => {
+  const lines = text.split("\n").map((l) => l.trimEnd());
+  return lines.map((l, i) => (l && lines[i + 1] ? `${l}\\` : l)).join("\n");
+};
 const join = (blocks: readonly string[]) => `${blocks.filter((b) => b.trim()).join("\n\n")}\n`;
 
 // ---- an item (S41-03) ----
@@ -99,7 +108,7 @@ function catalogBlocks(box: CatalogBoxView, timeText: (iso: string) => string): 
   const e = box.entry;
   if (!e) return [NO_ENTRY_MD];
   const out = [`*Written in InfoCatalog by ${escapeText(e.changedBy)}, ${escapeText(timeText(e.changedAt))}.*`];
-  if (e.description) out.push(paragraph(e.description));
+  if (e.description) out.push(hardBreaks(paragraph(e.description)));
   if (e.tags.length) out.push(escapeText(`Tags: ${e.tags.map((t) => `#${t}`).join(", ")}`));
   const n = e.examples.length;
   if (n && box.personalData) out.push(escapeText(`${n} ${n === 1 ? "example" : "examples"}, hidden (personal data).`));
