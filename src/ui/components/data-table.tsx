@@ -10,7 +10,11 @@ import { cn } from "@/ui/lib/utils"
 export const TABLE_FRAME = "relative max-h-[calc(100dvh-220px)] min-h-[160px] overflow-auto rounded-md border border-im-line bg-im-surface"
 export const TABLE = "w-max min-w-full border-collapse text-[12.5px]"
 export const TABLE_HEAD_CELL = "sticky top-0 z-[1] border-b border-im-line bg-im-surface p-0 text-left align-bottom font-medium text-im-ink-3"
-export const TABLE_CELL = "max-w-[280px] border-b border-im-line/70 px-2.5 py-1.5 align-top [overflow-wrap:anywhere]"
+/**
+ * A cell: at most 280 px and at least 96 px wide (slice 41, Łukasz's answers to step 7b), so a short name such as
+ * "Customer" stays on one line; a text never breaks inside a word (`BreakAt` offers its separators as breaks).
+ */
+export const TABLE_CELL = "min-w-24 max-w-[280px] border-b border-im-line/70 px-2.5 py-1.5 align-top [overflow-wrap:normal] [word-break:normal]"
 /** A gap: "–" on the warning colour. */
 export const TABLE_GAP_CELL = "bg-im-warn-soft/60 text-im-warn"
 /** A row with a gap (the prototype's `.pf-gaprow`): a mark at its start. */
@@ -25,6 +29,23 @@ export const TABLE_LINK =
 /** A cell's item, a button that opens it. */
 export const TABLE_CELL_BUTTON =
   "-mx-1 -my-0.5 inline-flex min-h-target max-w-full flex-col items-start rounded-sm px-1 py-0.5 text-left text-im-ink outline-none hover:bg-im-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-im-logical"
+
+/** The characters after which a long name may break: a path's separators and an identifier's underscore. */
+const BREAK_AFTER = /([./_])/
+
+/**
+ * A cell's text that wraps at spaces and, inside a long name, only after a separator (`customers.email_addr`,
+ * `crmprod/dbo`), never inside a word: a `<wbr>` after each separator, no other change to the text.
+ */
+export function BreakAt({ text }: { text: string }) {
+  const parts = text.split(BREAK_AFTER)
+  if (parts.length === 1) return <>{text}</>
+  return (
+    <>
+      {parts.map((p, i) => (i % 2 === 1 ? <span key={i}>{p}<wbr /></span> : p))}
+    </>
+  )
+}
 
 export type SortDirection = "ascending" | "descending" | null
 
