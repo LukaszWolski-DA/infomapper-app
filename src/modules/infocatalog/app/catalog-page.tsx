@@ -860,9 +860,11 @@ function Row({ row, cols, many, current, onOpen }: { row: CatalogRowView; cols: 
       <span role="cell" data-testid="text-result-kind" className="text-[11px] uppercase tracking-[.05em] text-im-ink-3">
         {row.kindLabel}
       </span>
-      <span role="cell" data-testid="text-result-path" className="min-w-0 text-[12.5px] text-im-ink-2 [overflow-wrap:anywhere]">
-        <Marked text={row.path} ranges={row.pathRanges} />
-        {/* slice 42 (S42-05): the item's catalog tags after the path */}
+      <span role="cell" data-testid="cell-result-details" className="min-w-0 text-[12.5px] text-im-ink-2 [overflow-wrap:anywhere]">
+        <span data-testid="text-result-path">
+          <Marked text={row.path} ranges={row.pathRanges} />
+        </span>
+        {/* slice 42 (S42-05): the item's catalog tags after the path, outside its text */}
         {row.tags.length > 0 && (
           <span data-testid="text-result-tags" className="mt-0.5 block text-xs text-im-ink-3">
             {row.tags.map((t) => `#${t}`).join(" ")}
