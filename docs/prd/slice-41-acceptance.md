@@ -853,3 +853,35 @@ restart.
 No part passes 1,900 MB; the highest peak is part 9's 1,616 MB (1,831 MB last time) and part 4's is 1,321 MB (1,785 MB):
 the spikes' spread, as chore PR 110's doc said. Part 12 with slice 41's folder peaks at 1,208 MB, well inside its room.
 No chore is proposed. The longest job is part 2 again (16:16), its folders unchanged.
+
+## Step 7: Łukasz's acceptance (30 November 2026)
+
+**On `dev:pg` with the demo accounts, by hand:** S41-01 to S41-05 pass: the table, the quick picks, Columns, Show, the
+gaps, the row filter, the sort, a reload, "Related to", the Dimensional attribute column, Markdown, CSV opened in Excel,
+the details window on a second screen (with "Details window ↗" bringing it forward), the theme, and Anna without a role
+in "Lighthouse Źródło programme". Its switch is off again.
+
+**Five notes to fix on the slice branch before the closing:**
+
+1. **"← Back" from the table.** A click on a table's cell while the drawer shows an item pushes the new item onto the
+   drawer's history, so "← Back" returns to the previous item (as S39-04's chips do). The start line's item name ("This
+   item: {kind} {name}") is a link that opens the start item in the drawer.
+2. **The tab takes the context.** When the "Lineage table" tab opens and the context differs from what the table started
+   from last time: an item in the drawer → "This item" with the kind's layers (as "Open as a table"); else a search text,
+   facets or conditions → "Search results"; else "Everything in the scope". When the context has not changed, the table
+   keeps its settings. Correction 8's defaults apply only to the first case without context.
+3. **Arrows in the table.** In the table's tab ↑ ↓ and j k move to the previous or next row's cell in the same column as
+   the last item opened from the table (or the column of the drawer item's kind), skipping rows with the same item; the
+   row is highlighted and scrolled into view; the drawer follows (the details window instead while it is open and not
+   pinned). The drawer's ↑ ↓ become buttons "Previous item" and "Next item" in both tabs (disabled at the ends or when the
+   item is not in the list); the hint stays for the keys.
+4. **The table shows the drawer's item.** When the drawer shows an item whose column is not ticked, the table ticks it and
+   shows the toast "{Column} column added" (e.g. "Dimensional attribute column added"). The rows holding the drawer's item
+   are highlighted and the first scrolled into view, whether the column was ticked or not. If the item is in none of the
+   rows even with its column, a quiet line above the table: "{name} is not in these rows." with a button "Start from this
+   item".
+5. **A pick in the drawer does not reload the table's rows** unless it changes the table's settings (note 4). Checked by a
+   spec (no `catalogTableAction` call on a drawer pick in the table's tab).
+
+**New texts approved by Łukasz:** "{Column} column added"; "{name} is not in these rows."; "Start from this item";
+"Previous item"; "Next item".
