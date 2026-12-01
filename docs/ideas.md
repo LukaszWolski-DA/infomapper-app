@@ -1251,3 +1251,17 @@ decide.
 - **The PRD's "Left for later":** slice 41 (the lineage table, Markdown and CSV, the details window); InfoCatalog 2
   (catalog content, completeness, "Catalog editor", their facets and conditions); InfoCatalog 3 (proposals); saved
   filters; ✦ Ask; a typed query mode; the lineage tree; relationships over several steps.
+
+## Slice 41's follow-ups (1 December 2026)
+
+- **A "Shown on" column** in the lineage table, carrying Impact's Canvases and Documents (step 1's § 14).
+- **A theme sync for every window that stays visible**, as the details window has (AD-43's `theme` message), for the
+  known limitation "Another window that stays visible keeps its theme until it is shown again" (step 1's § 14).
+- **Lineage's and Impact's chips drawn lazily** (slice 40's idea, still open): the details window draws the same
+  sections, two columns wide, so the 200-attribute entity's cost shows there too.
+- **"Not in these rows" over every row:** the server could say whether the drawer's item is in a row beyond the first 500
+  (one more answer field), so the line and "Start from this item" can say where it is.
+- **A guard in `pg:kb`** against overwriting the master (listed earlier, unchanged).
+- **The PRD's "Left for later":** tags in Show and the exports, catalog sections in Markdown, CSV for a single item, a
+  separator choice, Word, PDF or HTML exports of the catalog, the lineage tree over several steps, saved tables and
+  filters, ✦ Ask, a canvas in a second window, live updates through the server (InfoCatalog 2 and 3, later decisions).
