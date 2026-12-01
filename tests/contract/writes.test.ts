@@ -22,7 +22,10 @@ import { Client } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { STORE_SCHEMA, UNDO_TABLES } from "@/compose/tables";
 import { buildWriteSet, type CommandContext, type CommandResult, type Write, type WriteSet } from "@/domain/changes";
-import { addAttribute } from "@/domain/commands/attribute";
+import { addAttribute, deleteAttribute } from "@/domain/commands/attribute";
+import { moduleCascade } from "@/domain/commands/module-cascade";
+import { entryAt, saveCatalogEntry, type EntryState, type EntryTarget } from "@/modules/infocatalog/domain/entry";
+import type { CatalogEntry } from "@/modules/infocatalog/domain/types";
 import { createBaseline, deleteBaseline, renameBaseline } from "@/domain/commands/baseline";
 import { baselineContentNow } from "@/compose/baselines";
 import { baselineDocumentCounts, baselineRefs, documentModel } from "@/compose/document-model";
@@ -378,6 +381,57 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
     await step("baseline: name free again", ok(createBaseline(ctxOf(LUKASZ), lukaszAccess, await baselineState(), taken, { workspaceId: RETAIL, name: "contract renamed" })));
     answers["baseline: no content read after its delete"] = (await store.baselines.content(RETAIL, baselineId)) === null;
   }
+
+  // slice 42 (S42-02, S42-06; C2 a, C8 a): a catalog entry written, refused twice by the table's own rules, changed,
+  // taken by its attribute's delete and brought back by that delete's undo, then removed by an empty save
+  {
+    const entriesOf = async () => (await store.modules.list(RETAIL, "catalog_entry")) as unknown as CatalogEntry[];
+    const entryState = async (target: EntryTarget, over: Partial<EntryState> = {}): Promise<EntryState> => {
+      const current = entryAt(await entriesOf(), target);
+      return {
+        workspace: { id: RETAIL, name: "Retail Co – DWH", archived: false },
+        writable: true,
+        item: target,
+        personalData: false,
+        current,
+        knownVersion: current?.version ?? null,
+        organizationTags: ["Core"],
+        nameOf: () => "Anna Nowak",
+        timeOf: (x) => x,
+        ...over,
+      };
+    };
+    let mm = await store.model.load(RETAIL);
+    const product = mm.entities.find((e) => e.name === "Product")!;
+    const added = ok(addAttribute(ctxOf(ANNA), anna, { entity: product, attributes: mm.attributes }, { entityId: product.id, name: "catalog_note" }));
+    await step("catalog: an attribute to describe", added);
+    const target: EntryTarget = { column: "attribute_id", id: added.value.attributeId };
+    const first = ok(saveCatalogEntry(ctxOf(ANNA), await entryState(target), { description: "Line one\nline two", examples: [{ value: "PRD-001", note: "", madeUp: true }], tags: "core, Price" }));
+    await step("catalog: save", first);
+    const entry = first.value.entry!;
+    // a second live entry for the same item (the partial unique index), and a row on two items (the one-item check)
+    const twice = ctxOf(ANNA);
+    await step("catalog: a second live entry", buildWriteSet(twice, RETAIL, [insert("catalog_entry", { ...entry, id: twice.newId(), created_at: twice.now, updated_at: twice.now })]));
+    const both = ctxOf(ANNA);
+    await step("catalog: two items", buildWriteSet(both, RETAIL, [insert("catalog_entry", { ...entry, id: both.newId(), attribute_id: null, entity_id: product.id, concept_id: product.concept_id, created_at: both.now, updated_at: both.now })]));
+    await step("catalog: change", ok(saveCatalogEntry(ctxOf(ANNA), await entryState(target), { description: "Changed.", examples: [], tags: "Core" })));
+    answers["catalog: stored after the change"] = (await entriesOf()).filter((e) => e.deleted_at === null).map((e) => ({ attribute: e.attribute_id === target.id, description: e.description, examples: e.examples, tags: e.tags, version: e.version }));
+    // the cascade (what runCommand adds: `withModuleCascades`) and its undo
+    mm = await store.model.load(RETAIL);
+    const attribute = mm.attributes.find((a) => a.id === target.id)!;
+    const delCtx = ctxOf(ANNA);
+    const delAttribute = ok(deleteAttribute(delCtx, anna, { attribute, mappings: [], mappingInputs: [], attributeInputs: [] }, { attributeId: attribute.id, expectedVersion: attribute.version }));
+    const cascaded = moduleCascade(delCtx, delAttribute.writes, UNDO_TABLES, { catalog_entry: (await entriesOf()).filter((e) => e.deleted_at === null) });
+    const rebuilt = buildWriteSet(delCtx, RETAIL, [...delAttribute.writes, ...cascaded]);
+    const withEntry = { ...delAttribute, writes: rebuilt.writes, events: rebuilt.events.map((e) => ({ ...e, change_group_id: delAttribute.changeGroupId })) };
+    answers["catalog: the delete's tables"] = withEntry.writes.map((w) => w.table);
+    await step("catalog: the attribute's delete takes its entry", withEntry);
+    answers["catalog: entry after the delete"] = entryAt(await entriesOf(), target);
+    await step("catalog: undo brings both back", ok(revertChangeGroup(ctxOf(ANNA), anna, { events: withEntry.events, rows: await store.model.loadForUndo(RETAIL) }, "undo", UNDO_TABLES)));
+    answers["catalog: entry after the undo"] = entryAt(await entriesOf(), target)?.description ?? null;
+    await step("catalog: an empty save removes it", ok(saveCatalogEntry(ctxOf(ANNA), await entryState(target), { description: " ", examples: [], tags: "" })));
+    answers["catalog: entry after the removal"] = entryAt(await entriesOf(), target);
+  }
   return answers;
 }
 
@@ -455,6 +509,20 @@ const EXPECTED: Record<string, unknown> = {
   "baseline: delete": { ok: true },
   "baseline: name free again": { ok: true },
   "baseline: no content read after its delete": true,
+  // slice 42
+  "catalog: an attribute to describe": { ok: true },
+  "catalog: save": { ok: true },
+  "catalog: a second live entry": { ok: false, code: "conflict", message: "This already exists" },
+  "catalog: two items": { ok: false, code: "invalid", message: "A data rule was broken" },
+  "catalog: change": { ok: true },
+  "catalog: stored after the change": [{ attribute: true, description: "Changed.", examples: [], tags: ["Core"], version: 2 }],
+  "catalog: the delete's tables": ["attribute", "catalog_entry"],
+  "catalog: the attribute's delete takes its entry": { ok: true },
+  "catalog: entry after the delete": null,
+  "catalog: undo brings both back": { ok: true },
+  "catalog: entry after the undo": "Changed.",
+  "catalog: an empty save removes it": { ok: true },
+  "catalog: entry after the removal": null,
 };
 
 describe("the writes on the local adapter (S30-10)", () => {

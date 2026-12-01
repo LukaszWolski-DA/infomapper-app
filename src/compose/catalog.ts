@@ -37,9 +37,12 @@ import { RESULTS_START, SCOPE_START } from "@/modules/infocatalog/domain/table-a
 import { columnViews, resultsLabel, tableRowsOut, type CatalogTableView } from "@/modules/infocatalog/domain/table-view";
 import { itemMarkdown, resultsCsv, resultsMarkdown, tableCsv, tableMarkdown, type ExportFile } from "@/modules/infocatalog/domain/exports";
 import type { ExportRequest } from "@/modules/infocatalog/domain/export-request";
+import { entryAt, entryTargetOf, tagList, type EntryState } from "@/modules/infocatalog/domain/entry";
+import { personalDataRule } from "@/modules/infocatalog/domain/personal-data";
+import { INFOCATALOG_TABLES, type CatalogEntry } from "@/modules/infocatalog/domain/types";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
-import { getDataStore } from "@/data";
+import { getDataStore, type DataStore } from "@/data";
 import type { Uuid } from "@/domain/ids";
 import type { CatalogOrganization, CatalogWorkspace } from "@/domain/permissions";
 import { documentStateFor } from "./documents";
@@ -47,8 +50,11 @@ import { STORE_SCHEMA } from "./tables";
 
 export const CATALOG_CONTRIBUTIONS: readonly CatalogContribution[] = [CUBE_CATALOG, DOCUMENTS_CATALOG];
 
-/** The module tables a catalog read takes (the contributions' and what a document's state reads). */
-export const CATALOG_TABLES: readonly ModuleTable[] = [...new Set(CATALOG_CONTRIBUTIONS.flatMap((c) => c.tables))];
+/**
+ * The module tables a catalog read takes (the contributions' and what a document's state reads); slice 42: InfoCatalog's
+ * own entries, in the same read and under the same rights (step 1's § 7).
+ */
+export const CATALOG_TABLES: readonly ModuleTable[] = [...new Set([...CATALOG_CONTRIBUTIONS.flatMap((c) => c.tables), ...INFOCATALOG_TABLES])];
 
 /** The tabs after "All": InfoMapper's, then the modules' in the contributions' order. */
 export const CATALOG_TABS: readonly CatalogTab[] = [...CORE_TABS, ...CATALOG_CONTRIBUTIONS.flatMap((c) => c.tabs ?? [])];
@@ -498,6 +504,9 @@ export async function offCanvasNotice(workspaceId: Uuid, ref: string): Promise<s
 
 // slice 39: what `src/app`'s catalog route reads of InfoCatalog (the address and the view), through the composition root
 export { addressOf, stateFromInput, stateOf } from "@/modules/infocatalog/domain/address";
+// slice 42: the entry's save, run by `src/app`'s action through `runCommand`
+export { saveCatalogEntry, type EntryInput } from "@/modules/infocatalog/domain/entry";
+export type { CatalogEntry } from "@/modules/infocatalog/domain/types";
 export { exportRequestOf } from "@/modules/infocatalog/domain/export-request";
 export { isChannelId } from "@/modules/infocatalog/domain/window";
 export { OFF_CANVAS };
@@ -546,4 +555,44 @@ export async function catalogExportResponse(userId: Uuid, unlocked: ReadonlySet<
       "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+/**
+ * Slice 42 (S42-02 to S42-04, C8 a): what a catalog entry's save reads before its command, through the catalog's port and
+ * rights (an item the person may not read is null, "not found"): the item's place, its live entry, S40-04's rule, the
+ * organization's tag list and the writer's right. The action reads the workspace and the role again through
+ * `store.workspaces` so that `runCommand` compares them inside the write (AD-38).
+ */
+export async function catalogEntryState(
+  store: DataStore,
+  userId: Uuid,
+  unlocked: ReadonlySet<Uuid>,
+  org: Uuid,
+  refText: string,
+  knownVersion: number | null,
+): Promise<EntryState | null> {
+  const ref = parseItemRef(refText);
+  if (!ref) return null;
+  const organization = (await store.catalog.readable(userId, unlocked)).find((o) => o.id === org);
+  const workspace = organization?.workspaces.find((w) => w.id === ref.workspaceId);
+  if (!organization || !workspace) return null;
+  const read = await store.catalog.read(userId, unlocked, { organizationId: organization.id, workspaceId: workspace.id }, CATALOG_TABLES);
+  const snapshot = read?.snapshots[0];
+  if (!snapshot) return null;
+  const item = workspaceCatalogItems(snapshot).find((i) => i.kind === ref.kind && i.id === ref.id && SHOWN_KINDS.has(i.kind));
+  const lineage = catalogLineage(snapshot);
+  const target = item ? entryTargetOf(item, lineage.target(item)) : null;
+  const entries = ((snapshot.modules as Record<string, readonly unknown[]>).catalog_entry ?? []) as readonly CatalogEntry[];
+  const names = new Map(snapshot.people.map((p) => [p.id, p.display_name]));
+  return {
+    workspace: { id: workspace.id, name: workspace.name, archived: workspace.archived },
+    writable: workspace.writable,
+    item: !item ? "gone" : target ?? "none",
+    personalData: !!item && personalDataRule(snapshot, { lookup: lineage.requirements.lookup, target: lineage.target })(item) === true,
+    current: target ? entryAt(entries, target) : null,
+    knownVersion,
+    organizationTags: tagList(await store.catalog.organizationTags(userId, unlocked, organization.id, "catalog_entry")),
+    nameOf: (id) => names.get(id) ?? "Someone",
+    timeOf: (iso) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`,
+  };
 }

@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { archived, ids, member, organization, organizationMember, T0, workspace } from "./__fixtures__/domain";
-import { catalogReadable, opensCatalog, type CatalogRightsInput } from "./permissions";
+import { catalogReadable, catalogWritable, opensCatalog, type CatalogRightsInput } from "./permissions";
 import type { OrganizationLicence } from "./types";
 
 const WS2 = "01900000-0000-7000-8000-000000000011";
@@ -85,7 +85,7 @@ describe("catalogReadable", () => {
     });
     const out = catalogReadable(two);
     expect(out.map((o) => o.name)).toEqual(["InfoMate", "Retail Co"]);
-    expect(out[0]!.workspaces[0]).toEqual({ id: ids.ws, organizationId: ids.org, name: "Retail Co – DWH", archived: false, infocube: true, hasRole: true });
+    expect(out[0]!.workspaces[0]).toEqual({ id: ids.ws, organizationId: ids.org, name: "Retail Co – DWH", archived: false, infocube: true, hasRole: true, writable: false });
     expect(out[1]!.workspaces[0]!.hasRole).toBe(false);
   });
 });
@@ -98,5 +98,45 @@ describe("opensCatalog (the top bar's All apps, S39-01)", () => {
     expect(opensCatalog(ids.org, base({ licences: [] }))).toBe(false);
     expect(opensCatalog(ids.org, base({ unlocked: new Set() }))).toBe(false);
     expect(opensCatalog(ids.otherOrg, base())).toBe(false);
+  });
+});
+
+describe("catalogWritable (slice 42, S42-02, S42-06)", () => {
+  it("lets the workspace's Owners, Admins and Modelers write, never its Reviewers or Readers", () => {
+    for (const role of ["owner", "admin", "modeler"] as const) expect(catalogWritable(base({ workspaceMembers: [member(role)] }), ids.ws), role).toBe(true);
+    for (const role of ["reviewer", "reader"] as const) expect(catalogWritable(base({ workspaceMembers: [member(role)] }), ids.ws), role).toBe(false);
+  });
+
+  it("refuses a member who reads it without a role (its switch on), and a workspace they do not read", () => {
+    expect(catalogWritable(base({ workspaceMembers: [member("owner")] }), WS2)).toBe(false);
+    expect(catalogWritable(base({ workspaceMembers: [member("owner")] }), WS3)).toBe(false);
+  });
+
+  it("refuses a guest, even an Owner of the workspace", () => {
+    expect(catalogWritable(base({ memberships: [], workspaceMembers: [member("owner")] }), ids.ws)).toBe(false);
+  });
+
+  it("refuses an organization's owner or admin without a role in the workspace", () => {
+    for (const role of ["owner", "admin"] as const) {
+      const input = base({ memberships: [organizationMember({ role })], workspaceMembers: [], workspaces: [workspace({ catalog_shown: true })] });
+      expect(catalogReadable(input)[0]!.workspaces.map((w) => w.id)).toEqual([ids.ws]);
+      expect(catalogWritable(input, ids.ws), role).toBe(false);
+    }
+  });
+
+  it("refuses an archived workspace, which every member still reads", () => {
+    const input = base({ workspaces: [workspace({ ...archived })], workspaceMembers: [member("owner")] });
+    expect(catalogReadable(input)[0]!.workspaces).toHaveLength(1);
+    expect(catalogWritable(input, ids.ws)).toBe(false);
+  });
+
+  it("refuses without the licence, or with the organization locked", () => {
+    expect(catalogWritable(base({ licences: [], workspaceMembers: [member("owner")] }), ids.ws)).toBe(false);
+    expect(catalogWritable(base({ unlocked: new Set(), workspaceMembers: [member("owner")] }), ids.ws)).toBe(false);
+  });
+
+  it("is the readable workspace's own flag", () => {
+    const out = catalogReadable(base({ workspaceMembers: [member("modeler")] }));
+    expect(out[0]!.workspaces.map((w) => [w.name, w.writable])).toEqual([["A shown", false], ["B mine", true]]);
   });
 });

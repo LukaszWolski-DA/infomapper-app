@@ -11,15 +11,17 @@ import { INFOCUBE_RULES, type InfoCubeDb } from "@/modules/infocube/data/tables"
 import { INFOCUBE_BASELINE, INFOCUBE_UNDO } from "@/modules/infocube/domain/tables";
 import { INFODOC_RULES, type InfoDocDb } from "@/modules/infodocumenter/data/tables";
 import { INFODOC_BASELINE, INFODOC_UNDO } from "@/modules/infodocumenter/domain/tables";
+import { INFOCATALOG_RULES, type InfoCatalogDb } from "@/modules/infocatalog/data/tables";
+import { INFOCATALOG_BASELINE, INFOCATALOG_UNDO } from "@/modules/infocatalog/domain/tables";
 import { BASELINE_TABLES, type BaselineFlag } from "@/domain/baseline/tables";
 
 /** Every module's table, in or outside the undo history. */
-const MODULE_UNDO: Readonly<Record<ModuleTable, ModuleTableClass>> = { ...INFOCUBE_UNDO, ...INFODOC_UNDO };
+const MODULE_UNDO: Readonly<Record<ModuleTable, ModuleTableClass>> = { ...INFOCUBE_UNDO, ...INFODOC_UNDO, ...INFOCATALOG_UNDO };
 /** Every module's table, with the rules the local adapter enforces. */
-const MODULE_RULES: Readonly<Record<ModuleTable, TableRules>> = { ...INFOCUBE_RULES, ...INFODOC_RULES };
+const MODULE_RULES: Readonly<Record<ModuleTable, TableRules>> = { ...INFOCUBE_RULES, ...INFODOC_RULES, ...INFOCATALOG_RULES };
 
 /** The whole data file: InfoMapper's tables and the modules' (the AD-31 schema check reads this interface). */
-export interface ComposedDb extends DevDb, InfoCubeDb, InfoDocDb {}
+export interface ComposedDb extends DevDb, InfoCubeDb, InfoDocDb, InfoCatalogDb {}
 type MissingInFile = Exclude<ModuleTable, keyof ComposedDb>;
 export const MODULE_TABLES_IN_FILE: [MissingInFile] extends [never] ? true : MissingInFile = true;
 
@@ -29,7 +31,7 @@ export const UNDO_TABLES = undoTables(MODULE_UNDO);
 export const STORE_SCHEMA = localSchema(MODULE_RULES, UNDO_TABLES.undoable);
 
 /** Every module's table, in a baseline or not (slice 35, D-87). */
-const MODULE_BASELINE: Readonly<Record<ModuleTable, BaselineFlag>> = { ...INFOCUBE_BASELINE, ...INFODOC_BASELINE };
+const MODULE_BASELINE: Readonly<Record<ModuleTable, BaselineFlag>> = { ...INFOCUBE_BASELINE, ...INFODOC_BASELINE, ...INFOCATALOG_BASELINE };
 /** Every table's baseline flag: InfoMapper's and the modules' (`tests/table-registry.test.ts` checks the migrations). */
 export const BASELINE_FLAGS: Readonly<Record<string, BaselineFlag>> = { ...BASELINE_TABLES, ...MODULE_BASELINE };
 /** The module tables a baseline holds: what taking one (and Now in a comparison) asks `store.snapshot` for. */

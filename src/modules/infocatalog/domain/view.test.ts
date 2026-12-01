@@ -6,7 +6,7 @@ import { ALL_TAB } from "./search";
 import { DEFAULT_TABLE } from "./table-address";
 import { markText, scopeOptions, shownTabs } from "./view";
 
-const ws = (id: string, name: string, over: Partial<CatalogWorkspace> = {}): CatalogWorkspace => ({ id, organizationId: "o", name, archived: false, infocube: false, hasRole: true, ...over });
+const ws = (id: string, name: string, over: Partial<CatalogWorkspace> = {}): CatalogWorkspace => ({ id, organizationId: "o", name, archived: false, infocube: false, hasRole: true, writable: true, ...over });
 const A = "01900000-0000-7000-8000-00000000000a";
 const B = "01900000-0000-7000-8000-00000000000b";
 

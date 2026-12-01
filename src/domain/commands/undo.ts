@@ -133,6 +133,12 @@ export interface ModuleUndoTable {
    * InfoCube: no aggregate of itself, at any depth, and no aggregate of a deleted fact.
    */
   revertRefusal?: ModuleRevertRefusal;
+  /**
+   * Slice 42 (step 1's C2 a): `false`: its rows follow their parents in the cascade and come back with their revert, but a
+   * change group that writes only such tables is no undo step (InfoCatalog's entries: no Undo in the catalog, A7.7).
+   * Absent: every group that writes it is a step, as InfoMapper's tables.
+   */
+  ownSteps?: false;
 }
 /** A module's revert check: the rows after the revert by table and key, and the touched rows. */
 export type ModuleRevertRefusal = (
@@ -160,6 +166,8 @@ export interface UndoTables {
   readonly follows: Readonly<Record<string, readonly ModuleFollow[]>>;
   /** By module table: its revert check (`ModuleUndoTable.revertRefusal`, slice 19). */
   readonly revertRefusals: Readonly<Record<string, ModuleRevertRefusal>>;
+  /** Slice 42: the module tables whose own writes are no undo step (`ModuleUndoTable.ownSteps`). */
+  readonly noOwnSteps: ReadonlySet<string>;
 }
 
 /** The workspace's current rows of every undoable table, deleted rows included; a module's under its table's name. */
@@ -237,6 +245,7 @@ export function undoTables(modules: Readonly<Partial<Record<ModuleTable, ModuleT
   const goesWhole: Record<string, readonly (readonly [string, string, string])[]> = {};
   const follows: Record<string, readonly ModuleFollow[]> = {};
   const revertRefusals: Record<string, ModuleRevertRefusal> = {};
+  const noOwnSteps = new Set<string>();
   for (const [table, spec] of Object.entries(modules) as [string, ModuleTableClass | undefined][]) {
     if (!spec) continue;
     if (undoable.includes(table) || outside.has(table)) throw new Error(`The table ${table} is InfoMapper's or registered twice.`);
@@ -253,8 +262,9 @@ export function undoTables(modules: Readonly<Partial<Record<ModuleTable, ModuleT
     if (spec.goesWhole?.length) goesWhole[table] = spec.goesWhole;
     if (spec.follows?.length) follows[table] = spec.follows;
     if (spec.revertRefusal) revertRefusals[table] = spec.revertRefusal;
+    if (spec.ownSteps === false) noOwnSteps.add(table);
   }
-  return { undoable, outside, parents, nouns, actions, defaults, goesWhole, follows, revertRefusals, modules: registered };
+  return { undoable, outside, parents, nouns, actions, defaults, goesWhole, follows, revertRefusals, noOwnSteps, modules: registered };
 }
 
 /** InfoMapper's tables only: what undo knows without a module (tests, and InfoMapper with an empty registry). */
@@ -294,6 +304,8 @@ export function isUndoable(events: readonly ChangeEvent[], tables: UndoTables = 
   const rows = events.filter((e) => !isKeyCounter(e));
   return (
     rows.length > 0 &&
+    // slice 42 (C2 a): a group of only tables without steps of their own (InfoCatalog's entries) is none
+    rows.some((e) => !tables.noOwnSteps.has(e.object_type)) &&
     rows.every(
       (e) =>
         isUndoableTable(tables, e.object_type) &&

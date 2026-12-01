@@ -143,6 +143,16 @@ export function createLocalDataStore(file: string, schema: LocalSchema = CORE_SC
         for (const table of tables) modules[table] = readRows(db, table as StoreTable, schema);
         return catalogReadOf(rows as never, catalogReadable(catalogRightsOf(db, userId, unlocked)), scope, modules as never);
       },
+      // slice 42: names only, across the organization's live workspaces, for a person who reads its catalog
+      organizationTags: async (userId, unlocked, organizationId, table) => {
+        if (!schema.rules[table]) throw new Error(`The store does not know the table ${table}.`);
+        const db = await load();
+        if (!catalogReadable(catalogRightsOf(db, userId, unlocked)).some((o) => o.id === organizationId)) return [];
+        const ids = new Set(db.workspace.filter((w) => w.organization_id === organizationId && w.deleted_at === null).map((w) => w.id));
+        return (readRows(db, table as StoreTable, schema) as AnyRow[])
+          .filter((r) => r.deleted_at === null && ids.has(r.workspace_id as Uuid))
+          .map((r) => (Array.isArray(r.tags) ? (r.tags as string[]) : []));
+      },
     },
 
     modules: {

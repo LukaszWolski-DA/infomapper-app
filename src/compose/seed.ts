@@ -6,6 +6,7 @@ import { SEED_IDS, SEED_USERS } from "@/data/local/seed";
 import { addChecksDemo } from "@/data/local/seed-checks";
 import { addSalesStar, addStarDerivations, addStarTypes } from "@/modules/infocube/data/sales-star";
 import { addDocumentsDemo } from "@/modules/infodocumenter/data/demo";
+import { addCatalogDemo } from "@/modules/infocatalog/data/demo";
 import { DOCUMENT_SECTION_KINDS } from "./documents";
 import { baselineSummary, type BaselineContent, type BaselineInsert } from "@/domain/baseline/content";
 import { baselineNameKey } from "@/domain/baseline/names";
@@ -143,5 +144,21 @@ export function addSeedDemoData(db: DevDb, at?: string): boolean {
   const added = addFullDemoData(db, at);
   addDocumentsDemoData(db, at);
   addBaselinesDemoData(db);
+  return added;
+}
+
+/**
+ * Slice 42's demo: InfoCatalog's four entries in "Retail Co – DWH" (`addCatalogDemo`), written by Anna. Run after
+ * `addSeedDemoData` by the seed, the reset and `npm run demo` (`addAllDemoData`) and by slice 42's fixtures; never by an
+ * earlier fixture or `pg:seed`, which call `addSeedDemoData` alone.
+ */
+export function addCatalogDemoData(db: DevDb, at?: string): boolean {
+  return addCatalogDemo(db, { workspaceId: SEED_IDS.wsRetailDwh, writerId: SEED_USERS.anna.id }, at);
+}
+
+/** Everything the seed, the reset and `npm run demo` write: `addSeedDemoData`, then slice 42's catalog entries. */
+export function addAllDemoData(db: DevDb, at?: string): boolean {
+  const added = addSeedDemoData(db, at);
+  addCatalogDemoData(db, at);
   return added;
 }

@@ -176,6 +176,18 @@ export function createPostgresDataStore(schema: StoreSchema = CORE_SCHEMA): Data
           return catalogReadOf(rows, readable, scope, modules as never);
         });
       },
+      // slice 42: names only, across the organization's live workspaces, for a person who reads its catalog
+      organizationTags: async (userId, unlocked, organizationId, table) => {
+        moduleTable(table);
+        return inTransaction(async (db) => {
+          if (!catalogReadable(await catalogRights(db, userId, unlocked)).some((o) => o.id === organizationId)) return [];
+          const rows = await readTable(db, schema, table, {
+            where: "deleted_at is null and workspace_id in (select id from workspace where organization_id = $1 and deleted_at is null)",
+            params: [organizationId],
+          });
+          return rows.map((r) => (Array.isArray(r.tags) ? (r.tags as string[]) : []));
+        });
+      },
     },
 
     modules: {

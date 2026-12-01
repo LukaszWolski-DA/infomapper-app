@@ -25,6 +25,7 @@ import { getPool } from "@/data/postgres/pool";
 import { createPostgresDataStore } from "@/data/postgres/store";
 import type { CatalogScope } from "@/domain/catalog/read";
 import type { Workspace, WorkspaceMember } from "@/domain/types";
+import { ENTRY_ITEM_COLUMNS, type CatalogEntry } from "@/modules/infocatalog/domain/types";
 import { assertLocalDatabase, AT, contractRows, preparePostgres, spreadAll } from "./shared";
 
 const SHOWN = "01a0f9e9-2039-7a10-8c11-000000000001";
@@ -43,6 +44,31 @@ function catalogRows(): DevDb {
   db.workspace.push(workspace(SHOWN, "Catalog – shown", true), workspace(HIDDEN, "Catalog – hidden", false));
   const owner = (workspaceId: string): WorkspaceMember => ({ workspace_id: workspaceId, user_id: by, role: "owner", added_by: null, created_at: at });
   db.workspace_member.push(owner(SHOWN), owner(HIDDEN));
+  // slice 42: catalog entries with tags in three InfoMate workspaces (one hidden from Anna, one entry deleted) and in
+  // Retail Co's; each points to one of the seed's entities (the key checks the row exists, not its workspace)
+  const entity = (ws: string) => (db.entity.find((e) => e.workspace_id === ws && e.deleted_at === null) ?? db.entity.find((e) => e.deleted_at === null))!.id;
+  const rows = db as unknown as { catalog_entry: CatalogEntry[] };
+  const entry = (n: number, workspaceId: string, tags: string[], deleted = false): CatalogEntry => ({
+    id: `01a0f9e9-2039-7a10-8c42-00000000000${n}`,
+    workspace_id: workspaceId,
+    ...(Object.fromEntries(ENTRY_ITEM_COLUMNS.map((c) => [c, null])) as Pick<CatalogEntry, (typeof ENTRY_ITEM_COLUMNS)[number]>),
+    entity_id: entity(workspaceId),
+    description: `Entry ${n}`,
+    examples: [],
+    tags,
+    version: 1,
+    created_at: at,
+    created_by: by,
+    updated_at: at,
+    updated_by: by,
+    deleted_at: deleted ? at : null,
+  });
+  rows.catalog_entry = [
+    entry(1, SEED_IDS.wsRetailDwh, ["Core", "KPI"]),
+    entry(2, HIDDEN, ["Secret plan", "core"]),
+    entry(3, SHOWN, ["Gone"], true),
+    entry(4, SEED_IDS.wsSales, ["Other organization"]),
+  ];
   return spreadAll(db);
 }
 
@@ -64,8 +90,16 @@ async function catalogReads(store: DataStore): Promise<Record<string, unknown>> 
   }
   out["readable lukasz, InfoMate locked"] = await store.catalog.readable(READERS.lukasz, new Set([SEED_IDS.orgRetailCo]));
   out["read lukasz InfoMate, InfoMate locked"] = await store.catalog.read(READERS.lukasz, new Set([SEED_IDS.orgRetailCo]), scopes.InfoMate!, CATALOG_TABLES);
+  // slice 42 (S42-04): the organization's tags, across every live workspace of it, names only
+  for (const [reader, userId] of Object.entries(READERS)) {
+    out[`tags ${reader} InfoMate`] = sortedTags(await store.catalog.organizationTags(userId, ALL_UNLOCKED, SEED_IDS.orgInfoMate, "catalog_entry"));
+  }
+  out["tags lukasz InfoMate, InfoMate locked"] = await store.catalog.organizationTags(READERS.lukasz, new Set([SEED_IDS.orgRetailCo]), SEED_IDS.orgInfoMate, "catalog_entry");
   return out;
 }
+
+/** The tag arrays in a stable order (each adapter keeps its own stored order). */
+const sortedTags = (tags: string[][]) => tags.map((t) => t.join("|")).sort();
 
 type Readable = { name: string; workspaces: { name: string; hasRole: boolean; archived: boolean }[] }[];
 type Read = { snapshots: { workspace: { id: string } }[] } | null;
@@ -108,6 +142,25 @@ describe("the catalog index on the local adapter (S39-02)", () => {
     expect(ids("read kasia Retail – DWH")).toBeNull();
     expect(ids("read kasia Sales analytics")).toBeNull();
     expect(ids("read marek Retail Co")).toBeNull();
+  });
+
+  it("reads the organization's tags across all its live workspaces, those the person does not read too; names only", () => {
+    // Anna does not read "Catalog – hidden", but its tags are the organization's list; a deleted entry and another
+    // organization's leave nothing
+    expect(local["tags lukasz InfoMate"]).toEqual(["Core|KPI", "Secret plan|core"]);
+    expect(local["tags anna InfoMate"]).toEqual(["Core|KPI", "Secret plan|core"]);
+    expect(local["tags piotr InfoMate"]).toEqual(local["tags lukasz InfoMate"]);
+    // a guest and a person of another organization: none; nor with the organization locked
+    expect(local["tags kasia InfoMate"]).toEqual([]);
+    expect(local["tags marek InfoMate"]).toEqual([]);
+    expect(local["tags lukasz InfoMate, InfoMate locked"]).toEqual([]);
+  });
+
+  it("reads InfoCatalog's entries with the catalog's rows, only the readable workspaces' live ones", () => {
+    const entries = (key: string) =>
+      ((local[key] as { snapshots: { modules: { catalog_entry: { description: string }[] } }[] } | null)?.snapshots ?? []).flatMap((s) => s.modules.catalog_entry.map((e) => e.description)).sort();
+    expect(entries("read anna InfoMate")).toEqual(["Entry 1"]);
+    expect(entries("read lukasz InfoMate")).toEqual(["Entry 1", "Entry 2"]);
   });
 
   it("reads nothing of an organization the session has not unlocked", () => {
