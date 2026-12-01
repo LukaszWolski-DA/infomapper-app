@@ -885,3 +885,66 @@ in "Lighthouse Źródło programme". Its switch is off again.
 
 **New texts approved by Łukasz:** "{Column} column added"; "{name} is not in these rows."; "Start from this item";
 "Previous item"; "Next item".
+
+## Step 7b: the five notes fixed (1 December 2026)
+
+**What changed:**
+- **Note 1:** a table's cell opens its item with the drawer's item on "← Back"'s trail (`openCell`); the drawer closed, no
+  trail. While the table starts from an item, the select reads "This item:" and the item's name follows it as a link
+  (`button-table-start-item`), which opens the start item in the drawer, with "← Back" as a cell does.
+- **Note 2:** `tableOnOpen` and `contextKey` (`domain/table-follow.ts`, pure, unit-tested): the context is the drawer's
+  item (or the details window's), the search's text, kind tab, facets and conditions. The context the table saw is
+  recorded when its tab is left (and, on load, when the address holds a table of its own), so the picks made in the table
+  are not a change of context. A changed context: an item with a table → "This item" with its kind's layers (as "Open as a
+  table": no row filter, sort, "related to" or gaps only); else a text, facets or conditions → "Search results"; else
+  "Everything in the scope". Correction 8's defaults only the first time without a context; later the columns and Show stay.
+- **Note 3:** `nextInColumn` and `followColumn` (pure, unit-tested): ↑ ↓ and j k in the table walk the column of the cell
+  last opened (or of the drawer item's kind), from the row last opened, skipping rows with the same item and empty
+  cells; the rows holding the new item are highlighted and the row reached scrolled into view; the drawer follows, or the
+  details window while it is open and not pinned. The drawer's header has "Previous item" and "Next item" (icon buttons,
+  the words as their names and titles with the keys) in both tabs, disabled at the ends or when the item is in no row of
+  the list; the hint "↑ ↓ next item · Esc closes" stays.
+- **Note 4:** the drawer's item whose column is not ticked ticks it once (the toast "{Column} column added"); the rows
+  holding it carry `data-current` and the shared `TABLE_CURRENT_ROW` look, the first (or the row the arrows reached)
+  scrolled into view; "{name} is not in these rows." with "Start from this item" above the table when it is in none.
+- **Note 5:** a pick (a cell, a chip, "← Back", the arrows, the buttons) asks the server for the item only; the table is
+  asked only when note 4 ticks a column. S41-02 proves it by the table action's own requests (none on four kinds of pick,
+  one when a column is added).
+
+**Deviations from the notes, with proposals:**
+1. **The start item itself** in the drawer ticks nothing and gets no line: an entity's start has no Entity column
+   (correction 7: Source table, Source column, Mapping, Attribute, Requirement or rule), so the literal rule would add the
+   Entity column, with its toast, every time "Open as a table" is used on an entity. Proposal: keep the exception (every
+   row of such a table is the item's).
+2. **The arrows and the two buttons replace the trail** (as the search's ↑ ↓ always did); a cell's click and the start
+   item's name put the item on it (note 1). Proposal: keep; a walk of twenty rows would otherwise be twenty "← Back".
+3. **The kind tab** is part of the context (a change counts) but alone is not "Search results": with no text, facets or
+   conditions the table starts from everything in the scope, as note 2 lists.
+4. **Kinds without a column:** a dimensional mapping's item is in no cell (its Dimensional attribute is), so it gets the
+   line and "Start from this item"; a classification or a stereotype has no table (no Lineage), so nothing.
+5. **"Not in these rows" reads the rows shown** (the first 500): an item of a larger table may be in a later row.
+6. **With the details window open** the main page has no item name, so the line does not show; the tick, its toast and
+   the highlight do.
+7. **The toast for the Source column** reads "Source column column added" by the approved form; the alternative is the
+   pick's label ("Requirements and rules column added" reads no better). No change proposed.
+
+**Commits:**
+
+| Commit | What it holds |
+| --- | --- |
+| `858a939681759ad47a5befbb9586942a071d6389` | Łukasz's acceptance and his five notes |
+| `d1ea214580ad3b5da8d537ec929bde496c6e20e8` | `domain/table-follow.ts` (`columnOfKind`, `contextKey`, `tableOnOpen`, `nextInColumn`, `followColumn`, the texts), `startsTable`, `cellRef`, `columnRefs`, `rowsHolding`; `table-follow.test.ts` (10 tests) |
+| `ea1988ad3516bfeda7194593ce234746b42118ef` | The page, the table and the drawer (notes 1 to 5); `TABLE_CURRENT_ROW` and `TABLE_LINK` in the shared `data-table.tsx` |
+| `4268bcfa96b7fde2fa040793407b7cfa1902d3b6` | S41-01 (+2 tests), S41-02 (+4), S41-05 (its table test: the tab now starts from the window's item; ↓ moves the window); ui:check's `catalog-lineage-drawer` |
+
+**Earlier specs changed:** S41-01's "Open as a table" test reads the select's "This item:" and the link "entity Customer"
+(note 1). S41-05's table test clicked Product's entity cell: the tab now starts from the window's item, Customer, whose
+table has no Entity column (note 2), so it clicks an attribute's cell. No spec of slices 39 and 40 changed.
+
+**ui:check** (`--label s41-step7 --only catalog-lineage,catalog-drawer --widths 1280,390`: 7 screens, 1,280 px light and
+dark and 390 px light, 21 views): no finding. By eye: the start line's link, the drawer's two buttons before "Markdown" at
+1,280 and 390 px. `.data/ui-check/s41-step7-20261201-0644/`.
+
+**Checks:** `npm run lint`, `npm run typecheck` and `npm test` (2,847 passed, 18 skipped) pass. As single files, nothing
+else running: S41-01 9, S41-02 10, S41-03 5, S41-04 3, S41-05 7 passed; slice 39's seven (3, 5, 4, 3, 8, 11, 5) and slice
+40's four (7, 5, 5, 6) passed. No full run in this step: step 8's run on the final commit covers it.
