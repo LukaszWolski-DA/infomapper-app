@@ -811,3 +811,29 @@ case passes as before).
 - `docs/ideas.md`: entries on dimensional mappings; an entry following a merge; searching example values; folding a long
   description; the search's cost with entries.
 - `README.md`: slice 42's paragraph and its acceptance doc.
+
+### The full run
+
+[Run 46745501848](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46745501848) on
+`7225cc3f99657ded4f5bc593365045825374a026` (which contains `dev`'s head): 1,052 passed, 0 failed, 0 flaky, 16 skipped,
+0 expected failures; 18 min 56 s from start to the merged report. The heap peak is the dev server's.
+
+| Part | Time | Heap peak |
+| --- | --- | --- |
+| 1 | 14:39 | 1,437 MB |
+| 2 | 17:43 | 1,402 MB |
+| 3 | 13:56 | 1,449 MB |
+| 4 | 10:18 | **1,780 MB** |
+| 5 | 12:43 | 1,346 MB |
+| 6 | 9:39 | 1,311 MB |
+| 7 | 9:04 | 1,564 MB |
+| 8 | 8:55 | 1,354 MB |
+| 9 | 12:11 | 1,295 MB |
+| 10 | 12:46 | 1,212 MB |
+| 11 | 8:33 | 1,184 MB |
+| 12 | 8:15 | 1,454 MB |
+
+The highest is part 4's 1,780 MB, under 1,900 MB (it was 1,558 MB in step 6's run on the same tests: the runners differ
+from run to run, and every part took longer this time). `npm test` on the same commit: 2,896 passed, 18 skipped;
+`tests/own-model-guard.test.ts` passed. CI's `check`, `migrations` and `smoke` passed on it. After it only this file
+changes.
