@@ -1,6 +1,6 @@
 // Slice 39, step 7b: InfoCatalog's timing on Postgres (AD-37), with the demo accounts only (never Łukasz's own model or
 // account). Runs only with MEASURE=1, against `npm run dev:pg` started with INFOMAPPER_TIMING=1:
-//   MEASURE=1 PG_BASE_URL=http://localhost:3000 npx playwright test --config playwright.pg.config.ts S39-measure
+//   MEASURE=1 PG_BASE_URL=http://localhost:3000 npx playwright test --config playwright.pg.config.ts e2e/slice-29/S39-measure.spec.ts
 // As the demo's Łukasz: the landing zone, the first search page, a search as typed ("customer", "a", "customer number"),
 // an item opened in the drawer, Open in InfoMapper; as Anna: the searches and the drawer. Each WARMUP times discarded,
 // then TRIES counted. A page gives its load until drawn and its timing record (`im-timing`); a search or the drawer the

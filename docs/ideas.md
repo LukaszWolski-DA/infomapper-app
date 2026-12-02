@@ -1279,6 +1279,8 @@ decide.
 - **The measuring commands by path** (slice 42's preview measurement): with `MEASURE=1` set in Git Bash, Playwright 1.63
   took no filter from a bare spec name (`… S42-measure`) and ran every spec of `e2e/slice-29`, S30-measure's writes on the
   demo included; CLAUDE.md's measuring commands could name each spec by its path (`e2e/slice-29/S42-measure.spec.ts`).
+  **Done** (chore/e2e-measuring-paths, `docs/prd/chore-e2e-measuring-paths.md`): every measuring command in CLAUDE.md,
+  README and the specs' own headers names its spec by its path.
 
 
 ## A concept's definition (Łukasz, 2 December 2026)

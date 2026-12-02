@@ -1030,8 +1030,8 @@ npx tsx scripts/pg-auth-check.ts       # Auth on infomapper-dev: Data API off, s
 npx tsx scripts/pg-snapshot-size.ts    # the editor's snapshot per workspace against Vercel's 4.5 MB
 npx tsx scripts/preview-probe.ts <preview> [paths]   # a protected preview's status, redirect and regions (bypass header)
 npx playwright test --config playwright.pg.config.ts   # the smoke set on Postgres: against dev:pg, or PG_BASE_URL=<preview>
-MEASURE=1 PG_BASE_URL=<preview> npx playwright test --config playwright.pg.config.ts S29-08   # slice 29's measurement (LOCAL_DB=<file> against measure:start)
-MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts S30-measure   # slice 30: the writes (S30-13) and a 10,000-column import (S30-05), INFOMAPPER_TIMING=1 on the preview
+MEASURE=1 PG_BASE_URL=<preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S29-08-measure.spec.ts   # slice 29's measurement (LOCAL_DB=<file> against measure:start)
+MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S30-measure.spec.ts   # slice 30: the writes (S30-13) and a 10,000-column import (S30-05), INFOMAPPER_TIMING=1 on the preview
 npx tsx scripts/pg-lock-check.ts       # slice 30 (slice 31: holds 18 s against 15 s): the writes' lock, the lock timeout and a count rule through .env.postgres.local's database (a workspace of its own, soft-deleted at the end)
 npm run build            # production build (npm start serves it; no dev sign-in, no local data)
 npm run measure:build    # measurement-only production build in .next-measure (AD-31)
@@ -1123,7 +1123,7 @@ SCREENS=<folder> npx playwright test e2e/slice-23/S23-screens.spec.ts           
 SCREENS=<folder> npx playwright test e2e/slice-22/S22-screens.spec.ts                     # slice 22: the unknown member's section (a value, a value that does not fit, off), Fact Sales' Dimensions; light and dark
 SCREENS=<folder> npx playwright test e2e/slice-10c/S10C-screens.spec.ts                   # slice 10c: copies in the panels, the delete, D-47's row, the paste item
 npx tsx scripts/bench-catalog.ts                              # slice 39: the catalog's read, index and search at KB's size and 4 x (BENCH_PG: a local Postgres too; reference figures, no bar)
-MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts S39-measure   # slice 39: InfoCatalog's timing with the demo accounts only (INFOMAPPER_TIMING=1 on the server); S39-03's bar is judged on the preview
+MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S39-measure.spec.ts   # slice 39: InfoCatalog's timing with the demo accounts only (INFOMAPPER_TIMING=1 on the server); S39-03's bar is judged on the preview
 MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S42-measure.spec.ts   # slice 42: search with entries, the drawer's Catalog box, an entry's save (items.cat_code, removed again), the demo only; give the path: a bare name ran every spec here
 npx tsx scripts/bench-baselines.ts                            # slice 35: a baseline's content, size, comparison and taking, on the demo and Performance test (reference figures, no bar)
 SCREENS=<folder> npm run e2e -- e2e/slice-35/S35-screens.spec.ts                         # slice 35: the Baselines tab (owner, reader), Rename, Delete, Compare with a filter, beside the prototype's

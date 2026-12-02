@@ -1,7 +1,7 @@
 // Slice 41, after the merge (S41-06): InfoCatalog's lineage table, the details window and the exports on Postgres, with
 // the demo accounts only (never Łukasz's own model or account). Runs only with MEASURE=1, against `dev`'s preview
 // through the Protection Bypass for Automation (`playwright.pg.config.ts`), or `npm run dev:pg`:
-//   MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts S41-measure
+//   MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S41-measure.spec.ts
 // As the demo's Łukasz and Anna (slice 41's preview measurement), the whole InfoMate organization in scope: the lineage table opened by its tab (everything in the scope, Model → requirements) and a
 // column change (Full path); the details window's next item (a pick in the main page until the window shows it); an
 // export (the table's Markdown, Full path, through `GET /catalog/export`, until the dialog shows it). Each WARMUP times

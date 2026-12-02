@@ -1,6 +1,6 @@
 // S29-08 (slice 29, step 4, Q9): the measurement. Runs only with MEASURE=1 (playwright.pg.config.ts):
-//   MEASURE=1 PG_BASE_URL=<the preview> npx playwright test --config playwright.pg.config.ts S29-08
-//   MEASURE=1 PG_BASE_URL=http://127.0.0.1:3300 LOCAL_DB=<a demo file> npx playwright test --config playwright.pg.config.ts S29-08
+//   MEASURE=1 PG_BASE_URL=<the preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S29-08-measure.spec.ts
+//   MEASURE=1 PG_BASE_URL=http://127.0.0.1:3300 LOCAL_DB=<a demo file> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S29-08-measure.spec.ts
 // The second is the local adapter's measurement build (`npm run measure:start` with INFOMAPPER_DEV_DB and
 // INFOMAPPER_TIMING=1), signed in through the test users' list; never .data/dev-db.json.
 //
