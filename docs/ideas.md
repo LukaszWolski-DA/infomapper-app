@@ -1292,6 +1292,6 @@ concept does not. Questions for a decision before a prototype:
 - **Rich text or plain text** (an entity's definition is rich text, D-42; a classification's is plain text, slice 23).
 - **Undo and history:** one undo step per save, as an entity's definition; a field on the save chain with D-66's draft.
 - **Where it travels:** a baseline's comparison (a concept's field), InfoDocumenter (the data dictionary's concept
-  headings, Model overview, the Markdown), InfoCatalog (concepts are not a kind of the catalog today; a concept's
-  definition could be searched on the entities' last tier) and the model checks (a concept without a definition, as the
+  headings, Model overview, the Markdown), InfoCatalog (a concept is a catalog kind with its own drawer, `details.ts`;
+  the definition would be one of its texts and searched as an entity's is; and the catalog entry's description beside it) and the model checks (a concept without a definition, as the
   readiness section's weak-definition rule).
