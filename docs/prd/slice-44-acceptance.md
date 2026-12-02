@@ -542,3 +542,52 @@ Owner and Data steward fields stop at 80 characters while typing (`maxLength`); 
 running: `e2e/slice-44/S44-01`, `S44-02`, `S44-03`, `e2e/slice-00/S0-02`, `e2e/slice-08/S8-01`, `S8-06`, `S8-07`,
 `e2e/slice-38/S38-02`, `S38-06`, `e2e/slice-39/S39-01`, `S39-01-room`, `S39-03`, `e2e/slice-41/S41-01`,
 `e2e/slice-42/S42-02`: 62 passed.
+
+## Step 5: search, facet, condition, results and Markdown (2 December 2026)
+
+### What was built
+
+- **Each item's people:** `CatalogItem.people` (`{ owner, steward }`, the effective texts; absent for a kind without
+  Responsibility), given in `workspaceCatalogItems` by the inheritance function (`withResponsibility`,
+  `src/compose/catalog.ts`), one index per workspace, from the same read (step 1's Q4). The facet, the condition and the
+  results read it.
+- **Search:** the owner and steward set on the item itself join `fields.other` (`withEntries`, `entry-items.ts`), the
+  last tier, folded as the rest; inherited names are not searched.
+- **The facet** "Owner or steward" after System (`facets.ts`: `FacetKey` `owner`, token `owner:{folded name}` as System's,
+  the label the first spelling); counts as the other facets; several values: any. The query line: `owner or steward =
+  "Finance team"` (`QUERY_FACET`).
+- **The condition** layer `people` ("Owner or steward") with the field `role` and the fixed values `owner` ("Owner") and
+  `steward` ("Data steward"); an item's layer rows are its effective roles; null for a kind without Responsibility, so it
+  drops out under "has" and "has no" alike. Chips and the query line: "Has owner", "Has no owner", "Has no steward", "Has
+  no owner or steward" (`peopleWords`). Tokens `c=no.people.role:owner`, `c=no.people`. The dialog's fixed values come
+  from the domain (`conditionOptionsFor`); its hint for the layer says the name counts "set on the item or inherited
+  from its parent".
+- **Results:** `CatalogRowView.owner`; Details shows "Owner: {name}" after the tags (`text-result-owner`).
+- **Markdown:** "## Responsibility" between "## Impact" and "## Catalog" for the kinds with Responsibility and a mapping
+  (`responsibilityLines`, `exports.ts`; `ItemExportInput.responsibility`): "- **Owner:** {text} ({where})", where "set
+  here", "inherited from {source}", "from {attribute}, the mapping's target", "from InfoMapper"; "Not set" when empty;
+  escaped as other text. The results' and the table's exports are unchanged.
+
+### Tests added or changed
+
+- **Added:** `e2e/slice-44/S44-04.spec.ts` (4: a name set on CRM finds CRM, not its tables and columns, folded; the facet
+  counts Sales Order, its attributes and mappings under "Finance team", the kind tabs' counts, the query line, the
+  address and a reload; "has no owner", "has no steward" and "has no owner or steward" with their chips, the query line
+  and a reload; the Details' owner, own and inherited); `S44-05.spec.ts` (3: CRM's and a column's Markdown, a mapping's,
+  a requirement's and "Not set", none for a concept); in `tests/catalog-responsibility.test.ts` 4 unit tests (the items'
+  people and the searched fields, the facet's values and counts, the condition, its words and the query line, the
+  Markdown's lines and escaping).
+- **Changed, with the reason:**
+  - `tests/catalog-facets.test.ts`: slice 40 used `owner:anna` as a token of a facet that did not exist; "Owner or
+    steward" is one now, so the line reads it (`owner:anna nowak`) and an unknown facet is `tag:core`.
+  - `e2e/slice-40/S40-03.spec.ts`: the facet chips were four; "Owner or steward" is the fifth, after System.
+  - `e2e/slice-41/S41-03.spec.ts`: it asserted that an item's Markdown had no "## Responsibility" yet; it now asserts the
+    section between Impact and Catalog ("Not set" twice on that seed).
+  - S40-04 (conditions), S41-04 (the results' and table's exports) and S42-05 (Markdown's Catalog) pass unchanged.
+
+### Checks
+
+`npm run lint`, `npm run typecheck`, `npm test` (2,964 tests) pass. As single files on the local e2e server, nothing else
+running: `e2e/slice-44/S44-01` to `S44-05`, `e2e/slice-40/S40-01` to `S40-04`, `e2e/slice-41/S41-03`, `S41-04`,
+`e2e/slice-42/S42-05`, `e2e/slice-39/S39-03`, `e2e/slice-43/S43-04`: 72 passed after the two changes above (S40-03 and
+S41-03 run again: 10 passed).
