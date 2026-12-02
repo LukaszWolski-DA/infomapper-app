@@ -3,6 +3,19 @@
 Branch `slice/43-concept-definition`, from `dev` at `6258019` (PR 115's merge). PRD:
 [slice-43-concept-definition.md](slice-43-concept-definition.md).
 
+## Łukasz's decisions on step 1 (2 December 2026, 13:25)
+
+- **His decisions:** K1 (a) (a concept's definition printed as plain text paragraphs in documents, as an entity's), K2
+  (a) (existing documents read with the new check ticked where "Entities without a definition" is, until the section's
+  options are next saved; a hidden marker), K3 (a) (InfoCatalog reads a concept's definition as an entity's; the
+  drawer's section "Definition"). **A note to D-94 at the closing:** slices 44 and 45 now hold owners and stewards,
+  completeness and the filters.
+- **Claude's technical calls, accepted:** the shared rich text dialog that keeps the typed text and offers "Use this" and
+  "Keep mine" (D-66), used by the entity panel and the concept menu; the one-line helper in InfoMapper's domain, the
+  tooltip cut at 239 characters plus "…"; the demo definition as a demo step of its own (the seed, `reset-dev-data`,
+  `npm run demo` and slice 43's fixtures; never `seed-model.ts` or `pg:seed`). Everything sections 2 to 11 take "unless
+  Łukasz says otherwise" stands.
+
 ## Step 1: the check against the code (2 December 2026)
 
 No application code, no migration, no change to any data file, no online database. The facts below were read on `dev`
@@ -235,3 +248,69 @@ Everything else below is a correction or a technical call that I take unless Łu
 
 - Rich text for every definition in a document (entities, attributes, concepts), as the prototype prints them (K1).
 - From the PRD: a concept panel on the right; the concept in baselines' comparison; a tooltip on concept frames.
+
+## Step 2: the command, the menu, the tooltip, InfoCatalog's title (2 December 2026)
+
+### What was built
+
+- **The command** `setConceptDefinition` (`src/domain/commands/concept.ts`, after `renameConcept`): `model.edit` (a
+  rename's rights), the version check, `sanitizeRich` with the entity's `richTextSchema`, an empty editor clearing both
+  columns, "Nothing to change." for the same HTML, one update of `concept` and its change event, the undo step named
+  "Change definition of {concept}" (`conceptDefinitionLabel`). The action `setConceptDefinitionAction`
+  (`src/app/_actions/model.ts`), answering the new version.
+- **The shared dialog** `RichTextEditDialog` (`src/ui/rich-text/rich-text-edit-dialog.tsx`): slice 13's save, "Saved.",
+  the kept text after a stale or cut refusal, "Changed meanwhile to:" with "Use this" and "Keep mine", "Not saved",
+  moved unchanged out of `RichTextField`, which now mounts it; its two decisions are pure (`rich-save.ts`:
+  `richSaveOutcome`, `richConflict`). The entity's, attribute's and requirement's fields behave as before (their specs
+  pass unchanged, below).
+- **The menu and the tooltip** (`src/app/_panels/left-panel.tsx`): "Write a definition…" or "Edit definition…" between
+  Rename and the separator before "Delete concept…" (the menu exists only for those who may edit, as before), opening the
+  shared dialog with "Concept definition" and the concept's name, saved with `saveRow` on the concept's row; the dialog
+  reads the concept from the newest tree, so a refusal's fresh page reaches it. The tooltip is the `title` of the concept's
+  `GroupHead` in the Model tab (`conceptTip`, `hasDefinition`, `CONCEPT_TIP_MAX` in `tree-data.ts`); `TreeConcept` carries
+  `definitionHtml` and `definitionText` only when written, in the Model tab only.
+- **One line:** `oneLine` and `cutLine` (`src/domain/model/plain-text.ts`); InfoCatalog's `definitionLine` uses `oneLine`
+  (the same output).
+- **InfoCatalog:** a concept's drawer section is "Definition" (`src/domain/catalog/details.ts:182`, was "Description");
+  its Markdown is unchanged ("Description" and "Definition" were both read as the definition).
+- **The demo:** `addConceptDefinitionsDemo` (`src/data/local/seed-definitions.ts`, the prototype's two paragraphs on
+  Customer, by Anna), `addConceptDefinitionsDemoData` and `addLatestDemoData` (`src/compose/seed.ts`): the seed, the reset,
+  `npm run demo` and `ui:check` (as step 1's § 6 proposed, so step 4's screens show it) call `addLatestDemoData`;
+  `addAllDemoData` stays as slice 42's fixtures read it; `buildSeed` and `pg:seed` are unchanged. It runs after the
+  baseline, so "Stage 1 sign-off" holds no concept definition. The local files `.data/dev-db.json` and
+  `.data/demo-db.json` were not touched.
+
+### Tests
+
+- **Unit, new:** `src/domain/commands/concept.test.ts` (write and sanitize, one update, the event, the label, undoable;
+  clear with an empty editor in four forms; nothing to change; owners, admins and modelers allowed, reviewers, readers,
+  no role and archived refused; stale version, deleted concept), `src/domain/model/plain-text.test.ts` (`oneLine`,
+  `cutLine` at 239 + "…"), `src/ui/rich-text/rich-save.test.ts` (the dialog's keep-the-text decisions),
+  `src/app/_panels/tree-data.test.ts` (the tree's fields, `conceptTip`, `hasDefinition`),
+  `tests/concept-definition-demo.test.ts` (the demo step only in `addLatestDemoData`, not in the seed, slice 42's chain or
+  the baseline).
+- **Changed:** `tests/contract/writes.test.ts`: two steps more in the scenario ("concept definition" and "concept definition
+  cleared", both `{ ok: true }`), so both adapters write and clear a definition alike (CI's Schema job compares them on
+  Postgres). No other earlier test changed.
+- **e2e, new** (`e2e/slice-43/`, fixtures with `seed` "plain" by default and "full" = `addLatestDemoData`):
+  - `S43-01` (3 tests): the owner's menu in order, the dialog's subtitle, title, footer and Cancel; two paragraphs with
+    bold and Polish letters stored as sanitized HTML and plain text; one change group; the tooltip; Undo and Redo with
+    "Undone/Redone: Change definition of Sales"; "Edit definition…"; an empty save clears both. Anna (Modeler) writes one
+    with Ctrl + Enter; Piotr (Reviewer) and Kasia (Reader) see the tooltip and no ⋯ menu; the archived "Bank X – Risk DWH"
+    (a concept added as test data) has no menu for its owner and the tooltip without the hint. A stale save: Anna writes
+    on a second page, Łukasz's save is refused with the usual message, his text stays in the editor, "Changed meanwhile
+    to:" shows Anna's, Save is off, "Keep mine" saves his on the newest version.
+  - `S43-02`: a definition with a paragraph, a list and a line break on one line, cut to 239 + "…" (240), Polish letters;
+    a reader's tooltip without the hint; nothing on the canvas.
+  - `S43-04` (`seed` "full"): "prospect" finds Customer, its result line one line; the drawer's "Definition" with both
+    paragraphs and no "Description"; Markdown under "## Definition"; the gap "No definition" keeps Sales, not Customer.
+  - One fix while writing them: S43-02 first read the tooltip right after the file showed the save; the file is written
+    before the answer reaches the page (CLAUDE.md, slice 14b's note), so it now waits for the attribute.
+
+### Checks
+
+- `npm run lint`: clean. `npm run typecheck`: clean. `npm test`: 2,909 passed, 18 skipped (250 files, 2 skipped).
+- `e2e/slice-43/` (5 tests): passed, S43-02 again on its own after the fix above.
+- **Earlier specs touched, run as files on one server, nothing else running** (37 tests, all passed, unchanged): the rich
+  text field (`S4A-04`, `S4A-05`, `S4A-11`, `S13-04`), the concept menu and the Model tab (`S1A-07`, `S1A-10`, `S1A-11`,
+  `S2B-12`, `S10A-04`, `S15-06`, `S16-10`, `S21-05`), InfoCatalog's concept cases (`S41-02`).
