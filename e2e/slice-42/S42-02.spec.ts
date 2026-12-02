@@ -46,8 +46,8 @@ test("S42-02: the box after Context with the demo's entry, its writer and time, 
   await signInTo(page, "Łukasz");
   await openItem(page, "entity", await demoId("entity", "Customer"));
   const sections = await drawer(page).locator("section").evaluateAll((xs) => xs.map((x) => x.getAttribute("data-testid")));
-  expect(sections.at(-1)).toBe("section-drawer-catalog");
-  expect(sections.indexOf("section-drawer-context")).toBe(sections.length - 2);
+  // slice 44: Responsibility follows the Catalog box, so the box is right after Context, no longer the last section
+  expect(sections.indexOf("section-drawer-catalog")).toBe(sections.indexOf("section-drawer-context") + 1);
   await expect(catalogSection(page).locator("h4")).toHaveText("Catalog· written in InfoCatalog");
   await expect(boxDescription(page)).toContainText("A person or a company that has bought from us at least once");
   await expect(boxBy(page)).toHaveText(/^Changed by Anna Nowak, \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);

@@ -8,6 +8,7 @@ import type { CatalogDetails } from "@/domain/catalog/details";
 import { isUuid, type Uuid } from "@/domain/ids";
 import type { CatalogBoxView } from "./entry-view";
 import type { ImpactView, LineageView } from "./lineage-view";
+import type { ResponsibilityView } from "./responsibility-view";
 
 export interface ItemRef {
   readonly kind: string;
@@ -50,6 +51,11 @@ export interface CatalogItemView {
   readonly impact: ImpactView | null;
   /** Slice 42 (S42-02, S42-03): the Catalog box, written in InfoCatalog. */
   readonly catalog: CatalogBoxView;
+  /**
+   * Slice 44 (S44-01, S44-02): who answers for it, after the Catalog box; null for a kind without (a concept, a
+   * relationship, a classification, a stereotype, a dimensional mapping: R5 a).
+   */
+  readonly responsibility: ResponsibilityView | null;
 }
 
 /** "You have no role in {workspace}. Ask its owner for access: {owners}." */

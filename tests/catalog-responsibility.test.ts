@@ -13,6 +13,7 @@ import { INFOCATALOG_RULES } from "@/modules/infocatalog/data/tables";
 import { DEMO_PEOPLE } from "@/modules/infocatalog/data/demo";
 import { hasResponsibility, normalName, peopleKindOf, peopleList, spelledName } from "@/modules/infocatalog/domain/people";
 import { responsibilityIndex, type RoleValue } from "@/modules/infocatalog/domain/responsibility";
+import { responsibilityView } from "@/modules/infocatalog/domain/responsibility-view";
 import type { CatalogEditor, CatalogEntry } from "@/modules/infocatalog/domain/types";
 
 const WS = SEED_IDS.wsRetailDwh;
@@ -207,5 +208,37 @@ describe("the demo step (PRD section 3)", () => {
     const rows = before as unknown as { catalog_entry: CatalogEntry[]; catalog_editor?: CatalogEditor[] };
     expect(rows.catalog_entry.every((e) => !e.owner_text && !e.steward_text)).toBe(true);
     expect(rows.catalog_editor ?? []).toEqual([]);
+  });
+});
+
+describe("the drawer's view and the dialog's placeholders (S44-02, step 3)", () => {
+  const { snapshot, items, of } = demo();
+  const m = snapshot.model;
+  const at = (kind: string, id: string) => items.find((i) => i.kind === kind && i.id === id)!;
+  const refOf = (s: { place: { column: string; id: string } }) => ({ kind: s.place.column.replace(/_id$/, ""), id: s.place.id });
+
+  it("says what an empty field would inherit, from where, or that nothing would", () => {
+    const customers = m.sourceTables.find((t) => t.name === "customers")!;
+    const column = m.sourceColumns.find((c) => c.source_table_id === customers.id)!;
+    const table = responsibilityView(of(at("source_table", customers.id))!, true, refOf);
+    expect([table.owner.placeholder, table.steward.placeholder]).toEqual(["Empty: inherit from CRM (Piotr Wiśniewski)", "Empty: inherit from CRM (Anna Nowak)"]);
+    const col = responsibilityView(of(at("source_column", column.id))!, true, refOf);
+    expect(col.owner.placeholder).toBe("Empty: inherit from customers (Piotr Wiśniewski, set on CRM)");
+    expect(col.owner.source).toEqual({ name: "CRM", ref: { kind: "source_system", id: m.sourceSystems.find((s) => s.name === "CRM")!.id } });
+    const crm = responsibilityView(of(at("source_system", m.sourceSystems.find((s) => s.name === "CRM")!.id))!, true, refOf);
+    expect([crm.owner.placeholder, crm.own]).toEqual(["A person or a group", { owner: "Piotr Wiśniewski", steward: "Anna Nowak" }]);
+    const salesOrder = m.entities.find((e) => e.name === "Sales Order" && e.model_level === "logical")!;
+    const attribute = m.attributes.find((a) => a.entity_id === salesOrder.id)!;
+    expect(responsibilityView(of(at("attribute", attribute.id))!, true, refOf).steward.placeholder).toBe("Empty: inherit from Sales Order (not set)");
+  });
+
+  it("gives a mapping and a requirement their kinds, and never a mapping's button", () => {
+    const attribute = new Set(m.attributes.map((a) => a.id));
+    const mapping = m.mappings.find((x) => attribute.has(x.attribute_id))!;
+    const v = responsibilityView(of(at("mapping", mapping.id))!, true, refOf);
+    expect([v.kind, v.writable]).toEqual(["mapping", false]);
+    const r = responsibilityView(of(at("requirement", snapshot.requirements[0]!.id))!, true, refOf);
+    expect([r.kind, r.writable, r.own]).toEqual(["requirement", true, { owner: null, steward: null }]);
+    expect(responsibilityView(of(at("requirement", snapshot.requirements[0]!.id))!, false, refOf).writable).toBe(false);
   });
 });

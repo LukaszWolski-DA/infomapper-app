@@ -44,6 +44,8 @@ import { withEntries } from "@/modules/infocatalog/domain/entry-items";
 import { INFOCATALOG_TABLES, type CatalogEditor, type CatalogEntry } from "@/modules/infocatalog/domain/types";
 import { eventWorkspaceOf, type EditorsState } from "@/modules/infocatalog/domain/editors";
 import { peopleList } from "@/modules/infocatalog/domain/people";
+import { responsibilityIndex } from "@/modules/infocatalog/domain/responsibility";
+import { responsibilityView, type ResponsibilityView } from "@/modules/infocatalog/domain/responsibility-view";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
 import { getDataStore, type DataStore } from "@/data";
@@ -481,7 +483,25 @@ export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>,
     owners: snapshot.members.filter((m) => m.role === "owner").map((m) => names.get(m.user_id) ?? "someone").sort((a, b) => a.localeCompare(b, "en")),
     homeTab: item.open && "tab" in item.open ? item.open.tab : null,
     catalog: catalogBoxOf(snapshot, item, itemLineage, { writable: workspace.writable, organization: organization.name, nameOf: (id) => names.get(id) }),
+    responsibility: responsibilityOf(snapshot, item, [...items.values()], itemLineage, workspace.writable),
   };
+}
+
+/**
+ * Slice 44 (S44-01, S44-02): the item's Responsibility from the entries the catalog's read holds (step 1's Q4: no other
+ * read), each source opening as the catalog's item at its entry's place (a fact's entity is the fact).
+ */
+function responsibilityOf(snapshot: WorkspaceSnapshot<ModuleTable>, item: CatalogItem, items: readonly CatalogItem[], lineage: CatalogLineage, writable: boolean): ResponsibilityView | null {
+  const entries = ((snapshot.modules as Record<string, readonly unknown[]>).catalog_entry ?? []) as readonly CatalogEntry[];
+  const r = responsibilityIndex(snapshot, entries).of(item, lineage.target(item));
+  if (!r) return null;
+  const at = new Map<string, CatalogRef>();
+  for (const i of items) {
+    const place = entryTargetOf(i, lineage.target(i));
+    const key = place && `${place.column}:${place.id}`;
+    if (key && !at.has(key)) at.set(key, { kind: i.kind, id: i.id });
+  }
+  return responsibilityView(r, writable, (source) => at.get(`${source.place.column}:${source.place.id}`) ?? null);
 }
 
 /** Slice 42 (S42-02, S42-03): the item's Catalog box, from the entries the catalog's read holds (C1 a, C7 a). */
