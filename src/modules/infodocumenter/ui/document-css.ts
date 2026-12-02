@@ -189,6 +189,8 @@ table.dt.fixed td{overflow-wrap:anywhere}
 .dbar i{display:block;height:100%;background:#0B8A72}
 .dconcepts{display:grid;gap:1.5mm;margin-top:3mm}
 .dcon{font-size:9.5pt}
+.dcondef{margin:.6mm 0 0 5mm;font-size:9pt}
+.dcondef p{margin:0 0 1mm}
 .dwide{overflow-x:auto}
 table.dt.bus td,table.dt.bus th{text-align:center;padding-right:1mm}
 table.dt.bus td:first-child,table.dt.bus th:first-child{text-align:left}

@@ -21,6 +21,12 @@ export const paragraphs = (body: string | null | undefined): DocNode[] =>
     .filter(Boolean)
     .map((p) => ({ kind: "paragraph", runs: p.split("\n").map((l, i) => (i ? { text: l, lineBreak: true } : text(l))) }));
 
+/**
+ * A concept's definition as the document prints it (slice 43, K1 a): its plain text as paragraphs, line breaks kept, as
+ * an entity's definition; nothing for a concept without one.
+ */
+export const conceptDefinitionParagraphs = (text: string | null | undefined): DocNode[] => paragraphs(text);
+
 // ---- Model overview (D4: as the prototype) ----
 
 /**
@@ -60,7 +66,9 @@ export function buildOverview({ state, scope, options, language, figures }: Sect
         plain: true,
         items: groups.map(([id, list]) => {
           const c = state.concept.get(id)!;
-          return { runs: [{ text: "", swatch: c.color }, strong(c.name), text("  "), muted(list.map((e) => e.name).join(", "))] };
+          // slice 43: the concept's definition under its line (K1 a: plain text paragraphs)
+          const definition = conceptDefinitionParagraphs(c.description_text).flatMap((p) => (p.kind === "paragraph" ? [p.runs] : []));
+          return { runs: [{ text: "", swatch: c.color }, strong(c.name), text("  "), muted(list.map((e) => e.name).join(", "))], ...(definition.length ? { text: definition } : {}) };
         }),
       });
   }

@@ -181,7 +181,10 @@ function list(node: Extract<DocNode, { kind: "list" }>): string[] {
     }
     const lead = item.label ? `${inline(item.label, "cell")} ` : "";
     const text = `${lead}${inline(runs, "para")}`.replace(/\\\n/g, "\\\n   ");
-    return `${node.ordered ? `${i + 1}.` : "-"} ${escapeLineStart(text)}`;
+    // slice 43: paragraphs under the item (a concept's definition), each a continuation paragraph indented under it
+    const under = (item.text ?? []).map((p) => inline(p, "para")).filter((p) => p.trim());
+    const more = under.map((p) => `\n\n  ${escapeLineStart(p).replace(/\\\n/g, "\\\n  ")}`).join("");
+    return `${node.ordered ? `${i + 1}.` : "-"} ${escapeLineStart(text)}${more}`;
   });
   return items.length ? [items.join("\n")] : [];
 }

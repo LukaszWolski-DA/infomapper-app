@@ -88,7 +88,7 @@ export type DocNode =
    * Slice 26 (F6): a list. `ordered`: numbered (the notes after a table, "Definitions in full"); `columns`: in two
    * columns (readiness's items); `label` per item: a word in front of it ("Rule:").
    */
-  | { readonly kind: "list"; readonly ordered?: boolean; readonly columns?: 2; /** No markers (the overview's concepts). */ readonly plain?: boolean; readonly items: readonly { readonly label?: DocRuns; readonly runs: DocRuns; readonly muted?: boolean }[] }
+  | { readonly kind: "list"; readonly ordered?: boolean; readonly columns?: 2; /** No markers (the overview's concepts). */ readonly plain?: boolean; readonly items: readonly { readonly label?: DocRuns; readonly runs: DocRuns; readonly muted?: boolean; /** Slice 43: paragraphs under the item (the overview's concept definition), each its runs with line breaks. */ readonly text?: readonly DocRuns[] }[] }
   /**
    * Slice 26: one block per item, its title, its properties on one line, its text, then labelled lines: the dictionary's
    * "One block per attribute" (`attribute`) and the requirements' "One block per requirement" (`requirement`).

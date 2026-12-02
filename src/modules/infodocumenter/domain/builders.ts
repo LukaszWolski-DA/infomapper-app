@@ -15,7 +15,7 @@ import type { Attribute, DocLanguage, Entity, Mapping, SourceColumn } from "@/do
 import { label, type LabelKey } from "./labels";
 import { buildDiagramsSection, buildFigureSection, conceptFrameFigure } from "./figures";
 import { buildReadiness } from "./readiness";
-import { buildConventions, buildOverview } from "./sections-model";
+import { buildConventions, buildOverview, conceptDefinitionParagraphs } from "./sections-model";
 import { buildQuality, buildRequirements, buildTrace } from "./sections-requirements";
 import { buildRegister, buildSources } from "./sections-sources";
 import { attributeLabel, attributesOf, byConcept, columnRuns, feedStatus, fedRule, logicalEntities, NONE, requirementKeys, scopeEntities, statusRun, wordsIn, wordsOf, type L } from "./parts";
@@ -215,6 +215,8 @@ export function buildDictionary(input: SectionBuildInput): DocNode[] {
       first = false;
       const c = state.concept.get(conceptId);
       out.push({ kind: "heading", level: 2, text: c?.name ?? "?", ...(c ? { swatch: c.color } : {}) });
+      // slice 43: the concept's definition under its heading, before its figure (K1 a: plain text paragraphs)
+      if (c) out.push(...conceptDefinitionParagraphs(c.description_text));
       // slice 27 (D5): the concept's frame at the group's start, from the first canvas of the scope that has one
       if (c && o.conceptFigures) out.push(...conceptFrameFigure(input, c.id));
       out.push(...list.flatMap(entityNodes));
