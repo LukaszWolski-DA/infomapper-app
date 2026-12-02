@@ -413,3 +413,37 @@ No screen changes. Everything below is on both adapters unless it says otherwise
   `catalog.test.ts`, `src/modules/infocatalog/domain/view.test.ts` (an `editor` flag, two null columns or an empty
   `organizationPeople`); `tests/schema/compare-schema.test.ts` (the stored tables list gains `catalog_editor`).
 - **No e2e spec** in this step (no screen); no earlier spec changed.
+
+### The checks
+
+`npm run lint`, `npm run typecheck` and `npm test` (251 files, 2,956 tests, 18 skipped: the Postgres halves) pass on the
+laptop. On GitHub, on `d59db84a0da1a501f956c6d9ae25d416b1428a81`: CI passed; Schema passed (the migration applied, the
+schema check, the contract suite on Postgres with the new cases, the smoke set).
+
+### The full run
+
+Required by CLAUDE.md's exception: the step changes the table registry, the local adapter and the adapters' writes (the
+editor right read again, the organization lock). [Run 46950549206](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46950549206)
+on `d59db84a0da1a501f956c6d9ae25d416b1428a81` (from `dev`'s head `00f77b1`, nothing newer on `dev`): 1,061 passed, 0
+failed, 0 flaky, 16 skipped, 0 expected failures; 17 min 24 s from start to the merged report (14 min 7 s of tests). No
+earlier spec changed. The heap peak is the dev server's.
+
+| Part | Time | Heap peak |
+| --- | --- | --- |
+| 1 | 10:14 | 1,431 MB |
+| 2 | 12:57 | 1,215 MB |
+| 3 | 13:58 | 1,268 MB |
+| 4 | 9:00 | 1,830 MB |
+| 5 | 6:05 | 1,519 MB |
+| 6 | 5:25 | 1,614 MB |
+| 7 | 8:28 | 1,364 MB |
+| 8 | 7:44 | 1,311 MB |
+| 9 | 6:57 | **1,868 MB** |
+| 10 | 8:05 | 1,313 MB |
+| 11 | 5:32 | 1,229 MB |
+| 12 | 5:57 | 1,525 MB |
+
+The highest peak, part 9's 1,868 MB, is under S44-07's 1,900 MB line but 153 MB above its peak on slice 43's run (1,715
+MB), and part 4's is 1,830 MB (1,316 MB then). This step adds no spec to either part and changes no screen, so the rise
+is the run-to-run spread of peaks that include garbage not yet collected (CLAUDE.md, "Heap peaks"), not a retained
+growth; reported, not acted on. If a later run of this slice passes 1,900 MB, a recut on its own `chore/` branch.
