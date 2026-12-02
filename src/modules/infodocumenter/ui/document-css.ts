@@ -188,8 +188,8 @@ table.dt.fixed td{overflow-wrap:anywhere}
 .dbar{display:inline-block;width:14mm;height:1.6mm;border-radius:1mm;background:var(--dline);vertical-align:middle;overflow:hidden}
 .dbar i{display:block;height:100%;background:#0B8A72}
 .dconcepts{display:grid;gap:1.5mm;margin-top:3mm}
-.dcon{font-size:9.5pt}
-.dcondef{margin:.6mm 0 0 5mm;font-size:9pt}
+.dcon{display:flex;flex-wrap:wrap;gap:0 2mm;align-items:baseline;font-size:9.5pt}
+.dcondef{flex-basis:100%;margin:.6mm 0 0 5mm;font-size:9pt}
 .dcondef p{margin:0 0 1mm}
 .dwide{overflow-x:auto}
 table.dt.bus td,table.dt.bus th{text-align:center;padding-right:1mm}

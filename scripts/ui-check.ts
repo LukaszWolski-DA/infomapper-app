@@ -27,6 +27,7 @@ import { addLatestDemoData } from "../src/compose/seed";
 import { resetDevData } from "../src/data/local/dev-data";
 import { SEED_IDS } from "../src/data/local/seed";
 import { uuidv7 } from "../src/domain/ids";
+import { DICTIONARY_DEFAULTS, OVERVIEW_DEFAULTS, READINESS_DEFAULTS } from "../src/modules/infodocumenter/domain/sections";
 import type { DevDb } from "../src/data/local/schema";
 import { GROUPS, describe, isCutWithoutEllipsis, kinds, overlaps, pastTheEdge, smallTargets, spilling, crowdedTexts, coversOver, shownText, type Control, type Cover, type KindCount, type TextBox, type TextPart } from "./lib/ui-check-rules";
 
@@ -79,6 +80,10 @@ interface Ids {
   email: string;
   noEntry: string;
   crm: string;
+  /** Slice 43: Customer (with the demo's definition) and Sales (none); the check's document with Overview, dictionary, readiness. */
+  conceptCustomer: string;
+  conceptSales: string;
+  conceptDocument: string;
 }
 type Row = Record<string, unknown> & { id: string; workspace_id?: string; deleted_at?: string | null };
 const rows = (db: DevDb, table: string) => ((db as unknown as Record<string, Row[]>)[table] ?? []).filter((r) => !r.deleted_at);
@@ -168,7 +173,29 @@ function idsOf(db: DevDb): Ids {
     email: attributeOf(db, entity, "email"),
     noEntry: attributeOf(db, entity, "last_order_id"),
     crm: named(db, "source_system", "CRM", ws).id,
+    conceptCustomer: named(db, "concept", "Customer", ws).id,
+    conceptSales: named(db, "concept", "Sales", ws).id,
+    conceptDocument: named(db, "document_definition", CONCEPT_DOCUMENT, ws).id,
   };
+}
+
+/** Slice 43: a shared document of the check's own with the sections a concept's definition shows in. */
+const CONCEPT_DOCUMENT = "Concept definitions check";
+function conceptDocument(db: DevDb, ws: string) {
+  const docs = (db as unknown as { document_definition: Record<string, unknown>[] }).document_definition;
+  const from = docs.find((d) => d.workspace_id === ws && d.name === "Retail Co – data dictionary" && !d.deleted_at)!;
+  const section = (type: string, options: Record<string, unknown>) => ({ id: uuidv7(), type, on: true, heading: null, newPage: true, options });
+  docs.push({
+    ...structuredClone(from),
+    id: uuidv7(),
+    name: CONCEPT_DOCUMENT,
+    version: 1,
+    sections: [
+      section("overview", { ...OVERVIEW_DEFAULTS }),
+      section("dict", { ...DICTIONARY_DEFAULTS }),
+      section("ready", { ...READINESS_DEFAULTS }),
+    ],
+  });
 }
 
 // ---------- the screens ----------
@@ -567,6 +594,85 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       path: `${w}/d/${ids.document}`,
       ready: '[data-testid="page-document-editor"]',
       then: (page: Page) => page.getByTestId("editor-section").nth(1).click(),
+    },
+    // slice 43: a concept's definition. The menu with "Write a definition…" (Sales) and "Edit definition…" (Customer),
+    // the dialog with two paragraphs, bold, a list and Polish letters, the Model tab with a concept's head hovered (its
+    // tooltip is the browser's own: a screenshot does not show it, S43-02 checks its text), a document's Overview,
+    // dictionary and readiness, and InfoCatalog's concept drawer with its Definition
+    ...([
+      ["write", "conceptSales"],
+      ["edit", "conceptCustomer"],
+    ] as const).map(([which, key]) => ({
+      id: `concept-menu-${which}`,
+      path: canvas,
+      ready: NODE,
+      minWidth: 1001,
+      then: async (page: Page) => {
+        await page.locator('[data-testid="panel-left"] [data-testid="tab-model"]').click();
+        const group = page.locator(`[data-testid="tree-concept"][data-concept-id="${ids[key]}"]`);
+        await group.hover();
+        await group.getByTestId("button-concept-menu").click();
+        await page.getByRole("menuitem", { name: which === "write" ? "Write a definition…" : "Edit definition…" }).waitFor();
+      },
+    })),
+    {
+      id: "concept-definition-dialog",
+      path: canvas,
+      ready: NODE,
+      minWidth: 1001,
+      then: async (page: Page) => {
+        await page.locator('[data-testid="panel-left"] [data-testid="tab-model"]').click();
+        const group = page.locator(`[data-testid="tree-concept"][data-concept-id="${ids.conceptSales}"]`);
+        await group.hover();
+        await group.getByTestId("button-concept-menu").click();
+        await page.getByRole("menuitem", { name: "Write a definition…" }).click();
+        const editor = page.getByTestId("dialog-rich-text").getByTestId("rte-content");
+        await editor.waitFor();
+        await editor.click();
+        await page.keyboard.type("Sprzedaż: zamówienia i ich pozycje, ");
+        await page.keyboard.press("Control+b");
+        await page.keyboard.type("co sprzedaliśmy");
+        await page.keyboard.press("Control+b");
+        await page.keyboard.type(", kiedy i komu. Zażółć gęślą jaźń.");
+        await page.keyboard.press("Enter");
+        await page.keyboard.type("- zamówienia sklepu internetowego");
+        await page.keyboard.press("Enter");
+        await page.keyboard.type("zamówienia z oddziałów");
+      },
+    },
+    {
+      id: "concept-tooltip",
+      path: canvas,
+      ready: NODE,
+      minWidth: 1001,
+      then: async (page: Page) => {
+        await page.locator('[data-testid="panel-left"] [data-testid="tab-model"]').click();
+        await page.locator(`[data-testid="tree-concept"][data-concept-id="${ids.conceptCustomer}"] [data-testid="tree-concept-head"]`).hover();
+      },
+    },
+    ...(["overview", "dict", "ready"] as const).map((type) => ({
+      id: `concept-document-${type}`,
+      path: `${w}/d/${ids.conceptDocument}`,
+      ready: '[data-testid="page-document-editor"]',
+      then: async (page: Page) => {
+        await page.locator('[data-testid="document-pages"][data-state="done"]').waitFor({ timeout: 60_000 });
+        await page.locator(`[data-testid="editor-section"][data-section="${type}"]`).first().click();
+        // the preview scrolls to the section (slice 26): let it settle
+        await page.waitForTimeout(600);
+      },
+    })),
+    {
+      id: "catalog-drawer-concept",
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&q=customer&scope=${ids.ws}&kind=concepts`,
+      ready: '[data-testid="row-catalog-result"]',
+      then: async (page: Page) => {
+        await page.locator('[data-testid="row-catalog-result"][data-kind="concept"]').filter({ has: page.getByTestId("text-result-name").getByText("Customer", { exact: true }) }).first().click();
+        await page.locator('[data-testid="details-catalog-item"]:not([aria-busy])').waitFor();
+        await page.waitForFunction(() => {
+          const d = document.querySelector('[data-testid="drawer-catalog"]');
+          return !!d && Math.round(d.getBoundingClientRect().right) === window.innerWidth;
+        });
+      },
     },
   ];
 }
@@ -1017,6 +1123,8 @@ async function main() {
     addLatestDemoData(d);
     longNames(d, named(d, "workspace", "Retail Co – DWH").id);
     richEntry(d, named(d, "workspace", "Retail Co – DWH").id);
+    // slice 43: a document with Overview, dictionary and readiness, where Customer's definition shows
+    conceptDocument(d, named(d, "workspace", "Retail Co – DWH").id);
     // slice 39: InfoMate holds InfoCatalog's licence in the check's own file, for the landing zone and the search
     const at = new Date().toISOString();
     const owner = SEED_IDS.userLukasz;

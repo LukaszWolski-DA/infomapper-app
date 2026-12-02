@@ -379,3 +379,39 @@ Everything else below is a correction or a technical call that I take unless Łu
   unchanged. `S25-03`'s first test failed as the run's very first test: the editor's page did not show within 15 s on the
   fresh server (its route compiled cold). Run three times on its own, each with a fresh server: 3 passed in every round.
   Not this slice's.
+
+## Step 4: the after checks (2 December 2026)
+
+### ui:check
+
+`npm run ui:check -- --label slice-43 --only concept-,catalog-drawer-concept` (its own server and file). The script's file
+takes `addLatestDemoData` (Customer's definition) and one document of its own, "Concept definitions check", with Model
+overview, Data dictionary and Model readiness at their defaults (`conceptDocument`). Eight new screens, at 1,280, 1,440
+and 1,920 px light and dark and at 390 px light (the canvas screens from 1,001 px, as the left panel's others):
+
+| Screen | What |
+| --- | --- |
+| `concept-menu-write`, `concept-menu-edit` | Sales' ⋯ menu with "Write a definition…", Customer's with "Edit definition…" |
+| `concept-definition-dialog` | the dialog on Sales with two paragraphs typed, bold, a list and Polish letters |
+| `concept-tooltip` | the Model tab with Customer's head hovered: the tooltip is the browser's own and no screenshot shows it; S43-02 checks its text |
+| `concept-document-overview`, `-dict`, `-ready` | the check's document with its section selected: Customer's definition under its line and under its heading; readiness with "Concepts without a definition" |
+| `catalog-drawer-concept` | Customer the concept in InfoCatalog's drawer: "Definition" with its two paragraphs |
+
+**Result** (`.data/ui-check/slice-43-20261202-1537/report.md`): 0 overlaps, 0 spills, 0 words run together, 0 controls
+past the edge, 0 cut texts in every view. **Small targets** are reported on `concept-tooltip` and the three document
+screens; each is a control that was there before (the Model tab's two native check boxes and the notes' ✓ and ↺ on the
+canvas; the editor's native check boxes, the new "Concepts without a definition" among them, drawn by the same list as its
+neighbours). The existing screens report the same controls (`--only canvas-concept-menu,editor-section,canvas-entity`
+at 1,440 light: `check-project-only`, `check-canvas-only`, `button-note-resolve`, `button-label-open`, `check-section-on`,
+`check-figure-on`): not this slice's, and not changed here.
+
+**Fixed** (seen in the screenshots, not a rule's finding): in the laid-out pages, a concept's name and its entities in
+the Model overview ran together ("CustomerCustomer, …"). The markup has the two spaces between them since slice 26, but
+Paged.js drops whitespace-only text between elements. The line is now laid out as the prototype's (`.dcon`: flex, wrap,
+a 2 mm gap, baseline; `.dcondef` takes the full width under it), in CSS only (`document-css.ts`). `--only
+concept-document-` again: 0 findings beyond the same small targets, 21 views (`slice-43-fix-20261202-1544`).
+
+**The generated documents** (`npx tsx scripts/document-texts.ts slice-43` against `documents-before`): the CSS of all six
+differs by the concept line's rules (the fix above and `.dcondef`); the HTML and Markdown of the three "every section"
+documents by Model readiness's new first row (the table's banding below it shifts by one) and its list; the demo's three
+documents' HTML and Markdown are unchanged.
