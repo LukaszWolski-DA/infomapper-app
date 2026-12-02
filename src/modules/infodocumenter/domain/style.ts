@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { SMALLEST_PT } from "@/domain/document/page";
 import { DOC_LANGUAGES } from "@/domain/types";
+import { READINESS_CHECKS_VERSION } from "./sections";
 import type { DocumentFrameFields, DocumentSection, DocumentStyle } from "./types";
 
 /** The most sections a document holds (D10). */
@@ -97,6 +98,21 @@ export function upgradeSection(s: Record<string, unknown>): DocumentSection {
 
 const sectionUpToDate = (s: unknown) => isObject(s) && "heading" in s && "newPage" in s && !(s.type === "text" && isObject(s.options) && "heading" in s.options);
 
+/** Slice 43 (K2 a): Model readiness's options saved before `conceptDefinitions` (no `checksVersion`). */
+const readinessOld = (s: unknown) => isObject(s) && s.type === "ready" && isObject(s.options) && s.options.checksVersion === undefined;
+
+/**
+ * Readiness's options as slice 43 reads an older save (K2 a): `conceptDefinitions` ticked where `entityDefinitions` is,
+ * and the marker, which the next save of the section's options stores with the person's choice; until then the stored
+ * row stays as it was (a read never writes).
+ */
+function upgradeReadiness(s: DocumentSection): DocumentSection {
+  if (!readinessOld(s)) return s;
+  const checks = Array.isArray(s.options.checks) ? (s.options.checks as unknown[]) : null;
+  const ticked = checks && checks.includes("entityDefinitions") && !checks.includes("conceptDefinitions") ? ["conceptDefinitions", ...checks] : checks;
+  return { ...s, options: { ...s.options, ...(ticked ? { checks: ticked } : {}), checksVersion: READINESS_CHECKS_VERSION } };
+}
+
 /**
  * A `document_definition` row in slice 26's shape, or null when it is so already (pure, idempotent): `style` with the
  * defaults and the language null (the workspace's, Q8), a missing style field its default, the entries upgraded.
@@ -105,7 +121,7 @@ export function upgradeDocument(row: Record<string, unknown>): Record<string, un
   const style = row.style;
   const styleOk = isObject(style) && Object.keys(STYLE_DEFAULTS).every((k) => k in style);
   const sections = Array.isArray(row.sections) ? row.sections : [];
-  if (styleOk && sections.every(sectionUpToDate)) return null;
+  if (styleOk && sections.every(sectionUpToDate) && !sections.some(readinessOld)) return null;
   const given = isObject(style) ? style : {};
   return {
     ...row,
@@ -115,6 +131,6 @@ export function upgradeDocument(row: Record<string, unknown>): Record<string, un
       header: { ...STYLE_DEFAULTS.header, ...(isObject(given.header) ? given.header : {}) },
       footer: { ...STYLE_DEFAULTS.footer, ...(isObject(given.footer) ? given.footer : {}) },
     },
-    sections: sections.map((s) => (sectionUpToDate(s) ? s : upgradeSection(isObject(s) ? s : {}))),
+    sections: sections.map((s) => upgradeReadiness(sectionUpToDate(s) ? (s as DocumentSection) : upgradeSection(isObject(s) ? s : {}))),
   };
 }

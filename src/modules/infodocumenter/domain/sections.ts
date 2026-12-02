@@ -107,15 +107,27 @@ export const overviewOptions = z
 export type OverviewOptions = z.output<typeof overviewOptions>;
 export const OVERVIEW_DEFAULTS: OverviewOptions = { stats: true, concepts: true, figures: [], figuresAt: "end" };
 
-/** Readiness's checks, in the prototype's order; `modelChecks`: the model's own checks (D-75). */
-export const READINESS_CHECKS = ["entityDefinitions", "attributeDefinitions", "weakDefinitions", "notFed", "typeProblems", "notApproved", "requirements", "modelChecks"] as const;
+/** Readiness's checks, in the prototype's order; `modelChecks`: the model's own checks (D-75); `conceptDefinitions` first (slice 43). */
+export const READINESS_CHECKS = ["conceptDefinitions", "entityDefinitions", "attributeDefinitions", "weakDefinitions", "notFed", "typeProblems", "notApproved", "requirements", "modelChecks"] as const;
 export type ReadinessCheck = (typeof READINESS_CHECKS)[number];
 export const READINESS_MAX = [5, 10, 25, 100] as const;
+/** Slice 43: the readiness options' check list since `conceptDefinitions` (K2 a). */
+export const READINESS_CHECKS_VERSION = 2;
 export const readinessOptions = z
-  .object({ checks: subsetOf(READINESS_CHECKS), list: z.boolean(), max: oneOfNumbers(READINESS_MAX, "Choose one of the counts.") })
+  .object({
+    checks: subsetOf(READINESS_CHECKS),
+    list: z.boolean(),
+    max: oneOfNumbers(READINESS_MAX, "Choose one of the counts."),
+    /**
+     * Slice 43 (K2 a): the check list these options were saved with, never shown. Options without it were saved before
+     * `conceptDefinitions` existed: `upgradeDocument` reads them with it ticked where `entityDefinitions` is, and the next
+     * save stores the person's choice with this marker.
+     */
+    checksVersion: z.literal(READINESS_CHECKS_VERSION).default(READINESS_CHECKS_VERSION),
+  })
   .strict();
 export type ReadinessOptions = z.output<typeof readinessOptions>;
-export const READINESS_DEFAULTS: ReadinessOptions = { checks: [...READINESS_CHECKS], list: true, max: 10 };
+export const READINESS_DEFAULTS: ReadinessOptions = { checks: [...READINESS_CHECKS], list: true, max: 10, checksVersion: READINESS_CHECKS_VERSION };
 
 /** The longest of the document's own naming conventions. */
 export const NAMING_MAX = 5000;

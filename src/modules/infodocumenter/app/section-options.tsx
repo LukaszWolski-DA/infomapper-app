@@ -118,6 +118,7 @@ export const OPTION_TEXTS = {
   traceColumns: { mappedFrom: "Mapped from", feeds: "Feeds", covered: "Covered" },
   qualityColumns: { key: "Key", name: "Name", rule: "Rule", onFailure: "On failure", status: "Status", owner: "Owner", appliesTo: "Applies to", description: "Description" },
   readiness: {
+    conceptDefinitions: "Concepts without a definition",
     entityDefinitions: "Entities without a definition",
     attributeDefinitions: "Attributes without a definition",
     weakDefinitions: "Definitions that repeat the name or have fewer than four words",
