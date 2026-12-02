@@ -8,7 +8,7 @@
 import { moduleEntityDependents, relationshipOneEnd, STORE_SCHEMA } from "@/compose";
 import { getDataStore } from "@/data";
 import { addAttribute, createAttributeFromColumn, deleteAttribute, pasteAttribute, reorderAttribute, updateAttribute, type PasteAttributeInput, type UpdateAttributeInput } from "@/domain/commands/attribute";
-import { createConcept, deleteConcept, renameConcept, setConceptColor } from "@/domain/commands/concept";
+import { createConcept, deleteConcept, renameConcept, setConceptColor, setConceptDefinition } from "@/domain/commands/concept";
 import { createEntity, deleteEntity, updateEntity, type UpdateEntityInput } from "@/domain/commands/entity";
 import { createRelationship, deleteRelationship, swapRelationship, updateRelationship, type UpdateRelationshipInput } from "@/domain/commands/relationship";
 import { createSourceTable, deleteSourceTable, type CreateSourceTableInput } from "@/domain/commands/source";
@@ -43,6 +43,17 @@ export async function renameConceptAction(
 ): Promise<ActionResult<Saved>> {
   return modelCommand(workspaceId, (ctx, access, { concepts }) => {
     const result = renameConcept(ctx, access, { concept: byId(concepts, input?.conceptId) }, input);
+    return result.ok ? { ...result, value: { version: result.value.concept.version } } : result;
+  });
+}
+
+/** A concept's definition from its menu in the Model tab (slice 43): one undo step, "Change definition of {concept}". */
+export async function setConceptDefinitionAction(
+  workspaceId: string,
+  input: { conceptId: string; expectedVersion: number; definition: string | null },
+): Promise<ActionResult<Saved>> {
+  return modelCommand(workspaceId, (ctx, access, { concepts }) => {
+    const result = setConceptDefinition(ctx, access, { concept: byId(concepts, input?.conceptId) }, input);
     return result.ok ? { ...result, value: { version: result.value.concept.version } } : result;
   });
 }

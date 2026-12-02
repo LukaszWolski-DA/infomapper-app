@@ -8,7 +8,8 @@ import { isConceptColor, nextConceptColor } from "../model/concept-colors";
 import type { WorkspaceAccess } from "../permissions";
 import type { Concept, Entity, Frame } from "../types";
 import { nameSchema, uuidSchema, versionSchema } from "../validation";
-import { begin, current, done, isLive, nextSortOrder, nothingToChange, softDeleted } from "./shared";
+import { sanitizeRich } from "../model/rich-text";
+import { begin, current, done, isLive, nextSortOrder, nothingToChange, richTextSchema, softDeleted } from "./shared";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -101,6 +102,38 @@ export function renameConcept(
   if (!got.ok) return fail(got.error);
   const row = nextVersion(ctx, got.row, { name });
   return done(ctx, access, { concept: row }, [{ kind: "update", table: "concept", before: got.row, row }]);
+}
+
+// ---- definition (slice 43) ----
+
+/** The undo step's name (slice 43), as a stereotype's and a classification's definition. */
+export const conceptDefinitionLabel = (concept: string) => `Change definition of ${concept}`;
+
+const setConceptDefinitionInput = z.object({ conceptId: uuidSchema, expectedVersion: versionSchema, definition: richTextSchema }).strict();
+export type SetConceptDefinitionInput = z.input<typeof setConceptDefinitionInput>;
+
+/**
+ * A concept's definition (slice 43, D-42): rich text, sanitized on the server as an entity's (`sanitizeRich`), its plain
+ * text derived; an empty editor clears both. Those who may rename it (the model's editors); one undo step, named
+ * "Change definition of {concept}". The same text again writes nothing ("Nothing to change.").
+ */
+export function setConceptDefinition(
+  ctx: CommandContext,
+  access: WorkspaceAccess,
+  state: { concept: Concept | null },
+  input: unknown,
+): CommandResult<{ concept: Concept }> {
+  const parsed = begin(access, "model.edit", setConceptDefinitionInput, input);
+  if (!parsed.ok) return fail(parsed.error);
+  const { conceptId, expectedVersion, definition } = parsed.data;
+  const got = current(state.concept, access, conceptId, expectedVersion, "concept");
+  if (!got.ok) return fail(got.error);
+  const { html, text } = sanitizeRich(definition);
+  if (html === got.row.description_html) return fail(nothingToChange());
+  const row = nextVersion(ctx, got.row, { description_html: html, description_text: text });
+  const result = done(ctx, access, { concept: row }, [{ kind: "update", table: "concept", before: got.row, row }]);
+  if (result.ok) result.writeSet.label = conceptDefinitionLabel(row.name);
+  return result;
 }
 
 // ---- delete (D-47) ----
