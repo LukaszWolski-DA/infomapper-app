@@ -27,6 +27,19 @@ export const EDITOR_TEXTS = {
   changed: (person: string, time: string) => `${person} changed the catalog editors at ${time}. Reopen to see them.`,
   nothing: "Nothing to change.",
   saved: (organization: string) => `Saved the organization settings of ${organization}.`,
+  // the screens (step 4; R1 a: no owner proposals in the sentence until InfoCatalog 3)
+  section: "Catalog editors",
+  sentence: (organization: string) =>
+    `Catalog editors write catalog content (descriptions, examples, tags, owners and stewards) in every workspace of ${organization}, without a role in the workspace. The Owners, Admins and Modelers of a workspace do it there anyway.`,
+  everyoneReads: "Everyone in the organization reads the catalog.",
+  button: "Catalog editors",
+  buttonShort: "editors",
+  buttonTitle: (organization: string) => `Who writes catalog content in ${organization}`,
+  listTitle: (organization: string) => `Catalog editors in ${organization}`,
+  none: "No catalog editors yet.",
+  grantedBy: "Granted by the organization's owners and admins in InfoMapper: the organization menu, Organization settings.",
+  change: "Change in organization settings",
+  close: "Close",
 } as const;
 
 /** What the server read before the write. */
@@ -104,4 +117,18 @@ export function eventWorkspaceOf(
   const open = mine.filter((w) => w.organization_id === organizationId && w.archived_at === null && w.deleted_at === null);
   if (pageWorkspaceId && open.some((w) => w.id === pageWorkspaceId)) return pageWorkspaceId;
   return [...open].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : 1))[0]?.id ?? null;
+}
+
+/** Slice 44 (S44-03): what the settings dialog's "Catalog editors" shows: the members by name, who is an editor, the rows it knows. */
+export interface CatalogEditorsSettings {
+  readonly members: readonly { readonly userId: Uuid; readonly name: string; readonly editor: boolean }[];
+  readonly known: readonly { readonly id: Uuid; readonly version: number }[];
+}
+
+/** Slice 44 (S44-03): InfoCatalog's read-only list: the editors' names, and for owners and admins where to change them. */
+export interface CatalogEditorsList {
+  readonly organization: string;
+  readonly editors: readonly string[];
+  /** The workspace page that opens the settings dialog (`?settings=organization`); null: the person may not change them. */
+  readonly changeAt: Uuid | null;
 }

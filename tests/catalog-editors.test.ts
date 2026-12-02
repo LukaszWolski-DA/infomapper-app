@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { UNDO_TABLES } from "@/compose";
+import { shownSettings } from "@/compose/organization-settings";
 import type { CommandResult } from "@/domain/changes";
 import { isUndoable } from "@/domain/commands/undo";
 import { makeCtx, T0 } from "@/domain/__fixtures__/domain";
@@ -131,5 +132,17 @@ describe("the workspace whose log takes the change events", () => {
     expect(eventWorkspaceOf(OTHER, ORG, mine)).toBe(WS);
     expect(eventWorkspaceOf(null, ORG, mine)).toBe(WS);
     expect(eventWorkspaceOf(A, ORG, [ws(B, "Bank", { archived_at: T0 })])).toBeNull();
+  });
+});
+
+describe("who sees 'Organization settings…' (ORGANIZATION_SETTINGS)", () => {
+  const licence = (module: "infocatalog" | "infocube", deleted: string | null = null) => ({ id: "l", organization_id: ORG, module, version: 1, created_at: T0, created_by: LUKASZ, updated_at: T0, updated_by: LUKASZ, deleted_at: deleted });
+
+  it("shows InfoCatalog's section to owners and admins while the organization holds the licence", () => {
+    for (const role of ["owner", "admin"] as const) expect(shownSettings(role, [licence("infocatalog")]), role).toEqual(["catalog-editors"]);
+    for (const role of ["member", null] as const) expect(shownSettings(role, [licence("infocatalog")])).toEqual([]);
+    expect(shownSettings("owner", [])).toEqual([]);
+    expect(shownSettings("owner", [licence("infocube")])).toEqual([]);
+    expect(shownSettings("owner", [licence("infocatalog", T0)])).toEqual([]);
   });
 });

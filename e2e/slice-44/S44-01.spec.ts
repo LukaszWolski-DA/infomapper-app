@@ -14,7 +14,6 @@ import {
   demoId,
   drawer,
   entryDialog,
-  dialogError,
   grantCatalogLicence,
   itemRef,
   liveEntryOn,
@@ -27,7 +26,6 @@ import {
   peopleHint,
   respButton,
   respSection,
-  saveButton,
   saveEntry,
   SEED_IDS,
   shown,
@@ -56,7 +54,7 @@ test("S44-01: Responsibility after the Catalog box; 'Set owner and steward' open
   await expect(ownerField(page)).toBeFocused();
   await expect(ownerField(page)).toHaveValue("Piotr Wiśniewski");
   await expect(stewardField(page)).toHaveValue("Anna Nowak");
-  await expect(peopleHint(page)).toHaveText("Optional: a person or a group, inside or outside InfoLabs, e.g. “Finance team”. Names already used in InfoMate are suggested.");
+  await expect(peopleHint(page)).toHaveText("Optional: a person or a group, inside or outside InfoLabs, e.g. “Finance team”. Names already used in InfoMate are suggested. Both are optional.");
   // the organization's members and the names its entries use (Kasia, a guest in InfoMate, is no member)
   expect(await suggestions(page)).toEqual(["Anna Nowak", "Ewa Zielińska (ERP, outside InfoLabs)", "Finance team", "Łukasz", "Piotr Wiśniewski"].sort((a, b) => a.localeCompare(b)));
   await expect(ownerField(page)).toHaveAttribute("list", await entryDialog(page).getByTestId("list-catalog-people").getAttribute("id") ?? "");
@@ -85,17 +83,19 @@ test("S44-01: a typed name takes a used spelling by folding; another name is kep
   expect(await shown(page, "owner")).toEqual(["Łukasz", "set here"]);
 });
 
-test("S44-01: 80 characters saved, 81 refused in the dialog; Polish letters kept", async ({ page }) => {
+// the 81st character: the field stops at 80 (step 3's change); a request with 81 is refused by the save
+// (`tests/catalog-entry.test.ts`, "refuses a name over 80 characters")
+test("S44-01: the fields stop at 80 characters; 80 saved with Polish letters", async ({ page }) => {
   await signInTo(page, "Łukasz");
   const table = await demoId("source_table", "customers");
   await openItem(page, "source_table", table);
   await openPeopleDialog(page);
   const long = "Zespół źródeł danych – Łódź, Gdańsk i Kraków; opiekunowie hurtowni ".padEnd(80, "ż");
   expect(long).toHaveLength(80);
-  await ownerField(page).fill(`${long}x`);
-  await saveButton(page).click();
-  await expect(dialogError(page)).toHaveText("A name is at most 80 characters.");
-  await ownerField(page).fill(long);
+  await expect(ownerField(page)).toHaveAttribute("maxlength", "80");
+  await ownerField(page).fill("");
+  await ownerField(page).pressSequentially(`${long}x`);
+  await expect(ownerField(page)).toHaveValue(long);
   await saveEntry(page);
   expect(await shown(page, "owner")).toEqual([long, "set here"]);
   expect((await liveEntryOn("source_table_id", table))?.owner_text).toBe(long);

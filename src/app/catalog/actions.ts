@@ -4,6 +4,12 @@
 // inside the catalog index; the answer is the page's view. A state the person may not read answers "not found".
 
 import {
+  catalogEditorsList,
+  catalogEditorsSettings,
+  catalogEditorsState,
+  setCatalogEditors,
+  type CatalogEditorsList,
+  type CatalogEditorsSettings,
   catalogEntryState,
   catalogEntryTags,
   catalogItemView,
@@ -19,6 +25,8 @@ import {
   type CatalogTableView,
   type CatalogView,
 } from "@/compose/catalog";
+import { STORE_SCHEMA } from "@/compose/tables";
+import { getDataStore } from "@/data";
 import { runCommand, type ActionResult } from "../_lib/run-command";
 import { getSession } from "../_lib/session";
 import { withTiming } from "../_lib/timing";
@@ -130,4 +138,56 @@ export async function catalogEntryTagsAction(org: string, ref: string): Promise<
   const readable = await catalogReadableFor(session.user.id, session.unlocked);
   const found = await catalogEntryTags(session.user.id, session.unlocked, readable, org, ref);
   return found ? { ok: true, tags: found.tags, people: found.people } : { ok: false };
+}
+
+// ---- slice 44 (S44-03): the catalog editors ----
+
+/** The settings dialog's "Catalog editors": for the organization's owners and admins while it holds the licence. */
+export async function catalogEditorsSettingsAction(organizationId: string): Promise<{ ok: true; settings: CatalogEditorsSettings } | { ok: false }> {
+  const session = await getSession();
+  if (!session || typeof organizationId !== "string" || !session.unlocked.has(organizationId)) return { ok: false };
+  const settings = await catalogEditorsSettings(getDataStore(STORE_SCHEMA), session.user.id, organizationId);
+  return settings ? { ok: true, settings } : { ok: false };
+}
+
+/** What the dialog sends: the organization, the page's workspace (its log takes the change events), the ticked people, the rows it opened with. */
+export interface CatalogEditorsSave {
+  readonly organizationId: string;
+  readonly workspaceId: string | null;
+  readonly editors: readonly string[];
+  readonly known: readonly { readonly id: string; readonly version: number }[];
+}
+
+const isId = (v: unknown): v is string => typeof v === "string" && v.length <= 64;
+
+/**
+ * Sets the organization's catalog editors (S44-03; step 1's Q5): `setCatalogEditors` through `runCommand`, the actor's
+ * organization role read again inside the write, the organization locked, the change events in the page's workspace.
+ */
+export async function saveCatalogEditorsAction(input: CatalogEditorsSave): Promise<ActionResult<{ editors: string[]; toast: string }>> {
+  const x = input as Partial<CatalogEditorsSave> | null;
+  const shapeOk =
+    !!x &&
+    isId(x.organizationId) &&
+    (x.workspaceId === null || isId(x.workspaceId)) &&
+    Array.isArray(x.editors) &&
+    x.editors.length <= 1_000 &&
+    x.editors.every(isId) &&
+    Array.isArray(x.known) &&
+    x.known.length <= 1_000 &&
+    x.known.every((k) => k && isId(k.id) && Number.isInteger(k.version));
+  if (!shapeOk) return { ok: false, code: "invalid", message: "Something went wrong. Nothing was saved." };
+  return runCommand(async (ctx, store, user) => {
+    const state = await catalogEditorsState(store, user.id, x.organizationId!, x.workspaceId ?? null);
+    if (!state) return { ok: false, error: { code: "not_found", message: "This organization does not exist." } };
+    return setCatalogEditors(ctx, state, { organizationId: x.organizationId!, editors: x.editors!, known: x.known! });
+  });
+}
+
+/** InfoCatalog's read-only list of the organization's catalog editors (everyone who reads its catalog). */
+export async function catalogEditorsListAction(organizationId: string): Promise<{ ok: true; list: CatalogEditorsList } | { ok: false }> {
+  const session = await getSession();
+  if (!session || typeof organizationId !== "string") return { ok: false };
+  const list = await catalogEditorsList(getDataStore(STORE_SCHEMA), session.user.id, session.unlocked, organizationId);
+  return list ? { ok: true, list } : { ok: false };
 }

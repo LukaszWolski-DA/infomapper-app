@@ -18,6 +18,7 @@ import {
   openItem,
   openPeopleDialog,
   ownerField,
+  peopleHint,
   respSection,
   roleSource,
   saveEntry,
@@ -57,6 +58,7 @@ test("S44-02: a table sets its own steward; its column takes the table's, its ow
   await openPeopleDialog(page);
   await expect(ownerField(page)).toHaveAttribute("placeholder", "Empty: inherit from CRM (Piotr Wiśniewski)");
   await expect(stewardField(page)).toHaveAttribute("placeholder", "Empty: inherit from CRM (Anna Nowak)");
+  await expect(peopleHint(page)).toContainText("Both are optional. Left empty, the item follows its system; set here, it keeps its own.");
   await stewardField(page).fill("Kasia Zielińska");
   await saveEntry(page);
   expect(await shown(page, "steward")).toEqual(["Kasia Zielińska", "set here"]);

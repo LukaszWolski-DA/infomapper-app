@@ -23,6 +23,8 @@ export const RESP_TEXTS = {
   hint: (organization: string) => `Optional: a person or a group, inside or outside InfoLabs, e.g. “Finance team”. Names already used in ${organization} are suggested.`,
   requirementOwner: "Kept in InfoMapper, on the requirement.",
   mapping: "A mapping has no owner or steward of its own: it shows its target attribute's.",
+  /** Step 3's addition (Łukasz, 2 December 2026): the hint's second sentence, by the parent's kind. */
+  optional: (parent: string | null) => (parent ? `Both are optional. Left empty, the item follows its ${parent}; set here, it keeps its own.` : "Both are optional."),
   noParent: "A person or a group",
   inherit: (parent: string, text: string | null, setOn: string | null) =>
     `Empty: inherit from ${parent} (${text ? `${text}${setOn ? `, set on ${setOn}` : ""}` : "not set"})`,
@@ -48,7 +50,11 @@ export interface ResponsibilityView {
   readonly own: { readonly owner: string | null; readonly steward: string | null };
   /** "Set owner and steward" (a writer, never on a mapping, never in the details window). */
   readonly writable: boolean;
+  /** The parent's kind in the hint ("entity", "table", "system"); null without a parent. */
+  readonly parentKind: string | null;
 }
+
+const PARENT_KINDS: Readonly<Record<string, string>> = { entity_id: "entity", source_table_id: "table", source_system_id: "system" };
 
 /** The view of an item's Responsibility; `refOf` finds the catalog item at a source's entry place. */
 export function responsibilityView(r: Responsibility, writable: boolean, refOf: (source: ResponsibilitySource) => CatalogRef | null): ResponsibilityView {
@@ -74,5 +80,6 @@ export function responsibilityView(r: Responsibility, writable: boolean, refOf: 
     steward: role("steward"),
     own: { owner: r.owner.from === "here" ? r.owner.text : null, steward: r.steward.from === "here" ? r.steward.text : null },
     writable: writable && kind !== "mapping",
+    parentKind: r.parent ? (PARENT_KINDS[r.parent.place.column] ?? null) : null,
   };
 }

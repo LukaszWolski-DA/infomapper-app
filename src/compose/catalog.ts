@@ -42,7 +42,7 @@ import { personalDataRule } from "@/modules/infocatalog/domain/personal-data";
 import { catalogBoxView, type CatalogBoxView } from "@/modules/infocatalog/domain/entry-view";
 import { withEntries } from "@/modules/infocatalog/domain/entry-items";
 import { INFOCATALOG_TABLES, type CatalogEditor, type CatalogEntry } from "@/modules/infocatalog/domain/types";
-import { eventWorkspaceOf, type EditorsState } from "@/modules/infocatalog/domain/editors";
+import { eventWorkspaceOf, type CatalogEditorsList, type CatalogEditorsSettings, type EditorsState } from "@/modules/infocatalog/domain/editors";
 import { peopleList } from "@/modules/infocatalog/domain/people";
 import { responsibilityIndex } from "@/modules/infocatalog/domain/responsibility";
 import { responsibilityView, type ResponsibilityView } from "@/modules/infocatalog/domain/responsibility-view";
@@ -706,3 +706,32 @@ export async function catalogEditorsState(store: DataStore, userId: Uuid, organi
 }
 
 export { setCatalogEditors, EDITOR_TEXTS, type EditorsInput, type EditorsState } from "@/modules/infocatalog/domain/editors";
+
+export type { CatalogEditorsList, CatalogEditorsSettings } from "@/modules/infocatalog/domain/editors";
+
+/** The section's data for an owner or admin of a licensed organization; null otherwise (the dialog shows nothing). */
+export async function catalogEditorsSettings(store: DataStore, userId: Uuid, organizationId: Uuid): Promise<CatalogEditorsSettings | null> {
+  const [member, licences, people] = await Promise.all([
+    store.organizations.getMember(organizationId, userId),
+    store.organizations.listLicences(organizationId),
+    store.catalog.organizationEditors(organizationId),
+  ]);
+  if (!member || !["owner", "admin"].includes(member.role) || !licences.some((l) => l.deleted_at === null && l.module === "infocatalog")) return null;
+  const live = people.editors.filter((e) => e.deleted_at === null);
+  const editors = new Set(live.map((e) => e.user_id));
+  // by name as a person reads it ("Łukasz" beside "Lukasz", not after "Z"); the adapters' order is by code units
+  const members = [...people.members].sort((a, b) => a.name.localeCompare(b.name, "en") || (a.userId < b.userId ? -1 : 1));
+  return { members: members.map((m) => ({ ...m, editor: editors.has(m.userId) })), known: live.map((e) => ({ id: e.id, version: e.version })) };
+}
+
+
+/** For a person who reads the organization's catalog; null otherwise ("not found"). */
+export async function catalogEditorsList(store: DataStore, userId: Uuid, unlocked: ReadonlySet<Uuid>, organizationId: Uuid): Promise<CatalogEditorsList | null> {
+  const organization = (await store.catalog.readable(userId, unlocked)).find((o) => o.id === organizationId);
+  if (!organization) return null;
+  const [member, people, mine] = await Promise.all([store.organizations.getMember(organizationId, userId), store.catalog.organizationEditors(organizationId), store.workspaces.listForUser(userId)]);
+  const members = new Map(people.members.map((m) => [m.userId, m.name]));
+  const editors = people.editors.filter((e) => e.deleted_at === null && members.has(e.user_id)).map((e) => members.get(e.user_id)!);
+  const mayChange = !!member && ["owner", "admin"].includes(member.role);
+  return { organization: organization.name, editors: [...editors].sort((a, b) => a.localeCompare(b)), changeAt: mayChange ? eventWorkspaceOf(null, organizationId, mine) : null };
+}

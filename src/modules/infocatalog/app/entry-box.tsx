@@ -384,7 +384,7 @@ export function EntryDialog({
               {people.kind === "people" ? (
                 <Field label={RESP_TEXTS.owner}>
                   {({ id }) => (
-                    <Input id={id} ref={firstPeople} data-testid="input-catalog-owner" list={namesId} autoComplete="off" value={owner} placeholder={people.owner.placeholder} onChange={(e) => setOwner(e.currentTarget.value)} />
+                    <Input id={id} ref={firstPeople} data-testid="input-catalog-owner" list={namesId} autoComplete="off" maxLength={ENTRY_LIMITS.name} value={owner} placeholder={people.owner.placeholder} onChange={(e) => setOwner(e.currentTarget.value)} />
                   )}
                 </Field>
               ) : (
@@ -400,6 +400,7 @@ export function EntryDialog({
                     data-testid="input-catalog-steward"
                     list={namesId}
                     autoComplete="off"
+                    maxLength={ENTRY_LIMITS.name}
                     value={steward}
                     placeholder={people.steward.placeholder}
                     onChange={(e) => setSteward(e.currentTarget.value)}
@@ -408,7 +409,7 @@ export function EntryDialog({
               </Field>
             </div>
             <p data-testid="text-catalog-people-hint" className="m-0 mt-1 text-small text-im-ink-3">
-              {RESP_TEXTS.hint(box.organization)}
+              {RESP_TEXTS.hint(box.organization)} {RESP_TEXTS.optional(people.parentKind)}
             </p>
             <datalist id={namesId} data-testid="list-catalog-people" data-loaded={list ? "true" : undefined}>
               {names.map((n) => (

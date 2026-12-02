@@ -63,6 +63,7 @@ import { LineageTable } from "./lineage-table";
 import { ExportButtons, useExports } from "./exports";
 import { FacetChips, FiltersLine } from "./filters";
 import { ItemDrawer } from "./item-drawer";
+import { CatalogEditorsButton } from "./editors";
 import type { EntryActions } from "./entry-box";
 import { channelName, MAIN_START, mainReduce, WINDOW_FEATURES, WINDOW_TEXTS, windowAddress, windowMessageOf, windowName, type MainSide, type WindowMessage } from "../domain/window";
 
@@ -605,6 +606,8 @@ export function CatalogPage({ user, organization, organizations, view: first, se
             </button>
           ))}
         </div>
+        {/* slice 44 (S44-03): who writes catalog content in the organization, read only */}
+        <CatalogEditorsButton organizationId={organization.id} organizationName={organization.name} />
         {many && (
           <Select
             size="bar"
