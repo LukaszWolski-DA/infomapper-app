@@ -1283,7 +1283,8 @@ decide.
 
 ## A concept's definition (Łukasz, 2 December 2026)
 
-**Being built in slice 43** (`docs/prd/slice-43-concept-definition.md`, round K1's decisions).
+**Done in slice 43** (D-95; `docs/prd/slice-43-concept-definition.md`, `slice-43-acceptance.md`): the concept's ⋯ menu,
+the tooltip, InfoDocumenter's Overview, dictionary and readiness check, InfoCatalog's Definition. What it left is below.
 
 Today a concept has a name, a colour and its place in the list, and nothing says what it means. The table already has
 `description_html` and `description_text` (`docs/data-model-v2.md`), but `createConcept` writes them as null and no
@@ -1297,3 +1298,16 @@ concept does not. Questions for a decision before a prototype:
   headings, Model overview, the Markdown), InfoCatalog (a concept is a catalog kind with its own drawer, `details.ts`;
   the definition would be one of its texts and searched as an entity's is, beside the catalog entry's description) and
   the model checks (a concept without a definition, as the readiness section's weak-definition rule).
+
+## Left by slice 43 (a concept's definition, D-95)
+
+- **A concept panel on the right:** selecting a concept (its frame, its head in the Model tab) opens a panel with its
+  name, colour and definition as a rich text field, as an entity's panel; today the definition is written from the
+  concept's ⋯ menu only.
+- **The concept in baselines' comparison:** a concept kind with its name, colour and definition, so "Changes since a
+  baseline" and Compare show a changed definition (today a concept is only an entity's field there).
+- **A tooltip on concept frames:** the concept's name on its frame carries the same one-line definition as the Model
+  tab's head (round K1 left it out: the canvas's frames add no element without a measurement).
+- **Rich text for every definition in documents:** entities, attributes and concepts printed with their formatting
+  (bold, lists, colours) as the prototype prints them, instead of their plain text (K1 a); a content-tree kind for
+  sanitized rich text, its HTML, CSS and Markdown, and `tests/document-markdown-bytes.test.ts`'s hashes with the reason.

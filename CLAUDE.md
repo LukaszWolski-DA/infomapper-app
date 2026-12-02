@@ -154,6 +154,12 @@ one tag list per organization read from its entries; the description and tags se
 over tags; the mark "Catalog"; "## Catalog" in an item's Markdown. InfoCatalog's first table, `catalog_entry`, is taken
 and restored with its item by undo's cascade but is never an undo step of its own (`ownSteps: false`); its saves go
 through `runCommand`. Its 1 s bars (a search, the drawer, a save) are judged on `dev`'s preview after the merge.
+Slice 43 (D-95) gives a concept its definition: rich text as an entity's, written from the concept's ⋯ menu in the Model
+tab ("Write a definition…" / "Edit definition…", for those who may rename it) in the shared rich text dialog, one Undo
+step; the browser's tooltip on the concept's name (one line, 239 characters and "…"); InfoDocumenter prints it as plain
+text paragraphs in the Model overview and under the dictionary's concept headings, and Model readiness's first check is
+"Concepts without a definition" (older recipes read it ticked where the entity check is, until their next save);
+InfoCatalog shows it as a concept's "Definition". No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -605,6 +611,21 @@ list up to date in each sub-slice):
   the window has no `entry` prop (read only). **"#" queries** are `catalogQuery`'s `tags` (`src/domain/catalog/match.ts`,
   `foldTag`, `asksAnything`). **A later catalog content** (owner, steward, completeness) goes into this table or one
   registered the same way, written through `runCommand`, read through the port.
+- **A concept's definition** (slice 43, D-95): `setConceptDefinition` (`src/domain/commands/concept.ts`, a rename's rights,
+  `sanitizeRich`, one undo step named `conceptDefinitionLabel`) through `setConceptDefinitionAction`; the menu item and
+  the tooltip in `left-panel.tsx` (`conceptTip`, `hasDefinition`, `CONCEPT_TIP_MAX` in `tree-data.ts`; `TreeConcept`'s
+  `definitionHtml` and `definitionText` only when written, Model tab only); one line by `oneLine` and `cutLine`
+  (`src/domain/model/plain-text.ts`), which InfoCatalog's `definitionLine` uses too. **The shared rich text dialog**
+  `RichTextEditDialog` (`src/ui/rich-text/rich-text-edit-dialog.tsx`; its decisions pure in `rich-save.ts`): the save,
+  "Saved.", the kept text and D-66's line; `RichTextField` mounts it. **A later rich text edited outside a panel's field**
+  uses it. In documents: a list item's `text` (paragraphs under it, `content.ts`; HTML `.dcondef`, Markdown continuation
+  paragraphs), `conceptDefinitionParagraphs` (`sections-model.ts`) in the Overview and under the dictionary's concept
+  heading; Model readiness's `conceptDefinitions` first in `READINESS_CHECKS`. **The readiness options' marker**
+  `checksVersion` (`READINESS_CHECKS_VERSION`): `upgradeDocument` (`style.ts`) reads a `ready` section without it with
+  the new check ticked where `entityDefinitions` is, and the next save stores the marker. **A later readiness check**
+  raises the version and adds its own read rule there, so a person's untick of it holds. The demo's definition is
+  `addConceptDefinitionsDemoData` in `addLatestDemoData` (the seed, the reset, `npm run demo`, `ui:check`); slice 42's
+  fixtures keep `addAllDemoData`.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).
@@ -1498,6 +1519,14 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   `exampleRows`, `fillExample`, `orgTag`, `dialogError`, `saveButton`, `saveEntry`) and read and write the e2e file
   (`storedEntries`, `liveEntryOn`, `setPersonalData`, `classificationOf`, `starRows`). A result's path is
   `text-result-path` and its tags `text-result-tags`, both in the cell `cell-result-details`.
+
+  Slice 43's fixtures reseed with `seed` "plain" by default (slice 0's seed: no concept has a definition) or "full"
+  (`addLatestDemoData`: slice 42's demo and Customer's definition, which the demo baseline does not hold). Its helpers
+  find a concept's group, head and ⋯ menu (`conceptGroup`, `conceptHead`, `conceptMenuButton`, `openConceptMenu`, which
+  answers the items' texts), open the definition dialog (`openDefinition`, `rteDialog`, `rteEditor`, `rteSave`), read a
+  stored concept (`storedConcept`) and add a concept with a definition to the archived "Bank X – Risk DWH"
+  (`bankConcept`, `bankCanvasUrl`). The e2e file is written before a save's answer reaches the page: a spec waits for the
+  tooltip's attribute, not the stored row (S43-02). S43-03 uses slices 25 to 36's document helpers.
 
   The undo history lives in the server's memory and is empty again after each reseed.
 - In development the canvas counts its commits in `window.__imCanvasCommits` (slice 2c): `S2C-12.spec.ts` checks that

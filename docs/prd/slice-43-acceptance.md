@@ -440,3 +440,43 @@ skipped, 0 expected failures; 16 min 32 s from start to the merged report. `e2e/
 
 The highest is part 9's 1,715 MB, under 1,900 MB: no recut. CI on the same commit: `check`, `migrations` and `smoke`
 passed. After it only this file changes.
+
+## Step 5: Łukasz's acceptance (2 December 2026)
+
+### The acceptance on `npm run dev:pg` (Łukasz, 16:11 to 16:18, the demo accounts): passed, no notes
+
+No migration (the slice has none). He checked:
+- as Łukasz (Owner) in Retail Co – DWH: Customer's ⋯ menu with "Write a definition…", the dialog, a definition of two
+  paragraphs with Polish letters, bold and a list; the tooltip on the concept's name with and without a definition;
+  "Edit definition…", Undo and Redo; an empty save clearing Sales' definition;
+- InfoCatalog: the concept's result line, the drawer's "Definition", a search by a word of the definition, Markdown, the
+  gap "No definition";
+- InfoDocumenter: a document's Overview (the concept's name and its entities apart), the data dictionary, Model
+  readiness with "Concepts without a definition", unticking it kept after reopening, a document from the baseline
+  without the definition, Markdown, the Polish label;
+- Anna (Modeler) writing one; a Reader and an archived workspace without the menu item, the tooltip shown.
+
+## Step 6: the closing (2 December 2026)
+
+### The docs
+
+- `docs/decisions.md`: **D-95** (new) with its two notes (the calls Łukasz made; Claude's technical calls, for his
+  approval); notes on D-42, D-46 (the concept menu; D-47's delete stays last), D-66 (the shared dialog), D-81 (Model
+  readiness and the Overview), D-91 (InfoCatalog's concept definition) and D-94 (slices 44 and 45).
+- `CLAUDE.md`: slice 43 in "What this is"; "A concept's definition" under the modules' extension points (the command,
+  the shared dialog, the tree's list item text, the readiness marker and the rule for a later check, the demo step);
+  slice 43's fixtures and helpers under Testing.
+- `docs/data-model-v2.md`: `concept.description_html` and `description_text` written since slice 43; the owner and
+  steward columns come with slice 44.
+- `docs/inventory-prototype-vs-app.md`: the concept's definition **done** (slice 43) with the deliberate differences;
+  InfoCatalog's owners, stewards and completeness in slices 44 and 45.
+- `docs/ideas.md`: the idea from PR 115 marked done in slice 43; four ideas it left (a concept panel on the right, the
+  concept in baselines' comparison, a tooltip on concept frames, rich text for every definition in documents).
+- `README.md`: slice 43's paragraph and its acceptance link.
+- `docs/known-limitations.md`: no change (nothing the slice leaves needs one).
+
+### The full run
+
+Run 46906810569 (step 4, on `6f4dceb9fdee9887860306c37dc8c25779fe1164`, which contains `dev`'s head) still counts for the
+final commit: every commit after it changes Markdown files only (`docs/`, `CLAUDE.md`, `README.md`), as CLAUDE.md's
+"Test runs" allows; `git diff --stat 6f4dceb..HEAD` lists only those files.

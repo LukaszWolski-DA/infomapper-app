@@ -36,7 +36,7 @@ docs (some are repeated below where they explain an item).
 | Projects and workspace | workspace export, export and delete, duplicate, transfer | – |
 | Settings and roles | inviting people by e-mail (slice 8 adds them at once instead) | database (AD-04) |
 | The look and the layout (slices 37 and 38) | "Proposals"; a canvas in a second window | InfoCatalog 3; the look **done** (slice 37, D-89), the layout **done** (slice 38, D-90); "All apps" **done** (slice 39, D-91) |
-| InfoCatalog | owners and stewards, completeness; proposals; ✦ Ask | slices 43 and 44, InfoCatalog 3; entry and search **done** (slice 39, D-91); lineage and impact, facets and the query line **done** (slice 40, D-92); the lineage table, Markdown and CSV and the details window **done** (slice 41, D-93); source systems and the catalog entry (description, examples, tags) **done** (slice 42, D-94) |
+| InfoCatalog | owners and stewards, completeness; proposals; ✦ Ask | slices 44 and 45, InfoCatalog 3; entry and search **done** (slice 39, D-91); lineage and impact, facets and the query line **done** (slice 40, D-92); the lineage table, Markdown and CSV and the details window **done** (slice 41, D-93); source systems and the catalog entry (description, examples, tags) **done** (slice 42, D-94) |
 | InfoDocumenter | logos, versions, links | idea (slice D); documents from a baseline and changes since a baseline **done** (slice 36, D-88) |
 
 ## Canvas
@@ -205,6 +205,17 @@ the app gives no warning.
 | --- | --- | --- | --- |
 | Data Vault 2.0 hints | the entity panel's hub or link name, business key, satellites by source system, unmapped attributes | `dvSection` (`settings.dv2`) | idea ("Data Vault hints in the entity panel"; not part of 7c, P12) |
 | Mixed-systems hint for combined mappings | a combined mapping across source systems suggests a business rule in a later layer (D-50) | **(uncertain)**: no function of its own found | decision only |
+| A concept's definition | "Write a definition…" / "Edit definition…" in the concept's ⋯ menu, the tooltip on its name, the Overview's and the dictionary's text, Model readiness's "Concepts without a definition", InfoCatalog's Definition | the concept menu (`data-cm="def"`), `richTarget`'s `con`, `conTip`, `dcondef`, `conDef`, `PLAT` | **done** (slice 43, D-95) |
+
+**Deliberate differences in slice 43** (D-95, `docs/prd/slice-43-acceptance.md`, step 1's § 8):
+- **Documents** print a concept's definition as plain text paragraphs, as the app prints every definition since slice 25
+  (K1 a); the prototype prints its HTML (`plain` → `richOrText`), entities' too.
+- **InfoCatalog** reads a concept's definition as an entity's (K3 a): one line under its result, its paragraphs in the
+  drawer and in Markdown; the prototype flattens a concept's everywhere (`plainLine`), since it stores HTML only for
+  concepts.
+- **A save after someone else's** keeps the text in the dialog with D-66's line; the prototype has no conflict.
+- **Existing documents** read the new readiness check ticked where "Entities without a definition" is, until their
+  options are next saved (K2 a); the prototype's check list is code, so every document has it.
 
 **Deliberate differences (slice 10a, D-61):**
 - An entity can be related to itself; the prototype refuses it (`createRel`). "Relate to itself" in the card header's
@@ -660,7 +671,7 @@ InfoCatalog".
 | Context kinds as tabs | projects, canvases, documents and baselines as kind tabs | the kind tabs | idea |
 | Catalog content | descriptions, examples and tags, the Catalog box and its dialog, the mark "Catalog", "#" searches, the tile's third bullet | the drawer, the results, the landing tile | built, slice 42 (D-94) |
 | Source systems as a kind | the "Source systems" kind tab, a system's details | the kind tabs, the drawer | built, slice 42 (D-94) |
-| Owners, stewards, completeness, "Catalog editors", notes | the rest of the catalog's content | the drawer, the dialog, the organization's settings | slices 43 and 44, InfoCatalog 3 |
+| Owners, stewards, completeness, "Catalog editors", notes | the rest of the catalog's content | the drawer, the dialog, the organization's settings | slices 44 and 45, InfoCatalog 3 |
 | Proposals | proposals to the modeller; InfoMapper's Proposals tab and inspector box | the drawer, InfoMapper's tabs | InfoCatalog 3 |
 | ✦ Ask | a question to an AI model | the search field | a separate decision (AD-41) |
 | The sign-in card | "One account for InfoMapper and InfoCatalog" | the sign-in page | – (the sign-in page is unchanged) |
@@ -721,7 +732,7 @@ conventions tab.
 **Deliberate differences in slice 42** (D-94, AD-44, `docs/prd/slice-42-acceptance.md`, step 1's § 11):
 - **The box's words:** "No catalog entry yet." (the prototype adds ": a longer description, examples, tags"); "Changed by
   {person}, {date}" (the prototype "Last changed by"); the examples as a short list (value, note, mark), not a table;
-  no owner or steward (slice 43).
+  no owner or steward (slice 44).
 - **Personal data** is S40-04's rule (C7 a), not the classification PII; the dialog's warning and the server's refusal
   are the PRD's words ("Personal data: made-up values only."); a reader never receives a real value; a writer sees a
   stored one marked "Real value on personal data: remove it or mark it made up".

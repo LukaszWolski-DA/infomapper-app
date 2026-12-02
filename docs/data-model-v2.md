@@ -275,7 +275,7 @@ format 18.
 | --- | --- | --- | --- |
 | standard columns | | | |
 | `name` | text | no | |
-| `description_html`, `description_text` | text | yes | rich text |
+| `description_html`, `description_text` | text | yes | the concept's definition, rich text as an entity's (D-42): sanitized HTML and its derived plain text, both null when empty; written since slice 43 (D-95, `setConceptDefinition`); no migration |
 | `color` | text | no | `#RRGGBB` from the workspace palette; violet is reserved for requirements (D-41) |
 | `sort_order` | integer | no | order in the left panel |
 
@@ -1002,5 +1002,5 @@ organization's tag list, by `catalog.organizationTags` (names only).
 
 CHECK `catalog_entry_not_empty_ck`: a description, an example or a tag; a save with every field empty soft-deletes the
 entry instead. Index `catalog_entry_workspace_ix` on `workspace_id` (live rows); Row Level Security on, no policies. Owner and
-steward columns come with slice 43. The local data file needs no new format for the table: it appears with the first
+steward columns come with slice 44 (slice 43 became a concept's definition, D-95). The local data file needs no new format for the table: it appears with the first
 entry. `pg:backup` and `pg:restore` carry it with KB's rows.
