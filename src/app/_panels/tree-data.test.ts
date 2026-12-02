@@ -15,7 +15,7 @@ import {
 } from "@/domain/__fixtures__/domain";
 import type { SourceChange, WorkspaceModel } from "@/domain/types";
 import { buildRequirementIndex } from "@/domain/model/requirement-index";
-import { allGroups, buildTree, filterConcepts, filterRequirements, filterSystems, isOpen, type TreeFilter } from "./tree-data";
+import { allGroups, buildTree, conceptTip, filterConcepts, filterRequirements, filterSystems, hasDefinition, isOpen, type TreeFilter } from "./tree-data";
 
 // Customer (customer_id, email) on canvas 1; Sales Order on canvas 2 only; concept Sales holds Sales Order.
 // CRM: crmprod.dbo.customer on canvas 1, crmprod.stage.orders nowhere.
@@ -237,5 +237,30 @@ describe("the level in the left panel (slice 15a, B-1, Q4)", () => {
 
   it("has no module tab without a module", () => {
     expect(tree.tabs).toEqual([]);
+  });
+});
+
+describe("a concept's definition in the Model tab (slice 43, S43-02)", () => {
+  it("carries the stored definition only where it is written, in the Model tab", () => {
+    const defined = buildTree({ ...model, concepts: [concept(ids.conceptCustomer, { description_html: "<p>Buyers.</p>", description_text: "Buyers." }), concept(ids.conceptSales)] }, items, ids.canvas1, [ids.canvas1]);
+    expect(defined.concepts[0]).toMatchObject({ definitionHtml: "<p>Buyers.</p>", definitionText: "Buyers." });
+    expect(defined.concepts[1]).not.toHaveProperty("definitionHtml");
+    expect(tree.concepts[0]).not.toHaveProperty("definitionText");
+  });
+
+  it("names the concept and its definition on one line, cut at 240 with '…'; without one, a hint for editors", () => {
+    const two = { name: "Customer", definitionText: "Everyone we sell to.\n\nA prospect is one too.\n- people\n- firms" };
+    expect(conceptTip(two, true)).toBe("Customer: Everyone we sell to. A prospect is one too. - people - firms");
+    const long = conceptTip({ name: "Customer", definitionText: "word ".repeat(100) }, false);
+    expect(long).toBe(`Customer: ${"word ".repeat(47)}word…`);
+    expect(long.slice("Customer: ".length)).toHaveLength(240);
+    expect(conceptTip({ name: "Sales" }, true)).toBe("Sales: no definition yet. Write one from its ⋯ menu.");
+    expect(conceptTip({ name: "Sales", definitionText: "  \n " }, false)).toBe("Sales: no definition yet.");
+  });
+
+  it("offers 'Edit definition…' only when the definition has words", () => {
+    expect(hasDefinition({ definitionText: "Buyers." })).toBe(true);
+    expect(hasDefinition({ definitionText: " \n\n " })).toBe(false);
+    expect(hasDefinition({})).toBe(false);
   });
 });

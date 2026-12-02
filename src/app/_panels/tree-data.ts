@@ -3,6 +3,7 @@
 
 import type { Uuid } from "@/domain/ids";
 import type { RequirementIndex } from "@/domain/model/requirement-index";
+import { cutLine, oneLine } from "@/domain/model/plain-text";
 import { isLogical } from "@/domain/model/levels";
 import { stereotypeIndex } from "@/domain/model/stereotypes";
 import { coverageParts } from "@/domain/model/requirements";
@@ -45,6 +46,9 @@ export interface TreeConcept {
   version: number;
   name: string;
   color: string;
+  /** The concept's definition (slice 43), in the Model tab only and only when written: its stored HTML and plain text. */
+  definitionHtml?: string;
+  definitionText?: string;
   entities: TreeEntity[];
 }
 
@@ -199,6 +203,8 @@ export function buildTree(
     version: c.version,
     name: c.name,
     color: c.color,
+    ...(c.description_html ? { definitionHtml: c.description_html } : {}),
+    ...(c.description_text ? { definitionText: c.description_text } : {}),
     entities: model.entities.filter((e) => e.concept_id === c.id && isLogical(e)).map((e) => treeEntity(e, stereotypes.name(e.stereotype))),
   }));
   const entityById = new Map(model.entities.map((e) => [e.id, e]));
@@ -378,3 +384,20 @@ export function allGroups(tree: TreeData, tab: string): string[] {
 
 /** Groups fold and the panel remembers it; while searching, every group is open without changing what is remembered. */
 export const isOpen = (shut: ReadonlySet<string>, key: string, q: string) => !!q.trim() || !shut.has(key);
+
+// ---- a concept's definition in the Model tab (slice 43) ----
+
+/** The tooltip's longest definition: 239 characters and "…" (the prototype's `conTip`). */
+export const CONCEPT_TIP_MAX = 240;
+
+/** Whether the concept's definition has words ("Write a definition…" or "Edit definition…"). */
+export const hasDefinition = (c: Pick<TreeConcept, "definitionText">): boolean => oneLine(c.definitionText) !== "";
+
+/**
+ * The concept's name's tooltip (slice 43, S43-02): "{name}: {the definition on one line, cut}", or "{name}: no
+ * definition yet." with " Write one from its ⋯ menu." for those who may edit.
+ */
+export function conceptTip(c: Pick<TreeConcept, "name" | "definitionText">, editable: boolean): string {
+  const line = cutLine(c.definitionText, CONCEPT_TIP_MAX);
+  return line ? `${c.name}: ${line}` : `${c.name}: no definition yet.${editable ? " Write one from its ⋯ menu." : ""}`;
+}

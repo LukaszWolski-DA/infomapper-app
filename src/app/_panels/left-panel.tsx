@@ -13,7 +13,8 @@
 import { newCardHeight } from "@/canvas/geometry";
 import { useCallback, useContext, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { TAB_DIALOGS } from "@/compose/tab-dialogs";
-import { createConceptAction, createEntityAction, renameConceptAction } from "@/app/_actions/model";
+import { createConceptAction, createEntityAction, renameConceptAction, setConceptDefinitionAction } from "@/app/_actions/model";
+import { RichTextEditDialog } from "@/ui/rich-text/rich-text-edit-dialog";
 import { createRequirementAction } from "@/app/_actions/requirement";
 import { KIND_NAMES } from "@/domain/model/requirements";
 import { useAction } from "@/app/_components/use-action";
@@ -52,9 +53,11 @@ import { requirementNameFocus } from "./requirements-section";
 import {
   allGroups,
   conceptGroup,
+  conceptTip,
   filterConcepts,
   filterRequirements,
   filterSystems,
+  hasDefinition,
   isOpen,
   requirementGroup,
   schemaGroup,
@@ -107,6 +110,9 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
   const [renaming, setRenaming] = useState<string | null>(null);
   const [addingConcept, setAddingConcept] = useState(false);
   const [deleting, setDeleting] = useState<TreeConcept | null>(null);
+  /** The concept whose definition is being written (slice 43): its id, so the dialog reads the newest row after a refusal. */
+  const [defining, setDefining] = useState<string | null>(null);
+  const definingConcept = defining ? (tree.concepts.find((c) => c.id === defining) ?? null) : null;
   const [addingTable, setAddingTable] = useState(false);
   const [importing, setImporting] = useState(false);
 
@@ -249,6 +255,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                       onClick={() => fold(key)}
                       onDoubleClick={editable ? () => setRenaming(c.id) : undefined}
                       testId="tree-concept-head"
+                      title={conceptTip(c, editable)}
                     >
                       {c.name}
                     </GroupHead>
@@ -288,6 +295,9 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                             </DropdownMenuItem>
                             <DropdownMenuItem className={itemClass} onSelect={() => setRenaming(c.id)}>
                               Rename <kbd className="text-small text-im-ink-3">Dbl-click</kbd>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className={itemClass} onSelect={() => setDefining(c.id)} data-testid="menu-concept-definition">
+                              {hasDefinition(c) ? "Edit definition…" : "Write a definition…"}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator className={MENU_SEPARATOR} />
                             <DropdownMenuItem className={cn(itemClass, "text-im-warn")} onSelect={() => setDeleting(c)}>
@@ -727,6 +737,18 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
       {addingTable && <NewSourceTableDialog workspaceId={workspaceId} systems={tree.systems.map((s) => s.name)} onClose={() => setAddingTable(false)} />}
       {TabDialog && <TabDialog workspaceId={workspaceId} openEntity={openEntity} openRelationship={openRelationship} onClose={closeTabDialog} />}
       {importing && importData && <ImportWizard workspaceId={workspaceId} data={importData} onClose={() => setImporting(false)} onImported={imported} />}
+      {definingConcept && (
+        <RichTextEditDialog
+          subtitle="Concept definition"
+          title={definingConcept.name}
+          html={definingConcept.definitionHtml ?? null}
+          text={definingConcept.definitionText ?? null}
+          onSave={(html) =>
+            saveRow(definingConcept, (v) => setConceptDefinitionAction(workspaceId, { conceptId: definingConcept.id, expectedVersion: v, definition: html }))
+          }
+          onClose={() => setDefining(null)}
+        />
+      )}
       {deleting && (
         <DeleteConceptDialog
           workspaceId={workspaceId}
@@ -769,6 +791,7 @@ function GroupHead({
   onDoubleClick,
   sticky,
   testId,
+  title,
 }: {
   open: boolean;
   count: number;
@@ -778,12 +801,15 @@ function GroupHead({
   onDoubleClick?: () => void;
   sticky?: boolean;
   testId: string;
+  /** The browser's tooltip (slice 43: a concept's definition). */
+  title?: string;
 }) {
   return (
     <button
       type="button"
       aria-expanded={open}
       data-testid={testId}
+      title={title}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       className={`flex min-h-target min-w-0 flex-1 items-center gap-[7px] bg-im-panel px-1.5 pb-[5px] pt-2 text-left text-[11.5px] text-im-ink-3 hover:text-im-ink ${sticky ? "sticky top-0 z-[2] w-full" : ""}`}

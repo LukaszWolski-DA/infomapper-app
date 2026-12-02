@@ -27,3 +27,19 @@ export function plainTextPair(value: string | null | undefined): RichTextPair {
  */
 export const shownHtml = (html: string | null | undefined, text: string | null | undefined): string | null =>
   html?.trim() ? html : plainTextPair(text).html;
+
+/**
+ * A stored plain text on one line (slice 43): its paragraphs, list items and line breaks become one space, the ends
+ * trimmed. The plain text holds no markup (`rich-text.ts`' `plain`), so no HTML is read. Used by a concept's tooltip and
+ * InfoCatalog's result line (`definitionLine`).
+ */
+export const oneLine = (text: string | null | undefined): string => (text ?? "").replace(/\s+/gu, " ").trim();
+
+/**
+ * One line cut to `max` characters with "…" (slice 43, the prototype's `conTip`): the first `max - 1` characters, the
+ * spaces before the mark dropped, then "…"; a line that fits stays as it is.
+ */
+export function cutLine(text: string | null | undefined, max: number): string {
+  const line = oneLine(text);
+  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
+}
