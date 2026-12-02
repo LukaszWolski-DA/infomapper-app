@@ -23,7 +23,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { addAllDemoData } from "../src/compose/seed";
+import { addLatestDemoData } from "../src/compose/seed";
 import { resetDevData } from "../src/data/local/dev-data";
 import { SEED_IDS } from "../src/data/local/seed";
 import { uuidv7 } from "../src/domain/ids";
@@ -1014,7 +1014,7 @@ async function main() {
   let db: DevDb | undefined;
   await resetDevData(DATA, (d) => {
     // slice 42: with InfoCatalog's demo entries and one more that draws every part of the box
-    addAllDemoData(d);
+    addLatestDemoData(d);
     longNames(d, named(d, "workspace", "Retail Co – DWH").id);
     richEntry(d, named(d, "workspace", "Retail Co – DWH").id);
     // slice 39: InfoMate holds InfoCatalog's licence in the check's own file, for the landing zone and the search
