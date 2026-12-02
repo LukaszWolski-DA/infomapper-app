@@ -85,9 +85,20 @@ function entryInputOf(input: unknown): CatalogEntrySave | null {
   if (!x || typeof x.org !== "string" || typeof x.ref !== "string") return null;
   if (x.version !== null && !(typeof x.version === "number" && Number.isInteger(x.version))) return null;
   if (!isText(x.description, 20_000) || !isText(x.tags, 5_000) || !Array.isArray(x.examples) || x.examples.length > 50) return null;
+  // slice 44: the owner and the steward, absent when the dialog does not send them (kept as stored)
+  if ((x.owner !== undefined && !isText(x.owner, 1_000)) || (x.steward !== undefined && !isText(x.steward, 1_000))) return null;
   const examples = x.examples.map((e) => (e && isText(e.value, 2_000) && isText(e.note, 2_000) && typeof e.madeUp === "boolean" ? { value: e.value, note: e.note, madeUp: e.madeUp } : null));
   if (examples.some((e) => !e)) return null;
-  return { org: x.org, ref: x.ref, version: x.version, description: x.description, tags: x.tags, examples: examples as CatalogEntrySave["examples"] };
+  return {
+    org: x.org,
+    ref: x.ref,
+    version: x.version,
+    description: x.description,
+    tags: x.tags,
+    examples: examples as CatalogEntrySave["examples"],
+    ...(x.owner !== undefined ? { owner: x.owner } : {}),
+    ...(x.steward !== undefined ? { steward: x.steward } : {}),
+  };
 }
 
 /**
@@ -109,11 +120,14 @@ export async function saveCatalogEntryAction(input: CatalogEntrySave): Promise<A
   });
 }
 
-/** Slice 42 (S42-04): the organization's tags for the entry dialog's chips; null unless the person writes there. */
-export async function catalogEntryTagsAction(org: string, ref: string): Promise<{ ok: true; tags: string[] } | { ok: false }> {
+/**
+ * Slice 42 (S42-04): the organization's tags for the entry dialog's chips; slice 44 (S44-01): with its people's names for
+ * the owner and steward fields. Nothing unless the person writes there.
+ */
+export async function catalogEntryTagsAction(org: string, ref: string): Promise<{ ok: true; tags: string[]; people: string[] } | { ok: false }> {
   const session = await getSession();
   if (!session || typeof org !== "string" || typeof ref !== "string") return { ok: false };
   const readable = await catalogReadableFor(session.user.id, session.unlocked);
-  const tags = await catalogEntryTags(session.user.id, session.unlocked, readable, org, ref);
-  return tags ? { ok: true, tags } : { ok: false };
+  const found = await catalogEntryTags(session.user.id, session.unlocked, readable, org, ref);
+  return found ? { ok: true, tags: found.tags, people: found.people } : { ok: false };
 }

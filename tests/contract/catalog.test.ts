@@ -5,6 +5,8 @@
 // and two more InfoMate workspaces with Łukasz alone as their owner, one shown and one not. The readers: Łukasz (a role
 // everywhere), Anna and Piotr (members without a role in some), Kasia (a guest in InfoMate, a member of Retail Co, which
 // holds no licence) and Marek (Retail Co only).
+// Slice 44 (S44-01, S44-03): the entries carry owners and stewards, and InfoMate has catalog editors: Piotr (live), Anna
+// (taken away) and Kasia (a row although she is a guest there: it gives her nothing).
 //
 // The local adapter always runs (in `npm test`). Postgres runs when INFOMAPPER_CONTRACT_DB names a database on this
 // machine (CI's container): the suite uses a database of its own beside it (`{name}_catalog`), made when missing.
@@ -25,7 +27,7 @@ import { getPool } from "@/data/postgres/pool";
 import { createPostgresDataStore } from "@/data/postgres/store";
 import type { CatalogScope } from "@/domain/catalog/read";
 import type { Workspace, WorkspaceMember } from "@/domain/types";
-import { ENTRY_ITEM_COLUMNS, type CatalogEntry } from "@/modules/infocatalog/domain/types";
+import { ENTRY_ITEM_COLUMNS, type CatalogEditor, type CatalogEntry } from "@/modules/infocatalog/domain/types";
 import { assertLocalDatabase, AT, contractRows, preparePostgres, spreadAll } from "./shared";
 
 const SHOWN = "01a0f9e9-2039-7a10-8c11-000000000001";
@@ -49,8 +51,8 @@ function catalogRows(): DevDb {
   // a different live entity for each (one live entry per item: the partial unique index)
   const liveEntities = db.entity.filter((e) => e.deleted_at === null);
   const entity = (n: number) => liveEntities[n]!.id;
-  const rows = db as unknown as { catalog_entry: CatalogEntry[] };
-  const entry = (n: number, workspaceId: string, tags: string[], deleted = false): CatalogEntry => ({
+  const rows = db as unknown as { catalog_entry: CatalogEntry[]; catalog_editor: CatalogEditor[] };
+  const entry = (n: number, workspaceId: string, tags: string[], deleted = false, owner: string | null = null, steward: string | null = null): CatalogEntry => ({
     id: `01a0f9e9-2039-7a10-8c42-00000000000${n}`,
     workspace_id: workspaceId,
     ...(Object.fromEntries(ENTRY_ITEM_COLUMNS.map((c) => [c, null])) as Pick<CatalogEntry, (typeof ENTRY_ITEM_COLUMNS)[number]>),
@@ -58,6 +60,8 @@ function catalogRows(): DevDb {
     description: `Entry ${n}`,
     examples: [],
     tags,
+    owner_text: owner,
+    steward_text: steward,
     version: 1,
     created_at: at,
     created_by: by,
@@ -66,11 +70,24 @@ function catalogRows(): DevDb {
     deleted_at: deleted ? at : null,
   });
   rows.catalog_entry = [
-    entry(1, SEED_IDS.wsRetailDwh, ["Core", "KPI"]),
-    entry(2, HIDDEN, ["Secret plan", "core"]),
-    entry(3, SHOWN, ["Gone"], true),
-    entry(4, SEED_IDS.wsSales, ["Other organization"]),
+    entry(1, SEED_IDS.wsRetailDwh, ["Core", "KPI"], false, "Finance team", null),
+    entry(2, HIDDEN, ["Secret plan", "core"], false, null, "Ewa Zielińska (ERP)"),
+    entry(3, SHOWN, ["Gone"], true, "Gone owner", null),
+    entry(4, SEED_IDS.wsSales, ["Other organization"], false, "Another organization's owner", null),
   ];
+  // slice 44: InfoMate's catalog editors
+  const editor = (n: number, userId: string, deleted = false): CatalogEditor => ({
+    id: `01a0f9e9-2039-7a10-8c44-00000000000${n}`,
+    organization_id: SEED_IDS.orgInfoMate,
+    user_id: userId,
+    version: 1,
+    created_at: at,
+    created_by: by,
+    updated_at: at,
+    updated_by: by,
+    deleted_at: deleted ? at : null,
+  });
+  rows.catalog_editor = [editor(1, SEED_IDS.userPiotr), editor(2, SEED_IDS.userAnna, true), editor(3, SEED_IDS.userKasia)];
   return spreadAll(db);
 }
 
@@ -92,13 +109,17 @@ async function catalogReads(store: DataStore): Promise<Record<string, unknown>> 
   }
   out["readable lukasz, InfoMate locked"] = await store.catalog.readable(READERS.lukasz, new Set([SEED_IDS.orgRetailCo]));
   out["read lukasz InfoMate, InfoMate locked"] = await store.catalog.read(READERS.lukasz, new Set([SEED_IDS.orgRetailCo]), scopes.InfoMate!, CATALOG_TABLES);
-  // slice 42 (S42-04): the organization's tags, across every live workspace of it, names only
+  // slice 42 (S42-04), slice 44 (step 1's Q2): the organization's tags, used names and members' names, across every live
+  // workspace of it, names only
   for (const [reader, userId] of Object.entries(READERS)) {
-    out[`tags ${reader} InfoMate`] = sortedTags(await store.catalog.organizationTags(userId, ALL_UNLOCKED, SEED_IDS.orgInfoMate, "catalog_entry"));
+    out[`suggestions ${reader} InfoMate`] = sortedSuggestions(await store.catalog.organizationSuggestions(userId, ALL_UNLOCKED, SEED_IDS.orgInfoMate, "catalog_entry"));
   }
-  out["tags lukasz InfoMate, InfoMate locked"] = await store.catalog.organizationTags(READERS.lukasz, new Set([SEED_IDS.orgRetailCo]), SEED_IDS.orgInfoMate, "catalog_entry");
+  out["suggestions lukasz InfoMate, InfoMate locked"] = await store.catalog.organizationSuggestions(READERS.lukasz, new Set([SEED_IDS.orgRetailCo]), SEED_IDS.orgInfoMate, "catalog_entry");
   return out;
 }
+
+/** The suggestions in a stable order (each adapter keeps its own stored order). */
+const sortedSuggestions = (s: { tags: string[][]; people: string[]; members: string[] }) => ({ tags: sortedTags(s.tags), people: [...s.people].sort(), members: [...s.members].sort() });
 
 /** The tag arrays in a stable order (each adapter keeps its own stored order). */
 const sortedTags = (tags: string[][]) => tags.map((t) => t.join("|")).sort();
@@ -146,16 +167,29 @@ describe("the catalog index on the local adapter (S39-02)", () => {
     expect(ids("read marek Retail Co")).toBeNull();
   });
 
-  it("reads the organization's tags across all its live workspaces, those the person does not read too; names only", () => {
-    // Anna does not read "Catalog – hidden", but its tags are the organization's list; a deleted entry and another
-    // organization's leave nothing
-    expect(local["tags lukasz InfoMate"]).toEqual(["Core|KPI", "Secret plan|core"]);
-    expect(local["tags anna InfoMate"]).toEqual(["Core|KPI", "Secret plan|core"]);
-    expect(local["tags piotr InfoMate"]).toEqual(local["tags lukasz InfoMate"]);
+  it("reads the organization's tags and names across all its live workspaces, those the person does not read too; names only", () => {
+    // Anna does not read "Catalog – hidden", but its tags and names are the organization's list; a deleted entry and
+    // another organization's leave nothing; the members are InfoMate's (Kasia, a guest there, is none)
+    const lukasz = { tags: ["Core|KPI", "Secret plan|core"], people: ["Ewa Zielińska (ERP)", "Finance team"], members: ["Anna Nowak", "Piotr Wiśniewski", "Łukasz"].sort() };
+    expect(local["suggestions lukasz InfoMate"]).toEqual(lukasz);
+    expect(local["suggestions anna InfoMate"]).toEqual(lukasz);
+    expect(local["suggestions piotr InfoMate"]).toEqual(lukasz);
     // a guest and a person of another organization: none; nor with the organization locked
-    expect(local["tags kasia InfoMate"]).toEqual([]);
-    expect(local["tags marek InfoMate"]).toEqual([]);
-    expect(local["tags lukasz InfoMate, InfoMate locked"]).toEqual([]);
+    const none = { tags: [], people: [], members: [] };
+    expect(local["suggestions kasia InfoMate"]).toEqual(none);
+    expect(local["suggestions marek InfoMate"]).toEqual(none);
+    expect(local["suggestions lukasz InfoMate, InfoMate locked"]).toEqual(none);
+  });
+
+  it("makes a member who is a catalog editor a writer in every readable workspace that is not archived (S44-03)", () => {
+    const writable = (key: string) =>
+      (local[key] as { editor: boolean; workspaces: { name: string; writable: boolean }[] }[]).map((o) => [o.editor, o.workspaces.filter((w) => w.writable).map((w) => w.name).sort()]);
+    // Piotr: a Reviewer in Retail, no role in "Catalog - shown", no role in the archived Bank X
+    expect(writable("readable piotr")).toEqual([[true, ["Catalog – shown", retail].sort()]]);
+    // the right taken from Anna: her Modeler role in Retail still writes, "Catalog - shown" does not
+    expect(writable("readable anna")).toEqual([[false, [retail]]]);
+    // the row of a guest gives nothing
+    expect(writable("readable kasia")).toEqual([]);
   });
 
   it("reads InfoCatalog's entries with the catalog's rows, only the readable workspaces' live ones", () => {

@@ -14,7 +14,7 @@
 // Slice 42, step 6: InfoCatalog's entries on a third of each workspace's entities, attributes, source tables, source
 // columns and mappings (a description of about 200 characters, two examples, two or three tags of a list of 30), unless
 // BENCH_ENTRIES=0; timed besides: a "#" search, the save (`catalogEntryState`, `saveCatalogEntry` and the store's write)
-// and the organization's tags (`catalog.organizationTags`).
+// and the organization's tags (`catalog.organizationTags`; since slice 44 `catalog.organizationSuggestions`, with the names).
 // Run: npx tsx scripts/bench-catalog.ts
 //      BENCH_PG=postgres://user@127.0.0.1:<port>/<empty database> npx tsx scripts/bench-catalog.ts   (also Postgres;
 //      a database on this machine only, emptied first, never infomapper-dev)
@@ -306,7 +306,7 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   const entries = once.snapshots.reduce((n, s) => n + ((s.modules as unknown as Record<string, readonly unknown[]>).catalog_entry ?? []).length, 0);
   console.log(`    ${entries.toLocaleString("en")} catalog entries`);
   let tags = 0;
-  await time("the organization's tags (catalog.organizationTags)", async () => (tags = (await store.catalog.organizationTags(SEED_IDS.userLukasz, unlocked, SEED_IDS.orgInfoMate, "catalog_entry")).length));
+  await time("the organization's suggestions (catalog.organizationSuggestions)", async () => (tags = (await store.catalog.organizationSuggestions(SEED_IDS.userLukasz, unlocked, SEED_IDS.orgInfoMate, "catalog_entry")).tags.length));
   console.log(`      ${tags.toLocaleString("en")} entries' tag lists`);
   if (side === "local adapter" && retail && customer) {
     const ref = `entity:${retail.workspace.id}:${customer.id}`;

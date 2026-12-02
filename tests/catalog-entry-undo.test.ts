@@ -71,6 +71,7 @@ function save(rows: Rows, target: EntryTarget, description: string, ctx = makeCt
     current,
     knownVersion: current?.version ?? null,
     organizationTags: [],
+    organizationPeople: [],
     nameOf: () => "Anna Nowak",
     timeOf: (x) => x,
   };

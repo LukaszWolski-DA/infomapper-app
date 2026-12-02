@@ -41,7 +41,9 @@ import { entryAt, entryTargetOf, tagList, type EntryState } from "@/modules/info
 import { personalDataRule } from "@/modules/infocatalog/domain/personal-data";
 import { catalogBoxView, type CatalogBoxView } from "@/modules/infocatalog/domain/entry-view";
 import { withEntries } from "@/modules/infocatalog/domain/entry-items";
-import { INFOCATALOG_TABLES, type CatalogEntry } from "@/modules/infocatalog/domain/types";
+import { INFOCATALOG_TABLES, type CatalogEditor, type CatalogEntry } from "@/modules/infocatalog/domain/types";
+import { eventWorkspaceOf, type EditorsState } from "@/modules/infocatalog/domain/editors";
+import { peopleList } from "@/modules/infocatalog/domain/people";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
 import { getDataStore, type DataStore } from "@/data";
@@ -501,16 +503,29 @@ function catalogBoxOf(
   });
 }
 
+/** Slice 44: what the entry dialog suggests: the organization's tags and the names of its people (`peopleList`). */
+export interface EntrySuggestions {
+  readonly tags: string[];
+  readonly people: string[];
+}
+
+/** The organization's suggestions from one port read (slice 44, step 1's Q2: it replaced the tags' read). */
+async function organizationSuggestionsOf(store: DataStore, userId: Uuid, unlocked: ReadonlySet<Uuid>, organizationId: Uuid): Promise<EntrySuggestions> {
+  const read = await store.catalog.organizationSuggestions(userId, unlocked, organizationId, "catalog_entry");
+  return { tags: tagList(read.tags), people: peopleList(read.members, read.people) };
+}
+
 /**
- * Slice 42 (S42-04): the organization's tag list for the entry dialog, names only, across every workspace of the
- * organization (the PRD's option a); null unless the person may write catalog entries in the item's workspace.
+ * Slice 42 (S42-04), slice 44 (S44-01): the organization's tag list and its people's names for the entry dialog, names
+ * only, across every workspace of the organization (the PRD's option a); null unless the person may write catalog
+ * entries in the item's workspace (catalog editors included).
  */
-export async function catalogEntryTags(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], org: Uuid, refText: string): Promise<string[] | null> {
+export async function catalogEntryTags(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], org: Uuid, refText: string): Promise<EntrySuggestions | null> {
   const ref = parseItemRef(refText);
   const organization = readable.find((o) => o.id === org);
   const workspace = ref && organization?.workspaces.find((w) => w.id === ref.workspaceId);
   if (!organization || !workspace?.writable) return null;
-  return tagList(await getDataStore(STORE_SCHEMA).catalog.organizationTags(userId, unlocked, organization.id, "catalog_entry"));
+  return organizationSuggestionsOf(getDataStore(STORE_SCHEMA), userId, unlocked, organization.id);
 }
 
 /** S41-03: one item as Markdown, read as its drawer is (the same rights), with every item of its Lineage. */
@@ -627,6 +642,7 @@ export async function catalogEntryState(
   const target = item ? entryTargetOf(item, lineage.target(item)) : null;
   const entries = ((snapshot.modules as Record<string, readonly unknown[]>).catalog_entry ?? []) as readonly CatalogEntry[];
   const names = new Map(snapshot.people.map((p) => [p.id, p.display_name]));
+  const suggestions = await organizationSuggestionsOf(store, userId, unlocked, organization.id);
   return {
     workspace: { id: workspace.id, name: workspace.name, archived: workspace.archived },
     writable: workspace.writable,
@@ -634,8 +650,39 @@ export async function catalogEntryState(
     personalData: !!item && personalDataRule(snapshot, { lookup: lineage.requirements.lookup, target: lineage.target })(item) === true,
     current: target ? entryAt(entries, target) : null,
     knownVersion,
-    organizationTags: tagList(await store.catalog.organizationTags(userId, unlocked, organization.id, "catalog_entry")),
+    organizationTags: suggestions.tags,
+    organizationPeople: suggestions.people,
     nameOf: (id) => names.get(id) ?? "Someone",
     timeOf: (iso) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`,
   };
 }
+
+/**
+ * Slice 44 (S44-03): what the catalog editors' write reads before its command: the organization, the actor's
+ * organization role (through `store.organizations.getMember`, so `runCommand` reads it again inside the write), the
+ * licence, the members and the editors' rows, and the workspace whose log takes the change events (`eventWorkspaceOf`:
+ * the page's, or the person's first live, not archived one there). Null for an organization that does not exist.
+ */
+export async function catalogEditorsState(store: DataStore, userId: Uuid, organizationId: Uuid, pageWorkspaceId: Uuid | null): Promise<EditorsState | null> {
+  const organization = await store.organizations.get(organizationId);
+  if (!organization || organization.deleted_at !== null) return null;
+  const [member, licences, people, mine] = await Promise.all([
+    store.organizations.getMember(organizationId, userId),
+    store.organizations.listLicences(organizationId),
+    store.catalog.organizationEditors(organizationId),
+    store.workspaces.listForUser(userId),
+  ]);
+  const names = new Map(people.members.map((m) => [m.userId, m.name]));
+  return {
+    organization: { id: organization.id, name: organization.name },
+    actorRole: member?.role ?? null,
+    licensed: licences.some((l) => l.deleted_at === null && l.module === "infocatalog"),
+    members: new Set(people.members.map((m) => m.userId)),
+    rows: people.editors as unknown as CatalogEditor[],
+    eventWorkspaceId: eventWorkspaceOf(pageWorkspaceId, organizationId, mine),
+    nameOf: (id) => names.get(id) ?? "Someone",
+    timeOf: (iso) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`,
+  };
+}
+
+export { setCatalogEditors, EDITOR_TEXTS, type EditorsInput, type EditorsState } from "@/modules/infocatalog/domain/editors";

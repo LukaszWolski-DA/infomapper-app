@@ -9,6 +9,7 @@ import { foldText } from "@/domain/catalog/fold";
 import { ARCHIVED_MESSAGE, domainError } from "@/domain/errors";
 import type { Uuid } from "@/domain/ids";
 import type { LineageTarget } from "@/domain/model/lineage";
+import { normalName, peopleKindOf, spelledName } from "./people";
 import { ENTRY_ITEM_COLUMNS, ENTRY_LIMITS, type CatalogEntry, type CatalogExample, type EntryItemColumn } from "./types";
 
 /** The refusals' words (step 1's § 8; the PRD's for the tags, personal data and a stale version). */
@@ -25,6 +26,10 @@ export const ENTRY_TEXTS = {
   changed: (person: string, time: string) => `${person} changed this entry at ${time}. Your text is kept below: copy what you need, then reopen.`,
   removed: "This entry was removed meanwhile. Your text is kept below: copy what you need, then reopen.",
   nothing: "Nothing to change.",
+  // slice 44 (S44-01)
+  name: "A name is at most 80 characters.",
+  noPeople: "This item has no owner or steward of its own.",
+  requirementOwner: "A requirement's owner is kept in InfoMapper, on the requirement.",
 } as const;
 
 /** Where an item's entry is: the column and the id (C1 a). */
@@ -97,6 +102,12 @@ export interface EntryInput {
   readonly examples: readonly { readonly value: string; readonly note: string; readonly madeUp: boolean }[];
   /** The tags field as typed: commas between the tags. */
   readonly tags: string;
+  /**
+   * Slice 44 (S44-01): the owner and the data steward as typed; empty clears it (the item follows its parent again).
+   * Absent: kept as stored (a dialog that does not show the field).
+   */
+  readonly owner?: string;
+  readonly steward?: string;
 }
 
 /** What the server read before the save (`catalogEntryState`). */
@@ -114,6 +125,8 @@ export interface EntryState {
   readonly knownVersion: number | null;
   /** The organization's tag list (`tagList`). */
   readonly organizationTags: readonly string[];
+  /** Slice 44: the names the organization already knows (`peopleList`): a typed name takes their spelling (R2 b). */
+  readonly organizationPeople: readonly string[];
   /** A person's name, for the stale refusal. */
   readonly nameOf: (userId: Uuid) => string;
   /** A time's words, for the stale refusal (the server's; the dialog redraws it in the browser's zone). */
@@ -155,23 +168,46 @@ export function saveCatalogEntry(ctx: CommandContext, state: EntryState, input: 
   const parsed = parseTags(input.tags, state.organizationTags);
   if ("refusal" in parsed) return fail(domainError("invalid", parsed.refusal));
   const tags = parsed.tags;
+  // slice 44 (S44-01): the owner and the steward, by what the item's kind may set
+  const kind = peopleKindOf(target);
+  const person = (typed: string | undefined, stored: string | null, allowed: boolean, refusal: string): { name: string | null } | { refusal: string } => {
+    if (typed === undefined) return { name: stored };
+    const name = normalName(typed);
+    if (!name) return { name: null };
+    if (!allowed) return { refusal };
+    if (name.length > ENTRY_LIMITS.name) return { refusal: ENTRY_TEXTS.name };
+    return { name: spelledName(name, state.organizationPeople) };
+  };
+  const owner = person(input.owner, state.current?.owner_text ?? null, kind === "both", kind === "steward" ? ENTRY_TEXTS.requirementOwner : ENTRY_TEXTS.noPeople);
+  if ("refusal" in owner) return fail(domainError("invalid", owner.refusal));
+  const steward = person(input.steward, state.current?.steward_text ?? null, kind !== "none", ENTRY_TEXTS.noPeople);
+  if ("refusal" in steward) return fail(domainError("invalid", steward.refusal));
+  const owner_text = owner.name;
+  const steward_text = steward.name;
 
   // the version the dialog opened with (AD-12): someone else's save meanwhile is never overwritten
   const current = state.current;
   if (current ? current.version !== state.knownVersion : state.knownVersion !== null) return changedMeanwhile(state);
 
-  const empty = !description && !examples.length && !tags.length;
+  const empty = !description && !examples.length && !tags.length && !owner_text && !steward_text;
   if (!current) {
     if (empty) return fail(domainError("invalid", ENTRY_TEXTS.nothing));
     const items = Object.fromEntries(ENTRY_ITEM_COLUMNS.map((c) => [c, c === target.column ? target.id : null])) as Pick<CatalogEntry, EntryItemColumn>;
-    const row: CatalogEntry = { ...newRowColumns(ctx), workspace_id: state.workspace.id, ...items, description, examples, tags };
+    const row: CatalogEntry = { ...newRowColumns(ctx), workspace_id: state.workspace.id, ...items, description, examples, tags, owner_text, steward_text };
     return { ok: true, value: { entry: row }, writeSet: buildWriteSet(ctx, state.workspace.id, [{ kind: "insert", table: "catalog_entry", row }]) };
   }
   if (empty) {
     const row = nextVersion(ctx, current, { deleted_at: ctx.now });
     return { ok: true, value: { entry: null }, writeSet: buildWriteSet(ctx, state.workspace.id, [{ kind: "update", table: "catalog_entry", before: current, row }]) };
   }
-  if (description === current.description && sameJson(examples, current.examples) && sameJson(tags, current.tags)) return fail(domainError("invalid", ENTRY_TEXTS.nothing));
-  const row = nextVersion(ctx, current, { description, examples, tags });
+  if (
+    description === current.description &&
+    sameJson(examples, current.examples) &&
+    sameJson(tags, current.tags) &&
+    owner_text === (current.owner_text ?? null) &&
+    steward_text === (current.steward_text ?? null)
+  )
+    return fail(domainError("invalid", ENTRY_TEXTS.nothing));
+  const row = nextVersion(ctx, current, { description, examples, tags, owner_text, steward_text });
   return { ok: true, value: { entry: row }, writeSet: buildWriteSet(ctx, state.workspace.id, [{ kind: "update", table: "catalog_entry", before: current, row }]) };
 }

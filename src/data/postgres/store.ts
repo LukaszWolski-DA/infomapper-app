@@ -24,9 +24,9 @@ import { catalogReadOf } from "../catalog";
 import { CATALOG_WITH_DELETED, CATALOG_WORKSPACE_TABLES } from "@/domain/catalog/read";
 import { catalogReadable, type CatalogRightsInput } from "@/domain/permissions";
 import { CORE_SCHEMA } from "../local/schema";
-import { newestImportFirst, oldestChangeFirst } from "../order";
+import { byMemberName, newestImportFirst, oldestChangeFirst } from "../order";
 import type { DataStore } from "../ports";
-import type { AnyRow, StoreSchema } from "../rows";
+import { assertWorkspaceTable, type AnyRow, type StoreSchema } from "../rows";
 import { getPool, readTransaction, type Queryable } from "./pool";
 import { dropStep, historyState, nextStep } from "./undo-history";
 import { applyWriteSet } from "./write";
@@ -89,6 +89,10 @@ export function createPostgresDataStore(schema: StoreSchema = CORE_SCHEMA): Data
       licences: (await ofOrgs("organization_licence")) as never,
       workspaces: (await ofOrgs("workspace")) as never,
       workspaceMembers: (await readTable(db, schema, "workspace_member", { where: "user_id = $1", params: [userId] })) as never,
+      // slice 44: the person's live rows of the catalog editors' table the composition root names
+      editors: schema.catalogEditors
+        ? ((await readTable(db, schema, schema.catalogEditors, { where: "user_id = $1 and deleted_at is null", params: [userId] })) as never)
+        : [],
     };
   };
 
@@ -110,9 +114,8 @@ export function createPostgresDataStore(schema: StoreSchema = CORE_SCHEMA): Data
     return { app_user: users, workspace_member: members, change_event: authors };
   };
 
-  const moduleTable = (table: string) => {
-    if (!schema.rules[table]) throw new Error(`The store does not know the table ${table}.`);
-  };
+  // slice 44: a workspace's module table only (an organization's own table has no workspace to read it by)
+  const moduleTable = (table: string) => assertWorkspaceTable(schema, table);
 
   return {
     users: {
@@ -176,18 +179,36 @@ export function createPostgresDataStore(schema: StoreSchema = CORE_SCHEMA): Data
           return catalogReadOf(rows, readable, scope, modules as never);
         });
       },
-      // slice 42: names only, across the organization's live workspaces, for a person who reads its catalog
-      organizationTags: async (userId, unlocked, organizationId, table) => {
+      // slice 42, slice 44: names only, across the organization's live workspaces, for a person who reads its catalog
+      organizationSuggestions: async (userId, unlocked, organizationId, table) => {
         moduleTable(table);
         return inTransaction(async (db) => {
-          if (!catalogReadable(await catalogRights(db, userId, unlocked)).some((o) => o.id === organizationId)) return [];
+          if (!catalogReadable(await catalogRights(db, userId, unlocked)).some((o) => o.id === organizationId)) return { tags: [], people: [], members: [] };
           const rows = await readTable(db, schema, table, {
             where: "deleted_at is null and workspace_id in (select id from workspace where organization_id = $1 and deleted_at is null)",
             params: [organizationId],
           });
-          return rows.map((r) => (Array.isArray(r.tags) ? (r.tags as string[]) : []));
+          const members = await db.query<{ display_name: string }>(
+            "select u.display_name from app_user u join organization_member m on m.user_id = u.id where m.organization_id = $1 order by u.display_name, u.id",
+            [organizationId],
+          );
+          return {
+            tags: rows.map((r) => (Array.isArray(r.tags) ? (r.tags as string[]) : [])),
+            people: rows.flatMap((r) => [r.owner_text, r.steward_text].filter((v): v is string => typeof v === "string")),
+            members: members.rows.map((r) => r.display_name),
+          };
         });
       },
+      // slice 44: the organization's members by name and its editors' rows (no rights here: the callers check)
+      organizationEditors: async (organizationId) =>
+        inTransaction(async (db) => {
+          const members = await db.query<{ id: Uuid; display_name: string }>(
+            "select u.id, u.display_name from app_user u join organization_member m on m.user_id = u.id where m.organization_id = $1",
+            [organizationId],
+          );
+          const editors = schema.catalogEditors ? await readTable(db, schema, schema.catalogEditors, { where: "organization_id = $1", params: [organizationId] }) : [];
+          return { members: members.rows.map((r) => ({ userId: r.id, name: r.display_name })).sort(byMemberName), editors: editors as never };
+        }),
     },
 
     modules: {

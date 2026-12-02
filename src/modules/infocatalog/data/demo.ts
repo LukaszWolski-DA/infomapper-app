@@ -9,7 +9,7 @@
 import type { DevDb } from "@/data/local/schema";
 import { seedId } from "@/data/local/seed-model";
 import type { Uuid } from "@/domain/ids";
-import { ENTRY_ITEM_COLUMNS, type CatalogEntry, type CatalogExample, type EntryItemColumn } from "../domain/types";
+import { ENTRY_ITEM_COLUMNS, type CatalogEditor, type CatalogEntry, type CatalogExample, type EntryItemColumn } from "../domain/types";
 
 export interface CatalogDemoTarget {
   readonly workspaceId: Uuid;
@@ -84,6 +84,8 @@ export function addCatalogDemo(db: DevDb & { catalog_entry?: CatalogEntry[] }, t
       description: d.description,
       examples: d.examples.map((x) => ({ ...x })),
       tags: [...d.tags],
+      owner_text: null,
+      steward_text: null,
       version: 1,
       created_at: at,
       created_by: t.writerId,
@@ -92,5 +94,86 @@ export function addCatalogDemo(db: DevDb & { catalog_entry?: CatalogEntry[] }, t
       deleted_at: null,
     });
   }
+  return true;
+}
+
+// ---- slice 44: owners, stewards and a catalog editor ----
+
+/** Where slice 44's demo goes: the workspace and organization, the entries' writer, the editor and who granted it. */
+export interface ResponsibilityDemoTarget extends CatalogDemoTarget {
+  readonly organizationId: Uuid;
+  /** Piotr Wiśniewski (a Reviewer there), made a catalog editor. */
+  readonly editorId: Uuid;
+  /** Łukasz, the organization's owner, who granted it. */
+  readonly grantorId: Uuid;
+}
+
+/**
+ * Slice 44's demo (PRD section 3, the prototype's `up9` and `up11`): CRM's owner "Piotr Wiśniewski" and steward "Anna
+ * Nowak" (so its tables and columns inherit them), Sales Order's owner "Finance team", order_header's steward "Ewa
+ * Zielińska (ERP, outside InfoLabs)", Customer.email's own owner "Łukasz" (Customer has none, so the attribute sets its
+ * own); Piotr Wiśniewski a catalog editor of the organization, granted by Łukasz. On top of slice 42's entries (CRM's and
+ * Customer.email's are changed, the other two are new). Run by the seed, the reset, `npm run demo`, `ui:check` and slice
+ * 44's fixtures; never by an earlier fixture or `pg:seed`. False when slice 42's entries are missing, an item is missing,
+ * or it ran already.
+ */
+export const DEMO_PEOPLE: readonly { readonly key: string; readonly column: EntryItemColumn; readonly find: (db: DevDb, ws: Uuid) => Uuid | undefined; readonly owner: string | null; readonly steward: string | null }[] = [
+  { key: "crm", column: "source_system_id", find: DEMO_ENTRIES.find((d) => d.key === "crm")!.find, owner: "Piotr Wiśniewski", steward: "Anna Nowak" },
+  {
+    key: "sales-order",
+    column: "entity_id",
+    find: (db, ws) => db.entity.find((e) => e.workspace_id === ws && e.deleted_at === null && e.model_level === "logical" && e.name === "Sales Order")?.id,
+    owner: "Finance team",
+    steward: null,
+  },
+  {
+    key: "order_header",
+    column: "source_table_id",
+    find: (db, ws) => db.source_table.find((t) => t.workspace_id === ws && t.deleted_at === null && t.name === "order_header")?.id,
+    owner: null,
+    steward: "Ewa Zielińska (ERP, outside InfoLabs)",
+  },
+  { key: "customer.email", column: "attribute_id", find: DEMO_ENTRIES.find((d) => d.key === "customer.email")!.find, owner: "Łukasz", steward: null },
+];
+
+export function addResponsibilityDemo(
+  db: DevDb & { catalog_entry?: CatalogEntry[]; catalog_editor?: CatalogEditor[] },
+  t: ResponsibilityDemoTarget,
+  at: string = new Date().toISOString(),
+): boolean {
+  const ws = t.workspaceId;
+  const entries = db.catalog_entry ?? [];
+  const editors = (db.catalog_editor ??= []);
+  const editorId = seedId(ws, "infocatalog:editor:piotr");
+  if (editors.some((e) => e.id === editorId)) return false;
+  const found = DEMO_PEOPLE.map((d) => ({ d, item: d.find(db, ws) }));
+  if (found.some((f) => !f.item)) return false;
+  for (const { d, item } of found) {
+    const i = entries.findIndex((e) => e.deleted_at === null && e[d.column] === item);
+    if (i >= 0) {
+      const e = entries[i]!;
+      entries[i] = { ...e, owner_text: d.owner, steward_text: d.steward, version: e.version + 1, updated_at: at, updated_by: t.writerId };
+      continue;
+    }
+    const items = Object.fromEntries(ENTRY_ITEM_COLUMNS.map((c) => [c, c === d.column ? item! : null])) as Pick<CatalogEntry, EntryItemColumn>;
+    entries.push({
+      id: seedId(ws, `infocatalog:entry:${d.key}`),
+      workspace_id: ws,
+      ...items,
+      description: null,
+      examples: [],
+      tags: [],
+      owner_text: d.owner,
+      steward_text: d.steward,
+      version: 1,
+      created_at: at,
+      created_by: t.writerId,
+      updated_at: at,
+      updated_by: t.writerId,
+      deleted_at: null,
+    });
+  }
+  db.catalog_entry = entries;
+  editors.push({ id: editorId, organization_id: t.organizationId, user_id: t.editorId, version: 1, created_at: at, created_by: t.grantorId, updated_at: at, updated_by: t.grantorId, deleted_at: null });
   return true;
 }

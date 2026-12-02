@@ -40,6 +40,12 @@ export interface StoreSchema {
   readonly tables: readonly string[];
   /** The tables `loadForUndo` reads: InfoMapper's undoable ones and the modules'. */
   readonly undoable: readonly string[];
+  /**
+   * Slice 44 (AD-33, step 1's Q5): the module table whose live rows make a person a catalog editor of an organization
+   * (`organization_id`, `user_id`, `deleted_at`), named by the composition root; the adapters read it into the catalog's
+   * rights (`CatalogRightsInput.editors`) and again inside a write (`CheckedAccess.catalogEditor`). Absent: no editors.
+   */
+  readonly catalogEditors?: string;
 }
 
 /**
@@ -87,4 +93,14 @@ export function readRows(db: object, table: string, schema: StoreSchema): AnyRow
   if (!defaults) return rows;
   const keys = Object.keys(defaults);
   return rows.map((r) => (keys.every((k) => k in r) ? r : { ...defaults, ...r }));
+}
+
+/**
+ * Slice 44: a module table the store reads by workspace (`modules.list`, `snapshot`, the catalog's reads) must have one:
+ * an organization's own table (the catalog editors) is refused loudly, never read as empty. Throws for an unknown table.
+ */
+export function assertWorkspaceTable(schema: StoreSchema, table: string): void {
+  const rules = schema.rules[table];
+  if (!rules) throw new Error(`The store does not know the table ${table}.`);
+  if (rules.foreignKeys.workspace_id !== "workspace") throw new Error(`The table ${table} is an organization's, not a workspace's.`);
 }

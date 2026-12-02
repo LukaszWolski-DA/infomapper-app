@@ -28,6 +28,8 @@ const entry = (over: Partial<CatalogEntry> = {}): CatalogEntry => ({
   description: "The address the customer gave.",
   examples: [{ value: "a@example.com", note: null, made_up: true }],
   tags: ["Core"],
+  owner_text: null,
+  steward_text: null,
   version: 3,
   created_at: T0,
   created_by: ANNA,
@@ -45,6 +47,7 @@ const state = (over: Partial<EntryState> = {}): EntryState => ({
   current: null,
   knownVersion: null,
   organizationTags: ["Core", "Contact data"],
+  organizationPeople: [],
   nameOf: (id) => (id === ANNA ? "Anna Nowak" : "Someone"),
   timeOf: (iso) => iso,
   ...over,
@@ -188,5 +191,59 @@ describe("the demo's entries (PRD section 3)", () => {
     const plain = buildSeed();
     addSeedDemoData(plain);
     expect((plain as unknown as { catalog_entry?: unknown[] }).catalog_entry ?? []).toHaveLength(0);
+  });
+});
+
+describe("the owner and the steward (slice 44, S44-01, R2 b)", () => {
+  const people = { organizationPeople: ["Finance team", "Łukasz", "Ewa Zielińska"] };
+  const entryOf = (r: CommandResult<{ entry: CatalogEntry | null }>) => written(r).value.entry!;
+
+  it("makes an entry of an owner or a steward alone, folding inner white space", () => {
+    const owner = entryOf(saveCatalogEntry(makeCtx(), state(people), input({ owner: "  Data   office " })));
+    expect([owner.owner_text, owner.steward_text, owner.description, owner.tags]).toEqual(["Data office", null, null, []]);
+    for (const check of INFOCATALOG_RULES.catalog_entry.checks!) expect(check.test(owner as never), check.name).toBe(true);
+    const steward = entryOf(saveCatalogEntry(makeCtx(), state(people), input({ steward: "Ewa Zielińska (ERP, outside InfoLabs)" })));
+    expect([steward.owner_text, steward.steward_text]).toEqual([null, "Ewa Zielińska (ERP, outside InfoLabs)"]);
+  });
+
+  it("gives a typed name the organization's spelling by letter case and accents", () => {
+    const e = entryOf(saveCatalogEntry(makeCtx(), state(people), input({ owner: "finance TEAM", steward: "lukasz" })));
+    expect([e.owner_text, e.steward_text]).toEqual(["Finance team", "Łukasz"]);
+  });
+
+  it("refuses a name over 80 characters, and accepts 80", () => {
+    expect(refusal(saveCatalogEntry(makeCtx(), state(people), input({ owner: "x".repeat(81) })))).toEqual({ code: "invalid", message: "A name is at most 80 characters." });
+    expect(refusal(saveCatalogEntry(makeCtx(), state(people), input({ steward: "x".repeat(81) })))?.message).toBe("A name is at most 80 characters.");
+    expect(entryOf(saveCatalogEntry(makeCtx(), state(people), input({ owner: "x".repeat(80) }))).owner_text).toHaveLength(80);
+  });
+
+  it("refuses a person on a kind without its own: a mapping, a concept, a relationship; a requirement's owner", () => {
+    for (const column of ["mapping_id", "concept_id", "relationship_id", "classification_id", "stereotype_id"] as const) {
+      const at = state({ ...people, item: { column, id: ITEM } });
+      expect(refusal(saveCatalogEntry(makeCtx(), at, input({ owner: "Finance team" }))), column).toEqual({ code: "invalid", message: "This item has no owner or steward of its own." });
+      expect(refusal(saveCatalogEntry(makeCtx(), at, input({ steward: "Finance team" })))?.message).toBe("This item has no owner or steward of its own.");
+      // an empty field is no person: the rest saves
+      expect(entryOf(saveCatalogEntry(makeCtx(), at, input({ description: "Text.", owner: " ", steward: "" }))).owner_text).toBeNull();
+    }
+    const requirement = state({ ...people, item: { column: "requirement_id", id: ITEM } });
+    expect(refusal(saveCatalogEntry(makeCtx(), requirement, input({ owner: "Finance team" })))).toEqual({ code: "invalid", message: "A requirement's owner is kept in InfoMapper, on the requirement." });
+    const steward = entryOf(saveCatalogEntry(makeCtx(), requirement, input({ steward: "Anna Nowak" })));
+    expect([steward.owner_text, steward.steward_text]).toEqual([null, "Anna Nowak"]);
+  });
+
+  it("keeps the stored people when the dialog does not send them, clears them when sent empty", () => {
+    const current = entry({ owner_text: "Finance team", steward_text: "Anna Nowak" });
+    const kept = entryOf(saveCatalogEntry(makeCtx(), state({ ...people, current, knownVersion: 3 }), input({ description: "Changed." })));
+    expect([kept.owner_text, kept.steward_text]).toEqual(["Finance team", "Anna Nowak"]);
+    const cleared = entryOf(saveCatalogEntry(makeCtx(), state({ ...people, current, knownVersion: 3 }), input({ description: current.description!, examples: [{ value: "a@example.com", note: "", madeUp: true }], tags: "Core", owner: "", steward: "" })));
+    expect([cleared.owner_text, cleared.steward_text]).toEqual([null, null]);
+  });
+
+  it("removes an entry whose only content was its people, when both are cleared; nothing to change when the same", () => {
+    const current = entry({ description: null, examples: [], tags: [], owner_text: "Finance team", steward_text: null });
+    const r = written(saveCatalogEntry(makeCtx(), state({ ...people, current, knownVersion: 3 }), input({ owner: "" })));
+    expect(r.value.entry).toBeNull();
+    expect((r.writeSet.writes[0]! as { row: CatalogEntry }).row.deleted_at).not.toBeNull();
+    expect(refusal(saveCatalogEntry(makeCtx(), state({ ...people, current, knownVersion: 3 }), input({ owner: "finance team" })))).toEqual({ code: "invalid", message: "Nothing to change." });
   });
 });

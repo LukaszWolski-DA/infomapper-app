@@ -122,7 +122,7 @@ export async function applyWriteSet(pool: Pool, schema: StoreSchema, writeSet: W
       await lock(client, writeSet, workspaceId);
       lockWait = performance.now() - lockStart;
       if (options.access) {
-        const changed = accessChangedRefusal(options.access, await accessNow(client, options.access));
+        const changed = accessChangedRefusal(options.access, await accessNow(client, options.access, schema));
         if (changed) throw new Refused(changed);
       }
       for (const phase of ["delete", "insert", "update"] as const) {
@@ -166,7 +166,7 @@ async function lock(client: PoolClient, writeSet: WriteSet, workspaceId: Uuid | 
 }
 
 /** The actor's access as the database holds it now, for the parts the command read. */
-async function accessNow(client: PoolClient, checked: CheckedAccess): Promise<AccessNow> {
+async function accessNow(client: PoolClient, checked: CheckedAccess, schema: StoreSchema): Promise<AccessNow> {
   const now: AccessNow = {};
   if (checked.workspace) {
     const { rows } = await client.query<{ archived: boolean; role: string | null }>(
@@ -183,6 +183,14 @@ async function accessNow(client: PoolClient, checked: CheckedAccess): Promise<Ac
       checked.userId,
     ]);
     now.organization = { role: rows[0]?.role ?? null };
+  }
+  // slice 44: the catalog editors' table the composition root names (none: no one is an editor)
+  if (checked.catalogEditor) {
+    const table = schema.catalogEditors;
+    const held = table
+      ? (await client.query(`select 1 from ${ident(table)} where organization_id = $1 and user_id = $2 and deleted_at is null`, [checked.catalogEditor.organizationId, checked.userId])).rows.length > 0
+      : false;
+    now.catalogEditor = { held };
   }
   return now;
 }

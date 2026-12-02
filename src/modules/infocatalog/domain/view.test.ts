@@ -20,7 +20,7 @@ describe("InfoCatalog's search page rules (slice 39, S39-03)", () => {
   });
 
   it("offers the whole organization, then each workspace, archived ones marked", () => {
-    const org: CatalogOrganization = { id: "o", name: "InfoMate", workspaces: [ws(A, "Bank X", { archived: true }), ws(B, "Retail")] };
+    const org: CatalogOrganization = { id: "o", name: "InfoMate", workspaces: [ws(A, "Bank X", { archived: true }), ws(B, "Retail")], editor: false };
     expect(scopeOptions(org).map((o) => o.label)).toEqual(["Whole organization (2 workspaces)", "Workspace: Bank X · Archived", "Workspace: Retail"]);
     expect(scopeOptions({ ...org, workspaces: [ws(B, "Retail")] })[0]!.label).toBe("Whole organization (1 workspace)");
   });
