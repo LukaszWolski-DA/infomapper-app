@@ -1293,5 +1293,5 @@ concept does not. Questions for a decision before a prototype:
 - **Undo and history:** one undo step per save, as an entity's definition; a field on the save chain with D-66's draft.
 - **Where it travels:** a baseline's comparison (a concept's field), InfoDocumenter (the data dictionary's concept
   headings, Model overview, the Markdown), InfoCatalog (a concept is a catalog kind with its own drawer, `details.ts`;
-  the definition would be one of its texts and searched as an entity's is; and the catalog entry's description beside it) and the model checks (a concept without a definition, as the
-  readiness section's weak-definition rule).
+  the definition would be one of its texts and searched as an entity's is, beside the catalog entry's description) and
+  the model checks (a concept without a definition, as the readiness section's weak-definition rule).
