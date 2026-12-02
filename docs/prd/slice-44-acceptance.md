@@ -3,6 +3,21 @@
 Branch `slice/44-infocatalog-responsibility-and-editors`, from `dev` at `00f77b1` (PR 117's merge). PRD:
 [slice-44-infocatalog-responsibility-and-editors.md](slice-44-infocatalog-responsibility-and-editors.md).
 
+## Łukasz's decisions on step 1 (2 December 2026, 19:54)
+
+- **His decisions:** R1 (a) (the editors' sentence without "and decide owner proposals" until InfoCatalog 3); **R2 (b),
+  not (a):** a typed name takes a used spelling by the tags' folding (`foldText`: letter case and accents, so "Lukasz"
+  takes "Łukasz" and "Zielinska" takes "Zielińska"), the same folding the facet groups by; R3 (a) (one dialog, two
+  buttons); **R4 (c):** no third workspace in the manual acceptance: the specs cover a member without a role in a
+  workspace whose switch is on, on the e2e data, and Bank X covers the archived case, so that part is dropped from the
+  manual acceptance; R5 (a) (no Responsibility section for a dimensional mapping).
+- **Claude's technical calls, accepted:** the Q5 corrections (the editors' change event in the workspace the person is
+  on, through `runCommand` with an organization lock; the composed store passing the editors' table to the rights
+  input; the editor right read again inside every catalog write; `catalog_editor` outside undo, baseline flag "out");
+  the migration dropping and re-adding the entry's never-empty check; one port read returning tags, used names and
+  members' names (replacing the tags' read); the condition's "where" as a field with two values; the extension point
+  `ORGANIZATION_SETTINGS`. Everything else listed as "I take unless Łukasz says otherwise" stands.
+
 ## Step 1: the check against the code (2 December 2026)
 
 No application code, no migration, no change to any data file, no online database. The facts below were read on `dev`
@@ -318,3 +333,83 @@ Each of steps 3 to 5 ends with lint, typecheck, `npm test` and the specs touched
 
 - An organization-level change log (change events without a workspace), if more organization settings come.
 - From the PRD: members without a workspace role; notifications to owners and stewards.
+
+## Step 2: the tables and the rights (2 December 2026)
+
+No screen changes. Everything below is on both adapters unless it says otherwise.
+
+### What was built
+
+- **The migration** `supabase/migrations/20261203120000_infocatalog_responsibility.sql`: `catalog_entry.owner_text` and
+  `steward_text` (nullable, 1 to 80 characters, no blanks around: `catalog_entry_owner_ck`, `catalog_entry_steward_ck`);
+  `catalog_entry_not_empty_ck` dropped and added again counting them; the table `catalog_editor` (`id`, `organization_id`,
+  `user_id`, `version`, `created_at`/`created_by` = granted, `updated_at`/`updated_by`, `deleted_at`), the partial unique
+  index `catalog_editor_live_uq` (one live row per organization and person), `catalog_editor_user_ix`, RLS on.
+- **InfoCatalog's rows** (`domain/types.ts`): `CatalogEntry.owner_text`, `steward_text`; `CatalogEditor`;
+  `CATALOG_EDITORS_TABLE`. **The local rules** (`data/tables.ts`): the two checks and the wider never-empty check, the
+  entry's `defaults` (older rows read both as null; no file format), `catalog_editor`'s keys and live unique rule.
+  **The registry** (`domain/tables.ts`): `catalog_editor` "outside undo" and baseline "out"; the entry's undo image
+  `defaults`.
+- **The rights** (Q5's corrections): `StoreSchema.catalogEditors` (`src/data/rows.ts`), set by the composition root
+  (`localSchema`'s third argument, `STORE_SCHEMA` in `src/compose/tables.ts`); both adapters read the person's live rows of
+  it into `CatalogRightsInput.editors` (`catalogRightsOf`, `catalogRights`); `catalogReadable` gives each organization
+  `editor` and makes a readable, not archived workspace `writable` for an editor whatever the role
+  (`src/domain/permissions.ts`); a departed person is no editor (the organization is not readable for a non-member).
+- **The editor right read again inside the write:** `CheckedAccess.catalogEditor` and `AccessNow.catalogEditor`
+  (`src/domain/commands/access-check.ts`, refusal "Your right to write catalog content in {organization} changed
+  meanwhile, so nothing was saved."); `recordingStore` records it from `catalog.readable`
+  (`src/app/_lib/checked-access.ts`), so every catalog write that reads the rights (the entry's save) compares it; both
+  adapters' `accessNow` read the named table again (`src/data/local/store.ts`, `src/data/postgres/write.ts`).
+- **The organization lock:** `needsOrganizationLock` (`count-rules.ts`) also takes a row of an organization's own table
+  (`organization_id` and no `workspace_id`), read from the row, never by a module's name.
+- **The inheritance** (`src/modules/infocatalog/domain/responsibility.ts`, pure): `responsibilityIndex(snapshot,
+  entries).of(item, target)` gives the owner and the steward with `from` ("here", "parent", "model", "target") and the
+  source (its entry's place and name), what the item `sets` ("both", "steward", "none"), its `parent` and the `inherited`
+  values for the placeholder; null for a concept, a relationship, a classification, a stereotype and a dimensional
+  mapping (R5 a). **The names** (`people.ts`): `normalName`, `peopleList` (members first, one per folded name, sorted),
+  `spelledName` (R2 b: `foldText`), `peopleKindOf`, `hasResponsibility`.
+- **The save** (`entry.ts`): `EntryInput.owner` and `steward` (absent: kept; empty: cleared), the 80 characters, the
+  folding, R2 b's spelling, the kinds refused ("This item has no owner or steward of its own.", "A requirement's owner is
+  kept in InfoMapper, on the requirement."); an entry with only an owner or a steward; `EntryState.organizationPeople`.
+  The action's boundary accepts the two fields (`src/app/catalog/actions.ts`).
+- **One port read for the suggestions** (replacing `organizationTags`): `catalog.organizationSuggestions` gives `{ tags,
+  people, members }` (`src/data/ports.ts`), names only, every live workspace of the organization, nothing for a guest, a
+  locked organization or another organization; `catalogEntryTags` and `catalogEntryTagsAction` answer `{ tags, people }`.
+- **The editors' read and command:** `catalog.organizationEditors(organizationId)` (members by name with ids, sorted by
+  one rule on both adapters, `byMemberName` in `src/data/order.ts`; every editor row); `setCatalogEditors`
+  (`src/modules/infocatalog/domain/editors.ts`: owners and admins, the licence, the members, the live rows the dialog
+  opened with, inserts and soft deletes in one group, "Nothing to change.", the toast "Saved the organization settings of
+  {organization}."), `eventWorkspaceOf` (the page's workspace, else the person's first live, not archived one by name),
+  `catalogEditorsState` (`src/compose/catalog.ts`). The server action comes with step 4's dialog.
+- **A workspace's module table only** where the store reads by workspace: `assertWorkspaceTable` (`src/data/rows.ts`) in
+  `modules.list`, `snapshot` and the catalog's reads on both adapters: `catalog_editor` is refused loudly there, never
+  read as empty.
+- **The demo** (demo steps only): `addResponsibilityDemo` (`src/modules/infocatalog/data/demo.ts`) through
+  `addResponsibilityDemoData` and `addNewestDemoData` (`src/compose/seed.ts`): CRM's owner Piotr Wiśniewski and steward
+  Anna Nowak, Sales Order's owner Finance team, order_header's steward Ewa Zielińska (ERP, outside InfoLabs),
+  Customer.email's owner Łukasz (the slice 42 entries of CRM and Customer.email changed, two entries new), Piotr a catalog
+  editor of InfoMate granted by Łukasz. `npm run seed`, `reset-dev-data`, `demo` and `ui:check` now call
+  `addNewestDemoData`; `addLatestDemoData` stays slice 43's (its fixtures unchanged); `pg:seed` writes none of it.
+
+### Tests added or changed
+
+- **Added:** `tests/catalog-responsibility.test.ts` (16: both chains, nearest parent per role, the placeholder's
+  inherited values, a mapping's target, a requirement's owner from the model and its steward never inherited, a measure
+  inheriting from its fact's entity, no Responsibility for five kinds, a parent's change on every child, the name rules,
+  the demo step); `tests/catalog-editors.test.ts` (9: who, the licence, the workspace for the events, grants and
+  removals, nothing to change, a non-member, a departed person's row, the stale list, never an undo step,
+  `eventWorkspaceOf`); in `src/domain/permissions-catalog.test.ts` the editors' matrix (every workspace role, editor,
+  switch and archive, a guest, a departed person, no licence, a locked organization, deleted and foreign rows, two
+  organizations); in `access-check.test.ts` the editor's re-read; in `count-rules.test.ts` the organization lock; in
+  `tests/catalog-entry.test.ts` the owner and steward (6).
+- **Contract** (local here, Postgres in CI's Schema workflow): `tests/contract/catalog.test.ts` (owners and stewards on
+  the entries, three editor rows, the suggestions per reader with the rights note, the editors' writable workspaces);
+  `tests/contract/writes.test.ts` (the licence, a grant, a second live row refused, an editor's save with a Reviewer role,
+  the right taken away, the save then refused by the re-read, a grant again as a new row); `tests/contract/copy.test.ts`
+  (the demo with slice 44's step: six entries, four with people, one editor row copied, backed up and restored);
+  `tests/contract/shared.ts` (`MODULE_TABLES` are the modules' workspace tables; `catalog.organizationEditors` read per
+  organization on both adapters).
+- **Changed for the new fields only** (no behaviour): `tests/catalog-entry-undo.test.ts`, `catalog-entry-view.test.ts`,
+  `catalog.test.ts`, `src/modules/infocatalog/domain/view.test.ts` (an `editor` flag, two null columns or an empty
+  `organizationPeople`); `tests/schema/compare-schema.test.ts` (the stored tables list gains `catalog_editor`).
+- **No e2e spec** in this step (no screen); no earlier spec changed.
