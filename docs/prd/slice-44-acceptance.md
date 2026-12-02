@@ -591,3 +591,128 @@ running: `e2e/slice-44/S44-01`, `S44-02`, `S44-03`, `e2e/slice-00/S0-02`, `e2e/s
 running: `e2e/slice-44/S44-01` to `S44-05`, `e2e/slice-40/S40-01` to `S40-04`, `e2e/slice-41/S41-03`, `S41-04`,
 `e2e/slice-42/S42-05`, `e2e/slice-39/S39-03`, `e2e/slice-43/S43-04`: 72 passed after the two changes above (S40-03 and
 S41-03 run again: 10 passed).
+
+## Step 6: the after checks (2 December 2026)
+
+### `npm run ui:check`
+
+`npm run ui:check -- --label slice-44 --only catalog-resp,org-,catalog-editors,catalog-facet-owner,catalog-conditions-people,catalog-results-owner`
+(`.data/ui-check/slice-44-20261202-2231/`), 12 new screens at 1,280, 1,440 and 1,920 px light and dark and 390 px
+light (84 views): the drawer's Responsibility set here (Customer.segment_code with an 80-character owner in Polish
+letters and a steward from outside InfoLabs, added to the check's own rich entry), inherited (a CRM column), a mapping, a
+requirement; the entry dialog opened by "Set owner and steward" on a table (both hint sentences) and on the long-named
+item; the organization menu with "Organization settings…"; the settings dialog; InfoCatalog's editors list; the facet
+"Owner or steward" open with a value ticked; two people conditions with the query line; results with "Owner: …".
+
+- **0 overlaps, 0 text out of its control, 0 words run together, 0 past the edge, 0 cut text, no page wider than the
+  screen** in every view.
+- **"Under 24 px": 3 in the settings dialog and 4 in the facet's pop-over, all spaced** (the report's "(0)": none fails
+  WCAG 2.5.8): the 13 px native check boxes inside `Check`'s 24 px rows, as slice 40's facet values. Not a finding.
+- **Fixed:** the two dialog screens first timed out in the check script itself: it waited for the people's `<datalist>`
+  to be visible, which a `<datalist>` never is; it now waits for it attached (`scripts/ui-check.ts`). Run again
+  (`slice-44-dialog-20261202-2243`): 0 in every column. No application change came out of the check.
+
+### The bench
+
+`npx tsx scripts/bench-catalog.ts` with `BENCH_PG` on a Postgres 18.3 cluster on 127.0.0.1 (initdb in the scratchpad,
+stopped after; never `infomapper-dev`), medians of 9 after a warm-up, nothing else running. Slice 42's entries (a
+third of the entities, attributes, source tables, source columns and mappings) and now owners and stewards set mostly on
+parents (every source system an owner and a steward; every second entity and table entry an owner, every third a
+steward; one attribute or column entry in ten an owner of its own; 40 names): at KB's size 5,421 items with
+Responsibility, 3,457 with an owner, 3,260 with a steward; at four times 21,303, 13,844 and 13,188 (most inherited). The
+comparison is slice 42's step 6 (the same bench with entries, no people). Reference figures, no bar.
+
+| What | KB's size, Postgres: slice 42 → 44 | Four times, Postgres: slice 42 → 44 | Four times, local adapter: slice 42 → 44 |
+| --- | --- | --- | --- |
+| `catalog.read` | 108.5 → 109.6 ms | 382.4 → 377.2 ms | 71.5 → 72.4 ms |
+| The index (items with entries and people) | 37.0 → 62.1 ms | 126.5 → 187.3 ms | 115.4 → 187.7 ms |
+| A plain search, "customer" | 150.0 → 160.5 ms | 588.8 → 571.1 ms | 240.8 → 289.3 ms |
+| A plain search, "a" | 150.5 → 159.3 ms | 565.7 → 571.6 ms | 270.7 → 282.7 ms |
+| Filtered: "a", the filters open, none ticked | 224.1 → 244.4 ms | 869.5 → **890.3 ms** (slowest 1,006 ms) | 563.0 → 608.6 ms |
+| "a", Owner or steward = Finance team | – → 271.7 ms | – → 880.0 ms (slowest 972 ms) | – → 579.8 ms |
+| "a", has no owner | – → 270.2 ms | – → 859.7 ms (slowest 982 ms) | – → 543.6 ms |
+| The drawer, Customer | 18.5 → 19.9 ms | 23.5 → 19.0 ms | 12.3 → 11.8 ms |
+| The drawer, the entity with 200 attributes | 70.0 → 81.9 ms | 71.6 → 78.6 ms | 25.1 → 30.5 ms |
+| The organization's suggestions (was the tags' read) | 23.0 → 25.7 ms | 90.4 → 86.1 ms | 0.9 → 1.5 ms |
+
+**Reading them:**
+- **The people cost the index, not the read:** every item's owner and steward are computed in `workspaceCatalogItems`
+  (one responsibility index per workspace), +25 ms at KB's size and +61 ms at four times on Postgres. Step 1's
+  estimate (4 and 18 ms for the function alone) was the function; the rest is the items copied with their people. The
+  facet and the condition add nothing measurable on top of an open filter (880 and 860 against 890 ms).
+- **The margin at four times KB's size on Postgres:** the filtered search's median is 890 ms, **110 ms under 1 s (11 %)**,
+  and its slowest round of nine took 1,006 ms, over 1 s. With the facet ticked 880 ms (slowest 972), with "has no owner"
+  860 ms (slowest 982). Slice 42's margin there was 130 ms. At KB's real size the filtered search is 244 ms (756 ms of
+  margin). The preview adds the network and Vercel's function to these server-side numbers (S42-05's bars are judged
+  there).
+- No optimisation was made (CLAUDE.md: report, do not optimise on my own). If the preview misses the bar at four times,
+  the first places are the index (the people and the entries' folding, built on every search) and reading only the
+  workspaces in scope.
+
+### The full run
+
+Required here (the steps since step 2 changed the shared organization lock, the store's reads and the shell).
+[Run 46974990085](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46974990085) on
+`aa364f97be8cc943f2e30eb6661950756c1fbb18` (from `dev`'s head `00f77b1`, nothing newer on `dev`): **1,086 passed, 1
+failed, 0 flaky, 16 skipped, 0 expected failures**; 25 min from start to the merged report (22 min 22 s of tests). The
+heap peak is the dev server's (`child`).
+
+| Part | Time | Heap peak |
+| --- | --- | --- |
+| 1 | 13:02 | 1,176 MB |
+| 2 | 11:48 | 1,591 MB |
+| 3 | 14:10 | 1,376 MB |
+| 4 | 12:20 | 1,367 MB |
+| 5 | 7:54 | 1,357 MB |
+| 6 | 6:33 | 1,158 MB |
+| 7 | 6:33 | 1,568 MB |
+| 8 | 7:48 | 1,212 MB |
+| 9 | 7:37 | **1,616 MB** |
+| 10 | 9:33 | 1,118 MB |
+| 11 | 4:43 | 1,288 MB |
+| 12 | 9:32 | 1,452 MB |
+
+The highest peak is part 9's 1,616 MB, under 1,900 MB (step 2's 1,868 MB was the spread): no recut.
+
+**The failure:** `e2e/slice-12b/S12B-04.spec.ts` (part 6): after a card moved on the canvas, the project home's Undo
+stayed disabled. **The single-file check** ([run 46979408497](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46979408497),
+3 rounds on the same commit): 3 passed. **Its cause:** slice 12a's `moveCardUp` (`e2e/slice-12a/helpers.ts:29-38`)
+waits for the card's new y in the e2e data file, then the spec opens the project home; the local adapter writes the
+file before it records the undo step in memory (`applyOnce`, `src/data/local/store.ts`: `writeDb`, then
+`histories.set`), so a page rendered in between has no step to undo (CLAUDE.md: "a stored row alone does not mean the
+save is no longer on its way"). Not this slice's code, and the local adapter is shared infrastructure: proposed as a
+`fix/` branch of its own (the helper waits until the page has no save on its way, `window.__imSavesOnTheWay`, before it
+returns), not fixed here.
+
+### The migration, ready for step 7
+
+On the same local cluster (database `migrate44`, `INFOMAPPER_MIGRATION_URL` set in the environment): `pg:migrate`
+applied every migration; the database was then set back to `dev`'s state (`catalog_editor` dropped, the two columns
+dropped, the never-empty check as slice 42 wrote it, the row removed from `supabase_migrations.schema_migrations`), and
+the dry run said:
+
+```
+Target: 127.0.0.1/migrate44
+28 applied before, 1 to apply (dry run: nothing is applied).
+  would apply 20261203120000_infocatalog_responsibility.sql
+```
+
+`pg:migrate` then applied it; `schema:check -- --existing`: "The schema matches the domain: 49 tables, 660 columns (not
+in the domain yet: none); Row Level Security on every table." Nothing ran against `infomapper-dev`.
+
+**Łukasz's commands, from the slice branch, one at a time** (in the repository, after `git switch
+slice/44-infocatalog-responsibility-and-editors` and `git pull`):
+
+1. `npm run pg:backup`: KB's rows into `.data/backups/pg/kb-<time>.json`. It says the table `catalog_editor` is not in
+   the database yet and is left out, and prints the rows per table: keep that list.
+2. `npm run pg:migrate -- --dry-run`: "28 applied before, 1 to apply (dry run: nothing is applied)." and only
+   `would apply 20261203120000_infocatalog_responsibility.sql`. Stop if it lists anything else.
+3. `npm run pg:migrate`: "Applied 20261203120000_infocatalog_responsibility.sql".
+4. `npm run pg:backup`: a second file; every table's count as in step 1, and `catalog_editor 0` added.
+5. Compare the two lists: KB unchanged in every table, `catalog_editor` new and empty. Then `npm run schema:check --
+   --existing` (it only reads): 49 tables, 660 columns, RLS on every table.
+
+### Checks
+
+`npm run lint`, `npm run typecheck`: clean. `scripts/ui-check.ts` and `scripts/bench-catalog.ts` changed (the screens,
+the bench's people); no application code changed in this step.
