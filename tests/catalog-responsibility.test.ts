@@ -14,6 +14,9 @@ import { DEMO_PEOPLE } from "@/modules/infocatalog/data/demo";
 import { hasResponsibility, normalName, peopleKindOf, peopleList, spelledName } from "@/modules/infocatalog/domain/people";
 import { responsibilityIndex, type RoleValue } from "@/modules/infocatalog/domain/responsibility";
 import { responsibilityView } from "@/modules/infocatalog/domain/responsibility-view";
+import { conditionHolds, conditionLabel, parseCondition, queryLine, workspaceItemLayers, type ConditionOptions } from "@/modules/infocatalog/domain/conditions";
+import { facetAnswer, itemKey, workspaceFacetValues } from "@/modules/infocatalog/domain/facets";
+import { itemMarkdown } from "@/modules/infocatalog/domain/exports";
 import type { CatalogEditor, CatalogEntry } from "@/modules/infocatalog/domain/types";
 
 const WS = SEED_IDS.wsRetailDwh;
@@ -240,5 +243,58 @@ describe("the drawer's view and the dialog's placeholders (S44-02, step 3)", () 
     const r = responsibilityView(of(at("requirement", snapshot.requirements[0]!.id))!, true, refOf);
     expect([r.kind, r.writable, r.own]).toEqual(["requirement", true, { owner: null, steward: null }]);
     expect(responsibilityView(of(at("requirement", snapshot.requirements[0]!.id))!, false, refOf).writable).toBe(false);
+  });
+});
+
+describe("search, facet, condition, query line and Markdown (S44-04, S44-05)", () => {
+  const { snapshot, items } = demo();
+  const lineage = catalogLineage(snapshot);
+  const input = { index: lineage.index, lookup: lineage.requirements.lookup, target: lineage.target };
+  const m = snapshot.model;
+  const crm = items.find((i) => i.kind === "source_system" && i.name === "CRM")!;
+  const salesOrder = m.entities.find((e) => e.name === "Sales Order" && e.model_level === "logical")!;
+
+  it("gives every item its effective people, and searches only the names set on the item itself", () => {
+    expect(crm.people).toEqual({ owner: "Piotr Wiśniewski", steward: "Anna Nowak" });
+    expect(crm.fields.other).toEqual(expect.arrayContaining(["Piotr Wiśniewski", "Anna Nowak"]));
+    const column = items.find((i) => i.kind === "source_column" && m.sourceColumns.find((c) => c.id === i.id)?.source_table_id === m.sourceTables.find((t) => t.name === "customers")!.id)!;
+    expect(column.people).toEqual({ owner: "Piotr Wiśniewski", steward: "Anna Nowak" });
+    expect(column.fields.other).not.toContain("Piotr Wiśniewski");
+    expect(items.find((i) => i.kind === "concept")!.people).toBeUndefined();
+  });
+
+  it("counts Sales Order and its attributes under 'Finance team', grouped by folding", () => {
+    const values = workspaceFacetValues(snapshot, items, input);
+    const finance = items.filter((i) => values.get(itemKey(i))?.some((v) => v.token === "owner:finance team"));
+    expect(finance.map((i) => i.kind).sort()).toEqual(["entity", ...m.attributes.filter((a) => a.entity_id === salesOrder.id).map(() => "attribute"), ...m.mappings.filter((x) => m.attributes.find((a) => a.id === x.attribute_id)?.entity_id === salesOrder.id).map(() => "mapping")].sort());
+    const answer = facetAnswer(values, items, ["owner:finance team"]);
+    expect(answer.labels).toEqual([{ token: "owner:finance team", text: "Finance team" }]);
+    expect(answer.facets.find((f) => f.key === "owner")!.options.find((o) => o.token === "owner:finance team")!.count).toBe(finance.length);
+  });
+
+  it("answers has / has no owner or steward by the effective value, with the chips' and the query line's words", () => {
+    const options: ConditionOptions = new Map();
+    const layers = workspaceItemLayers(snapshot, items, input, options);
+    const noOwner = parseCondition("no.people.role:owner")!;
+    const noSteward = parseCondition("no.people.role:steward")!;
+    const noBoth = parseCondition("no.people")!;
+    expect(conditionHolds(layers.get(itemKey(crm)), noOwner)).toBe(false);
+    const salesItem = items.find((i) => i.kind === "entity" && i.id === salesOrder.id)!;
+    expect([conditionHolds(layers.get(itemKey(salesItem)), noOwner), conditionHolds(layers.get(itemKey(salesItem)), noSteward), conditionHolds(layers.get(itemKey(salesItem)), noBoth)]).toEqual([false, true, false]);
+    // a concept has no Responsibility: it drops out under "has" and "has no" alike
+    expect(conditionHolds(layers.get(itemKey(items.find((i) => i.kind === "concept")!)), noBoth)).toBe(false);
+    expect([conditionLabel(noOwner, options), conditionLabel(noSteward, options), conditionLabel(noBoth, options), conditionLabel(parseCondition("has.people.role:owner")!, options)]).toEqual(["Has no owner", "Has no steward", "Has no owner or steward", "Has owner"]);
+    const line = queryLine({ kind: null, q: "", workspace: null, facets: [{ token: "owner:finance team", text: "Finance team", facet: "owner" }], conditions: [noOwner, noBoth], options });
+    expect(line).toBe('owner or steward = "Finance team" AND has no owner AND has no owner or steward');
+  });
+
+  it("writes '## Responsibility' between Impact and Catalog, escaped, 'Not set' when empty", () => {
+    const base = { name: "CRM", kindLabel: "Source system", path: "", workspace: "W", organization: "O", details: { facts: [], texts: [], groups: [] }, lineage: null, impact: { layers: [], total: 0 }, generated: "2026-12-02T10:00:00Z", timeText: (x: string) => x, catalog: { kind: "entry" as const, writable: false, personalData: false, organization: "O", entry: null } };
+    const r = responsibilityView(demo().of(crm)!, false, () => null);
+    const text = itemMarkdown({ ...base, responsibility: r }).text;
+    expect(text).toContain("## Impact\n\nWhat depends on it.\n\nNothing depends on it yet.\n\n## Responsibility\n\n- **Owner:** Piotr Wiśniewski (set here)\n- **Data steward:** Anna Nowak (set here)\n\n## Catalog");
+    const notSet = itemMarkdown({ ...base, responsibility: { ...r, owner: { text: null, from: null, source: null, placeholder: "" }, steward: { text: "*Ewa* [ERP]", from: "parent", source: { name: "CRM", ref: null }, placeholder: "" } } }).text;
+    expect(notSet).toContain("- **Owner:** Not set\n- **Data steward:** \\*Ewa\\* \\[ERP\\] (inherited from CRM)");
+    expect(itemMarkdown({ ...base, responsibility: null }).text).not.toContain("## Responsibility");
   });
 });

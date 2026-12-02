@@ -39,7 +39,8 @@ test("S40-03: Filters opens the four chips, each with its values and counts", as
   await expect(resultRows(page).first()).toBeVisible();
   await expect(filtersButton(page)).toHaveText("Filters ▾");
   await filtersButton(page).click();
-  await expect(page.getByTestId("button-catalog-facet")).toHaveText([/^Classification/, /^Status/, /^System/, /^Gaps/]);
+  // slice 44 (S44-04): "Owner or steward" after System
+  await expect(page.getByTestId("button-catalog-facet")).toHaveText([/^Classification/, /^Status/, /^System/, /^Owner or steward/, /^Gaps/]);
   // Classification: built-in ones by their names, the code beside a name that differs
   await facetChip(page, "class").click();
   await expect(facetValue(page, "class:PII")).toBeVisible();

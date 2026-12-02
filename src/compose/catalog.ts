@@ -72,9 +72,23 @@ export const CATALOG_TABS: readonly CatalogTab[] = [...CORE_TABS, ...CATALOG_CON
 export function workspaceCatalogItems(snapshot: WorkspaceSnapshot<ModuleTable>): CatalogItem[] {
   const items = [...coreCatalogItems(snapshot), ...CATALOG_CONTRIBUTIONS.flatMap((c) => c.items?.(snapshot) ?? [])];
   const entries = ((snapshot.modules as Record<string, readonly unknown[]>).catalog_entry ?? []) as readonly CatalogEntry[];
-  if (!entries.length) return items;
   const kinds = CATALOG_CONTRIBUTIONS.flatMap((c) => (c.lineage ? [c.lineage(snapshot)] : []));
-  return withEntries(items, entries, (item) => kinds.reduce<LineageTarget | null>((t, k) => t ?? k.target(item), null));
+  const target = (item: CatalogItem) => kinds.reduce<LineageTarget | null>((t, k) => t ?? k.target(item), null);
+  const withPeople = withResponsibility(items, snapshot, entries, target);
+  return entries.length ? withEntries(withPeople, entries, target) : withPeople;
+}
+
+/**
+ * Slice 44 (S44-04): each item's effective owner and steward (the inheritance function, one index per workspace), for
+ * the facet, the condition and the results' Details. A module kind is placed by its lineage target (InfoMapper's kinds
+ * need none: `entryTargetOf` reads their own column first).
+ */
+function withResponsibility(items: readonly CatalogItem[], snapshot: WorkspaceSnapshot<ModuleTable>, entries: readonly CatalogEntry[], target: (item: CatalogItem) => LineageTarget | null): CatalogItem[] {
+  const index = responsibilityIndex(snapshot, entries);
+  return items.map((item) => {
+    const r = index.of(item, target(item));
+    return r ? { ...item, people: { owner: r.owner.text, steward: r.steward.text } } : item;
+  });
 }
 
 /** The index of a read: its workspaces' items, in the scope's order. */
@@ -565,6 +579,7 @@ export async function catalogItemExport(userId: Uuid, unlocked: ReadonlySet<Uuid
     generated: when.generated,
     timeText: timeIn(when.offset),
     catalog: item.catalog,
+    responsibility: item.responsibility,
   });
 }
 

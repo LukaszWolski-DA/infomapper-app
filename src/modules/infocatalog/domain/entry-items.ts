@@ -23,7 +23,8 @@ export function withEntries(items: readonly CatalogItem[], entries: readonly Cat
     if (!e) return item;
     return {
       ...item,
-      fields: { ...item.fields, other: [...item.fields.other, ...(e.description ? [e.description] : []), ...e.tags] },
+      // slice 44 (S44-04): the owner and steward set on the item itself (inherited ones are not searched)
+      fields: { ...item.fields, other: [...item.fields.other, ...(e.description ? [e.description] : []), ...e.tags, ...(e.owner_text ? [e.owner_text] : []), ...(e.steward_text ? [e.steward_text] : [])] },
       marks: [...item.marks, { t: "catalog" as const }],
       tags: e.tags,
     };

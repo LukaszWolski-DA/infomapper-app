@@ -873,6 +873,12 @@ function Row({ row, cols, many, current, onOpen }: { row: CatalogRowView; cols: 
             {row.tags.map((t) => `#${t}`).join(" ")}
           </span>
         )}
+        {/* slice 44 (S44-04): the effective owner after the tags */}
+        {row.owner && (
+          <span data-testid="text-result-owner" className="mt-0.5 block text-xs text-im-ink-3 [overflow-wrap:anywhere]">
+            Owner: {row.owner}
+          </span>
+        )}
       </span>
       {many && (
         <span role="cell" data-testid="text-result-workspace" className="min-w-0 text-[12.5px] text-im-ink-2 [overflow-wrap:anywhere]">
