@@ -1,0 +1,320 @@
+# Slice 44 – InfoCatalog: responsibility and catalog editors: acceptance
+
+Branch `slice/44-infocatalog-responsibility-and-editors`, from `dev` at `00f77b1` (PR 117's merge). PRD:
+[slice-44-infocatalog-responsibility-and-editors.md](slice-44-infocatalog-responsibility-and-editors.md).
+
+## Step 1: the check against the code (2 December 2026)
+
+No application code, no migration, no change to any data file, no online database. The facts below were read on `dev`
+at `00f77b1` (**fact**, with file and line). What I inferred is marked **assumption**; a figure I estimated without
+running the app's code is marked **estimate**. Read: CLAUDE.md; `docs/decisions.md` D-91 to D-95, AD-05, AD-33, AD-38,
+AD-41 to AD-44 with their notes; `docs/data-model-v2.md` (`catalog_entry`, `organization_member`);
+`docs/known-limitations.md`; slice 42's PRD and acceptance doc; slice 43's acceptance doc; the PRD; the new prototype's
+parts the PRD names (`usedPeople`, `peopleSugg`, `spelled`, `namedUsers`, `parentOf`, `RESP_K`, `inherited`, `resp`,
+`respPick`, `respHtml` L12507-12557; `orgAdmin`, `EDTXT`, `editorsView`, `editorsDlg` L12650-12674; the organization
+menu's `data-orgset` L7195 and L7217; the header's "Catalog editors" L11551; the dialog's rows L11757-11773; the facet
+L12090 and its values L12148; the condition L12120-12132; Markdown L12635; the seeds L12709-12716); and the code the PRD
+names in its section 4 and what it leads to. `npx tsx scripts/bench-catalog.ts` ran once on the laptop for today's
+figures (Q4).
+
+### 0. The files and the number
+
+| Check | Result |
+| --- | --- |
+| `dev` | `00f77b12b68dfc82e460bc41e7ee1b6e32490684` (= `origin/dev`), clean; the branch made from it |
+| `docs/prd/slice-44-infocatalog-responsibility-and-editors.md` | copied from Downloads; `cmp` reports no difference; SHA-256 `bdb9aa193c2f9aa24c94e4772abe3d5917bc54a46f0cea8783914ca5db54151b`, as given |
+| `docs/prototype/infomapper-prototype-with-sources.html` | was `38bc53aa3134c0e5c6e7eb61f8edfd2c1e0a743c1a7ec07961b112a85ddd86f1`, as given; replaced by `infomapper-infocatalog-prototype.html` (iteration 11); `cmp` reports no difference; SHA-256 `89096a7cf922daf579b2489a9c333d6652b0ae63c2243c29036ed59a0275442c`, as given |
+| The slice number | 44 is free (`docs/prd/`, `e2e/`); D-96 and AD-45 are free in `decisions.md`; D-94's note of slice 43 already moves owners, stewards and catalog editors to slice 44 (`decisions.md:206`) |
+| The migration's name | the newest is `20261202120000_infocatalog_entries.sql`; the PRD's `20261203120000_infocatalog_responsibility.sql` sorts after it and is free |
+
+### 1. What Łukasz needs to decide before step 2
+
+The first option is my recommendation. The details are in the sections named.
+
+| # | Question (what Łukasz sees) | Options |
+| --- | --- | --- |
+| R1 | **The editors' sentence promises owner proposals** (Q6, § 7). The PRD's (and the prototype's `EDTXT`) sentence says catalog editors "decide owner proposals"; proposals come in InfoCatalog 3, so in this slice the words describe nothing the app has. | **(a)** Leave "and decide owner proposals" out until InfoCatalog 3 adds proposals (its slice puts them back): "Catalog editors write catalog content (descriptions, examples, tags, owners and stewards) in every workspace of {organization}, without a role in the workspace. …" (b) The sentence as the PRD writes it |
+| R2 | **Which spelling a typed name takes** (Q2, § 3). The PRD says "another letter case takes the used spelling (the tags' rule)". The tags' rule folds accents too (`foldText`, `entry.ts:80-94`), so "Lukasz" would become "Łukasz" and "Zielinska" "Zielińska": for names of people that joins two names a person may mean apart. The prototype compares letter case only (`spelled`, L12513: `toLowerCase`). | **(a)** Letter case only, as the prototype: "finance TEAM" takes "Finance team", "Lukasz" stays "Lukasz". Search, the facet and the condition still fold accents as everywhere in the catalog. (b) The tags' rule: case and accents |
+| R3 | **One dialog for the entry and the people** (Q3, § 4). The prototype has one: the Owner and Data steward fields are in the catalog entry's dialog (L11765), and the Responsibility section's "Set owner and steward" opens that dialog (`data-pfedit`, L12556). | **(a)** One dialog, two buttons: "Write a catalog entry" / "Edit catalog entry" opens it at its top; "Set owner and steward" opens it with the Owner field focused and scrolled into view. One save, one stale check, one change event. (b) A second, smaller dialog with the two fields only |
+| R4 | **The manual acceptance's workspace for Anna** (Q8, § 9). "Lighthouse Źródło programme" exists only as e2e test data (`e2e/slice-39/S39-02.spec.ts` and four more), never in the demo or `pg:seed`. In the demo Anna has a role in both of InfoMate's workspaces (`seed.ts`: Retail Co – DWH a Modeler, Bank X – Risk DWH a Modeler); the only InfoMate member without a role somewhere is Piotr, in Bank X, which is archived. | **(a)** In step 7 Łukasz first creates a third InfoMate workspace on `dev:pg` without Anna (e.g. "Lighthouse Źródło programme") and turns its switch on; the steps then run as written. Piotr in Bank X covers "an archived workspace: no button" with an editor. (b) The demo step adds such a workspace (local demo only; `pg:seed` does not run demo steps, so not on `dev:pg`) |
+| R5 | **A dimensional mapping's Responsibility** (Q1, § 2). The PRD names a mapping (InfoMapper's, source to logical) but not InfoCube's dimensional mapping, which has no catalog entry yet (D-94: "Catalog entries for dimensional mappings come later."). | **(a)** No Responsibility section for a dimensional mapping, as it has no catalog box; it comes with its entries. (b) Show its target attribute's, as an InfoMapper mapping does |
+
+Everything else below is a correction or a technical call that I take unless Łukasz says otherwise.
+
+### 2. Corrections to the PRD
+
+1. **`catalog_editor` has no workspace, and the write path assumes one** (Q5, § 6). Every module table so far has
+   `workspace_id` (`model` in `src/data/local/schema.ts:224`); `change_event.workspace_id` is `not null`
+   (`20261002000000_initial_schema.sql:565`); `buildWriteSet(ctx, workspaceId, writes)` files every event under one
+   workspace (`src/domain/changes.ts:129-148`); `runCommand` takes the workspace from the first event
+   (`src/app/_lib/run-command.ts:94`). There **is** a precedent: the organization's password, `organization_access`,
+   has no workspace and its change goes into the log of the workspace whose People tab is used
+   (`changeOrganizationPassword`, `src/domain/commands/organization.ts:245-273`, "item 17"). The editors' write follows
+   it (§ 6). An organization-level change event of its own would need `change_event.workspace_id` nullable: not an
+   adding migration, and every reader of change events changes. Not proposed.
+2. **The rights function cannot read the editors as the PRD draws it** (Q5, § 6). `catalogReadable` and
+   `catalogWritable` are InfoMapper's (`src/domain/permissions.ts:258-292`), fed by both adapters from the person's
+   rows (`catalogRightsOf`, `src/data/local/store.ts:30-38`; `catalogRights`, `src/data/postgres/store.ts:80-94`), and
+   called inside every port read (`readable`, `read`, `organizationTags`). InfoMapper's layers never name a module's
+   table (AD-33). Proposal: the composed store's schema names the table that grants catalog writing
+   (`StoreSchema.catalogEditors`, set by `src/compose/tables.ts`; the default store has none); the adapters read the
+   person's live rows of it by that name beside their other five tables; `CatalogRightsInput` gains `editors` (rows of
+   `organization_id`, `user_id`). InfoMapper's domain already knows the catalog's rights (AD-41); it learns one more input
+   without a module's name.
+3. **The write's access re-read does not know an editor** (Q5, § 6). Inside the write `apply` reads again the archive,
+   the workspace role and the organization role the command read (`recordingStore`, `src/app/_lib/checked-access.ts`;
+   `accessChangedRefusal`). An editor without a role saves with role "none" both times: an editor whose right is taken
+   between the dialog's read and the write would still write. Proposal: `CheckedAccess` gains a generic module grant
+   (`{ table, organizationId, userId, held }`), recorded when the entry's state reads it and read again by both
+   adapters inside the write. This is shared infrastructure (the adapters' `apply`): a full run in step 2, which the PRD
+   already plans.
+4. **The organization's members have no port read** (Q2, § 3; Q6, § 7). `OrganizationRepository` has
+   `getMember` and `listMembershipsOfUsers` by people (`src/data/ports.ts:80-94`), never "every member of an
+   organization". The dialog and the suggestions need it. Proposal in § 3 and § 7.
+5. **"Has no owner" needs no new condition shape** (Q7, § 8). The PRD's "where: owner" / "where: steward" read as a field
+   without values, which the parser refuses (`parseCondition`, `conditions.ts:79-96`: a field needs a value). As a field
+   with two fixed values (`role: owner | steward`, as `mapping.status`, `FIXED` L64) the token is
+   `no.people.role:owner`, the parser, the chips and the address stay as they are; only the query line gets its own words.
+6. **The "never empty" check changes, so the migration does more than add** (Q1, § 2). Widening
+   `catalog_entry_not_empty_ck` is a `drop constraint` and an `add constraint` in the new migration (the applied one is
+   never edited). Nothing that exists is lost; I list it so S44-06's "only adding" is read with it.
+7. **Prototype vs app on who is an organization admin.** The prototype's `orgAdmin` (L12652) is an Owner or Admin of
+   one of the organization's workspaces; the PRD (and the app) read `organization_member.role`. The PRD wins: in the
+   demo only Łukasz is InfoMate's owner (`seed.ts`: InfoMate's members Łukasz owner, Anna and Piotr members).
+8. **The toast** differs: the prototype says "Catalog editors in {organization}: {names}." (L12672), the PRD "Saved the
+   organization settings of {organization}.". The PRD's is kept.
+9. **Earlier specs** (S44-06): adding a section to every source, entity, attribute, requirement and mapping item's
+   Markdown does not break slice 41's and 42's Markdown checks, read one by one: S41-03 checks the Impact list by a
+   pattern and the end of the text (`e2e/slice-41/S41-03.spec.ts:52-54`), S42-05 the order of Impact and Catalog and the
+   end (`e2e/slice-42/S42-05.spec.ts:89-97`); Responsibility stands between them. `tests/catalog-exports.test.ts:79`
+   checks a substring. The facet's chip and the condition's layer are one more each: slice 40's specs read values by
+   token (`facetCount`, `S40-03.spec.ts:48-82`); the condition dialog's layer list is checked in step 5.
+
+### 2a. Q1 – the columns (technical; R5 is Łukasz's)
+
+- **Fact:** `catalog_entry` (`20261202120000_infocatalog_entries.sql`) and its local rules
+  (`src/modules/infocatalog/data/tables.ts`: the description's length and trim, the arrays' sizes, `not_empty`);
+  `CatalogEntry` (`domain/types.ts`); `saveCatalogEntry` (`entry.ts:134-177`) with `ENTRY_TEXTS` (`entry.ts:13-27`);
+  `entryTargetOf` (`entry.ts:56-62`) puts InfoCube's kinds on their entity or attribute (C1 a). `requirement.owner_name`
+  exists (`initial_schema.sql:321`, `types.ts:560`).
+- **Proposal: the columns** `owner_text` and `steward_text`, `text`, nullable; SQL checks `char_length between 1 and
+  80` and `= btrim(…)` (as the description's); the domain folds inner runs of white space to one space and trims before
+  it checks (the SQL does not test inner runs: a check written by the domain alone, as the tags' elements are).
+  `catalog_entry_not_empty_ck` dropped and added again with the two columns counted. The local rules mirror both; the
+  module's `TableRules.defaults` gives older rows `owner_text: null, steward_text: null`, and the undo registration's
+  `defaults` the same (AD-33's rule for a column added after its table had rows; no file format).
+- **The save's refusals** (added to `ENTRY_TEXTS`): "A name is at most 80 characters." (either field); "{Kind} has no
+  owner or steward of its own." for a mapping, a relationship, a concept, a classification, a stereotype and InfoCube's
+  kinds without an entry (the dialog never sends them; the server refuses them anyway); a requirement's owner is never
+  taken (the requirement's owner field is not sent; the steward is). The kinds with both: source system, table and
+  column, entity, attribute, and InfoCube's fact, dimension, measure and key through the entity or attribute they use;
+  a requirement the steward only.
+- **Only an owner or a steward makes an entry:** the save's "empty" rule counts them (`entry.ts`, `const empty`); "Catalog
+  entry removed." when every field is empty, as today.
+- **R5:** a dimensional mapping has no Responsibility section (recommendation (a)).
+- **Unit tests:** the limits, the folding, each kind refused or taken, an entry with only an owner, clearing both (the
+  entry stays when it has a description, goes when nothing is left), a requirement's owner never written.
+
+### 3. Q2 – the suggestions (technical; R2 is Łukasz's)
+
+- **Fact:** `catalog.organizationTags(userId, unlocked, organizationId, table)` reads the tags of every live entry in
+  the organization's live workspaces, names only, also of workspaces the person does not find, nothing for a person who
+  does not read the catalog (`ports.ts:160-167`; local `store.ts:146-154`; Postgres `store.ts:179-189`); the dialog asks
+  it through `catalogEntryTagsAction` (`src/app/catalog/actions.ts:113`) only for a writer of the item's workspace.
+  `app_user.display_name` is the name the app shows everywhere ("Łukasz" in the demo, `seed.ts:45`; real accounts carry
+  what the person typed).
+- **Proposal: one port read in place of the tags' read,** `catalog.organizationSuggestions(userId, unlocked,
+  organizationId, table)` → `{ tags: string[][], people: string[], members: string[] }`: the tags as today; the
+  distinct `owner_text` and `steward_text` of the same live entries; the display names of the organization's members
+  (`organization_member` rows, never guests, who have none). One read-only transaction, names only, under the same rule
+  and contract case as the tags ("also of workspaces the person does not find"; the members' names of the whole
+  organization). The action keeps its name's job: `catalogEntrySuggestionsAction`, for a writer of the item's workspace
+  only (catalog editors included). `tagList` stays; `peopleList` joins members and used names, one per letter-case-folded
+  name, sorted.
+- **How many:** all of them (an organization has tens of members and, at KB's size with an owner on a third of the
+  items, tens of distinct names; the bench in step 6 counts them). The field filters them as the person types.
+- **The spelling rule (R2 a):** a typed name that equals a suggestion in another letter case takes the suggestion's
+  spelling, on the server (`spelledName`, beside `parseTags`); accents are kept apart.
+- **The field:** an `Input` with the browser's own `<datalist>` (the prototype's `pf-people`): no new pop-over, keyboard
+  and screen reader as the browser gives them; the control guard allows it (it is the shared `Input`).
+
+### 4. Q3 – the dialog (R3 is Łukasz's; the rest technical)
+
+- **Fact:** `EntryDialog` and `CatalogBoxBody` (`src/modules/infocatalog/app/entry-box.tsx`), mounted by the drawer
+  after Context (`item-drawer.tsx:33`, `:74`, `:202-232`); the window has no `entry` prop (read only, AD-43).
+- **Proposal (R3 a):** the entry's dialog gets a row "Owner" and "Data steward" between Examples and Tags (the
+  prototype's order, L11765), each an `Input` with the suggestions; below 600 px one under the other. The placeholder
+  (S44-02): "Empty: inherit from {parent} ({text})", "Empty: inherit from {parent} ({text}, set on {source})", "Empty:
+  inherit from {parent} (not set)", or "A person or a group" without a parent. A requirement: Owner as a read-only
+  `Input` holding the requirement's owner or "Not set", with "Kept in InfoMapper, on the requirement." under it (the
+  prototype's disabled `<select>` would be a native select the guard refuses). A mapping: no fields, the line "A mapping
+  has no owner or steward of its own: it shows its target attribute's." The hint as the PRD writes it. "Set owner and
+  steward" opens the same dialog with the Owner field focused (the steward for a requirement).
+- **The window** (`/catalog/window`) shows the Responsibility section without the button; a change shows once its item
+  is opened again (D-94's rule).
+
+### 5. Q4 – inheritance and its cost (technical)
+
+- **Fact: the read already holds every parent's entry.** `catalog.read` returns one snapshot per readable workspace in
+  scope with the module tables' live rows of those workspaces (`catalogReadOf`, `src/data/catalog.ts`;
+  `workspaceSnapshotOf(…, modules)`). Every parent of the two chains is in the child's own workspace (a column's table,
+  a table's system, an attribute's entity, a mapping's attribute: `source_column.source_table_id`,
+  `source_table.source_system_id`, `attribute.entity_id`, `mapping.attribute_id`), so every item's effective owner and
+  steward come from the same read, without a second round trip.
+- **Fact: the facets already make one pass over every item in scope.** `catalogSearchView` calls
+  `workspaceFacetValues(snapshot, items, lineage)` per workspace (`src/compose/catalog.ts:181`;
+  `facets.ts:110-178`), then `facetAnswer` counts each value over the candidates (`facets.ts:197-235`). The facet
+  "Owner or steward" is one more value list per item in that pass, so the counts (inherited values included) come at no
+  extra request.
+- **Proposal:** `responsibilityIndex(snapshot, entries, target)` in `src/modules/infocatalog/domain/responsibility.ts`,
+  pure, built once per workspace beside the lineage: maps from an item's place (`entryTargetOf`) to its entry's two
+  texts, then `responsibilityOf(item)` → per role `{ text, from: "here" | "parent" | "model" | "target" | null, source }`
+  walking at most two parents (column → table → system; attribute → entity; a mapping → its attribute → its entity;
+  InfoCube's kinds through their entity or attribute). A requirement's owner is `owner_name` (`from: "model"`), its
+  steward never inherited. The drawer, the dialog's placeholders, the results' Details, the facet, the condition and
+  Markdown all read this one function.
+- **The cost (estimate):** today, on the laptop, `bench-catalog.ts` at four times KB's size (10 workspaces, 21,955
+  items, an entry on a third of them): the index 117 ms, a plain search 240-268 ms, a filtered search 456-540 ms (the
+  page's `catalogSearchView`). A synthetic model of the same item counts (systems, tables, columns, entities,
+  attributes, mappings; an owner or a steward on a third of the items, 40 names) computing both roles for every item
+  and the facet's counts: **about 4 ms at KB's size (5,641 items) and 18 ms (slowest 31 ms) at four times**, about 3 to
+  6 % of a filtered search. No bar is at risk (S42-05's 1 s bars are judged on the preview). Step 6 measures it on the
+  app's code in the bench ("owners on a third of the items, the facet counting inherited values") as a reference
+  figure.
+
+### 6. Q5 – the catalog editors' write (technical)
+
+- **The table** `catalog_editor`: `id`, `organization_id` (→ `organization`), `user_id` (→ `app_user`), `version`,
+  `created_at`, `created_by` (who granted, when), `updated_at`, `updated_by`, `deleted_at` (taking the right away is a
+  soft delete; who and when are `updated_by` and `deleted_at`); a partial unique index on `(organization_id, user_id)`
+  where `deleted_at is null`; RLS on; no `workspace_id`. Registered as InfoCatalog's: the local rules (keys, the live
+  unique rule), the data file's shape, **undo: "outside undo"** (as `organization_member`, `organization_access` and
+  `organization_licence`, `undo.ts:86-91`; `ownSteps: false` needs undoable parents, and an organization has none),
+  **baseline flag "out"**. The guard test sees it in the migration and the registry.
+- **Where the write runs:** `setCatalogEditors` (InfoCatalog's domain, pure) through `runCommand`, as the organization's
+  password does: the state read by `organizations.getMember` (the actor's organization role, recorded and read again
+  inside the write, B3), the licence (`listLicences`), the organization's members and the live editor rows; the change
+  events filed under **the workspace of the page the dialog was opened on** (the password's rule), or, when that
+  workspace is archived, under the person's first live, not archived workspace of the organization by name (so the menu
+  works from any page; a person with no such workspace gets "Organization settings can be changed from a workspace that
+  is not archived.").
+- **Rights:** the organization's owners and admins (`organization_member.role`), the organization unlocked, the licence
+  live; refused otherwise with "Only the owners and admins of {organization} change its settings." A ticked person who is
+  not a member (left meanwhile) is refused: "{person} is no longer a member of {organization}." (nothing saved).
+- **One change group:** an insert per newly ticked person, a soft delete per unticked one; a save with nothing changed
+  "Nothing to change." The dialog sends the live rows' ids and versions it opened with; any difference is refused as a
+  stale version: "{person} changed the catalog editors at {time}. Reopen to see them." **Locks:** the write locks the
+  organization's row (it changes who writes in every workspace): `needsOrganizationLock`
+  (`count-rules.ts:106-108`) learns the tables a module marks as organization-wide (the undo class
+  `{ outside: true, organizationLock: true }` or a list from the composition root), never by name.
+- **The editors in the rights:** § 2, 2 and 3. A person who left the organization is no editor (the function ignores the
+  row: S44-03 "stops being an editor by itself"); the row stays, and the dialog shows only members, so it is never
+  shown. A licence that ends hides everything and keeps the rows.
+- **The demo:** Piotr Wiśniewski an editor of InfoMate, granted by Łukasz (the demo step only, as slice 42's).
+- **Unit and contract tests:** every combination of workspace role, editor, guest, archived, switch and licence for
+  `catalogWritable`; the command's refusals; both adapters' writes of `catalog_editor` and the access re-read (an editor
+  taken away between the read and the write is refused) in `tests/contract/writes.test.ts`; `pg:backup` and `pg:restore`
+  read an organization's `organization_id` tables generically (`readOrganization`, `src/data/postgres/load.ts:327-357`;
+  `organizationRows`, `scripts/lib/organization-rows.ts`), so KB's backup holds the new table with no change; its
+  contract case gets one editor row.
+
+### 7. Q6 – the settings screen (technical)
+
+- **Fact:** the organization menu is `OrganizationSwitcher` (`src/app/_components/top-bar.tsx:156-191`): the
+  organizations, then "New organization…" on the local adapter only. The shell already reads the organization's
+  licences and the person's memberships (`src/app/_lib/shell.ts:92-97`, `:170`). The workspace settings' boxes come from
+  `settingsBoxes` (`src/compose/settings.tsx:11`).
+- **Proposal:** a dialog (the shared `Dialog`, the prototype's), not a page. **The extension point**
+  `ORGANIZATION_SETTINGS` (`src/compose/organization-settings.tsx`): per module `{ key, shown({ role, licences }), title,
+  load(store, organizationId, actor) → plain data, Section }`; InfoCatalog's section "Catalog editors" shown while the
+  organization holds `infocatalog`. `ShellData.organizationSettings` is true when the person is the organization's owner
+  or admin and some section is shown; the menu then has a separator and "Organization settings…" after the organizations
+  (before "New organization…"). The dialog loads its sections through one server action when it opens. CLAUDE.md's list
+  of extension points gets it.
+- **The dialog:** "Organization settings: {organization}", the section "Catalog editors" with the sentence (R1), the
+  members (not guests) by name, each a `Check`, the person's own row too; Cancel and Save; the toast "Saved the
+  organization settings of {organization}."; refusals in the dialog, as the entry's.
+- **InfoCatalog's header:** the button "Catalog editors" ("editors" below 600 px, the `hide-s` span) opens a read-only
+  dialog for everyone who reads the organization's catalog; for owners and admins "Change in organization settings"
+  opens `/w/{workspace}?settings=organization` (the person's first workspace of the organization where they have a role,
+  by name), whose page opens the dialog once and drops the parameter before any save is sent (CLAUDE.md's rule against
+  navigating after a save).
+- **Playwright:** `menu-item-organization-settings`, `dialog-organization-settings`, `check-catalog-editor` (with
+  `data-user`), `button-catalog-editors`, `dialog-catalog-editors`.
+
+### 8. Q7 – facet, condition, address (technical)
+
+- **The facet** "Owner or steward" (`owner`) after System in `FACETS` (`facets.ts:27`): each item's effective owner and
+  steward (each name once per item), token `owner:{folded name}` (`foldText`, as `system:`), label the first spelling;
+  counts by `facetAnswer` as the others (several values: any). The kinds that have none (concept, relationship,
+  classification, stereotype, a dimensional mapping) have no value and drop out while the facet is ticked, as any item
+  without a value. The query line: `owner or steward = "Finance team"` (`oneOrIn`).
+- **The condition:** layer `people` ("Owner or steward") with the field `role` and the fixed values `owner` ("Owner") and
+  `steward` ("Data steward"); an item's layer rows are its effective roles; the layer applies to the kinds with a
+  Responsibility section (§ 2.6's rule). The query line's words: "has owner", "has no owner", "has no steward", "has no
+  owner or steward". Chips green and orange as slice 40's.
+- **Search:** the texts set on the item itself join `fields.other` in `withEntries` (`entry-items.ts`), the last tier;
+  inherited texts are not searched.
+- **Results:** "Owner: {text}" in Details after the tags when an effective owner exists (inherited too, as the PRD).
+- **Address:** `f=owner:finance%20team`, `c=no.people.role:owner`. Slice 40's specs count facet values by token; the
+  condition dialog's layer list is read in step 5 and any spec that counts the layers is listed with its reason.
+- **Markdown** (S44-05): "## Responsibility" between Impact and Catalog (`exports.ts:95-98`), "- **Owner:** {text}
+  ({where})" and "- **Data steward:** …", "Not set" when empty; escaped as other text; for every kind with the section and
+  for a mapping.
+
+### 9. Q8 – risks and the plan's changes
+
+1. **The full run's part:** `e2e/slice-44/` joins part 12 (`slice-39` onwards, `e2e/parts.ts:33`). On slice 43's run
+   part 12 peaked at 1,355 MB, the highest part was part 9 with 1,715 MB; about seven specs more add about 40 MB. No
+   recut expected (S44-07's 1,900 MB line).
+2. **Shared infrastructure in step 2:** the adapters' rights input, the access re-read in `apply` and the organization
+   lock (§ 2, 2 and 3; § 6): the full run in step 2 is required anyway (the registry), and its report says why.
+3. **The drawer's length:** one more section (two rows and a button) after the Catalog box; on 390 px the dialog's two
+   fields stack. `ui:check` covers both in step 6.
+4. **Slice 42's tests that assume no people:** `catalog_entry`'s local rules and the fixtures' rows gain two null
+   columns through `defaults`; the contract cases of the entry write and the tags read change with the suggestions'
+   read (§ 3). Listed in step 2's report.
+5. **R4:** the manual acceptance's workspace for Anna does not exist on `dev:pg`.
+6. **No canvas change:** no element guard, no measuring sitting.
+7. **Nothing else plans differently:** the PRD's eight steps stand.
+
+### 10. Differences between the prototype and the PRD (the PRD and the app win)
+
+| Where | Prototype (iteration 11) | Slice 44 |
+| --- | --- | --- |
+| Who is an organization admin | Owner or Admin of one of its workspaces (`orgAdmin`, L12652) | `organization_member.role` owner or admin (§ 2, 7) |
+| "Organization settings…" | for those admins, with or without the licence (L7195) | only with the `infocatalog` licence (S44-06) |
+| The editors' sentence | "… and decide owner proposals …" | R1 |
+| The save's toast | "Catalog editors in {organization}: {names}." | "Saved the organization settings of {organization}." |
+| A requirement's owner in the dialog | a disabled `<select>` | a read-only `Input` (the control guard) |
+| The spelling rule | letter case only | R2 (a): the same |
+| Rights in the prototype | Reviewers listed in a comment (L11420) | Owners, Admins, Modelers and catalog editors (AD-44) |
+
+### 11. The plan for steps 2 to 8
+
+2. **The tables and the rights:** the migration (both columns, the widened check, `catalog_editor`), the local rules,
+   the registry (outside undo, baseline "out", the organization lock), `StoreSchema.catalogEditors`, the rights input
+   and `catalogWritable` with editors, the access re-read, the suggestions' port read on both adapters,
+   `responsibility.ts`, the save with owner and steward, `setCatalogEditors`; unit and contract tests; the demo step
+   (CRM, Sales Order, order_header, Customer.email, Piotr an editor). The draft PR into `dev`. A full run (the registry
+   and the adapters' write: CLAUDE.md's exception).
+3. **Responsibility on the screen** (S44-01, S44-02): the dialog's fields with suggestions and placeholders, the
+   drawer's section with its links, the window read only; `e2e/slice-44/` (fixtures from slice 42's, seed "full" with
+   the demo step).
+4. **Catalog editors on the screen** (S44-03): the extension point, "Organization settings…", the dialog, its action;
+   InfoCatalog's header button and its read-only dialog; `?settings=organization`.
+5. **Search, facet, condition, results, Markdown** (S44-04, S44-05).
+6. **The after checks:** `npm run ui:check` (the drawer's Responsibility, the dialog with suggestions, the organization
+   settings dialog, the editors' list, the facet; 1,280, 1,440, 1,920 px light and dark, 390 px); the bench with owners
+   on a third of the items and the facet at KB's size and four times (reference figures); a full run.
+7. **Łukasz's migration and acceptance** on `dev:pg` with the demo accounts (R4 first). **Stop.**
+8. **Close:** D-96, AD-45 (or notes on AD-44) and the notes the PRD lists, quoted in full; the docs; a full run on the
+   final commit if anything but docs changed; merge and tag `slice-44` on Łukasz's command; then the preview
+   measurement.
+
+Each of steps 3 to 5 ends with lint, typecheck, `npm test` and the specs touched as single files.
+
+### 12. Ideas (for `docs/ideas.md`, not in this slice)
+
+- An organization-level change log (change events without a workspace), if more organization settings come.
+- From the PRD: members without a workspace role; notifications to owners and stewards.

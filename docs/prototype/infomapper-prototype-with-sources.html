@@ -11412,7 +11412,7 @@ const PLAT = (() => {
       {status:"rejected", answer:"Segments are defined by marketing outside this model; see the note on Customer.", answeredBy:"Łukasz", answeredAt:"2026-11-20 11:45"});
     return c;
   }
-  const CAT = () => { const c = ROOT.catalog || (ROOT.catalog = seedCatalog()); if (!c.v7) up7(c); if (!c.v8) up8(c); if (!c.v9) up9(c); return c; };
+  const CAT = () => { const c = ROOT.catalog || (ROOT.catalog = seedCatalog()); if (!c.v7) up7(c); if (!c.v8) up8(c); if (!c.v9) up9(c); if (!c.v11) up11(c); return c; };
   const entry = (ws, k, id) => CAT().entries[keyOf(ws, k, id)] || null;
   const notesOf = (ws, k, id) => CAT().notes[keyOf(ws, k, id)] || [];
   const propsOf = (ws, k, id) => CAT().props.filter(p => p.ws === ws && p.k === k && p.oid === id);
@@ -11763,13 +11763,14 @@ const PLAT = (() => {
       ${fld("pf-e-tags", "Tags (comma between them)", `<input id="pf-e-tags" value="${esc(e.tags.join(", "))}" placeholder="e.g. Finance, KPI">`)}
       ${(() => { const ts = orgTags(w.orgId); return `<div class="pf-tagsug"><span>One list for ${esc(orgName(w.orgId))}${ts.length ? ":" : ". A new tag joins it when you save."}</span>${ts.map(t => `<button type="button" class="pf-tag" data-pftagadd="${esc(t)}">#${esc(t)}</button>`).join("")}</div>`; })()}
       ${RESP_K.includes(it.k) ? `<div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${respPick(it, w, "owner", e.owner)}${respPick(it, w, "steward", e.steward)}</div>
-      <p class="pf-hint" style="margin:4px 0 0">Named users of ${esc(orgName(w.orgId))}. ${parentOf(it, indexWs(w)) ? "Left on “Inherit”, the item follows its " + {attr:"entity", col:"table", table:"system"}[it.k] + "; set here, it keeps its own." : {entity:"Its attributes inherit", system:"Its tables and their columns inherit"}[it.k] ? {entity:"Its attributes inherit", system:"Its tables and their columns inherit"}[it.k] + " what you set here unless they set their own." : ""}</p>` : it.k === "map" ? '<p class="pf-hint" style="margin:4px 0 0">A mapping has no owner or steward of its own: it shows its target attribute’s.</p>' : ""}`,
+      <datalist id="pf-people">${peopleSugg(w).map(v => `<option value="${esc(v)}">`).join("")}</datalist>
+      <p class="pf-hint" style="margin:4px 0 0">Optional: a person or a group, inside or outside InfoLabs, e.g. “Finance team”. Names already used in ${esc(orgName(w.orgId))} are suggested. ${parentOf(it, indexWs(w)) ? "Both are optional. Left empty, the item follows its " + {attr:"entity", col:"table", table:"system"}[it.k] + "; set here, it keeps its own." : {entity:"Its attributes inherit", system:"Its tables and their columns inherit"}[it.k] ? {entity:"Its attributes inherit", system:"Its tables and their columns inherit"}[it.k] + " what you set here unless they set their own." : ""}</p>` : it.k === "map" ? '<p class="pf-hint" style="margin:4px 0 0">A mapping has no owner or steward of its own: it shows its target attribute’s.</p>' : ""}`,
       `<button class="btn" data-pfcancel>Cancel</button><button class="btn pri" data-pfok>Save</button>`, () => {
         const exs = [...dlg.querySelectorAll(".pf-exrow")].map(r => ({v:r.querySelector(".pf-exv").value.trim(), note:r.querySelector(".pf-exn").value.trim(), real:r.querySelector(".pf-exr").checked})).filter(x => x.v);
         if (pii && exs.some(x => x.real)) { dErr("Personal data: real values cannot be stored as examples."); return; }
         const tg = [...new Set($("#pf-e-tags").value.split(",").map(t => t.trim().replace(/^#/, "")).filter(Boolean))].map(t => orgTags(w.orgId).find(x => x.toLowerCase() === t.toLowerCase()) || t);
         CAT().entries[keyOf(w.id, it.k, it.id)] = {desc:$("#pf-e-desc").value.trim(), examples:exs, tags:tg,
-          owner:it.k === "req" || !RESP_K.includes(it.k) ? "" : $("#pf-e-own").value.trim(), steward:RESP_K.includes(it.k) ? $("#pf-e-stw").value.trim() : "", by:me(), at:stamp()};
+          owner:it.k === "req" || !RESP_K.includes(it.k) ? "" : spelled(w, $("#pf-e-own").value), steward:RESP_K.includes(it.k) ? spelled(w, $("#pf-e-stw").value) : "", by:me(), at:stamp()};
         addOrgTags(w.orgId, tg);
         dlg.close(); persist("Catalog entry saved."); drawList(); drawDet();
       });
@@ -11785,7 +11786,7 @@ const PLAT = (() => {
     const val = f => modelVal(w, it.k, it.id, f), f0 = it.k === "req" ? "owner" : "description";
     const opts = it.k === "req" ? [["owner", "Owner"]] : [["description", "Definition"], ["name", "Name"], ["owner", "Owner"]];
     const who = (f) => f === "owner" ? (it.k === "req" ? "The modeller decides it in InfoMapper." : "A catalog editor decides it in InfoCatalog.") : "The modeller sees it in InfoMapper and accepts, edits or rejects it.";
-    const toCtl = f => f === "owner" ? `<select id="pf-p-to">${namedUsers(w).map(u => `<option ${u === val(f) ? "selected" : ""}>${esc(u)}</option>`).join("")}</select>` : `<textarea id="pf-p-to" rows="${f === "name" ? 1 : 4}">${esc(val(f))}</textarea>`;
+    const toCtl = f => f === "owner" ? `<input id="pf-p-to" list="pf-people-p" value="${esc(val(f) || "")}" placeholder="A person or a group" maxlength="80" autocomplete="off"><datalist id="pf-people-p">${peopleSugg(w).map(v => `<option value="${esc(v)}">`).join("")}</datalist>` : `<textarea id="pf-p-to" rows="${f === "name" ? 1 : 4}">${esc(val(f))}</textarea>`;
     openDlg(`Suggest a change: ${it.title}`,
       `<p style="margin:12px 0" id="pf-p-who">${who(f0)} Nothing changes until then.</p>
       ${fld("pf-p-f", "What to change", `<select id="pf-p-f">${opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>`)}
@@ -12505,6 +12506,11 @@ const PLAT = (() => {
 
   /* ---------- iteration 7 (26 November 2026, round A3): responsibility, impact, completeness ---------- */
   /* the organization's named users (A2.1): members of its workspaces who are not guests */
+  /* iteration 11 (round A8): owner and steward are free text (a person or a group, inside or outside InfoLabs); the
+     suggestions are the organization's members and the names its entries already use */
+  const usedPeople = orgId => { const n = new Set(); Object.entries(CAT().entries).forEach(([k, e]) => { if (ROOT.workspaces.find(x => x.id === k.split("|")[0])?.orgId !== orgId) return; [e.owner, e.steward].forEach(v => v && n.add(v)); }); return [...n]; };
+  const peopleSugg = w => { const all = [...namedUsers(w), ...usedPeople(w.orgId)], seen = new Set(); return all.filter(v => { const k = v.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.localeCompare(b)); };
+  const spelled = (w, v) => { v = String(v || "").trim().replace(/\s+/g, " "); return peopleSugg(w).find(x => x.toLowerCase() === v.toLowerCase()) || v; };
   const namedUsers = w => { const n = new Set(); ROOT.workspaces.filter(x => x.orgId === w.orgId).forEach(x => x.members.forEach(mb => { if (!mb.guest && !mb.pending && mb.name) n.add(mb.you ? (ROOT.user?.name || "Łukasz") : mb.name); })); return [...n].sort((a, b) => a.localeCompare(b)); };
   /* A3.3, made precise in A7.2: two chains, source system → table → column and entity → attribute. An item inherits
      from its nearest parent that sets a value, unless it sets its own. A mapping has no people of its own: it shows its
@@ -12535,9 +12541,9 @@ const PLAT = (() => {
     const lab = f === "owner" ? "Owner" : "Data steward", id = f === "owner" ? "pf-e-own" : "pf-e-stw", ix = indexWs(w), p = parentOf(it, ix);
     if (it.k === "req" && f === "owner") { const r = (ix.m.requirements || []).find(x => x.id === it.id);
       return fld(id, lab, `<select id="${id}" disabled><option>${esc(r?.owner || "Not set")}</option></select><span class="pf-hint">Kept in InfoMapper, on the requirement.</span>`); }
-    const pv = p && inherited(w, p, ix, f), users = namedUsers(w); if (cur && !users.includes(cur)) users.unshift(cur);
-    const none = p ? `Inherit from ${p.name}${pv ? ": " + pv.v + (pv.src.id !== p.id ? ` (set on ${pv.src.name})` : "") : " (not set)"}` : "Not set";
-    return fld(id, lab, `<select id="${id}"><option value="">${esc(none)}</option>${users.map(u => `<option ${u === cur ? "selected" : ""}>${esc(u)}</option>`).join("")}</select>`);
+    const pv = p && inherited(w, p, ix, f);
+    const none = p ? `Empty: inherit from ${p.name}${pv ? " (" + pv.v + (pv.src.id !== p.id ? `, set on ${pv.src.name}` : "") + ")" : " (not set)"}` : "A person or a group";
+    return fld(id, lab, `<input id="${id}" list="pf-people" value="${esc(cur || "")}" placeholder="${esc(none)}" maxlength="80" autocomplete="off">`);
   }
   function respHtml(it, w) {
     if (!RESP_K.includes(it.k) && it.k !== "map") return "";
@@ -12548,7 +12554,7 @@ const PLAT = (() => {
       : x.from === "target" ? `<span class="pf-from">from ${src(x)}, the mapping’s target</span>`
       : x.from === "model" ? '<span class="pf-from">from InfoMapper (the requirement’s owner)</span>' : ""}</dd>`;
     return secH("Responsibility", `<dl class="pf-kv pf-resp">${row("Owner", r.owner)}${row("Data steward", r.steward)}</dl>${may ? '<button class="pf-btn sm" data-pfedit>Set owner and steward</button>' : ""}`,
-      it.k === "map" ? "the target attribute’s" : "named users of the organization");
+      it.k === "map" ? "the target attribute’s" : "a person or a group");
   }
 
   /* impact: everything that depends on the item, downstream (round A3.6); the same model the lineage reads */
@@ -12701,6 +12707,13 @@ const PLAT = (() => {
     const w = ROOT.workspaces.find(x => x.id === "ws_retail_dwh"); if (!w) return;
     const m = w.data, crm = m.sources.find(t => t.system === "CRM");
     if (crm) c.entries[keyOf(w.id, "system", sysIdOf(m, "CRM"))] = {desc:"The customer relationship management system: customers, contacts and loyalty cards. Exported to the warehouse every night.", examples:[], tags:["Core"], owner:"Piotr Wiśniewski", steward:"Anna Nowak", by:"Anna Nowak", at:"2026-12-01 09:30"};
+  }
+  function up11(c) {
+    c.v11 = 1;
+    const w = ROOT.workspaces.find(x => x.id === "ws_retail_dwh"); if (!w) return;
+    const set = (k, id, f, v) => { const key = keyOf(w.id, k, id), e = c.entries[key] || {desc:"", examples:[], tags:[], owner:"", steward:"", by:"Anna Nowak", at:"2026-12-02 16:50"}; c.entries[key] = {...e, [f]:v}; };
+    set("entity", "lent_order", "owner", "Finance team");
+    set("table", "src_ordhdr", "steward", "Ewa Zielińska (ERP, outside InfoLabs)");
   }
   /* seeds: one catalog editor (a reviewer in the workspace) and two owner proposals */
   function up8(c) {
