@@ -80,6 +80,10 @@ interface Ids {
   email: string;
   noEntry: string;
   crm: string;
+  /** Slice 44: CRM's table "customers" and its first column (inherited people), and Sales Order's mapping. */
+  crmTable: string;
+  crmColumn: string;
+  salesMapping: string;
   /** Slice 43: Customer (with the demo's definition) and Sales (none); the check's document with Overview, dictionary, readiness. */
   conceptCustomer: string;
   conceptSales: string;
@@ -130,6 +134,9 @@ function richEntry(db: DevDb, ws: string): void {
       { value: "DORMANT", note: "no order for two years; the note of an example may be a little longer than the value", made_up: true },
     ],
     tags: ["Core", "CRM", "Marketing", "Zażółć gęślą jaźń", "A tag of exactly forty characters, long!"],
+    // slice 44: an owner of 80 characters with Polish letters, and a steward from outside InfoLabs
+    owner_text: "Zespół hurtowni danych – Łódź, Gdańsk i Kraków; opiekunowie segmentów klientów ż",
+    steward_text: "Ewa Zielińska (ERP, outside InfoLabs)",
     version: 1,
     created_at: at,
     created_by: by,
@@ -173,6 +180,13 @@ function idsOf(db: DevDb): Ids {
     email: attributeOf(db, entity, "email"),
     noEntry: attributeOf(db, entity, "last_order_id"),
     crm: named(db, "source_system", "CRM", ws).id,
+    crmTable: named(db, "source_table", "customers", ws).id,
+    crmColumn: rows(db, "source_column").find((c) => c.source_table_id === named(db, "source_table", "customers", ws).id && c.deleted_at === null)!.id,
+    salesMapping: (() => {
+      const so = rows(db, "entity").find((e) => e.workspace_id === ws && e.name === "Sales Order" && e.model_level === "logical")!.id;
+      const attributes = new Set(rows(db, "attribute").filter((a) => a.entity_id === so).map((a) => a.id));
+      return rows(db, "mapping").find((m) => m.deleted_at === null && attributes.has(m.attribute_id as string))!.id;
+    })(),
     conceptCustomer: named(db, "concept", "Customer", ws).id,
     conceptSales: named(db, "concept", "Sales", ws).id,
     conceptDocument: named(db, "document_definition", CONCEPT_DOCUMENT, ws).id,
@@ -570,6 +584,93 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       },
     })),
     { id: "catalog-results-tags", path: `/catalog?org=${SEED_IDS.orgInfoMate}&q=%23Core`, ready: '[data-testid="row-catalog-result"]' },
+    // slice 44, step 6: the drawer's Responsibility (set here with a long name, inherited, a mapping, a requirement),
+    // the entry dialog opened by "Set owner and steward" (a table: both hint sentences; an 80-character owner), the
+    // organization menu, its settings dialog, InfoCatalog's editors list, the facet "Owner or steward" open, the
+    // people conditions' chips and results with "Owner: …"
+    ...([
+      ["catalog-resp-here", `attribute:${ids.ws}:${ids.segmentCode}`, "resp"],
+      ["catalog-resp-inherited", `source_column:${ids.ws}:${ids.crmColumn}`, "resp"],
+      ["catalog-resp-mapping", `mapping:${ids.ws}:${ids.salesMapping}`, "resp"],
+      ["catalog-resp-requirement", `requirement:${ids.ws}:${ids.requirement}`, "resp"],
+      ["catalog-resp-dialog", `source_table:${ids.ws}:${ids.crmTable}`, "dialog"],
+      ["catalog-resp-dialog-long", `attribute:${ids.ws}:${ids.segmentCode}`, "dialog"],
+    ] as const).map(([id, item, what]) => ({
+      id,
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&q=customer&item=${encodeURIComponent(item)}`,
+      ready: '[data-testid="details-catalog-item"]:not([aria-busy])',
+      then: async (page: Page) => {
+        await page.waitForFunction(() => {
+          const d = document.querySelector('[data-testid="drawer-catalog"]');
+          return !!d && Math.round(d.getBoundingClientRect().right) === window.innerWidth;
+        });
+        await page.waitForFunction(() => {
+          const b = document.querySelector('[data-testid="section-drawer-responsibility"] button');
+          return !b || Object.keys(b).some((k) => k.startsWith("__reactProps$"));
+        });
+        const section = page.getByTestId("section-drawer-responsibility");
+        if (what === "dialog") {
+          await section.getByTestId("button-responsibility-edit").click();
+          // a <datalist> is never visible: wait until it is there with the names
+          await page.locator('[data-testid="list-catalog-people"][data-loaded="true"]').waitFor({ state: "attached" });
+          return;
+        }
+        await section.evaluate((e) => e.scrollIntoView({ block: "start" }));
+      },
+    })),
+    {
+      id: "org-menu",
+      path: w,
+      ready: '[data-testid="switcher-organization"]',
+      then: async (page: Page) => {
+        await page.getByTestId("switcher-organization").click();
+        await page.getByTestId("menu-item-organization-settings").waitFor();
+      },
+    },
+    {
+      id: "org-settings",
+      path: w,
+      ready: '[data-testid="switcher-organization"]',
+      then: async (page: Page) => {
+        await page.getByTestId("switcher-organization").click();
+        await page.getByTestId("menu-item-organization-settings").click();
+        await page.locator('[data-testid="section-catalog-editors"][data-loaded="true"]').waitFor();
+      },
+    },
+    {
+      id: "catalog-editors",
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}`,
+      ready: '[data-testid="button-catalog-editors"]',
+      then: async (page: Page) => {
+        await page.waitForFunction(() => {
+          const b = document.querySelector('[data-testid="button-catalog-editors"]');
+          return !!b && Object.keys(b).some((k) => k.startsWith("__reactProps$"));
+        });
+        await page.getByTestId("button-catalog-editors").click();
+        await page.locator('[data-testid="dialog-catalog-editors"][data-loaded="true"]').waitFor();
+      },
+    },
+    {
+      id: "catalog-facet-owner",
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&q=order&f=owner%3Afinance%20team`,
+      ready: '[data-testid="row-catalog-result"]',
+      then: async (page: Page) => {
+        await page.getByTestId("button-catalog-filters").click();
+        await page.getByTestId("row-catalog-facets").waitFor();
+        await page.locator('[data-testid="button-catalog-facet"][data-facet="owner"]').click();
+        await page.getByTestId("popover-catalog-facet").waitFor();
+      },
+    },
+    {
+      id: "catalog-conditions-people",
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&q=customer&c=no.people.role%3Asteward&c=has.people.role%3Aowner`,
+      ready: '[data-testid="row-catalog-result"]',
+      then: async (page: Page) => {
+        await page.getByTestId("button-catalog-filters").click();
+        await page.getByTestId("line-catalog-query").waitFor();
+      },
+    },
+    { id: "catalog-results-owner", path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&q=order`, ready: '[data-testid="text-result-owner"]' },
     // slice 37, step 6: the Markdown dialog and the list of section types
     {
       id: "editor-markdown",
