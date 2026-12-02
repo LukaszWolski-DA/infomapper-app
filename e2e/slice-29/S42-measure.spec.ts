@@ -2,7 +2,7 @@
 // with an entry and an entry's save, on Postgres, with the demo accounts and the demo organization InfoMate only (never
 // Łukasz's own model or account). Runs only with MEASURE=1, against `dev`'s preview through the Protection Bypass for
 // Automation (`playwright.pg.config.ts`), or `npm run dev:pg`:
-//   MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts S42-measure
+//   MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S42-measure.spec.ts
 // As the demo's Łukasz (owner of "Retail Co – DWH") and Anna (modeler), the whole InfoMate organization in scope:
 // - searches as typed, from the last keystroke until the answer is on the screen: "customer", "#Core" (tags only) and
 //   DESCRIPTION_WORD, a word only in an entry's description (the last tier); for comparison slice 40's plain "a" and "a"

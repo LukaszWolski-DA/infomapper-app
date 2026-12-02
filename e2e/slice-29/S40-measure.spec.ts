@@ -1,7 +1,7 @@
 // Slice 40, after the merge (S40-05, AD-42): InfoCatalog's filtered search and the drawer with Lineage and Impact on
 // Postgres, with the demo accounts only (never Łukasz's own model or account). Runs only with MEASURE=1, against `dev`'s
 // preview through the Protection Bypass for Automation (`playwright.pg.config.ts`), or `npm run dev:pg`:
-//   MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts S40-measure
+//   MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S40-measure.spec.ts
 // As the demo's Łukasz and Anna: a plain search ("customer", "a"); "a" with the Filters open; "a" with one facet ticked
 // (Classification: Personal data); "a" with two conditions (has personal data, has no requirement(kind = Data quality
 // rule)); as Łukasz the drawer with Lineage and Impact for Customer and for Performance test's entity with the most

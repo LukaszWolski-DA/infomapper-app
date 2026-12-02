@@ -1,6 +1,6 @@
 // S30-05 and S30-13 (slice 30; fixed in slice 31): the writes measured on Postgres, in the style of S29-08. Runs only
 // with MEASURE=1 (playwright.pg.config.ts):
-//   MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts S30-measure
+//   MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S30-measure.spec.ts
 // The server needs INFOMAPPER_TIMING=1 (the preview's Preview variable; for dev:pg in the environment). By default it
 // measures the demo's "Retail Co – DWH" as the demo's Łukasz; with MEASURE_WORKSPACE (and MEASURE_EMAIL_VAR,
 // MEASURE_PASSWORD_VAR) the workspace of that id as that account, recording numbers only (`measure-target.ts`).
