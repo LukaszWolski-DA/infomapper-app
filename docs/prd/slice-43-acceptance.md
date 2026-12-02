@@ -3,7 +3,7 @@
 Branch `slice/43-concept-definition`, from `dev` at `6258019` (PR 115's merge). PRD:
 [slice-43-concept-definition.md](slice-43-concept-definition.md).
 
-## Łukasz's decisions on step 1 (2 December 2026, 13:25)
+## Łukasz's decisions on step 1 (2 December 2026, about 14:25)
 
 - **His decisions:** K1 (a) (a concept's definition printed as plain text paragraphs in documents, as an entity's), K2
   (a) (existing documents read with the new check ticked where "Entities without a definition" is, until the section's
@@ -314,3 +314,68 @@ Everything else below is a correction or a technical call that I take unless Łu
 - **Earlier specs touched, run as files on one server, nothing else running** (37 tests, all passed, unchanged): the rich
   text field (`S4A-04`, `S4A-05`, `S4A-11`, `S13-04`), the concept menu and the Model tab (`S1A-07`, `S1A-10`, `S1A-11`,
   `S2B-12`, `S10A-04`, `S15-06`, `S16-10`, `S21-05`), InfoCatalog's concept cases (`S41-02`).
+
+**Step 2's checks in CI** (on `0c63982`): `check`, `migrations` (with the contract suite on Postgres) and `smoke` passed.
+
+## Step 3: InfoDocumenter (2 December 2026)
+
+### What was built
+
+- **The content tree** (`src/domain/document/content.ts`): a list item may have `text`, paragraphs under it (each its
+  runs, line breaks kept). The HTML draws them in `<div class="dcondef">` with one `<p>` each (`document-html.tsx`;
+  `document-css.ts`: 9 pt, 5 mm in, as the prototype's `.dcondef`); Markdown writes them as continuation paragraphs
+  indented two spaces under the item (`markdown.ts`), a line break as a hard break kept in the indent. A document without
+  a concept definition draws and writes exactly as before.
+- **The Overview** (`sections-model.ts`): each concept's item carries `conceptDefinitionParagraphs(description_text)`
+  (`paragraphs`, K1 a: plain text, as an entity's definition); nothing for a concept without one.
+- **The dictionary** (`builders.ts`): grouped by concept, the same paragraphs right after the concept's heading, before
+  its figure and its entities; not grouped, nothing.
+- **Model readiness** (`sections.ts`, `readiness.ts`, `labels.ts`, `section-options.tsx`): `conceptDefinitions` first in
+  `READINESS_CHECKS`, label `rc_conDef` ("Concepts without a definition", "Koncepty bez definicji", "Konzepte ohne
+  Definition"); the concepts that have entities in the document's scope (`byConcept`, both levels, the concepts' order)
+  whose definition has no words (`wordsIn`); the list and the maximum as the other checks.
+- **The read rule (K2 a):** the readiness options have `checksVersion: 2` (a default, never shown). `upgradeDocument`
+  (`style.ts`, InfoDocumenter's row upgrade, run on every read on both adapters, never written back) reads a `ready`
+  section without it with `conceptDefinitions` ticked where `entityDefinitions` is, and the marker; the editor and the
+  pages both read that, so the check box and the document agree. The next save of the section's options stores the
+  merged options with the marker and the person's choice. A recipe without the entity check gets the marker only.
+  Defaults, new sections and every preset tick it.
+- **Baselines:** nothing to change: a document from a baseline reads the concept rows its content holds.
+
+### Tests
+
+- **Unit, new:** `tests/document-concept-definition.test.ts` (9): the Overview's paragraphs in the tree, the HTML and
+  Markdown, nothing for a concept without one, a line break; the dictionary's paragraphs after the heading and before the
+  first entity, nothing ungrouped; the check first, its three labels, the concepts listed and counted (a definition of
+  spaces counts as none, the scope narrows it, unticked it is gone); the read rule (an old recipe read ticked with the
+  marker and the stored row untouched, a recipe without the entity check, idempotent; the untick saved through
+  `updateDocument` stays; defaults and every preset with a readiness section, the sign-off from the demo baseline).
+- **Changed, with reasons:**
+  - `tests/document-sections-26.test.ts`: the labels' list starts with "Concepts without a definition"; the weak
+    definitions' count is in row 3, not 2; German's first label is "Konzepte ohne Definition" (the entity check second).
+  - `tests/document-markdown-bytes.test.ts`: the three "every section" hashes (they hold Model readiness, which gained
+    its first row and the list of the demo's concepts, none with a definition there). Checked when changing them: the
+    same three documents with the new check left out hash exactly as before. The demo's three documents and Performance
+    test's dictionary are unchanged. The reason is in the file's header.
+- **e2e, new:** `e2e/slice-43/S43-03.spec.ts` (4, `seed` "full"):
+  - a live document (Overview, dictionary, readiness): Customer's two paragraphs under its line (one `.dcondef`, no bold)
+    and under its heading in the dictionary, once; the readiness table's first row and its list (Sales, Product,
+    Reference data; not Customer); Markdown with the indented paragraphs, the dictionary's paragraphs and the table row,
+    the downloaded file equal to the dialog's text;
+  - a recipe saved as slice 42 did (no new check, no marker): the pages show the check, the stored row is untouched, the
+    check box is ticked; unticking saves the marker with the person's choice; reopened, it is unticked and the line gone;
+  - the Polish and German labels;
+  - a document from the demo baseline "Stage 1 sign-off": no definition in the Overview or the dictionary (it was taken
+    before Customer's definition was written), and readiness lists Customer.
+
+### Checks
+
+- `npm run lint`: clean. `npm run typecheck`: clean. `npm test`: 2,918 passed, 18 skipped (251 files, 2 skipped).
+- `e2e/slice-43/S43-03.spec.ts` (4 tests): passed (one pattern of mine fixed first: the page's text starts with the
+  section's number).
+- **Earlier specs touched, run as files on one server, nothing else running** (61 tests): the Overview, the dictionary,
+  readiness, the editor's options, Markdown and baselines' documents (`S25-03`, `S25-04`, `S25-07`, `S26-01` to `S26-04`,
+  `S26-07` to `S26-09`, `S27-04`, `S27-06`, `S28-05` to `S28-07`, `S34-01` to `S34-03`, `S36-01` to `S36-05`): 60 passed,
+  unchanged. `S25-03`'s first test failed as the run's very first test: the editor's page did not show within 15 s on the
+  fresh server (its route compiled cold). Run three times on its own, each with a fresh server: 3 passed in every round.
+  Not this slice's.
