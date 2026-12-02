@@ -626,6 +626,15 @@ list up to date in each sub-slice):
   raises the version and adds its own read rule there, so a person's untick of it holds. The demo's definition is
   `addConceptDefinitionsDemoData` in `addLatestDemoData` (the seed, the reset, `npm run demo`, `ui:check`); slice 42's
   fixtures keep `addAllDemoData`.
+- **Organization settings** (slice 44, S44-03): `ORGANIZATION_SETTINGS` (`src/compose/organization-settings.ts`: each
+  section's key, title and `shown(licences)`; `shownSettings(role, licences)` for the shell's
+  `ShellData.organizationSettings`) and `ORGANIZATION_SETTINGS_SECTIONS` (`src/compose/organization-settings-ui.tsx`: the
+  client component per key, `SettingsSectionProps` with `register(save)`). InfoMapper's organization menu
+  (`top-bar.tsx`) offers "Organization settings…" to the organization's owners and admins while some section is shown,
+  and its dialog (`src/app/_components/organization-settings.tsx`) draws the sections and saves each; `?settings=organization`
+  on a workspace page opens it once. InfoCatalog's "Catalog editors" (`src/modules/infocatalog/app/editors.tsx`) is the
+  first section, shown with the `infocatalog` licence. **A later organization setting** adds its entry and its component
+  there; InfoMapper's code does not change.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).

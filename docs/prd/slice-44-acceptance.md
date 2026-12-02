@@ -494,3 +494,51 @@ growth; reported, not acted on. If a later run of this slice passes 1,900 MB, a 
 `npm run lint`, `npm run typecheck`, `npm test` (2,959 tests) pass. As single files on the local e2e server, nothing else
 running: `e2e/slice-44/S44-01.spec.ts` and `S44-02.spec.ts` (14 passed); `e2e/slice-42/S42-01` to `S42-05`,
 `e2e/slice-41/S41-03`, `S41-05`, `e2e/slice-39/S39-04`, `S39-05` (56 passed).
+
+## Step 4: catalog editors on the screen (2 December 2026)
+
+Łukasz's two changes to step 3 (2 December 2026, (a) for both) are in this step: the hint's second sentence under the
+people fields ("Both are optional. Left empty, the item follows its {entity, table or system}; set here, it keeps its
+own.", or "Both are optional." without a parent; `RESP_TEXTS.optional`, `ResponsibilityView.parentKind`), and the
+Owner and Data steward fields stop at 80 characters while typing (`maxLength`); the server's refusal stays.
+
+### What was built
+
+- **The extension point** `ORGANIZATION_SETTINGS` (`src/compose/organization-settings.ts`, `shownSettings`) and its
+  client part `ORGANIZATION_SETTINGS_SECTIONS` (`src/compose/organization-settings-ui.tsx`); CLAUDE.md lists it.
+  `ShellData.organizationSettings` (`src/app/_lib/shell.ts`): the sections the person sees (owners and admins of the
+  organization, by `organization_member.role`, while it holds the `infocatalog` licence).
+- **The menu** (`top-bar.tsx`): "Organization settings…" with the organization's name, after the organizations and before
+  "New organization…"; `?settings=organization` on a workspace page opens the dialog once and leaves the address.
+- **The dialog** (`src/app/_components/organization-settings.tsx`): "Organization settings: {organization}", every shown
+  section, Cancel and Save; a refusal in the dialog (it stays open); "Nothing to change." when no section changed; the
+  toast "Saved the organization settings of {organization}.".
+- **InfoCatalog's section** (`src/modules/infocatalog/app/editors.tsx`, `CatalogEditorsSection`): "Catalog editors", the
+  sentence (R1 a) and "Everyone in the organization reads the catalog.", the members by name (`localeCompare`, so
+  "Łukasz" before "Piotr"), a `Check` each. Its actions (`src/app/catalog/actions.ts`): `catalogEditorsSettingsAction`
+  (owners and admins of a licensed, unlocked organization), `saveCatalogEditorsAction` (`setCatalogEditors` through
+  `runCommand`), `catalogEditorsListAction`; their readers `catalogEditorsSettings` and `catalogEditorsList`
+  (`src/compose/catalog.ts`). The view types are InfoCatalog's (`domain/editors.ts`).
+- **InfoCatalog's header** (`catalog-page.tsx`, `CatalogEditorsButton`): "Catalog editors" ("editors" below 600 px)
+  opens the list read only for everyone who reads the catalog: the sentence, the editors' names or "No catalog editors
+  yet.", the hint; owners and admins also "Change in organization settings", a link to their first live, not archived
+  workspace of the organization with `?settings=organization`.
+
+### Tests added or changed
+
+- **Added:** `e2e/slice-44/S44-03.spec.ts` (5: the menu item for an owner and not for a member, a guest or without the
+  licence; the grant, its toast and its change event in the page's workspace, then Anna writing without a role; the right
+  taken from Piotr while his dialog is open, his save refused; the read-only list as Anna and as Łukasz with "Change in
+  organization settings" opening the dialog; a stale save from a second page); in `tests/catalog-editors.test.ts`
+  `shownSettings` (1); `S44-screens.spec.ts` gains the menu, the dialog and the list.
+- **Changed:** `e2e/slice-44/S44-01.spec.ts` (step 3's 81-character case: the field now holds 80; a request with 81 is
+  refused by the save's unit test "refuses a name over 80 characters", `tests/catalog-entry.test.ts`; the hint's second
+  sentence); `S44-02.spec.ts` (the hint's second sentence on a table). No earlier slice's spec changed: the specs that
+  count the organization menu's organizations (S8-01, S29-05) count `menu-item-organization`, and run without the licence.
+
+### Checks
+
+`npm run lint`, `npm run typecheck`, `npm test` (2,960 tests) pass. As single files on the local e2e server, nothing else
+running: `e2e/slice-44/S44-01`, `S44-02`, `S44-03`, `e2e/slice-00/S0-02`, `e2e/slice-08/S8-01`, `S8-06`, `S8-07`,
+`e2e/slice-38/S38-02`, `S38-06`, `e2e/slice-39/S39-01`, `S39-01-room`, `S39-03`, `e2e/slice-41/S41-01`,
+`e2e/slice-42/S42-02`: 62 passed.
