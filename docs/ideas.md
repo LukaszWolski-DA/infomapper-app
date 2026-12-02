@@ -1283,6 +1283,8 @@ decide.
 
 ## A concept's definition (Łukasz, 2 December 2026)
 
+**Being built in slice 43** (`docs/prd/slice-43-concept-definition.md`, round K1's decisions).
+
 Today a concept has a name, a colour and its place in the list, and nothing says what it means. The table already has
 `description_html` and `description_text` (`docs/data-model-v2.md`), but `createConcept` writes them as null and no
 command, panel or prototype screen reads or writes them; entities and attributes have their definitions (D-42), a
