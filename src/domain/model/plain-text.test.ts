@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { plainTextPair, shownHtml } from "./plain-text";
+import { cutLine, oneLine, plainTextPair, shownHtml } from "./plain-text";
 
 describe("plainTextPair (AD-30)", () => {
   it("stores paragraphs and line breaks as escaped HTML next to the text", () => {
@@ -33,5 +33,23 @@ describe("shownHtml (slice 4a, step 2 point 1)", () => {
     expect(shownHtml(null, legacy)).toBe("<p>a &lt; b &amp; &lt;img src=x onerror=alert(1)&gt;</p>");
     expect(shownHtml("", "line one\nline two")).toBe("<p>line one<br>line two</p>");
     expect(shownHtml(null, null)).toBeNull();
+  });
+});
+
+describe("oneLine and cutLine (slice 43)", () => {
+  it("joins paragraphs, list items and line breaks with one space", () => {
+    expect(oneLine("Everyone we sell to.\n\npeople\nfirms")).toBe("Everyone we sell to. people firms");
+    expect(oneLine("  a \t b\r\n\n c  ")).toBe("a b c");
+    expect(oneLine(null)).toBe("");
+    expect(oneLine("")).toBe("");
+  });
+
+  it("cuts at 239 characters plus '…' for 240, without spaces before the mark; a line that fits stays", () => {
+    const fits = "x".repeat(240);
+    expect(cutLine(fits, 240)).toBe(fits);
+    const long = "y".repeat(238) + " z" + "w".repeat(20);
+    expect(cutLine(long, 240)).toBe("y".repeat(238) + "…");
+    expect(cutLine("a".repeat(300), 240)).toHaveLength(240);
+    expect(cutLine("Łódź  żółć\n\nźle", 240)).toBe("Łódź żółć źle");
   });
 });

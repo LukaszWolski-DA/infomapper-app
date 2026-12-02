@@ -32,7 +32,7 @@ import { baselineDocumentCounts, baselineRefs, documentModel } from "@/compose/d
 import { DOCUMENT_SECTION_KINDS } from "@/compose/documents";
 import { createDocument, updateDocument } from "@/modules/infodocumenter/domain/commands";
 import type { DocumentDefinition } from "@/modules/infodocumenter/domain/types";
-import { createConcept } from "@/domain/commands/concept";
+import { createConcept, setConceptDefinition } from "@/domain/commands/concept";
 import { createEntity, deleteEntity, updateEntity } from "@/domain/commands/entity";
 import { importSources, importStateOf } from "@/domain/commands/import";
 import { acceptInvitation, createInvitation, createPasswordReset, renewInvitation, revokeInvitation, redeemPasswordReset } from "@/domain/commands/invitations";
@@ -146,6 +146,12 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
   const concept = ok(createConcept(ctxOf(ANNA), anna, { concepts: (await store.model.load(RETAIL)).concepts }, { name: "Finance" }));
   await step("create concept", concept);
   let m = await store.model.load(RETAIL);
+  // slice 43: its definition (a versioned update of the two text columns), then cleared again
+  const finance = m.concepts.find((c) => c.id === concept.value.conceptId)!;
+  const defined = ok(setConceptDefinition(ctxOf(ANNA), anna, { concept: finance }, { conceptId: finance.id, expectedVersion: finance.version, definition: "<p>Money <b>in</b> and out.</p>" }));
+  await step("concept definition", defined);
+  await step("concept definition cleared", ok(setConceptDefinition(ctxOf(ANNA), anna, { concept: defined.value.concept }, { conceptId: finance.id, expectedVersion: defined.value.concept.version, definition: "" })));
+  m = await store.model.load(RETAIL);
   const canvasId = await liveCanvas(store);
   const entity = ok(
     createEntity(ctxOf(ANNA), anna, { concept: m.concepts.find((c) => c.id === concept.value.conceptId)!, entities: m.entities, canvas: await store.canvases.get(RETAIL, canvasId) }, {
@@ -448,6 +454,8 @@ const hex = (n: number) => n.toString(16).padStart(64, "d");
 const EXPECTED: Record<string, unknown> = {
   "baseline: create": { ok: true },
   "create concept": { ok: true },
+  "concept definition": { ok: true },
+  "concept definition cleared": { ok: true },
   "create entity": { ok: true },
   "add attribute": { ok: true },
   "rename entity": { ok: true },

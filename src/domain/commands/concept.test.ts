@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { access, archived, concept, entity, frame, ids, makeCtx, NOW } from "../__fixtures__/domain";
 import { writtenVersions } from "../changes";
 import { STALE_VERSION_MESSAGE } from "../errors";
-import { createConcept, deleteConcept, renameConcept } from "./concept";
+import { createConcept, deleteConcept, renameConcept, setConceptDefinition } from "./concept";
+import { isUndoable } from "./undo";
 
 const { conceptCustomer, conceptSales, customer, salesOrder } = ids;
 
@@ -48,6 +49,50 @@ describe("renameConcept", () => {
     expect(
       renameConcept(makeCtx(), access("owner"), { concept: concept(conceptCustomer, { deleted_at: NOW }) }, { conceptId: conceptCustomer, expectedVersion: 1, name: "X" }),
     ).toMatchObject({ ok: false, error: { code: "not_found" } });
+  });
+});
+
+describe("setConceptDefinition (slice 43)", () => {
+  const input = (definition: string | null, expectedVersion = 1) => ({ conceptId: conceptCustomer, expectedVersion, definition });
+
+  const TEXT = "Everyone we sell to.\n\npeople\nfirms";
+
+  it("writes the sanitized HTML and its plain text, one update, one undo step named after the concept", () => {
+    const r = setConceptDefinition(makeCtx(), access("modeler"), { concept: concept() }, input("<p>Everyone we <b>sell</b> to.</p><script>x()</script><ul><li>people</li><li>firms</li></ul>"));
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.value.concept).toMatchObject({
+      description_html: "<p>Everyone we <strong>sell</strong> to.</p><ul><li>people</li><li>firms</li></ul>",
+      description_text: TEXT,
+      version: 2,
+      updated_by: ids.actor,
+    });
+    expect(r.writeSet.writes).toHaveLength(1);
+    expect(r.writeSet.events).toMatchObject([{ operation: "update", object_type: "concept", before_image: { description_html: null }, after_image: { description_text: TEXT } }]);
+    expect(r.writeSet.label).toBe("Change definition of Customer");
+    expect(isUndoable(r.writeSet.events)).toBe(true);
+  });
+
+  it("clears both columns with an empty editor; the same text again changes nothing", () => {
+    const written = concept(conceptCustomer, { description_html: "<p>Buyers.</p>", description_text: "Buyers." });
+    for (const empty of ["", "<p></p>", "<p> </p>", null]) {
+      const r = setConceptDefinition(makeCtx(), access("owner"), { concept: written }, input(empty));
+      expect(r.ok && r.value.concept).toMatchObject({ description_html: null, description_text: null });
+    }
+    expect(setConceptDefinition(makeCtx(), access("owner"), { concept: written }, input("<p>Buyers.</p>"))).toMatchObject({ ok: false, error: { message: "Nothing to change." } });
+    expect(setConceptDefinition(makeCtx(), access("owner"), { concept: concept() }, input(""))).toMatchObject({ ok: false, error: { message: "Nothing to change." } });
+  });
+
+  it("is a rename's right: owners, admins and modelers; refused to reviewers, readers, a guest without a role and in an archived workspace", () => {
+    for (const role of ["owner", "admin", "modeler"] as const) expect(setConceptDefinition(makeCtx(), access(role), { concept: concept() }, input("<p>A.</p>")).ok).toBe(true);
+    for (const role of ["reviewer", "reader", null] as const) {
+      expect(setConceptDefinition(makeCtx(), access(role), { concept: concept() }, input("<p>A.</p>"))).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    }
+    expect(setConceptDefinition(makeCtx(), access("owner", archived), { concept: concept() }, input("<p>A.</p>"))).toMatchObject({ ok: false, error: { code: "archived" } });
+  });
+
+  it("refuses a stale version and a deleted concept", () => {
+    expect(setConceptDefinition(makeCtx(), access("owner"), { concept: concept() }, input("<p>A.</p>", 2))).toEqual({ ok: false, error: { code: "stale_version", message: STALE_VERSION_MESSAGE } });
+    expect(setConceptDefinition(makeCtx(), access("owner"), { concept: concept(conceptCustomer, { deleted_at: NOW }) }, input("<p>A.</p>"))).toMatchObject({ ok: false, error: { code: "not_found" } });
   });
 });
 

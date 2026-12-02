@@ -7,6 +7,7 @@
 //   the item must have every tag asked (folded, whole); words before the first "#" are an ordinary search besides.
 // - The highlight: each word's matches in a text, as ranges of the original text, merged.
 
+import { oneLine } from "../model/plain-text";
 import { foldedWords, foldText, foldWithOrigin } from "./fold";
 import type { CatalogItem } from "./items";
 
@@ -98,7 +99,7 @@ const LATE = 70;
 
 export function definitionLine(definition: string | null, words: readonly string[]): DefinitionLine | null {
   if (!definition) return null;
-  const flat = definition.replace(/\s+/gu, " ").trim();
+  const flat = oneLine(definition);
   if (!flat) return null;
   const first = highlightRanges(flat, words)[0];
   const from = first && first[0] > LATE ? first[0] - LEAD : 0;

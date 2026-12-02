@@ -191,7 +191,26 @@ function Node({ node }: { node: DocNode }) {
           <Runs runs={item.runs} />
         </li>
       ));
-      if (node.plain) return <div className="dconcepts">{node.items.map((item, i) => <div key={i} className="dcon"><Runs runs={item.runs} /></div>)}</div>;
+      if (node.plain)
+        return (
+          <div className="dconcepts">
+            {node.items.map((item, i) => (
+              <div key={i} className="dcon">
+                <Runs runs={item.runs} />
+                {/* slice 43: the concept's definition under its line, only when it has one */}
+                {item.text?.length ? (
+                  <div className="dcondef">
+                    {item.text.map((p, j) => (
+                      <p key={j}>
+                        <Runs runs={p} />
+                      </p>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        );
       if (node.ordered) return <ol className="dnotes">{items}</ol>;
       return <ul className={node.columns === 2 ? "dlist" : "ddv"}>{items}</ul>;
     }

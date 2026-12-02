@@ -4,6 +4,7 @@
 import type { DevDb } from "@/data/local/schema";
 import { SEED_IDS, SEED_USERS } from "@/data/local/seed";
 import { addChecksDemo } from "@/data/local/seed-checks";
+import { addConceptDefinitionsDemo } from "@/data/local/seed-definitions";
 import { addSalesStar, addStarDerivations, addStarTypes } from "@/modules/infocube/data/sales-star";
 import { addDocumentsDemo } from "@/modules/infodocumenter/data/demo";
 import { addCatalogDemo } from "@/modules/infocatalog/data/demo";
@@ -156,9 +157,28 @@ export function addCatalogDemoData(db: DevDb, at?: string): boolean {
   return addCatalogDemo(db, { workspaceId: SEED_IDS.wsRetailDwh, writerId: SEED_USERS.anna.id }, at);
 }
 
-/** Everything the seed, the reset and `npm run demo` write: `addSeedDemoData`, then slice 42's catalog entries. */
+/** Slice 42's whole demo: `addSeedDemoData`, then its catalog entries; slice 42's fixtures read it (`addLatestDemoData` adds slice 43's). */
 export function addAllDemoData(db: DevDb, at?: string): boolean {
   const added = addSeedDemoData(db, at);
   addCatalogDemoData(db, at);
+  return added;
+}
+
+/**
+ * Slice 43's demo: Customer's definition in "Retail Co – DWH" (`addConceptDefinitionsDemo`), written by Anna. Run after
+ * `addAllDemoData` by `addLatestDemoData` and slice 43's fixtures; never by an earlier fixture or `pg:seed`. It comes
+ * after the baseline, so "Stage 1 sign-off" holds no concept definition.
+ */
+export function addConceptDefinitionsDemoData(db: DevDb, at?: string): boolean {
+  return addConceptDefinitionsDemo(db, SEED_IDS.wsRetailDwh, SEED_USERS.anna.id, at);
+}
+
+/**
+ * Everything the seed, the reset, `npm run demo` and `ui:check` write (slice 43): `addAllDemoData` (slice 42's fixtures
+ * keep it as it was), then slice 43's concept definition.
+ */
+export function addLatestDemoData(db: DevDb, at?: string): boolean {
+  const added = addAllDemoData(db, at);
+  addConceptDefinitionsDemoData(db, at);
   return added;
 }

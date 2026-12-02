@@ -2192,6 +2192,11 @@ aside .ib:not(.card .ib){height:28px;min-width:28px;border-radius:8px}
 .pf-tagsug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 10px;font-size:12px;color:var(--ink-2)}
 .pf-tagsug button.pf-tag{cursor:pointer;border:0;font:inherit}
 .pf-edlist{margin:0 0 12px;padding-left:18px;line-height:1.7}
+/* iteration 10: a concept's definition in a document */
+.dcon{flex-wrap:wrap}.dcon span:last-of-type{color:var(--dink2)}
+.dcondef{flex-basis:100%;margin:0 0 1mm 5mm;font-size:9pt}
+.dcgrp>.dcondef{margin:0 0 10px}
+.dcondef p{margin:0 0 4px}
 </style>
 </head>
 <body>
@@ -2376,7 +2381,7 @@ const IC = {
    ========================================================= */
 function seed() {
   const concepts = [
-    {id:"conc_cust", name:"Customer", color:"#2F7DD1"},
+    {id:"conc_cust", name:"Customer", color:"#2F7DD1", description:"<p>Everyone we sell to: <b>people and organisations</b> with an account, their contact data and their addresses.</p><p>A prospect without an order is a Customer too.</p>"},
     {id:"conc_sales", name:"Sales", color:"#0F8B8D"},
     {id:"conc_prod", name:"Product", color:"#C0437A"},
     {id:"conc_ref", name:"Reference data", color:"#5F8A2E"}
@@ -3455,6 +3460,13 @@ ${(tc || lk) && i === 0 ? `<g class="chip"><circle cx="${g.mid.x}" cy="${g.mid.y
 const CHEV = '<svg class="chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></svg>';
 /* groups fold and remember it; while searching, matching groups open without changing what is remembered */
 function grpOpen(key) { return !!V.q.trim() || !V.shut.has(key); }
+/* iteration 10 (round K1): a concept's definition as the tooltip on its name: its first 240 characters */
+/* rich text as one line: paragraphs, items and breaks become spaces */
+function plainLine(v) { return plainText(String(v || "").replace(/<\/(p|li|h\d)>|<br\s*\/?>/gi, "$& ")).replace(/\s+/g, " ").trim(); }
+function conTip(c) {
+  const t = plainLine(c.description);
+  return t ? `${c.name}: ${t.length > 240 ? t.slice(0, 239).trimEnd() + "…" : t}` : `${c.name}: no definition yet.${wsPerm() === "full" ? " Write one from its ⋯ menu." : ""}`;
+}
 function grpHead(key, label, n, sub, dot) {
   const open = grpOpen(key);
   return `<button class="${sub ? "tsub" : "tgrp"}${open ? "" : " shut"}" data-grp="${esc(key)}" aria-expanded="${open}">${CHEV}${dot || ""}<span>${label}</span><span class="cnt">${n}</span></button>`;
@@ -3478,7 +3490,7 @@ function renderSide() {
       const filtering = !!q || V.projOnly || V.canvasOnly;
       if (!items.length && filtering) continue;
       const key = "model:" + c.id;
-      h += `<div class="tgrp-wrap">${grpHead(key, esc(c.name), items.length, false, `<i style="background:${c.color};width:8px;height:8px;border-radius:2px;flex:none"></i>`).replace('<button class="tgrp', `<button data-concept="${c.id}" class="tgrp`)}${wsPerm() === "full" ? `<button class="tgrp-add" data-addent="${c.id}" title="New entity in ${esc(c.name)}" aria-label="New entity in ${esc(c.name)}">+</button><button class="tgrp-add" data-cmenu="${c.id}" title="Concept options" aria-label="Options for ${esc(c.name)}">⋯</button>` : ""}</div>`
+      h += `<div class="tgrp-wrap">${grpHead(key, esc(c.name), items.length, false, `<i style="background:${c.color};width:8px;height:8px;border-radius:2px;flex:none"></i>`).replace('<button class="tgrp', `<button data-concept="${c.id}" title="${esc(conTip(c))}" class="tgrp`)}${wsPerm() === "full" ? `<button class="tgrp-add" data-addent="${c.id}" title="New entity in ${esc(c.name)}" aria-label="New entity in ${esc(c.name)}">+</button><button class="tgrp-add" data-cmenu="${c.id}" title="Concept options" aria-label="Options for ${esc(c.name)}">⋯</button>` : ""}</div>`
         + (grpOpen(key) ? (items.length ? items.join("") : `<div class="tnone">No entities yet.${wsPerm() === "full" ? " Use + to add one." : ""}</div>`) : "");
     }
     if (!q && wsPerm() === "full") h += `<div class="tnewc" id="tnewc"><button class="btn sm" data-newconcept>New concept</button></div>`;
@@ -6713,6 +6725,7 @@ function richTarget(key) {
   const [t, id] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
   if (t === "req") { const r = I.req[id]; return r && {sub:`${r.key} · ${RKIND[r.kind]}`, title:`${r.name}: description`, val:r.desc, kind:r.kind,
     save:v => mutate(() => { S.requirements.find(x => x.id === id).desc = v; })}; }
+  if (t === "con") { const c = I.con[id]; return c && {sub:"Concept definition", title:c.name, val:c.description, save:v => mutate(() => { S.concepts.find(x => x.id === id).description = v; })}; }
   if (t === "ent") { const e = I.ent[id]; return e && {sub:"Entity definition", title:e.name, val:e.description, save:v => mutate(() => { S.entities.find(x => x.id === id).description = v; })}; }
   if (t === "attr") { const a = I.attr[id]; return a && {sub:"Attribute definition", title:attrLabel(id), val:a.description, save:v => mutate(() => { S.attributes.find(x => x.id === id).description = v; })}; }
   if (t === "note") { const n = noteById(id); return n && {sub:"Note on this canvas", title:n.pin ? "Note on " + pinName(n) : "Note", val:n.text, save:v => mutate(() => { noteById(id).text = v; })}; }
@@ -7709,7 +7722,7 @@ ins.addEventListener("click", ev => { const b = ev.target.closest("[data-delent]
 $("#tree").addEventListener("click", ev => {
   const m = ev.target.closest("[data-cmenu]"); if (!m) return; ev.stopImmediatePropagation();
   const cid = m.dataset.cmenu, c = I.con[cid], r = m.getBoundingClientRect();
-  cmenu.innerHTML = `<div class="msec">${esc(c.name)}</div><button data-cm="new"><span>New entity in ${esc(c.name)}</span></button><button data-cm="ren"><span>Rename</span><kbd>Dbl-click</kbd></button><hr><button data-cm="del" class="danger"><span>Delete concept…</span></button>`;
+  cmenu.innerHTML = `<div class="msec">${esc(c.name)}</div><button data-cm="new"><span>New entity in ${esc(c.name)}</span></button><button data-cm="ren"><span>Rename</span><kbd>Dbl-click</kbd></button><button data-cm="def"><span>${plainText(c.description || "").trim() ? "Edit definition…" : "Write a definition…"}</span></button><hr><button data-cm="del" class="danger"><span>Delete concept…</span></button>`;
   ctxItems = [{}]; cmenu.hidden = false; cmenu.style.left = r.left + "px"; cmenu.style.top = (r.bottom + 4) + "px";
   cmenu.dataset.cid = cid;
 }, true);
@@ -7717,6 +7730,7 @@ cmenu.addEventListener("click", ev => {
   const b = ev.target.closest("[data-cm]"); if (!b) return; const cid = cmenu.dataset.cid; closeCtx();
   if (b.dataset.cm === "new") createEntity({conceptId:cid});
   else if (b.dataset.cm === "ren") startConceptRename(cid);
+  else if (b.dataset.cm === "def") openRichFor("con:" + cid);
   else askDeleteConcept(cid);
 }, true);
 
@@ -9999,7 +10013,7 @@ const DOC = (() => {
       lg_src:"Foreign key between source tables", lg_dot:"Row fed (filled) or not (ring)", sys:"System", contents:"Model contents", count:"Count",
       onCanvases:"On canvases", outside:"not on a canvas", missing:"This document points to a baseline that no longer exists.",
       t_ready:"Model readiness", t_conv:"Conventions and notation", t_trace:"Traceability", t_dq:"Data quality rules",
-      rc_entDef:"Entities without a definition", rc_attrDef:"Attributes without a definition", rc_weak:"Definitions that repeat the name or have fewer than four words",
+      rc_conDef:"Concepts without a definition", rc_entDef:"Entities without a definition", rc_attrDef:"Attributes without a definition", rc_weak:"Definitions that repeat the name or have fewer than four words",
       rc_notFed:"Attributes with no mapping or feed", rc_type:"Mappings with a type problem", rc_open:"Mappings not approved yet", rc_req:"Requirements not fully covered",
       rc_grain:"Facts without a declared grain", chk:"Check", result:"Result", more:"… and {n} more", readyOk:"Every check passes.",
       readyIntro:"Checks of the model state this document describes. The items listed were open when it was generated.",
@@ -10036,7 +10050,7 @@ const DOC = (() => {
       lg_src:"Klucz obcy między tabelami źródłowymi", lg_dot:"Wiersz zasilony (pełny) lub nie (pusty)", sys:"System", contents:"Zawartość modelu", count:"Liczba",
       onCanvases:"Na kanwach", outside:"poza kanwami", missing:"Ten dokument wskazuje na baseline, którego już nie ma.",
       t_ready:"Gotowość modelu", t_conv:"Konwencje i notacja", t_trace:"Śledzenie wymagań (traceability)", t_dq:"Reguły jakości danych",
-      rc_entDef:"Encje bez definicji", rc_attrDef:"Atrybuty bez definicji", rc_weak:"Definicje powtarzające nazwę lub krótsze niż cztery słowa",
+      rc_conDef:"Koncepty bez definicji", rc_entDef:"Encje bez definicji", rc_attrDef:"Atrybuty bez definicji", rc_weak:"Definicje powtarzające nazwę lub krótsze niż cztery słowa",
       rc_notFed:"Atrybuty bez mapowania i zasilenia", rc_type:"Mapowania z niezgodnością typów", rc_open:"Mapowania jeszcze niezatwierdzone", rc_req:"Wymagania niepokryte w pełni",
       rc_grain:"Fakty bez zadeklarowanego ziarna", chk:"Kontrola", result:"Wynik", more:"… oraz {n} kolejnych", readyOk:"Wszystkie kontrole zakończone pomyślnie.",
       readyIntro:"Kontrole stanu modelu opisanego w tym dokumencie. Wymienione pozycje były otwarte w chwili generowania.",
@@ -10073,7 +10087,7 @@ Deutsch:{toc:"Inhalt", fig:"Abbildung", part:"Teil {i} von {n}", ver:"Version", 
       lg_src:"Fremdschlüssel zwischen Quelltabellen", lg_dot:"Zeile befüllt (voll) oder nicht (Ring)", sys:"System", contents:"Modellinhalt", count:"Anzahl",
       onCanvases:"Auf Arbeitsflächen", outside:"auf keiner Arbeitsfläche", missing:"Dieses Dokument verweist auf eine Baseline, die es nicht mehr gibt.",
       t_ready:"Modellreife", t_conv:"Konventionen und Notation", t_trace:"Rückverfolgbarkeit", t_dq:"Datenqualitätsregeln",
-      rc_entDef:"Entitäten ohne Definition", rc_attrDef:"Attribute ohne Definition", rc_weak:"Definitionen, die den Namen wiederholen oder kürzer als vier Wörter sind",
+      rc_conDef:"Konzepte ohne Definition", rc_entDef:"Entitäten ohne Definition", rc_attrDef:"Attribute ohne Definition", rc_weak:"Definitionen, die den Namen wiederholen oder kürzer als vier Wörter sind",
       rc_notFed:"Attribute ohne Mapping oder Befüllung", rc_type:"Mappings mit Typproblem", rc_open:"Noch nicht freigegebene Mappings", rc_req:"Nicht vollständig abgedeckte Anforderungen",
       rc_grain:"Fakten ohne angegebene Granularität", chk:"Prüfung", result:"Ergebnis", more:"… und {n} weitere", readyOk:"Alle Prüfungen bestanden.",
       readyIntro:"Prüfungen des Modellstands, den dieses Dokument beschreibt. Die aufgeführten Punkte waren bei der Erstellung offen.",
@@ -10489,7 +10503,7 @@ ${L.c ? "" : rowsSVG("src", id, L, o, sc, P)}</g>`;
     render:(s, cx) => { const w = curWs(), ents = cx.sc.ents, maps = S.mappings.filter(m => cx.sc.E.has(I.attr[m.attributeId]?.entityId) && cx.sc.mapOk(m));
       let h = (w.desc ? `<p>${esc(w.desc)}</p>` : "") + (s.o.figPos === "start" ? figList(s, cx) : "");
       if (s.o.stats) h += table([t("contents"), t("count")], [[t("entities"), ents.length], [t("tables"), cx.sc.srcs.size], [t("mappings"), maps.length + ` <span class="dmuted">(${maps.filter(m => m.status === "approved").length} ${esc(t("approved").toLowerCase())})</span>`], [t("reqN"), S.requirements.length]], "narrow");
-      if (s.o.concepts) h += `<div class="dconcepts">${S.concepts.filter(c => ents.some(e => e.conceptId === c.id)).map(c => `<div class="dcon"><span class="dsw" style="background:${cx.theme === "mono" ? "#777" : c.color}"></span><b>${esc(c.name)}</b><span>${ents.filter(e => e.conceptId === c.id).map(e => esc(e.name)).join(", ")}</span></div>`).join("")}</div>`;
+      if (s.o.concepts) h += `<div class="dconcepts">${S.concepts.filter(c => ents.some(e => e.conceptId === c.id)).map(c => `<div class="dcon"><span class="dsw" style="background:${cx.theme === "mono" ? "#777" : c.color}"></span><b>${esc(c.name)}</b><span>${ents.filter(e => e.conceptId === c.id).map(e => esc(e.name)).join(", ")}</span>${words(c.description).length ? `<div class="dcondef">${plain(c.description)}</div>` : ""}</div>`).join("")}</div>`;
       return h + (s.o.figPos === "start" ? "" : figList(s, cx)); }});
 
   /* ---------- a figure: a canvas or one of its frames, with its own view, size and caption; usable in any section ---------- */
@@ -10584,7 +10598,7 @@ ${ro ? "" : `<div class="dfgadd"><select data-fgnew aria-label="Canvas or frame 
         const d = showDef ? defH(a) : "";
         return `<div class="dattrc"><div class="dac-h"><b class="dmono">${esc(a.name)}</b>${props.map(p => `<span>${p}</span>`).join("")}</div>${d ? `<div class="dac-d">${d}</div>` : ""}${more}</div>`; }).join("");
       const conFig = c => { if (!s.o.conFig || !c) return ""; for (const d of cx.sc.dias) { const f = (d.frames || []).find(x => x.kind === "concept" && x.ref === c.id); if (f) return figureHTML({...FIG0(), id:"cf_" + c.id, src:d.id + "|" + f.id}, cx); } return ""; };
-      let h = groups.map(([c, ents], gi) => `<div class="dcgrp${s.o.conceptPage && gi ? " pb" : ""}">` + (c ? `<h3 class="dh3"><span class="dsw" style="background:${cx.theme === "mono" ? "#777" : c.color}"></span>${esc(c.name)}</h3>` + conFig(c) : "") + ents.map(e => {
+      let h = groups.map(([c, ents], gi) => `<div class="dcgrp${s.o.conceptPage && gi ? " pb" : ""}">` + (c ? `<h3 class="dh3"><span class="dsw" style="background:${cx.theme === "mono" ? "#777" : c.color}"></span>${esc(c.name)}</h3>` + (words(c.description).length ? `<div class="dcondef">${plain(c.description)}</div>` : "") + conFig(c) : "") + ents.map(e => {
         const at = I.attrsOf[e.id] || [], fed = at.filter(a => rowStat("ent", a, cx.sc) === "ok").length;
         const meta = [s.o.ent.includes("stereo") && (isDimE(e) ? cubeTitle(e.id).long : CONV.stName(e.stereotype || "Object")), s.o.ent.includes("cov") && t("mappedCnt", {a:fed, b:at.length}), s.o.ent.includes("req") && reqKeys("entity", e.id)].filter(Boolean);
         return `<div class="dent${keep && at.length <= keep ? " keep" : ""}"><h4 class="dentc" style="--cc:${cx.theme === "mono" ? "#777" : (I.con[e.conceptId]?.color || "#7C8998")}">${esc(e.name)}</h4>${meta.length ? `<div class="dmeta">${meta.map(esc).join(" · ")}</div>` : ""}${s.o.ent.includes("def") && e.description ? `<div class="ddef">${plain(e.description)}</div>` : ""}
@@ -10706,7 +10720,7 @@ ${par ? `<div class="dmeta">↳ ${esc(par.key)} ${esc(par.name)}</div>` : ""}${s
   /* ---------- iteration 2: readiness, conventions, traceability, data quality rules ---------- */
   const words = v => String(v || "").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ").trim().split(/\s+/).filter(Boolean);
   const HAS_MC = typeof modelChecks === "function";
-  const READY = ["entDef", "attrDef", "weak", "notFed", "type", "open", "req", ...(HAS_MC ? ["mchk"] : ["grain"])];
+  const READY = ["conDef", "entDef", "attrDef", "weak", "notFed", "type", "open", "req", ...(HAS_MC ? ["mchk"] : ["grain"])];
   function readyChecks(cx, only) {
     const sc = cx.sc, ents = sc.ents, atts = ents.flatMap(e => I.attrsOf[e.id] || []), al = a => I.ent[a.entityId].name + "." + a.name;
     const weak = x => { const w = words(x.description); if (!w.length) return false; const n = String(x.name).toLowerCase().replace(/[_\s]+/g, " ").trim();
@@ -10714,7 +10728,8 @@ ${par ? `<div class="dmeta">↳ ${esc(par.key)} ${esc(par.name)}</div>` : ""}${s
     const maps = S.mappings.filter(m => sc.E.has(I.attr[m.attributeId]?.entityId)), inc = maps.filter(sc.mapOk);
     const reqs = S.requirements.filter(r => [...reqScope(r.id).ents].some(e => sc.E.has(e)));
     const facts = I.cube ? ents.filter(e => roleOf(e.id) === "fact") : [];
-    const all = {entDef:() => ents.filter(e => !words(e.description).length).map(e => e.name),
+    const all = {conDef:() => S.concepts.filter(c => ents.some(e => e.conceptId === c.id) && !words(c.description).length).map(c => c.name),
+      entDef:() => ents.filter(e => !words(e.description).length).map(e => e.name),
       attrDef:() => atts.filter(a => !words(a.description).length).map(al),
       weak:() => [...ents.filter(weak).map(e => e.name), ...atts.filter(weak).map(al)],
       notFed:() => atts.filter(a => rowStat("ent", a, sc) === "").map(al),
@@ -11431,7 +11446,7 @@ const PLAT = (() => {
     const aName = id => { const a = attr[id]; return a ? (ent[a.entityId]?.name || "?") + "." + a.name : "?"; };
     const cName = id => { const t = tblOf[id]; return t ? t.name + "." + col[id].name : "?"; };
     const items = [], add = it => items.push({ws:w, cls:[], def:"", mono:false, ...it});
-    (m.concepts || []).forEach(c => add({k:"concept", id:c.id, title:c.name, path:`${m.entities.filter(e => e.conceptId === c.id).length} entities`, def:c.description || ""}));
+    (m.concepts || []).forEach(c => add({k:"concept", id:c.id, title:c.name, path:`${m.entities.filter(e => e.conceptId === c.id).length} entities`, def:plainLine(c.description)}));
     m.entities.forEach(e => add({k:"entity", id:e.id, title:e.name, path:[con[e.conceptId]?.name, e.level === "dimensional" ? "Dimensional" : "Logical", e.stereotype].filter(Boolean).join(" · "), def:e.description || ""}));
     m.attributes.forEach(a => add({k:"attr", id:a.id, title:aName(a.id), path:[a.dataType, a.isPrimaryKey && "PK", a.isForeignKey && "FK", a.isNullable === false ? "not null" : ""].filter(Boolean).join(" · "),
                                    def:a.description || "", cls:a.isPII ? ["PII"] : []}));

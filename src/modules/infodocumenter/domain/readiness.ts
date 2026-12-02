@@ -9,7 +9,7 @@ import type { SectionBuildInput } from "@/domain/document/sections";
 import { lineOf, modelChecks, type CheckInput } from "@/domain/model/checks";
 import { checkMappingTypes } from "@/domain/model/type-check";
 import type { LabelKey } from "./labels";
-import { attributeLabel, attributesOf, fedRule, mappingColumns, scopeEntities, touchesScope, wordsIn, wordsOf } from "./parts";
+import { attributeLabel, attributesOf, byConcept, fedRule, mappingColumns, scopeEntities, touchesScope, wordsIn, wordsOf } from "./parts";
 import { readinessOptions, type ReadinessCheck } from "./sections";
 
 /**
@@ -24,6 +24,7 @@ export function isWeakDefinition(name: string, definition: string | null | undef
 }
 
 const CHECK_LABEL: Record<Exclude<ReadinessCheck, "modelChecks">, LabelKey> = {
+  conceptDefinitions: "rc_conDef",
   entityDefinitions: "rc_entDef",
   attributeDefinitions: "rc_attrDef",
   weakDefinitions: "rc_weak",
@@ -57,7 +58,9 @@ export function readinessResults({ state, scope, options, language }: SectionBui
   for (const k of o.checks) {
     if (k === "modelChecks") continue;
     let items: string[] = [];
-    if (k === "entityDefinitions") items = entities.filter((e) => !wordsIn(e.definition_text).length).map((e) => e.name);
+    // slice 43: the scope's concepts (their entities of both levels in scope) whose definition has no words, in their order
+    if (k === "conceptDefinitions") items = [...byConcept(state, entities)].map(([id]) => state.concept.get(id)).filter((c) => !!c && !wordsIn(c.description_text).length).map((c) => c!.name);
+    else if (k === "entityDefinitions") items = entities.filter((e) => !wordsIn(e.definition_text).length).map((e) => e.name);
     else if (k === "attributeDefinitions") items = attributes.filter((a) => !wordsIn(a.definition_text).length).map(label);
     else if (k === "weakDefinitions")
       items = [...entities.filter((e) => isWeakDefinition(e.name, e.definition_text)).map((e) => e.name), ...attributes.filter((a) => isWeakDefinition(a.name, a.definition_text)).map(label)];

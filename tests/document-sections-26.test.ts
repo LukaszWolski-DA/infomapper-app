@@ -126,7 +126,9 @@ describe("Model readiness (D3, D5)", () => {
     const [result] = tables(s.nodes);
     expect(result!.style).toBe("checks");
     const labels = firstColumn(result!);
-    expect(labels.slice(0, 7)).toEqual([
+    // slice 43: "Concepts without a definition" is the first check
+    expect(labels.slice(0, 8)).toEqual([
+      "Concepts without a definition",
       "Entities without a definition",
       "Attributes without a definition",
       "Definitions that repeat the name or have fewer than four words",
@@ -139,7 +141,7 @@ describe("Model readiness (D3, D5)", () => {
     // a High group carries its pill
     expect(labels).toContain("Keys copied the wrong way High");
     expect(labels).toContain("Duplicate attribute names");
-    expect(words(result!.rows[2]!.cells[1])).toBe("1");
+    expect(words(result!.rows[3]!.cells[1])).toBe("1"); // the weak definitions' row, one lower since slice 43
     const weak = lists(s.nodes).find((l) => words(l.items[0]!.runs) === "Customer.email");
     expect(weak).toBeDefined();
     // at most 5 items, then "… and {n} more"
@@ -148,7 +150,8 @@ describe("Model readiness (D3, D5)", () => {
     expect(many.columns).toBe(2);
     // German: the section's words translated, the model checks' groups in English
     const de = tables(one("ready", {}, { language: "de" }).nodes)[0]!;
-    expect(firstColumn(de)[0]).toBe("Entitäten ohne Definition");
+    expect(firstColumn(de)[0]).toBe("Konzepte ohne Definition"); // slice 43: the first check
+    expect(firstColumn(de)[1]).toBe("Entitäten ohne Definition");
     expect(firstColumn(de)).toContain("Keys copied the wrong way Hoch");
   });
 

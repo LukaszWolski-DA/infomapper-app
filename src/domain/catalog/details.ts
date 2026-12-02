@@ -179,7 +179,7 @@ export function coreCatalogDetails(snapshot: WorkspaceSnapshot<ModuleTable>, ite
     case "concept": {
       const c = m.concepts.find((x) => x.id === item.id)!;
       const entities = item.anchors.entities;
-      return k.details([k.fact("Entities", String(entities.length))], [k.text("Description", c.description_text)], [k.group("Entities", entities.map((id) => k.link("entity", id)))]);
+      return k.details([k.fact("Entities", String(entities.length))], [k.text("Definition", c.description_text)], [k.group("Entities", entities.map((id) => k.link("entity", id)))]);
     }
     case "source_system": {
       // slice 42 (S42-01): a system's tables, their columns, the columns a live mapping reads
