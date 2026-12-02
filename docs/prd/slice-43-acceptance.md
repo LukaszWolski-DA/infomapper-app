@@ -415,3 +415,28 @@ concept-document-` again: 0 findings beyond the same small targets, 21 views (`s
 differs by the concept line's rules (the fix above and `.dcondef`); the HTML and Markdown of the three "every section"
 documents by Model readiness's new first row (the table's banding below it shifts by one) and its list; the demo's three
 documents' HTML and Markdown are unchanged.
+
+### The full run
+
+[Run 46906810569](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/46906810569) on
+`6f4dceb9fdee9887860306c37dc8c25779fe1164` (which contains `dev`'s head, `6258019`): 1,061 passed, 0 failed, 0 flaky, 16
+skipped, 0 expected failures; 16 min 32 s from start to the merged report. `e2e/slice-43/` (9 tests) ran in part 12.
+`S25-03` (step 3's cold-start failure) passed in all three of its tests. The heap peak is the dev server's.
+
+| Part | Time | Heap peak |
+| --- | --- | --- |
+| 1 | 13:09 | 1,302 MB |
+| 2 | 13:11 | 1,235 MB |
+| 3 | 10:14 | 1,519 MB |
+| 4 | 13:14 | 1,316 MB |
+| 5 | 7:37 | 1,335 MB |
+| 6 | 5:29 | 1,615 MB |
+| 7 | 7:38 | 1,593 MB |
+| 8 | 5:58 | 1,436 MB |
+| 9 | 8:19 | **1,715 MB** |
+| 10 | 9:19 | 1,210 MB |
+| 11 | 4:42 | 1,282 MB |
+| 12 | 8:11 | 1,355 MB |
+
+The highest is part 9's 1,715 MB, under 1,900 MB: no recut. CI on the same commit: `check`, `migrations` and `smoke`
+passed. After it only this file changes.
