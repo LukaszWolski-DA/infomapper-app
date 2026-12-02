@@ -447,3 +447,50 @@ The highest peak, part 9's 1,868 MB, is under S44-07's 1,900 MB line but 153 MB 
 MB), and part 4's is 1,830 MB (1,316 MB then). This step adds no spec to either part and changes no screen, so the rise
 is the run-to-run spread of peaks that include garbage not yet collected (CLAUDE.md, "Heap peaks"), not a retained
 growth; reported, not acted on. If a later run of this slice passes 1,900 MB, a recut on its own `chore/` branch.
+
+## Step 3: Responsibility on the screen (2 December 2026)
+
+### What was built
+
+- **The view** (`src/modules/infocatalog/domain/responsibility-view.ts`, pure, built on the server in `catalogItemView`
+  through `responsibilityOf`, `src/compose/catalog.ts`): per role the text, where it comes from, the source with its
+  catalog item (a fact's entity opens as the fact) and the empty field's placeholder; the item's own texts; whether the
+  person writes (never on a mapping). `CatalogItemView.responsibility` (null for the five kinds without, R5 a). The words
+  are `RESP_TEXTS`.
+- **The drawer** (`app/responsibility-box.tsx`, `item-drawer.tsx`): the section "Responsibility · a person or a group"
+  ("· the target attribute's" on a mapping) after the Catalog box: Owner and Data steward, the name or "Not set", and
+  "set here", "inherited from {source}" (the source a link: `DRAWER_NOTE_LINK`, a new shared look in
+  `src/ui/components/drawer.tsx`; it opens the source in the drawer, "← Back" returns), "from {attribute}, the mapping's
+  target", "from InfoMapper (the requirement's owner)". "Set owner and steward" for a writer; read only for everyone
+  else, in an archived workspace and in the details window.
+- **The dialog** (`app/entry-box.tsx`): Owner and Data steward between Examples and Tags (two columns, one below 600 px),
+  each an `Input` with the organization's names as the browser's suggestions (`<datalist>`, from the port's read), its
+  placeholder from the view; the PRD's hint; a requirement's Owner read only ("Kept in InfoMapper, on the
+  requirement."); a mapping's line and no fields. "Set owner and steward" opens it with the Owner field focused (a
+  requirement's: the steward), through Radix's `onOpenAutoFocus`. The save sends the fields it shows; R2 (b)'s spelling
+  is the server's. "Catalog entry removed." counts the people too.
+
+### Differences from the prototype (the PRD and the decisions win)
+
+- The section stands **after** the Catalog box (the PRD); the prototype draws it before.
+- The hint is the PRD's sentence; the prototype adds "Both are optional. Left empty, the item follows its {parent}; set
+  here, it keeps its own." (or "Its attributes inherit…"). Not added; one line for Łukasz to decide if wanted.
+- The fields have no `maxlength`: an 81st character shows the server's refusal "A name is at most 80 characters." in the
+  dialog (the prototype cuts it at 80 while typing).
+- A requirement's Owner is a read-only `Input`, not a disabled `<select>` (the control guard).
+
+### Tests added or changed
+
+- **Added:** `e2e/slice-44/S44-01.spec.ts` (8), `S44-02.spec.ts` (6), `S44-screens.spec.ts` (on demand, `SCREENS=`),
+  `fixtures.ts` (`addNewestDemoData`), `helpers.ts`; in `tests/catalog-responsibility.test.ts` the view's placeholders,
+  sources and kinds (2). The steward "Ewa Zielinska (ERP)" does not fold to the demo's "Ewa Zielińska (ERP, outside
+  InfoLabs)", so it is saved as a **new name**, as typed; S44-01 then shows the folding with "ewa  zielinska (erp, outside
+  infolabs)" and "lukasz", which take the used spellings.
+- **Changed:** `e2e/slice-42/S42-02.spec.ts`'s first test: the Catalog box was asserted to be the drawer's last section;
+  now Responsibility follows it, so the test asserts the box right after Context.
+
+### Checks
+
+`npm run lint`, `npm run typecheck`, `npm test` (2,959 tests) pass. As single files on the local e2e server, nothing else
+running: `e2e/slice-44/S44-01.spec.ts` and `S44-02.spec.ts` (14 passed); `e2e/slice-42/S42-01` to `S42-05`,
+`e2e/slice-41/S41-03`, `S41-05`, `e2e/slice-39/S39-04`, `S39-05` (56 passed).
