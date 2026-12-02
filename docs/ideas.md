@@ -1280,3 +1280,18 @@ decide.
   took no filter from a bare spec name (`… S42-measure`) and ran every spec of `e2e/slice-29`, S30-measure's writes on the
   demo included; CLAUDE.md's measuring commands could name each spec by its path (`e2e/slice-29/S42-measure.spec.ts`).
 
+
+## A concept's definition (Łukasz, 2 December 2026)
+
+Today a concept has a name, a colour and its place in the list, and nothing says what it means. The table already has
+`description_html` and `description_text` (`docs/data-model-v2.md`), but `createConcept` writes them as null and no
+command, panel or prototype screen reads or writes them; entities and attributes have their definitions (D-42), a
+concept does not. Questions for a decision before a prototype:
+- **Where it is written and shown:** a concept frame's panel, the Model tab's concept row, the workspace home's
+  "Metadata conventions" tab beside the colour, a tooltip on the frame's name.
+- **Rich text or plain text** (an entity's definition is rich text, D-42; a classification's is plain text, slice 23).
+- **Undo and history:** one undo step per save, as an entity's definition; a field on the save chain with D-66's draft.
+- **Where it travels:** a baseline's comparison (a concept's field), InfoDocumenter (the data dictionary's concept
+  headings, Model overview, the Markdown), InfoCatalog (concepts are not a kind of the catalog today; a concept's
+  definition could be searched on the entities' last tier) and the model checks (a concept without a definition, as the
+  readiness section's weak-definition rule).
