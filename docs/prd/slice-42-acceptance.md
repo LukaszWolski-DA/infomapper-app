@@ -837,3 +837,75 @@ The highest is part 4's 1,780 MB, under 1,900 MB (it was 1,558 MB in step 6's ru
 from run to run, and every part took longer this time). `npm test` on the same commit: 2,896 passed, 18 skipped;
 `tests/own-model-guard.test.ts` passed. CI's `check`, `migrations` and `smoke` passed on it. After it only this file
 changes.
+
+## Preview measurement (2 December 2026)
+
+S42-05's three 1 s bars (a search, the drawer, an entry's save), judged on `dev`'s preview after the merge, as slices 39
+to 41's (chore PR 112's S41-measure the example).
+
+**The deployment:** `dev`'s head is the merge `41cbe252cbe3ce1a06bd6c973eb8a2ce3df3945f` (`origin/dev`, no later commit);
+Vercel's status on it is `success` (22:04:19 UTC on 1 December), and the branch address serves `dev`'s newest deployment.
+
+**The spec:** `e2e/slice-29/S42-measure.spec.ts`, through the Protection Bypass for Automation, `INFOMAPPER_TIMING=1` on
+the preview, the demo accounts (Łukasz, owner of "Retail Co – DWH", and Anna, modeler) and the organization InfoMate
+only, the whole organization in scope; 2 tries discarded, then 7 counted, from the last keystroke or the click until the
+answer is on the screen, with the server action's own request time:
+- **searches with entries:** "customer", "#Core" (tags only) and "hurtowy", a word only in Customer's catalog
+  description (the one live entry of InfoMate on `infomapper-dev`, written in step 7: tags Core and CRM, so "#Core"
+  finds one item); for comparison slice 40's plain "a" and "a" with the facet Personal data;
+- **the drawer:** a click on a result row until its Catalog box is drawn: Customer (with its entry, the description
+  shown) and Customer Address (without one, "No catalog entry yet.");
+- **an entry's save** (Łukasz): a short description on the source column `items.cat_code` of "Retail Co – DWH" (no spec
+  and no acceptance step uses it), Save until the toast "Catalog entry saved."; after every try the entry is removed again
+  with an empty save ("Catalog entry removed.", not counted). The spec refuses to start while the column has a live entry
+  and checks at its end that it has none.
+
+**The figures:**
+
+| What | Shown, median (fastest–slowest) | The request, median | Over 1 s | Slice 41's preview, shown |
+| --- | --- | --- | --- | --- |
+| Łukasz: search "customer" (with entries) | **840 ms** (838–844) | 456 ms | 0 of 7 | 863 ms |
+| Łukasz: search "#Core" | **840 ms** (835–845) | 431 ms | 0 of 7 | – |
+| Łukasz: search "hurtowy" (a description's word) | **839 ms** (834–844) | 462 ms | 0 of 7 | – |
+| Łukasz: search "a", plain | 841 ms (839–860) | 443 ms | 0 of 7 | 871 ms |
+| Łukasz: search "a", one facet (Personal data) | 841 ms (839–1,350) | 498 ms | 1 of 7 | 870 ms |
+| Łukasz: the drawer, Customer (with an entry) | **459 ms** (443–672) | 381 ms | 0 of 7 | 453 ms (to Lineage and Impact) |
+| Łukasz: the drawer, Customer Address (no entry) | 451 ms (437–501) | 358 ms | 0 of 7 | – |
+| Łukasz: an entry's save | **864 ms** (852–1,373) | 508 ms | 1 of 7 | – |
+| Anna: search "customer" (with entries) | **849 ms** (844–1,363) | 500 ms | 1 of 7 | 873 ms |
+| Anna: search "#Core" | **846 ms** (842–849) | 443 ms | 0 of 7 | – |
+| Anna: search "hurtowy" | **840 ms** (836–845) | 434 ms | 0 of 7 | – |
+| Anna: search "a", plain | 845 ms (835–850) | 473 ms | 0 of 7 | 866 ms |
+| Anna: search "a", one facet | 843 ms (841–851) | 457 ms | 0 of 7 | 853 ms |
+
+**Verdict: the preview meets S42-05's bars.** A search with entries answers in 839 to 849 ms (median), the drawer of an
+item with an entry in 459 ms, an entry's save in 864 ms; 3 of the 91 counted tries passed 1 s (1,350, 1,363 and
+1,373 ms), each a single slow try among fast ones, the preview's occasional slow answer seen in slices 40 and 41 (Anna's
+"customer", 1,391 ms, in slice 41's sitting). The entries cost nothing visible on the demo: every search median is 13 to
+31 ms under slice 41's, within the preview's spread from sitting to sitting; the drawer is within 6 ms of slice 41's.
+The demo has one live entry, so the search's extra read is small here; step 6's bench (an entry on a third of the items,
+at four times KB's size, a local Postgres) put a search at 589 ms on the server alone, which a large catalog would add
+to on the preview: judged again when KB has many entries. Where the time goes: a search's request is 431 to 500 ms and
+about 0.35 to 0.4 s more is the debounce after the last keystroke (150 ms) and the browser drawing the results; the
+save's request (one transaction with the workspace's lock and the item's catalog read before it) is 508 ms and the rest
+the toast and the drawer's reread.
+
+**What the sitting wrote on `infomapper-dev`:** 9 entries on `items.cat_code`, each removed again (9 soft-deleted rows and
+their change events stay, as every write leaves them); the column ends without a live entry, Customer's entry is
+unchanged. **KB's rows are untouched:** nothing ran with `MEASURE_WORKSPACE`, so every spec measured the demo; no
+`pg:backup` or other command ran on KB.
+
+**A slip in the run, reported:** the command `MEASURE=1 PG_BASE_URL=<preview> npx playwright test --config
+playwright.pg.config.ts S42-measure` ran **every** spec of `e2e/slice-29` (30 tests in 13 files), not only S42-measure:
+with `MEASURE=1` set in Git Bash, Playwright 1.63 here took no file filter from the bare name (without `MEASURE=1` the same
+name lists one file; with the path `e2e/slice-29/S42-measure.spec.ts` it lists one file in both). So the sitting also
+ran the smoke specs that read (the write specs skipped themselves against the preview, as designed: F13), S29-08,
+S39-measure, S40-measure and S41-measure (they read only), and **S30-measure, which writes on the demo**: S30-13's renames,
+an added attribute, a moved card and Undo on the demo's first canvas, and S30-05's 10,000-column import into "Retail Co –
+DWH" with Anna's renames meanwhile; both undo every step they made (back to the undo list's top before they began) and
+passed, and after the sitting "Retail Co – DWH" has its three source systems as before. They wrote soft-deleted rows and
+change events in the demo and steps on the demo accounts' undo histories, nothing in KB. The figures above are
+S42-measure's own; the other specs' figures from the same sitting are in the run's log only (the S41 rows matched slice 41's,
+the largest 1 try of 7 over its bar). **CLAUDE.md's measuring commands name a spec by its bare name;** a later command gives
+the spec's path (`e2e/slice-29/S42-measure.spec.ts`), and the commands' text is for a `chore/` branch to correct (an idea,
+`docs/ideas.md`).

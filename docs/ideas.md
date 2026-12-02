@@ -1276,4 +1276,7 @@ decide.
 - **Folding a long description** in the drawer (10,000 characters is about four screens at 560 px; the drawer scrolls).
 - **The search's cost with entries:** if the preview's 1 s bar is missed, fold the descriptions once per entry's version,
   or read the entries only for the workspaces in scope (step 6's bench).
+- **The measuring commands by path** (slice 42's preview measurement): with `MEASURE=1` set in Git Bash, Playwright 1.63
+  took no filter from a bare spec name (`… S42-measure`) and ran every spec of `e2e/slice-29`, S30-measure's writes on the
+  demo included; CLAUDE.md's measuring commands could name each spec by its path (`e2e/slice-29/S42-measure.spec.ts`).
 
