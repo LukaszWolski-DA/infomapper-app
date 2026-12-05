@@ -7,7 +7,7 @@ import { addChecksDemo } from "@/data/local/seed-checks";
 import { addConceptDefinitionsDemo } from "@/data/local/seed-definitions";
 import { addSalesStar, addStarDerivations, addStarTypes } from "@/modules/infocube/data/sales-star";
 import { addDocumentsDemo } from "@/modules/infodocumenter/data/demo";
-import { addCatalogDemo } from "@/modules/infocatalog/data/demo";
+import { addCatalogDemo, addResponsibilityDemo } from "@/modules/infocatalog/data/demo";
 import { DOCUMENT_SECTION_KINDS } from "./documents";
 import { baselineSummary, type BaselineContent, type BaselineInsert } from "@/domain/baseline/content";
 import { baselineNameKey } from "@/domain/baseline/names";
@@ -174,11 +174,34 @@ export function addConceptDefinitionsDemoData(db: DevDb, at?: string): boolean {
 }
 
 /**
- * Everything the seed, the reset, `npm run demo` and `ui:check` write (slice 43): `addAllDemoData` (slice 42's fixtures
- * keep it as it was), then slice 43's concept definition.
+ * Slice 43's whole demo: `addAllDemoData` (slice 42's fixtures keep it as it was), then slice 43's concept definition.
+ * Slice 43's fixtures read it; `addNewestDemoData` adds slice 44's.
  */
 export function addLatestDemoData(db: DevDb, at?: string): boolean {
   const added = addAllDemoData(db, at);
   addConceptDefinitionsDemoData(db, at);
+  return added;
+}
+
+/**
+ * Slice 44's demo (`addResponsibilityDemo`): owners and stewards on CRM, Sales Order, order_header and Customer.email in
+ * "Retail Co – DWH" (written by Anna) and Piotr Wiśniewski a catalog editor of InfoMate (granted by Łukasz). Run after
+ * `addLatestDemoData` by `addNewestDemoData` and slice 44's fixtures; never by an earlier fixture or `pg:seed`.
+ */
+export function addResponsibilityDemoData(db: DevDb, at?: string): boolean {
+  return addResponsibilityDemo(
+    db,
+    { workspaceId: SEED_IDS.wsRetailDwh, writerId: SEED_USERS.anna.id, organizationId: SEED_IDS.orgInfoMate, editorId: SEED_USERS.piotr.id, grantorId: SEED_USERS.lukasz.id },
+    at,
+  );
+}
+
+/**
+ * Everything the seed, the reset, `npm run demo` and `ui:check` write (slice 44): `addLatestDemoData` (slice 43's
+ * fixtures keep it as it was), then slice 44's owners, stewards and catalog editor.
+ */
+export function addNewestDemoData(db: DevDb, at?: string): boolean {
+  const added = addLatestDemoData(db, at);
+  addResponsibilityDemoData(db, at);
   return added;
 }

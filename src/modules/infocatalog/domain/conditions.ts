@@ -25,7 +25,7 @@ import { REQUIREMENT_KINDS, REQUIREMENT_PRIORITIES, REQUIREMENT_STATUSES } from 
 import { GAP_WORDS, type FilterLabel } from "./facets";
 import { personalDataRule } from "./personal-data";
 
-export type ConditionLayer = "mapping" | "requirement" | "relationship" | "definition" | "pii";
+export type ConditionLayer = "mapping" | "requirement" | "relationship" | "definition" | "pii" | "people";
 
 /** The layers in the dialog's order, with their "where" fields (the prototype's `CLAYERS`, the PRD's). */
 export const CONDITION_LAYERS: readonly { key: ConditionLayer; label: string; fields: readonly { key: string; label: string }[] }[] = [
@@ -43,6 +43,8 @@ export const CONDITION_LAYERS: readonly { key: ConditionLayer; label: string; fi
   { key: "relationship", label: "Relationship", fields: [{ key: "other", label: "Related entity" }] },
   { key: "definition", label: "Definition", fields: [] },
   { key: "pii", label: "Personal data", fields: [] },
+  // slice 44 (S44-04): the effective owner and steward, "where" one of the two roles
+  { key: "people", label: "Owner or steward", fields: [{ key: "role", label: "Role" }] },
 ];
 
 /** At most this many conditions, each with at most `CONDITION_VALUES_MAX` values (§ 5). */
@@ -66,6 +68,7 @@ const FIXED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "requirement.kind": Object.fromEntries(REQUIREMENT_KINDS.map((k) => [k, KIND_NAMES[k]])),
   "requirement.status": Object.fromEntries(REQUIREMENT_STATUSES.map((k) => [k, STATUS_NAMES[k]])),
   "requirement.priority": Object.fromEntries(REQUIREMENT_PRIORITIES.map((k) => [k, PRIORITY_NAMES[k]])),
+  "people.role": { owner: "Owner", steward: "Data steward" },
 };
 /** Fields whose values are names, folded (a requirement by its key, folded too). */
 const NAMED = new Set(["mapping.system", "requirement.name", "relationship.other"]);
@@ -114,6 +117,8 @@ export interface ItemLayers {
   readonly relationship: readonly { readonly other: string }[] | null;
   readonly definition: boolean | null;
   readonly pii: boolean | null;
+  /** Slice 44: the roles the item has a name for (own or inherited); null for a kind without Responsibility. */
+  readonly people: readonly { readonly role: string }[] | null;
 }
 
 /** What the conditions read of one workspace's lineage. */
@@ -216,7 +221,9 @@ export function workspaceItemLayers(snapshot: WorkspaceSnapshot<ModuleTable>, it
     const definition = DEFINED_KINDS.has(kind) ? !!item.definition?.trim() : null;
     // slice 42 (C7 a): S40-04's rule, moved unchanged into one function the entry asks too
     const pii = personalData(item);
-    out.set(`${item.workspaceId}:${item.kind}:${item.id}`, { mapping, requirement, relationship, definition, pii });
+    // slice 44: the effective roles
+    const people = item.people ? [...(item.people.owner ? [{ role: "owner" }] : []), ...(item.people.steward ? [{ role: "steward" }] : [])] : null;
+    out.set(`${item.workspaceId}:${item.kind}:${item.id}`, { mapping, requirement, relationship, definition, pii, people });
   }
   return out;
 }
@@ -258,8 +265,12 @@ export function keptConditions(tokens: readonly string[], options: ConditionOpti
   return out;
 }
 
-/** "Has no requirement or rule: kind Data quality rule" (the prototype's `condLabel`). */
+/** Slice 44: a people condition's words: "owner", "steward" or "owner or steward" by the roles it asks. */
+const peopleWords = (c: Condition): string => (c.field && c.values.length === 1 ? (c.values[0] === "owner" ? "owner" : "steward") : "owner or steward");
+
+/** "Has no requirement or rule: kind Data quality rule" (the prototype's `condLabel`); slice 44: "Has no owner". */
 export function conditionLabel(c: Condition, options: ConditionOptions): string {
+  if (c.layer === "people") return `${c.has ? "Has" : "Has no"} ${peopleWords(c)}`;
   const layer = layerOf(c.layer)!;
   const head = `${c.has ? "Has" : "Has no"} ${layer.label.toLowerCase()}`;
   if (!c.field) return head;
@@ -280,7 +291,16 @@ export function conditionOptionsFor(layer: ConditionLayer, field: string, option
 export const queryValue = (v: string): string => (/^[\w#.-]+$/u.test(v) ? v : JSON.stringify(v));
 const oneOrIn = (name: string, vs: readonly string[]) => (vs.length === 1 ? `${name} = ${queryValue(vs[0]!)}` : `${name} in (${vs.map(queryValue).join(", ")})`);
 
-const QUERY_LAYER: Readonly<Record<ConditionLayer, string>> = { mapping: "mapping", requirement: "requirement", relationship: "relationship", definition: "definition", pii: "personal data" };
+const QUERY_LAYER: Readonly<Record<ConditionLayer, string>> = {
+  mapping: "mapping",
+  requirement: "requirement",
+  relationship: "relationship",
+  definition: "definition",
+  pii: "personal data",
+  people: "owner or steward",
+};
+/** A facet's name in the query line (slice 44: "owner or steward = …"). */
+const QUERY_FACET: Readonly<Record<string, string>> = { class: "class", owner: "owner or steward" };
 
 /** The whole filter as one readable line; empty when nothing is set. */
 export function queryLine(o: {
@@ -300,9 +320,13 @@ export function queryLine(o: {
     if (f.facet === "gap") continue;
     (byFacet.get(f.facet) ?? byFacet.set(f.facet, []).get(f.facet)!).push(f.text);
   }
-  for (const [facet, vs] of byFacet) parts.push(oneOrIn(facet === "class" ? "class" : facet, vs));
+  for (const [facet, vs] of byFacet) parts.push(oneOrIn(QUERY_FACET[facet] ?? facet, vs));
   for (const f of o.facets) if (f.facet === "gap") parts.push(f.token === "gap:nodef" ? "has no definition" : `is ${GAP_WORDS.unmapped!.toLowerCase()}`);
   for (const c of o.conditions) {
+    if (c.layer === "people") {
+      parts.push(`${c.has ? "has" : "has no"} ${peopleWords(c)}`);
+      continue;
+    }
     const head = `${c.has ? "has" : "has no"} ${QUERY_LAYER[c.layer]}`;
     if (!c.field) {
       parts.push(head);

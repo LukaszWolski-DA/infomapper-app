@@ -13,21 +13,25 @@ import type { Uuid } from "@/domain/ids";
 import { dropNextRedo, dropNextUndo, emptyHistory, historyKey, nextRedo, nextUndo, stateOfHistory, withChange, type UndoHistory } from "@/domain/model/undo-history";
 import { byTabOrder, liveLabelLinksOf, liveProjectCanvasesOf, liveProjectPinsOf, liveRequirementLinksOf, workspaceModelOf, workspacePeopleOf, workspaceSnapshotOf } from "@/domain/model/workspace-model";
 import type { ModuleTable, WritableRows } from "@/domain/types";
-import type { ApplyOptions, ApplyResult, DataStore } from "../ports";
-import { newestImportFirst, oldestChangeFirst } from "../order";
+import type { ApplyOptions, ApplyResult, CatalogEditorRecord, DataStore } from "../ports";
+import { byMemberName, newestImportFirst, oldestChangeFirst } from "../order";
 import { assertNotProduction, readBaselineContent, readDbCached, readDbStamped, writeDb } from "./file";
 import { shapedBaselineContent } from "../baselines";
+import { assertWorkspaceTable } from "../rows";
 import { catalogReadOf } from "../catalog";
 import { CATALOG_WORKSPACE_TABLES } from "@/domain/catalog/read";
-import { catalogReadable } from "@/domain/permissions";
+import { catalogReadable, type CatalogEditorRow } from "@/domain/permissions";
 import { snapshotWriteRefusal } from "@/domain/baseline/content";
 import { newestBaselineFirst } from "@/domain/baseline/names";
 import { CORE_SCHEMA, findViolation, keyOf, readRows, rowsOf, upgradeRows, type AnyRow, type DevDb, type IntegrityViolation, type LocalSchema, type StoreTable } from "./schema";
 
 const live = <R extends { deleted_at: string | null }>(rows: R[]): R[] => rows.filter((r) => r.deleted_at === null);
 
-/** What `catalogReadable` reads, from the file: every row of the five tables (the rule picks the person's). */
-const catalogRightsOf = (db: DevDb, userId: Uuid, unlocked: ReadonlySet<Uuid>) => ({
+/**
+ * What `catalogReadable` reads, from the file: every row of the five tables and (slice 44) of the catalog editors' table
+ * the composition root names (the rule picks the person's).
+ */
+const catalogRightsOf = (db: DevDb, userId: Uuid, unlocked: ReadonlySet<Uuid>, schema: LocalSchema) => ({
   userId,
   unlocked,
   organizations: db.organization,
@@ -35,6 +39,7 @@ const catalogRightsOf = (db: DevDb, userId: Uuid, unlocked: ReadonlySet<Uuid>) =
   licences: db.organization_licence,
   workspaces: db.workspace,
   workspaceMembers: db.workspace_member,
+  editors: schema.catalogEditors ? (rowsOf(db, schema.catalogEditors as StoreTable) as unknown as CatalogEditorRow[]) : [],
 });
 
 // Writes are serialised per file within this process.
@@ -133,31 +138,46 @@ export function createLocalDataStore(file: string, schema: LocalSchema = CORE_SC
 
     // slice 39 (C1): the rights by the domain's rule over the file's rows, then the shared read
     catalog: {
-      readable: async (userId, unlocked) => catalogReadable(catalogRightsOf(await load(), userId, unlocked)),
+      readable: async (userId, unlocked) => catalogReadable(catalogRightsOf(await load(), userId, unlocked, schema)),
       read: async (userId, unlocked, scope, tables) => {
-        for (const table of tables) if (!schema.rules[table]) throw new Error(`The store does not know the table ${table}.`);
+        for (const table of tables) assertWorkspaceTable(schema, table);
         const db = await load();
         const rows: Record<string, readonly unknown[]> = { workspace: db.workspace, organization: db.organization, app_user: db.app_user };
         for (const table of CATALOG_WORKSPACE_TABLES) rows[table] = (db as unknown as Record<string, unknown[]>)[table] ?? [];
         const modules: Partial<Record<ModuleTable, unknown[]>> = {};
         for (const table of tables) modules[table] = readRows(db, table as StoreTable, schema);
-        return catalogReadOf(rows as never, catalogReadable(catalogRightsOf(db, userId, unlocked)), scope, modules as never);
+        return catalogReadOf(rows as never, catalogReadable(catalogRightsOf(db, userId, unlocked, schema)), scope, modules as never);
       },
-      // slice 42: names only, across the organization's live workspaces, for a person who reads its catalog
-      organizationTags: async (userId, unlocked, organizationId, table) => {
-        if (!schema.rules[table]) throw new Error(`The store does not know the table ${table}.`);
+      // slice 42, slice 44: names only, across the organization's live workspaces, for a person who reads its catalog
+      organizationSuggestions: async (userId, unlocked, organizationId, table) => {
+        assertWorkspaceTable(schema, table);
         const db = await load();
-        if (!catalogReadable(catalogRightsOf(db, userId, unlocked)).some((o) => o.id === organizationId)) return [];
+        if (!catalogReadable(catalogRightsOf(db, userId, unlocked, schema)).some((o) => o.id === organizationId)) return { tags: [], people: [], members: [] };
         const ids = new Set(db.workspace.filter((w) => w.organization_id === organizationId && w.deleted_at === null).map((w) => w.id));
-        return (readRows(db, table as StoreTable, schema) as AnyRow[])
-          .filter((r) => r.deleted_at === null && ids.has(r.workspace_id as Uuid))
-          .map((r) => (Array.isArray(r.tags) ? (r.tags as string[]) : []));
+        const rows = (readRows(db, table as StoreTable, schema) as AnyRow[]).filter((r) => r.deleted_at === null && ids.has(r.workspace_id as Uuid));
+        const memberIds = new Set(db.organization_member.filter((m) => m.organization_id === organizationId).map((m) => m.user_id));
+        return {
+          tags: rows.map((r) => (Array.isArray(r.tags) ? (r.tags as string[]) : [])),
+          people: rows.flatMap((r) => [r.owner_text, r.steward_text].filter((v): v is string => typeof v === "string")),
+          members: db.app_user.filter((u) => memberIds.has(u.id)).map((u) => u.display_name),
+        };
+      },
+      // slice 44: the organization's members by name and its editors' rows (no rights here: the callers check)
+      organizationEditors: async (organizationId) => {
+        const db = await load();
+        const memberIds = new Set(db.organization_member.filter((m) => m.organization_id === organizationId).map((m) => m.user_id));
+        const members = db.app_user
+          .filter((u) => memberIds.has(u.id))
+          .map((u) => ({ userId: u.id, name: u.display_name }))
+          .sort(byMemberName);
+        const editors = schema.catalogEditors ? (rowsOf(db, schema.catalogEditors as StoreTable) as unknown as CatalogEditorRecord[]).filter((e) => e.organization_id === organizationId) : [];
+        return { members, editors };
       },
     },
 
     modules: {
       list: async (workspaceId, table) => {
-        if (!schema.rules[table]) throw new Error(`The store does not know the table ${table}.`);
+        assertWorkspaceTable(schema, table);
         const rows = readRows(await load(), table, schema) as unknown as { workspace_id: Uuid; deleted_at: string | null }[];
         return rows.filter((r) => r.workspace_id === workspaceId && r.deleted_at === null) as never;
       },
@@ -299,7 +319,7 @@ export function createLocalDataStore(file: string, schema: LocalSchema = CORE_SC
       const db = await load();
       const modules: Partial<Record<ModuleTable, unknown[]>> = {};
       for (const table of tables) {
-        if (!schema.rules[table]) throw new Error(`The store does not know the table ${table}.`);
+        assertWorkspaceTable(schema, table);
         modules[table] = readRows(db, table as StoreTable, schema);
       }
       return workspaceSnapshotOf(db, workspaceId, modules as { [K in (typeof tables)[number]]: WritableRows[K][] });
@@ -330,7 +350,7 @@ async function applyOnce(file: string, writeSet: WriteSet, schema: LocalSchema, 
   const current = upgradeRows(read.db, schema);
   // slice 30 (B3, L1): the access the command checked, read again before the rows
   if (options.access) {
-    const changed = accessChangedRefusal(options.access, accessNow(current, options.access));
+    const changed = accessChangedRefusal(options.access, accessNow(current, options.access, schema));
     if (changed) return { ok: false, error: changed };
   }
   const next = { ...current } as DevDb;
@@ -374,7 +394,9 @@ async function applyOnce(file: string, writeSet: WriteSet, schema: LocalSchema, 
 }
 
 /** The actor's access as the file holds it now, for the parts the command read. */
-function accessNow(db: DevDb, checked: CheckedAccess) {
+function accessNow(db: DevDb, checked: CheckedAccess, schema: LocalSchema) {
+  // slice 44: the catalog editors' table the composition root names (none: no one is an editor)
+  const editors = schema.catalogEditors ? (rowsOf(db, schema.catalogEditors as StoreTable) as unknown as CatalogEditorRow[]) : [];
   const ws = checked.workspace ? db.workspace.find((w) => w.id === checked.workspace!.id && w.deleted_at === null) : undefined;
   return {
     ...(checked.workspace
@@ -386,6 +408,9 @@ function accessNow(db: DevDb, checked: CheckedAccess) {
       : {}),
     ...(checked.organization
       ? { organization: { role: db.organization_member.find((m) => m.organization_id === checked.organization!.id && m.user_id === checked.userId)?.role ?? null } }
+      : {}),
+    ...(checked.catalogEditor
+      ? { catalogEditor: { held: editors.some((e) => e.organization_id === checked.catalogEditor!.organizationId && e.user_id === checked.userId && e.deleted_at === null) } }
       : {}),
   };
 }

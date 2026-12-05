@@ -206,6 +206,15 @@ export interface CatalogOrganization {
   readonly id: Uuid;
   readonly name: string;
   readonly workspaces: readonly CatalogWorkspace[];
+  /** Slice 44 (S44-03): whether the person is one of its catalog editors (a member with a live editor's row). */
+  readonly editor: boolean;
+}
+
+/** Slice 44: a catalog editor's row as the rights read it (the module's table, named to the store by the composition root). */
+export interface CatalogEditorRow {
+  readonly organization_id: Uuid;
+  readonly user_id: Uuid;
+  readonly deleted_at: string | null;
 }
 
 /** What the rule reads: the person's rows and their organizations' (any extra rows are ignored). */
@@ -218,6 +227,8 @@ export interface CatalogRightsInput {
   readonly licences: readonly OrganizationLicence[];
   readonly workspaces: readonly Workspace[];
   readonly workspaceMembers: readonly WorkspaceMember[];
+  /** Slice 44 (S44-03): the catalog editors' rows (any extra rows are ignored); absent: none. */
+  readonly editors?: readonly CatalogEditorRow[];
 }
 
 const byName = <T extends { name: string; id: string }>(a: T, b: T) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -251,9 +262,11 @@ const writesCatalog = (role: WorkspaceRole | undefined, w: Pick<Workspace, "arch
 /**
  * May write catalog content (slice 42, S42-02, S42-06; one more answer of the rights function, A1.2 guardrail 2): a
  * person writes an item's catalog entry in a workspace they read in InfoCatalog (`catalogReadable`: the licence, the
- * organization unlocked, a member, never a guest) where they are an Owner, Admin or Modeler and which is not archived. An
- * organization owner without a role, a Reviewer, a Reader and a member who reads it by its switch do not. Slice 43 adds the
- * catalog editors. Derived from stored rows; nothing is stored for it.
+ * organization unlocked, a member, never a guest) that is not archived, where they are an Owner, Admin or Modeler, or
+ * (slice 44, S44-03) anywhere in it as one of the organization's catalog editors, whatever their role there. An
+ * organization owner without a role, a Reviewer, a Reader and a member who reads it by its switch do not, unless they are
+ * editors. An editor's row of someone who is no longer a member gives nothing (a guest has no catalog at all). Derived
+ * from stored rows; nothing else is stored for it.
  */
 export function catalogWritable(input: CatalogRightsInput, workspaceId: Uuid): boolean {
   return catalogReadable(input).some((o) => o.workspaces.some((w) => w.id === workspaceId && w.writable));
@@ -265,6 +278,8 @@ export function catalogReadable(input: CatalogRightsInput): CatalogOrganization[
   const out: CatalogOrganization[] = [];
   for (const o of [...input.organizations].sort(byName)) {
     if (o.deleted_at !== null || !opensCatalog(o.id, input)) continue;
+    // slice 44: opensCatalog holds only for a member, so a departed person's row never counts
+    const editor = (input.editors ?? []).some((e) => e.organization_id === o.id && e.user_id === userId && e.deleted_at === null);
     const workspaces = input.workspaces
       .filter((w) => w.organization_id === o.id && w.deleted_at === null && (roles.has(w.id) || w.catalog_shown))
       .sort(byName)
@@ -275,9 +290,9 @@ export function catalogReadable(input: CatalogRightsInput): CatalogOrganization[
         archived: w.archived_at !== null,
         infocube: w.infocube,
         hasRole: roles.has(w.id),
-        writable: writesCatalog(roles.get(w.id), w),
+        writable: writesCatalog(roles.get(w.id), w) || (editor && w.archived_at === null),
       }));
-    out.push({ id: o.id, name: o.name, workspaces });
+    out.push({ id: o.id, name: o.name, workspaces, editor });
   }
   return out;
 }

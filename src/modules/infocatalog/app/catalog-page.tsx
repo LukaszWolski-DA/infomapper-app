@@ -63,6 +63,7 @@ import { LineageTable } from "./lineage-table";
 import { ExportButtons, useExports } from "./exports";
 import { FacetChips, FiltersLine } from "./filters";
 import { ItemDrawer } from "./item-drawer";
+import { CatalogEditorsButton } from "./editors";
 import type { EntryActions } from "./entry-box";
 import { channelName, MAIN_START, mainReduce, WINDOW_FEATURES, WINDOW_TEXTS, windowAddress, windowMessageOf, windowName, type MainSide, type WindowMessage } from "../domain/window";
 
@@ -605,6 +606,8 @@ export function CatalogPage({ user, organization, organizations, view: first, se
             </button>
           ))}
         </div>
+        {/* slice 44 (S44-03): who writes catalog content in the organization, read only */}
+        <CatalogEditorsButton organizationId={organization.id} organizationName={organization.name} />
         {many && (
           <Select
             size="bar"
@@ -868,6 +871,12 @@ function Row({ row, cols, many, current, onOpen }: { row: CatalogRowView; cols: 
         {row.tags.length > 0 && (
           <span data-testid="text-result-tags" className="mt-0.5 block text-xs text-im-ink-3">
             {row.tags.map((t) => `#${t}`).join(" ")}
+          </span>
+        )}
+        {/* slice 44 (S44-04): the effective owner after the tags */}
+        {row.owner && (
+          <span data-testid="text-result-owner" className="mt-0.5 block text-xs text-im-ink-3 [overflow-wrap:anywhere]">
+            Owner: {row.owner}
           </span>
         )}
       </span>

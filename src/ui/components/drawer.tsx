@@ -25,6 +25,13 @@ export const DRAWER_HEADING = "m-0 mb-1.5 flex items-center gap-2 text-[11.5px] 
 export const DRAWER_LINK =
   "flex min-h-target w-full min-w-0 items-center justify-between gap-2 rounded-[6px] border border-im-line bg-im-surface px-[9px] py-1.5 text-left text-body text-im-ink hover:bg-im-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-im-logical"
 
+/**
+ * Slice 44: a link inside a short note after a value ("inherited from CRM"; the prototype's `.pf-from .pf-link`): the
+ * note's size, the link colour, no edge; the 24 px target kept.
+ */
+export const DRAWER_NOTE_LINK =
+  "inline-flex min-h-target max-w-full items-center rounded-sm px-0.5 text-left text-xs text-im-logical underline-offset-2 [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-im-logical"
+
 /** A link inside a characteristic's value (the prototype's `.pf-kv dd button`). */
 export const DRAWER_INLINE_LINK =
   "inline-flex min-h-target max-w-full items-center rounded-[5px] border border-im-line bg-im-surface px-[7px] py-0.5 text-left text-im-ink [overflow-wrap:anywhere] hover:bg-im-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-im-logical"

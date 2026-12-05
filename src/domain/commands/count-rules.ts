@@ -104,7 +104,17 @@ export function countChecks(writes: readonly Write[]): CountCheck[] {
 
 /** Whether a write set can break a count across the organization's workspaces: its row is locked first (B4's order). */
 export function needsOrganizationLock(writes: readonly Write[]): boolean {
-  return writes.some((w) => w.table === "workspace_member" || w.table === "organization_member");
+  return writes.some((w) => w.table === "workspace_member" || w.table === "organization_member" || organizationWide(w));
+}
+
+/**
+ * Slice 44 (step 1's Q5): a row of an organization's own table (it has `organization_id` and no `workspace_id`, as a
+ * module's catalog editors, the password or a licence) changes something for every workspace of it, so its write takes
+ * the organization's lock too. Read from the row, so a module's table needs no name here (AD-33).
+ */
+function organizationWide(w: Write): boolean {
+  const row = (w.kind === "insert" ? w.row : w.kind === "remove" ? w.before : w.row) as unknown as Record<string, unknown>;
+  return "organization_id" in row && !("workspace_id" in row) && w.table !== "workspace";
 }
 
 /** The first check the state after the write breaks, as the refusal its command would give; null when none. */

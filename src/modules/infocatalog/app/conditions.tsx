@@ -14,11 +14,13 @@ import { Field } from "@/ui/components/field";
 import { Segmented } from "@/ui/components/segmented";
 import { Select } from "@/ui/components/select";
 import { cn } from "@/ui/lib/utils";
-import { CONDITION_LAYERS, conditionToken, type Condition, type ConditionLayer } from "../domain/conditions";
+import { CONDITION_LAYERS, conditionOptionsFor, conditionToken, type Condition, type ConditionLayer } from "../domain/conditions";
 import type { CatalogView, ConditionView } from "../domain/view";
 
 export const NO_VALUES = "No values in these results.";
 const FIXED_OPTIONS: Readonly<Record<string, readonly { value: string; label: string }[]>> = {
+  // slice 44 (S44-04): the two roles, from the domain's fixed values
+  "people.role": conditionOptionsFor("people", "role", new Map()),
   "mapping.status": [
     { value: "draft", label: "Draft" },
     { value: "review", label: "In review" },
@@ -47,6 +49,11 @@ const FIXED_OPTIONS: Readonly<Record<string, readonly { value: string; label: st
 
 /** The hint under the dialog (the prototype's): what the condition keeps. */
 export function conditionHint(c: Condition, valueLabels: readonly string[]): string {
+  // slice 44: a person's name counts own or inherited
+  if (c.layer === "people") {
+    const who = c.field && c.values.length === 1 ? (c.values[0] === "owner" ? "an owner" : "a steward") : "an owner or a steward";
+    return `Keeps the items that have ${c.has ? who : `no ${who.replace(/^an? /, "").replace(" or a ", " or ")}`}, set on the item or inherited from its parent.`;
+  }
   const layer = CONDITION_LAYERS.find((l) => l.key === c.layer)!;
   return `Keeps the items that have ${c.has ? "" : "no "}${layer.label.toLowerCase()}${valueLabels.length ? ` matching: ${valueLabels.join(", ")}` : ""}. For an entity, its attributes' mappings and requirements count too.`;
 }

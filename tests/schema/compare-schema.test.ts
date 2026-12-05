@@ -107,6 +107,8 @@ describe("domainTables (the domain's row types, per table of the local adapter)"
         "baseline",
         // slice 42: InfoCatalog's entries
         "catalog_entry",
+        // slice 44: InfoCatalog's catalog editors (an organization's rows)
+        "catalog_editor",
       ].sort(),
     );
     for (const t of NOT_IN_DOMAIN_YET) expect(tables.map((x) => x.table)).not.toContain(t);

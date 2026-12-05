@@ -37,3 +37,20 @@ describe("the access read again inside the write (slice 30, B3, L1)", () => {
     expect(accessChangedRefusal({ userId: "u" }, { workspace: { archived: true, role: null } })).toBeNull();
   });
 });
+
+describe("a catalog editor's right read again inside the write (slice 44, S44-03)", () => {
+  const editor: CheckedAccess = { userId: "u", workspace: { id: "w", name: "Retail", archived: false, role: null }, catalogEditor: { organizationId: "o", name: "InfoMate", held: true } };
+
+  it("passes while the right holds, and refuses an editor taken away (or granted) meanwhile", () => {
+    expect(accessChangedRefusal(editor, { workspace: { archived: false, role: null }, catalogEditor: { held: true } })).toBeNull();
+    const taken = accessChangedRefusal(editor, { workspace: { archived: false, role: null }, catalogEditor: { held: false } });
+    expect(taken?.code).toBe("forbidden");
+    expect(taken?.message).toBe("Your right to write catalog content in InfoMate changed meanwhile, so nothing was saved.");
+    const notYet: CheckedAccess = { ...editor, catalogEditor: { ...editor.catalogEditor!, held: false } };
+    expect(accessChangedRefusal(notYet, { workspace: { archived: false, role: null }, catalogEditor: { held: true } })?.code).toBe("forbidden");
+  });
+
+  it("compares nothing when the command did not read the catalog's rights", () => {
+    expect(accessChangedRefusal(checked, { workspace: { archived: false, role: "modeler" }, catalogEditor: { held: false } })).toBeNull();
+  });
+});

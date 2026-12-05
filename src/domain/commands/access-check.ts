@@ -14,15 +14,23 @@ export interface CheckedAccess {
   workspace?: { id: Uuid; name: string; archived: boolean; role: string | null };
   /** The organization, when the command read the actor's membership there (a workspace's create). */
   organization?: { id: Uuid; name?: string; role: string | null };
+  /**
+   * Slice 44 (S44-03, step 1's Q5): whether the actor was a catalog editor of the organization when the command read the
+   * catalog's rights (a catalog write); the store reads its catalog editors' table again inside the write.
+   */
+  catalogEditor?: { organizationId: Uuid; name?: string; held: boolean };
 }
 
 /** The same facts as they stand inside the write, before its rows. Absent parts were not read (nothing to compare). */
 export interface AccessNow {
   workspace?: { archived: boolean; role: string | null } | null;
   organization?: { role: string | null };
+  catalogEditor?: { held: boolean };
 }
 
 export const roleChangedMessage = (where: string): string => `Your role in ${where} changed meanwhile, so nothing was saved.`;
+/** Slice 44: a catalog editor's right granted or taken away between the command's read and its write. */
+export const editorChangedMessage = (where: string): string => `Your right to write catalog content in ${where} changed meanwhile, so nothing was saved.`;
 
 /** The refusal when the access changed since the command checked it, else null. */
 export function accessChangedRefusal(checked: CheckedAccess, now: AccessNow): DomainError | null {
@@ -35,6 +43,9 @@ export function accessChangedRefusal(checked: CheckedAccess, now: AccessNow): Do
   }
   if (checked.organization && now.organization && now.organization.role !== checked.organization.role) {
     return domainError("forbidden", roleChangedMessage(checked.organization.name ?? "this organization"));
+  }
+  if (checked.catalogEditor && now.catalogEditor && now.catalogEditor.held !== checked.catalogEditor.held) {
+    return domainError("forbidden", editorChangedMessage(checked.catalogEditor.name ?? "this organization"));
   }
   return null;
 }

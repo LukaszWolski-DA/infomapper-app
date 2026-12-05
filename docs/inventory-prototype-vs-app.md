@@ -36,7 +36,7 @@ docs (some are repeated below where they explain an item).
 | Projects and workspace | workspace export, export and delete, duplicate, transfer | – |
 | Settings and roles | inviting people by e-mail (slice 8 adds them at once instead) | database (AD-04) |
 | The look and the layout (slices 37 and 38) | "Proposals"; a canvas in a second window | InfoCatalog 3; the look **done** (slice 37, D-89), the layout **done** (slice 38, D-90); "All apps" **done** (slice 39, D-91) |
-| InfoCatalog | owners and stewards, completeness; proposals; ✦ Ask | slices 44 and 45, InfoCatalog 3; entry and search **done** (slice 39, D-91); lineage and impact, facets and the query line **done** (slice 40, D-92); the lineage table, Markdown and CSV and the details window **done** (slice 41, D-93); source systems and the catalog entry (description, examples, tags) **done** (slice 42, D-94) |
+| InfoCatalog | completeness; proposals; ✦ Ask | slice 45, InfoCatalog 3; owners, stewards and catalog editors **done** (slice 44, D-96); entry and search **done** (slice 39, D-91); lineage and impact, facets and the query line **done** (slice 40, D-92); the lineage table, Markdown and CSV and the details window **done** (slice 41, D-93); source systems and the catalog entry (description, examples, tags) **done** (slice 42, D-94) |
 | InfoDocumenter | logos, versions, links | idea (slice D); documents from a baseline and changes since a baseline **done** (slice 36, D-88) |
 
 ## Canvas
@@ -671,7 +671,7 @@ InfoCatalog".
 | Context kinds as tabs | projects, canvases, documents and baselines as kind tabs | the kind tabs | idea |
 | Catalog content | descriptions, examples and tags, the Catalog box and its dialog, the mark "Catalog", "#" searches, the tile's third bullet | the drawer, the results, the landing tile | built, slice 42 (D-94) |
 | Source systems as a kind | the "Source systems" kind tab, a system's details | the kind tabs, the drawer | built, slice 42 (D-94) |
-| Owners, stewards, completeness, "Catalog editors", notes | the rest of the catalog's content | the drawer, the dialog, the organization's settings | slices 44 and 45, InfoCatalog 3 |
+| Completeness, notes | the rest of the catalog's content (owners, stewards and "Catalog editors" done in slice 44) | the drawer, the dialog | slice 45, InfoCatalog 3 |
 | Proposals | proposals to the modeller; InfoMapper's Proposals tab and inspector box | the drawer, InfoMapper's tabs | InfoCatalog 3 |
 | ✦ Ask | a question to an AI model | the search field | a separate decision (AD-41) |
 | The sign-in card | "One account for InfoMapper and InfoCatalog" | the sign-in page | – (the sign-in page is unchanged) |
@@ -732,7 +732,7 @@ conventions tab.
 **Deliberate differences in slice 42** (D-94, AD-44, `docs/prd/slice-42-acceptance.md`, step 1's § 11):
 - **The box's words:** "No catalog entry yet." (the prototype adds ": a longer description, examples, tags"); "Changed by
   {person}, {date}" (the prototype "Last changed by"); the examples as a short list (value, note, mark), not a table;
-  no owner or steward (slice 44).
+  owner and steward since slice 44 (D-96).
 - **Personal data** is S40-04's rule (C7 a), not the classification PII; the dialog's warning and the server's refusal
   are the PRD's words ("Personal data: made-up values only."); a reader never receives a real value; a writer sees a
   stored one marked "Real value on personal data: remove it or mark it made up".
@@ -763,3 +763,14 @@ To be brought into the prototype at its next handover (slice 21's two lines are 
   `npm run reset-dev-data`.
 - **The importer's sample links and its fixed date and person:** prototype only (P10, PRD 7a section 8).
 - **"Signing out is not part of the prototype.":** the app signs out.
+
+**Deliberate differences in slice 44** (D-96, AD-45, `docs/prd/slice-44-acceptance.md`, § 10 and steps 3 to 5):
+- **Responsibility** stands after the Catalog box (the prototype draws it before); a dimensional mapping has none (R5 a).
+- **Who may open "Organization settings…"** is the organization role (owner, admin), not an Owner or Admin of one of its
+  workspaces (`orgAdmin`); the item shows only with the InfoCatalog licence.
+- **The editors' sentence** leaves out "and decide owner proposals" until InfoCatalog 3 (R1 a); the save's toast is
+  "Saved the organization settings of {organization}." (the prototype names the editors).
+- **A typed name's spelling** follows the catalog's folding (letter case and accents, R2 b); the prototype compares letter
+  case only.
+- **A requirement's owner** in the dialog is a read-only field (the prototype's disabled `<select>`).
+- **The members' list** sorts by name as read (`localeCompare`), so "Łukasz" stands before "Piotr".

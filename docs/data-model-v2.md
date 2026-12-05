@@ -53,7 +53,7 @@ Table groups (AD-10):
 | Working layer | `label`, `label_link`, `note` |
 | Organisation of work | `project`, `project_canvas`, `project_pinned_label`, `canvas`, `canvas_item`, `frame` |
 | History | `change_event`, `baseline` |
-| Modules (section 15) | InfoCube: `cube_entity`, `cube_measure`, `cube_key`, `cube_mapping`, `cube_mapping_input`, `cube_attribute`; InfoDocumenter: `document_definition`; InfoCatalog: `catalog_entry` (slice 42) |
+| Modules (section 15) | InfoCube: `cube_entity`, `cube_measure`, `cube_key`, `cube_mapping`, `cube_mapping_input`, `cube_attribute`; InfoDocumenter: `document_definition`; InfoCatalog: `catalog_entry` (slice 42), `catalog_editor` (slice 44) |
 
 ---
 
@@ -730,7 +730,7 @@ flag fails the guard test), with both ends live for link tables: the model (conc
 calculation inputs, relationships, stereotypes, source systems, tables and columns, their keys, classifications and their
 links, mappings with inputs, the deleted originals that live copies point to as id, name and entity name), requirements
 and their links, projects, canvases, their items and frames, every module's model tables (InfoCube's;
-InfoDocumenter's `document_definition` and InfoCatalog's `catalog_entry` are "out"), and the settings `dv2_mode`, `four_eyes`, `naming_conventions` and
+InfoDocumenter's `document_definition` and InfoCatalog's `catalog_entry` and `catalog_editor` are "out"), and the settings `dv2_mode`, `four_eyes`, `naming_conventions` and
 `infocube`. Left out: labels and their links, project pins, notes, change events, source changes and imports, people,
 members and access.
 
@@ -990,7 +990,8 @@ taken with its item:** its undo registration names its eleven item columns as pa
 (AD-12) and is no undo step; an item's delete soft-deletes its entry in the same change group, and that delete's Undo
 brings both back. Written only by `saveCatalogEntry` through `runCommand` (Owners, Admins and Modelers of the workspace,
 not archived, the organization licensed: `catalogWritable`); read with the catalog's rows (`catalog.read`) and, for the
-organization's tag list, by `catalog.organizationTags` (names only).
+organization's tag list and the names it suggests, by `catalog.organizationSuggestions` (names only; slice 44). Since
+slice 44 catalog editors write entries too (AD-45).
 
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
@@ -999,8 +1000,34 @@ organization's tag list, by `catalog.organizationTags` (names only).
 | `description` | text | yes | plain text with line breaks, trimmed, 1 to 10,000 characters, or null (CHECK `catalog_entry_description_ck`) |
 | `examples` | jsonb | no | an array of at most 10 `{ value, note, made_up }` in the order written (CHECK `catalog_entry_examples_ck`, default `[]`): `value` 1 to 500 characters, `note` null or at most 500, `made_up` true by default; the elements checked by the domain and the local adapter's rules. On a personal-data item (S40-04's rule) a real value is refused; one stored before the item became personal data stays, never sent to a reader |
 | `tags` | jsonb | no | an array of at most 20 names (CHECK `catalog_entry_tags_ck`, default `[]`), each 1 to 40 characters, no comma, no leading "#", unique per entry by its folded name; a name the organization's list has in another letter case is stored in the list's spelling. **No tag table:** the organization's list is the tags of its live entries |
+| `owner_text` | text | yes | slice 44 (D-96, AD-45): the item's owner, free text (a person or a group), 1 to 80 characters without blanks around it (CHECK `catalog_entry_owner_ck`), inner white space folded by the domain; null: not set here (the item follows its parent, computed on read). Only on a source system, table and column, an entity and an attribute (InfoCube's kinds through the entity or attribute behind them); the save refuses it elsewhere. Rows written before slice 44 read it as null |
+| `steward_text` | text | yes | slice 44: the item's data steward, as `owner_text` (CHECK `catalog_entry_steward_ck`); also on a requirement, whose steward is never inherited (its owner is `requirement.owner_name`) |
 
-CHECK `catalog_entry_not_empty_ck`: a description, an example or a tag; a save with every field empty soft-deletes the
-entry instead. Index `catalog_entry_workspace_ix` on `workspace_id` (live rows); Row Level Security on, no policies. Owner and
-steward columns come with slice 44 (slice 43 became a concept's definition, D-95). The local data file needs no new format for the table: it appears with the first
+CHECK `catalog_entry_not_empty_ck`: a description, an example, a tag, an owner or a steward (slice 44's migration dropped
+and added it again); a save with every field empty soft-deletes the entry instead. Index `catalog_entry_workspace_ix` on `workspace_id` (live rows); Row Level Security on, no policies. The owner and
+steward columns came with slice 44's migration `20261203120000_infocatalog_responsibility.sql`. The local data file needs no new format for the table: it appears with the first
 entry. `pg:backup` and `pg:restore` carry it with KB's rows.
+
+### InfoCatalog: `catalog_editor`
+
+Slice 44 (D-96, AD-45), migration `20261203120000_infocatalog_responsibility.sql`. An organization's catalog editors: a
+member of the organization with a live row writes catalog content in every live, not archived workspace of the
+organization they find in the catalog, without a role there. An organization's own rows, **without** `workspace_id`;
+outside undo; baseline flag "out"; written only by `setCatalogEditors` through `runCommand` (the organization's owners
+and admins, while it holds the `infocatalog` licence), its change events in the log of the workspace the person is on.
+Read by the catalog's rights (`StoreSchema.catalogEditors`) and by `catalog.organizationEditors`; the store's reads by
+workspace refuse it.
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | no | primary key |
+| `organization_id` | uuid | no | FK `organization` |
+| `user_id` | uuid | no | FK `app_user`; a person who is no longer a member of the organization is no editor (the row may stay; the rights ignore it) |
+| `version` | integer | no | AD-12 |
+| `created_at`, `created_by` | timestamptz, uuid | no | the grant: when and by whom (FK `app_user`) |
+| `updated_at`, `updated_by` | timestamptz, uuid | no | the last change: the taking's who (FK `app_user`) |
+| `deleted_at` | timestamptz | yes | the taking (a soft delete); a grant again is a new row |
+
+A partial unique index `catalog_editor_live_uq` on `(organization_id, user_id)` where `deleted_at is null` (one live row
+per organization and person); index `catalog_editor_user_ix` on `user_id` (live rows); Row Level Security on, no
+policies. `pg:backup` and `pg:restore` carry it with the organization's rows (by `organization_id`).

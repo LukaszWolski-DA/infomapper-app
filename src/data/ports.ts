@@ -12,7 +12,7 @@ import type { MappingLog } from "@/domain/model/mapping-rules";
 import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import type { BaselineContent } from "@/domain/baseline/content";
 import type { CatalogRead, CatalogScope } from "@/domain/catalog/read";
-import type { CatalogOrganization } from "@/domain/permissions";
+import type { CatalogEditorRow, CatalogOrganization } from "@/domain/permissions";
 import type {
   AppUser,
   Baseline,
@@ -150,6 +150,31 @@ export interface CanvasRepository {
  * domain's `catalogReadable`, and the readable workspaces' rows in one consistent read, one statement per table on
  * Postgres whatever the number of workspaces. A workspace the person may not read is never read.
  */
+/** Slice 44: a catalog editor's row as the store holds it (the module's table the composition root names). */
+export interface CatalogEditorRecord extends CatalogEditorRow {
+  readonly id: Uuid;
+  readonly version: number;
+  readonly created_at: string;
+  readonly created_by: Uuid;
+  readonly updated_at: string;
+  readonly updated_by: Uuid;
+}
+
+/** Slice 44: an organization's members and catalog editors, for "Organization settings…" and its command. */
+export interface OrganizationEditors {
+  /** The organization's members (never a guest), by name: their id and display name. */
+  readonly members: readonly { readonly userId: Uuid; readonly name: string }[];
+  /** Every row of the editors' table for the organization, deleted ones included (who changed it last), stored order. */
+  readonly editors: readonly CatalogEditorRecord[];
+}
+
+/** Slice 44: the names the catalog entry's dialog suggests (`CatalogRepository.organizationSuggestions`). */
+export interface OrganizationSuggestions {
+  readonly tags: string[][];
+  readonly people: string[];
+  readonly members: string[];
+}
+
 export interface CatalogRepository {
   /** The licensed organizations whose catalog the person reads, each with its readable workspaces. */
   readable(userId: Uuid, unlocked: ReadonlySet<Uuid>): Promise<CatalogOrganization[]>;
@@ -160,12 +185,19 @@ export interface CatalogRepository {
    */
   read<T extends ModuleTable>(userId: Uuid, unlocked: ReadonlySet<Uuid>, scope: CatalogScope, tables: readonly T[]): Promise<CatalogRead<T> | null>;
   /**
-   * Slice 42 (S42-04): the `tags` of a module table's live rows in **every** live workspace of the organization,
-   * including those the person does not read: the tag list is the organization's, and only the names leave (never an
-   * item or a workspace). Empty unless the person reads the organization's catalog (`catalogReadable`). In the stored
-   * order; the domain folds and sorts them (`tagList`). A table the store does not know throws.
+   * Slice 42 (S42-04), slice 44 (step 1's Q2): what the catalog entry's dialog suggests, for the whole organization: the
+   * `tags` of a module table's live rows and their `owner_text` and `steward_text` (`people`, nulls left out) in **every**
+   * live workspace of the organization, including those the person does not read, and the display names of the
+   * organization's members (`members`; never a guest, who has no row). Only names leave (never an item, a workspace or an
+   * account). Empty unless the person reads the organization's catalog (`catalogReadable`). In the stored order; the
+   * domain folds and sorts them (`tagList`, `peopleList`). A table the store does not know throws.
    */
-  organizationTags(userId: Uuid, unlocked: ReadonlySet<Uuid>, organizationId: Uuid, table: ModuleTable): Promise<string[][]>;
+  organizationSuggestions(userId: Uuid, unlocked: ReadonlySet<Uuid>, organizationId: Uuid, table: ModuleTable): Promise<OrganizationSuggestions>;
+  /**
+   * Slice 44 (S44-03): the organization's members and its catalog editors' rows, from the editors' table the composition
+   * root names (none: no rows). No rights inside: the command and the dialog's loader check the organization role.
+   */
+  organizationEditors(organizationId: Uuid): Promise<OrganizationEditors>;
 }
 
 export interface ModelRepository {

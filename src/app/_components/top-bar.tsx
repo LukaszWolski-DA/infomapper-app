@@ -12,7 +12,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { DocLanguage } from "@/domain/types";
 import { DOC_LANGUAGE_LABEL, DOC_LANGUAGE_OPTIONS } from "@/ui/doc-languages";
 import { cn } from "@/ui/lib/utils";
@@ -34,6 +34,8 @@ import type { ShellData } from "../_lib/shell";
 import { projectHref, workspaceHref } from "../_lib/paths";
 import { ROLE_CAN, ROLE_LABEL } from "../_lib/roles";
 import { NewOrganizationDialog } from "./new-organization-dialog";
+import { OrganizationSettingsDialog } from "./organization-settings";
+import { ORGANIZATION_SETTINGS_TEXTS, SETTINGS_PARAM, SETTINGS_VALUE } from "@/compose/organization-settings";
 import { SavePair } from "./save-indicator";
 import { PanelToggle } from "./side-panels";
 import { Select } from "@/ui/components/select";
@@ -155,6 +157,23 @@ function MenuLink({
 
 function OrganizationSwitcher({ shell }: { shell: ShellData }) {
   const [creating, setCreating] = useState(false);
+  // slice 44 (S44-03): "Organization settings…", for the organization's owners and admins while a section is shown
+  const [settings, setSettings] = useState(false);
+  const hasSettings = shell.organizationSettings.length > 0;
+  // InfoCatalog's "Change in organization settings" arrives with `?settings=organization`: the dialog opens once and the
+  // parameter leaves the address before anything is saved
+  // (React's development mode runs an effect twice: both the address's change and the opening wait for the timer, so the
+  // second run finds the parameter still there)
+  useEffect(() => {
+    if (new URL(window.location.href).searchParams.get(SETTINGS_PARAM) !== SETTINGS_VALUE) return;
+    const t = window.setTimeout(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete(SETTINGS_PARAM);
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      if (hasSettings) setSettings(true);
+    });
+    return () => window.clearTimeout(t);
+  }, [hasSettings]);
   return (
     <>
       <DropdownMenu>
@@ -177,6 +196,15 @@ function OrganizationSwitcher({ shell }: { shell: ShellData }) {
               </MenuLink>
             ) : null,
           )}
+          {hasSettings && (
+            <>
+              <DropdownMenuSeparator className={MENU_SEPARATOR} />
+              <DropdownMenuItem className={itemClass} data-testid="menu-item-organization-settings" onSelect={() => setSettings(true)}>
+                <span className="min-w-0 flex-1 truncate">{ORGANIZATION_SETTINGS_TEXTS.menu}</span>
+                <kbd className="max-w-[45%] truncate text-[10.5px] font-normal text-im-ink-3">{shell.organization.name}</kbd>
+              </DropdownMenuItem>
+            </>
+          )}
           {/* slice 29 (DB10), slice 30: no new organization online; scripts make them there until the people slice */}
           {shell.server.kind === "local" && (
             <>
@@ -189,6 +217,9 @@ function OrganizationSwitcher({ shell }: { shell: ShellData }) {
         </DropdownMenuContent>
       </DropdownMenu>
       {creating && <NewOrganizationDialog onClose={() => setCreating(false)} />}
+      {settings && hasSettings && (
+        <OrganizationSettingsDialog organization={shell.organization} workspaceId={shell.workspace.id} sections={shell.organizationSettings} onClose={() => setSettings(false)} />
+      )}
     </>
   );
 }

@@ -53,6 +53,8 @@ export interface CatalogRowView {
   readonly marks: readonly { text: string; tone: "pii" | "plain" }[];
   /** Slice 42 (S42-05): the item's catalog tags, shown "#Tag" in Details. */
   readonly tags: readonly string[];
+  /** Slice 44 (S44-04): the item's effective owner, "Owner: {name}" in Details after the tags; null when not set. */
+  readonly owner: string | null;
 }
 
 export interface CatalogTabView {
@@ -155,6 +157,7 @@ export function catalogView(
       workspace: many && w ? w.name : null,
       marks: [...r.item.marks.map(markText), ...(w?.archived ? [{ text: "Archived", tone: "plain" as const }] : [])],
       tags: r.item.tags ?? [],
+      owner: r.item.people?.owner ?? null,
     };
   });
   const total = state.kind === ALL_TAB ? (state.q.trim() ? answer.counts[ALL_TAB] ?? 0 : 0) : answer.counts[state.kind] ?? 0;

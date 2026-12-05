@@ -51,6 +51,11 @@ export interface CatalogItem {
    * a "#" query matches them whole (`match.ts`).
    */
   readonly tags?: readonly string[];
+  /**
+   * Slice 44 (S44-04): who answers for it as the catalog reads it (own or inherited, a mapping's target's, a requirement's
+   * model owner; a module's own content, given after the items are built); absent for a kind without (a concept, …).
+   */
+  readonly people?: { readonly owner: string | null; readonly steward: string | null };
 }
 
 /** A canvas's arrival parameter (`?entity=`, `?row=`, …, Q9), or a workspace home's tab. */

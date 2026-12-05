@@ -2281,3 +2281,27 @@ Labels, headings, the kind line, buttons and tabs in the side panels cannot be s
 and runs over them selects the values only. The top bar, the canvas toolbar and the status bar are unchanged: a drag
 across them still selects their words (only a Shift+click on the canvas no longer reaches them).
 
+
+## Responsibility and catalog editors (slice 44, D-96, AD-45)
+
+### A server started before a migration refuses some writes
+The Postgres adapter reads a database's columns once per connection pool. After a migration that adds columns to a
+table (slice 44: `owner_text` and `steward_text` on `catalog_entry`), a server whose pool started before it refuses a
+write of a row it read afterwards ("Something went wrong. Nothing was saved."), until it restarts. A migration is
+followed at once by the merge, whose deployment starts fresh servers; `dev:pg` on the laptop is restarted.
+
+### The suggestions are the browser's
+The owner and steward fields suggest names through a `<datalist>`, which the browser draws outside the page: its look and
+its matching (the start of a name or any part) are the browser's, and no screenshot shows it open.
+
+### A departed editor's row stays
+A person who leaves the organization stops being an editor by the rule (only members read the catalog), but their row
+stays stored; the settings dialog lists members only, so it never shows it, and it counts again if they come back.
+
+### The editors' change events live in one workspace's log
+An organization setting has no workspace, and a change event needs one: a grant or a taking is recorded in the log of the
+workspace the person was on (or their first live, not archived one), as the organization's password is.
+
+### The search reads more with people (bench, step 6)
+Every search gives each item its effective owner and steward: at four times KB's size on a local Postgres a filtered
+search took 890 ms (870 in slice 42), 110 ms under the 1 s bar, which is judged on `dev`'s preview after the merge.
