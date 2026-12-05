@@ -27,7 +27,8 @@ test("S47-05: an attribute's source table is placed beside its card, one undo st
   const [c, t] = [await card(page, "Customer").boundingBox(), await card(page, "customers").boundingBox()];
   expect(t!.x + t!.width).toBeLessThan(c!.x);
   await expect.poll(async () => (await loadItems(undefined, STAR)).some((i) => i.source_table_id === customers)).toBe(true);
-  await expect(icon).toHaveAttribute("data-end", "show");
+  // as "Feeding sources" does, the placed card is selected (its icon's "show" state: the next test)
+  await expectPanel(page, "table:customers");
   // one undo step takes it off again
   await page.getByTestId("button-undo").click();
   await expect(card(page, "customers")).toHaveCount(0);

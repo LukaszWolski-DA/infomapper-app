@@ -26,6 +26,9 @@ test("S20-07: the checks' arrival addresses, as history places, and gone objects
   await page.goto(`${starUrl()}?rel=${demoRel("country>address")}`);
   await hydrated(page);
   await expect(page.getByTestId("panel-relationship")).toContainText("Country and Customer Address");
+  // slice 47 (D-98, A1): the arrival shows the relationship's two entities at 100 %, so Customer's card may lie outside
+  // the view: the fit brings it back (a fit is no history place, so Back and Forward below are unchanged)
+  await page.getByTestId("button-zoom-fit").click();
   await clickVisible(card(page, "Customer").getByTestId("card-name"));
   await expect(page.getByTestId("input-entity-name")).toHaveValue("Customer");
   await backButton(page).click();

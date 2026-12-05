@@ -4,6 +4,7 @@
 import { openCanvas, signInAs } from "../slice-01a/helpers";
 import { expect, test } from "./fixtures";
 import { arrive, attributeId, CO_C360, expectPanel, settledView, showButton, STAR } from "./helpers";
+import { openArriving } from "./helpers";
 
 const near = (a: { x: number; y: number; zoom: number }, b: { x: number; y: number; zoom: number }) =>
   Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1 && Math.abs(a.zoom - b.zoom) < 1e-3;
@@ -30,7 +31,7 @@ test("S47-06: Back after a jump on the same canvas returns to the view before it
 test("S47-06: Back after a jump to another canvas returns to the canvas, its selection and its view", async ({ page }) => {
   await signInAs(page, "Łukasz");
   const code = await attributeId("Country", "country_code");
-  await openCanvas(page, arrive(`row=${code}`, CO_C360), { x: 100, y: 80, zoom: 0.5 });
+  await openArriving(page, arrive(`row=${code}`, CO_C360), { x: 100, y: 80, zoom: 0.5 });
   await expectPanel(page, "attribute:country_code");
   const before = await settledView(page);
   await showButton(page).click();

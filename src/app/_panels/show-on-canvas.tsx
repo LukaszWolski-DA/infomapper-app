@@ -212,12 +212,13 @@ export const OTHER_END_TEXTS = {
 };
 
 /** The icon at a row's end that places or shows the other end (slice 47, A4); the row's own click stays. */
-export function OtherEndButton({ end, label }: { end: OtherEnd; label: string }) {
+export function OtherEndButton({ end }: { end: OtherEnd }) {
   return (
     <button
       type="button"
       className={cn(iconButtonVariants({ size: "xs" }), "flex-none text-im-ink-3 enabled:hover:bg-im-surface enabled:hover:text-im-ink")}
-      aria-label={`${end.kind === "show" ? "Show" : end.kind === "place" ? "Place" : "Open"} ${label}`}
+      // named by what it does, not by the row's object: the row's own button keeps that name (S7B-04 finds it by it)
+      aria-label={end.title}
       title={end.title}
       onClick={end.run}
       data-testid="button-other-end"

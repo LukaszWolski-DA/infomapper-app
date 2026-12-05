@@ -365,9 +365,7 @@ export function SourceColumnPanel({ column: c }: { column: SourceColumn }) {
                       side: "right",
                       show: { t: "attribute", id: m.attribute_id },
                       open: () => p.goAttribute(m.attribute_id),
-                    })}
-                    label={attributeLabel(p.ix, m.attribute_id)}
-                  />
+                    })} />
                 }
               >
                 <span className="flex items-center gap-2">

@@ -6,6 +6,7 @@ import { card, openCanvas, signInAs } from "../slice-01a/helpers";
 import { canvasChecks, canvasCheckItems, checksBox, OM_HOME, statusChecks } from "../slice-20/helpers";
 import { expect, test } from "./fixtures";
 import { arrive, attributeId, CO_OM, entityId, expectPanel, expectZoom, rowFlash, settledView } from "./helpers";
+import { openArriving } from "./helpers";
 
 test("S47-04: a line on the project home opens the canvas with the row shown at a readable zoom", async ({ page }) => {
   await signInAs(page, "Łukasz");
@@ -36,7 +37,7 @@ test("S47-04: a line in the details panel's group shows its row", async ({ page 
 test("S47-04: a line in a panel's box shows the object it names", async ({ page }) => {
   await signInAs(page, "Łukasz");
   const salesOrder = await entityId("Sales Order");
-  await openCanvas(page, arrive(`card=entity:${salesOrder}`, CO_OM), { x: 3000, y: 3000, zoom: 0.3 });
+  await openArriving(page, arrive(`card=entity:${salesOrder}`, CO_OM), { x: 3000, y: 3000, zoom: 0.3 });
   await expectPanel(page, "entity:Sales Order");
   const total = await attributeId("Sales Order", "total_amount");
   // the entity's box lists its attributes' lines: one of them is the calculated and mapped total

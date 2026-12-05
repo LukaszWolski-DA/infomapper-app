@@ -84,3 +84,15 @@ export async function offCentre(page: Page, target: Locator): Promise<{ dx: numb
   const top = 70;
   return { dx: b.x + b.width / 2 - (area.x + area.width / 2), dy: b.y + b.height / 2 - (area.y + top + (area.height - top) / 2) };
 }
+
+/**
+ * Opens a canvas address with an arrival at a remembered view: slice 1a's `openCanvas` keys the view by the address
+ * after "/c/", so the canvas's id is taken without the query here.
+ */
+export async function openArriving(page: Page, url: string, view: { x: number; y: number; zoom: number }): Promise<void> {
+  const [path] = url.split("?");
+  await page.goto("/sign-in");
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [`infomapper:view:${path!.split("/c/")[1]}`, JSON.stringify({ ...view, y: view.y + 50 })] as const);
+  await page.goto(url);
+  await expect(page.getByTestId("area-canvas")).toHaveAttribute("data-ready", "true");
+}

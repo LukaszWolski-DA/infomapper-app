@@ -54,7 +54,7 @@ function FeedList({ rows, index, testId, end, entityId }: { rows: FeedRow[]; ind
           testId="item-cube-feed"
           aside={(() => {
             const e = endOf(r.mappingId);
-            return e ? <OtherEndButton end={e} label={r.label} /> : undefined;
+            return e ? <OtherEndButton end={e} /> : undefined;
           })()}
         >
           <span className="flex items-center gap-2">

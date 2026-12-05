@@ -307,7 +307,7 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
                   const columns = (ix.inputsOf.get(m.id) ?? []).map((i) => i.source_column_id);
                   if (!columns.length) return undefined;
                   const end = otherEnd({ ends: tableEnds(ix, columns), anchor: p.cardOf(a.entity_id), side: "left", show: { t: "column", id: columns[0]! }, open: () => p.goColumn(columns[0]!) });
-                  return <OtherEndButton end={end} label={inputsLabel(ix, m.id)} />;
+                  return <OtherEndButton end={end} />;
                 })()}
               >
                 <span className="flex items-center gap-2">

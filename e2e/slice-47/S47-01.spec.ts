@@ -25,6 +25,7 @@ import {
   showButton,
   STAR,
 } from "./helpers";
+import { openArriving } from "./helpers";
 
 test("S47-01: the button is in every element panel", async ({ page }) => {
   await signInAs(page, "Łukasz");
@@ -76,7 +77,7 @@ test("S47-01: on the open canvas a row is selected, brought to the middle at 100
 test("S47-01: a card is shown and flashed, at its zoom when it is 70 % or more", async ({ page }) => {
   await signInAs(page, "Łukasz");
   const customer = await entityId("Customer");
-  await openCanvas(page, arrive(`card=entity:${customer}`), { x: -2000, y: -2000, zoom: 0.8 });
+  await openArriving(page, arrive(`card=entity:${customer}`), { x: -2000, y: -2000, zoom: 0.8 });
   await expectPanel(page, "entity:Customer");
   await expectZoom(page, 0.8);
   await showButton(page).click();
@@ -113,10 +114,14 @@ for (const who of ["Kasia Zielińska", "Piotr Wiśniewski"] as const) {
     await signInAs(page, who);
     const customer = await entityId("Customer");
     const email = await attributeId("Customer", "email");
-    await openCanvas(page, arrive(`row=${email}`));
+    // the button's path (an arrival's flash is over while the page is still loading)
+    await openCanvas(page, arrive(`card=entity:${customer}`));
+    await expectPanel(page, "entity:Customer");
+    await inspector(page).getByTestId("list-entity-attributes").getByText("email", { exact: true }).click();
     await expectPanel(page, "attribute:email");
-    await expect(card(page, "Customer").locator(`[data-row="${email}"]`)).toBeVisible();
+    await showButton(page).click();
     await expect(rowFlash(page)).toBeVisible();
+    await expect(card(page, "Customer").locator(`[data-row="${email}"]`)).toBeVisible();
     // nothing saved, nothing refused
     await page.waitForTimeout(1000);
     expect((await itemOf(SEED_IDS.canvasCustomerOrders, customer))?.collapsed).toBe(true);
