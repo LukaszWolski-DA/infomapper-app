@@ -509,10 +509,18 @@ has no Event Timing entry; a frame's timestamp can precede the click's end); `be
 7. **Q8.** Select a card and press Delete: it leaves the canvas, stays in the model, and the toast's Undo brings it back;
    Shift+click two cards and press Backspace: both go, one Undo. Open a large document's "Markdown": the dialog opens at
    once with "Preparing Markdown…", then the text.
-8. **On KB (A6):** open the key mappings of the code entities (Directorate, Storey, Strategy, AreaType,
+8. **Q8, keys in a text field.** Select a card, then put the focus in a text field of its panel (the name, or a
+   definition in its editor) and press Backspace and Delete: they edit the text, and the card stays on the canvas.
+9. **On KB (A6):** open the key mappings of the code entities (Directorate, Storey, Strategy, AreaType,
    ResponsibleArea, StrategyActivity, StrategyEntryStatus) and check whether `CODE.KAT_ID` is an input. Where it is not,
    add it again (with its rule, leaving the field): it saves and settles the change by itself. Where it is, GEDA's page
-   shows "Already mapped: settle" on `CODE.KAT_ID`'s change: press it. The change is settled.
+   shows "Already mapped: settle" on `CODE.KAT_ID`'s change: press it. The change is settled. **Note** every key mapping
+   that already had a rule and still lacks `CODE.KAT_ID` as an input: a parked input waits only on a mapping without a
+   rule (D-48), so that would be a cause other than the parked input, which Łukasz reports as a separate bug.
+
+Łukasz approved the six decision texts as written (D-97 and the notes on D-48, D-56, D-64, D-81, D-89; 5 December
+2026). If slice 45 merges into `dev` first and takes D-97, this slice's decision becomes D-98 before the merge (the
+decision, its notes' references, CLAUDE.md and this document).
 
 ### Tests and checks
 
