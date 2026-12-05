@@ -17,7 +17,6 @@ import { navigationApi, readPlace, savePlace, traversal, type Place } from "@/ui
 import { canvasReady } from "./canvas-ready";
 import { jumpRecorder, type JumpRecorder } from "./jump-history";
 import { CanvasUiCtx, type PlaceGone } from "./context";
-import { useValue } from "./value-store";
 import type { Selection } from "./line-data";
 
 const GONE: Record<Exclude<PlaceGone, { text: string }>, string> = {
@@ -186,21 +185,37 @@ export function SelectionHistory({
     return () => window.removeEventListener("popstate", onPop, true);
   }, [pagePath, canvasId]);
 
-  // arriving by a traversal from another page: once the canvas is ready (its view set, its nodes there), the place of
-  // the entry the traversal landed on
-  const mounted = useValue(canvasReady);
+  // arriving by a traversal from another page: once this canvas is ready (its view set, its nodes there), the place of
+  // the entry the traversal landed on. Slice 47 (S47-06's race): "ready" is read when the effect runs and again on the
+  // store's change, never from this component's render: a page drawn for Back renders while the canvas it replaces still
+  // says ready, and applying then (before this canvas registered) lost the place; the frame after the change lets this
+  // canvas finish its own effects first.
   useEffect(() => {
     const key = navigationApi()?.currentEntry?.key;
-    if (!mounted || !key || traversal.key !== key) return;
-    traversal.key = null;
-    let place: Place | null = null;
-    try {
-      place = key ? readPlace(window.sessionStorage, key) : null;
-    } catch {
-      // blocked storage: no place
-    }
-    if (place && place.canvasId === canvasId) apply.current(place);
-  }, [mounted, canvasId]);
+    if (!key || traversal.key !== key) return;
+    let frame = 0;
+    const run = () => {
+      if (!canvasReady.get() || traversal.key !== key) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!canvasReady.get() || traversal.key !== key) return;
+        traversal.key = null;
+        let place: Place | null = null;
+        try {
+          place = readPlace(window.sessionStorage, key);
+        } catch {
+          // blocked storage: no place
+        }
+        if (place && place.canvasId === canvasId) apply.current(place);
+      });
+    };
+    run();
+    const unsubscribe = canvasReady.subscribe(run);
+    return () => {
+      unsubscribe();
+      cancelAnimationFrame(frame);
+    };
+  }, [canvasId]);
 
   return null;
 }
