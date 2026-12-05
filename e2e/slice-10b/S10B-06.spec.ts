@@ -1,3 +1,4 @@
+import { undo } from "../slice-03a/helpers";
 import { expect, test } from "./fixtures";
 import {
   backButton,
@@ -26,7 +27,8 @@ import {
 // its card does, without moving the view; its panel shows where the details panel is shown, a hidden one stays hidden
 // (D-54); Back returns to what was selected before (D-38). A click inside a loop's empty area selects nothing. Hover
 // thickens the line. A right-click opens the empty canvas's toolbox. Delete with the line hovered removes nothing;
-// after the click it is the card's own Delete (nothing on an ordinary canvas). A reviewer sees the same line.
+// after the click it is the card's own Delete: since slice 46 (D-97) it removes the selected card from the canvas, with
+// its line, and the relationship stays in the model; Undo brings both back. A reviewer sees the same line.
 
 test("S10B-06: a click selects order_line without moving the view; Back; hover; right-click; Delete", async ({ page }) => {
   await signInAs(page, "Łukasz");
@@ -60,13 +62,16 @@ test("S10B-06: a click selects order_line without moving the view; Back; hover; 
   await expect(card(page, "order_line").locator("[data-card]")).toHaveClass(/\bsel\b/);
   expect(await viewportTransform(page)).toEqual(view);
 
-  // after the click, Delete is the card's own: on an ordinary canvas nothing goes
+  // after the click, Delete is the card's own: since slice 46 (D-97) the card leaves the canvas with its line, the
+  // relationship stays in the model; Undo brings both back
   await page.keyboard.press("Delete");
-  await page.waitForTimeout(400);
-  await expect(card(page, "order_line")).toHaveCount(1);
-  await expect(line).toHaveCount(1);
+  await expect(card(page, "order_line")).toHaveCount(0);
+  await expect(line).toHaveCount(0);
   const after = await loadModel();
   expect(after.sourceRelationships.map((r) => r.id)).toEqual(before.sourceRelationships.map((r) => r.id));
+  await undo(page);
+  await expect(card(page, "order_line")).toHaveCount(1);
+  await expect(line).toHaveCount(1);
 
   // Back: customers again
   await backButton(page).click();

@@ -59,7 +59,7 @@ import { HANDLE_CSS, PanelHandles, PanelToggle, useDocPanels } from "./panel-han
 import { hasSpec, ModuleOptions, SectionOptions, type OptionContext } from "./section-options";
 import type { SectionOptionField } from "@/domain/document/sections";
 import { StylePanel } from "./style-panel";
-import { MARKDOWN_TEXTS, MarkdownDialog, type MarkdownShown } from "./markdown-dialog";
+import { MarkdownControl, type MarkdownJob } from "./markdown-dialog";
 import { localTimestamp } from "@/domain/markdown/markdown";
 import { documentMarkdown, markdownFileName } from "../domain/markdown";
 import { DocumentPreview, LAYOUT_THRESHOLD_MS, PREVIEW_TEXTS, type PreviewHandle, type PreviewMode, type PreviewZoom } from "./preview";
@@ -322,34 +322,22 @@ export function DocumentEditor(props: EditorProps) {
   }, [state, drawn, date]);
 
   // slice 34 (D1): the Markdown at the click, from the editor's tree as the preview builds it (the snapshot read when the
-  // editor opened, the recipe with the text fields' drafts, so a keystroke still in its typing pause is in it too)
-  const [markdown, setMarkdown] = useState<MarkdownShown | null>(null);
-  /**
-   * The click on "Markdown": the dialog opens at once, saying the text is being made, and the text is built after the next
-   * paint (slice 46, Q8: building it in the click's handler blocked the page for over 200 ms on a large document). The
-   * recipe is read at the click, with its drafts; closing the dialog first drops the build (`markdownRun`).
-   */
-  const markdownRun = useRef(0);
-  const openMarkdown = () => {
-    if (!state || gone) return;
-    const run = ++markdownRun.current;
-    const recipe = withDrafts(docNow.current, drafts.current);
-    const file = markdownFileName(recipe.name);
-    const generated = localTimestamp(new Date());
-    setMarkdown({ text: null, file });
-    requestAnimationFrame(() =>
-      setTimeout(() => {
-        if (markdownRun.current !== run) return;
-        const tree = buildDocument({ definition: recipe, state: state.state, types: DOCUMENT_SECTION_TYPES, date });
-        const text = documentMarkdown({ tree, name: recipe.name, generated });
-        if (markdownRun.current === run) setMarkdown({ text, file });
-      }, 0),
-    );
-  };
-  const closeMarkdown = () => {
-    markdownRun.current++;
-    setMarkdown(null);
-  };
+  // editor opened, the recipe with the text fields' drafts, so a keystroke still in its typing pause is in it too).
+  // Slice 46 (Q8): the button and its dialog are a component of their own (`MarkdownControl`), so opening the dialog
+  // renders them only, never the editor; the recipe is read at the click, the text made after the next paint.
+  const prepareNow = useRef<() => MarkdownJob | null>(() => null);
+  useEffect(() => {
+    prepareNow.current = () => {
+      if (!state || gone) return null;
+      const recipe = withDrafts(docNow.current, drafts.current);
+      const generated = localTimestamp(new Date());
+      return {
+        file: markdownFileName(recipe.name),
+        build: () => documentMarkdown({ tree: buildDocument({ definition: recipe, state: state.state, types: DOCUMENT_SECTION_TYPES, date }), name: recipe.name, generated }),
+      };
+    };
+  });
+  const prepareMarkdown = useCallback(() => prepareNow.current(), []);
 
   // slice 27: the canvases and frames a figure may show (the projects' tab order, then the rest), and each figure's line
   const figureSources = useMemo((): FigureSource[] => {
@@ -525,10 +513,7 @@ export function DocumentEditor(props: EditorProps) {
         >
           {EDITOR_TEXTS.print}
         </button>
-        <button type="button" className={smallButton} data-testid="button-markdown" disabled={!ready || gone} title={gone ? EDITOR_TEXTS.goneTitle : undefined} onClick={openMarkdown}>
-          {MARKDOWN_TEXTS.button}
-        </button>
-        <MarkdownDialog shown={markdown} onClose={closeMarkdown} />
+        <MarkdownControl className={smallButton} disabled={!ready || gone} title={gone ? EDITOR_TEXTS.goneTitle : undefined} prepare={prepareMarkdown} />
         <SavePair server={server} />
         <PanelToggle side="right" panels={docPanels} />
       </div>

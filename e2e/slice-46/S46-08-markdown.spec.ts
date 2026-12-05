@@ -1,7 +1,9 @@
 // S46-08 (slice 46, Q8's "the Markdown dialog opens at once"; measurement build only, MEASURE=1 MEASURE_BUILD=production
 // after `npm run measure:build`): the click on "Markdown" in the document editor on "Performance test", the two
 // largest documents slice 26 measured (the dictionary preset and the source-to-target preset, every mapping shown).
-// Per click, in the page: `inpMs`, the click's Event Timing duration (input to the next paint, as INP); `dialogMs`, from the click until the dialog is shown and the next frame; `textMs`, until its
+// Per click, in the page: `handlerMs`, the click's handler with React's commit (the "event handler blocked updates"
+// Next.js's INP warning names); `firstFrameMs`, from the click to the first animation frame after it (the page's next paint;
+// the click's own blocking, which INP counts) and whether the dialog is in it; `dialogMs`, from the click until the dialog is shown and the next frame; `textMs`, until its
 // box holds the text and the next frame; `blockedMs`, the longest long task from the click until the text is there (the
 // INP's blocking part). CLICKS clicks after one warm-up (default 5). Results in test-results/S46-08-<LABEL>.json.
 //
@@ -32,7 +34,7 @@ const oneClick = (page: Page) =>
       for (const e of list.getEntries()) longs.push(e.duration);
     });
     obs.observe({ type: "longtask", buffered: false });
-    // the click's own Event Timing entry: from the input to the next paint, what INP reports (8 ms steps)
+    // the click's Event Timing entry, when the browser records one (a script's click is not a trusted input: none)
     const events: PerformanceEventTiming[] = [];
     const evObs = new PerformanceObserver((list) => {
       for (const e of list.getEntries()) events.push(e as PerformanceEventTiming);
@@ -42,6 +44,11 @@ const oneClick = (page: Page) =>
     if (!button) return { error: "no button" };
     const t0 = performance.now();
     button.click();
+    // the click's handler, React's commit included (a discrete event): what Next.js's INP warning called "blocked updates"
+    const handlerMs = +(performance.now() - t0).toFixed(1);
+    // the first frame after the click: the page paints after this callback; with the dialog in it, what the person sees
+    const frame = await new Promise<{ at: number; dialog: boolean }>((res) => requestAnimationFrame(() => res({ at: performance.now(), dialog: !!document.querySelector('[data-testid="dialog-markdown"]') })));
+    const firstFrameMs = +(frame.at - t0).toFixed(1);
     let dialogMs = 0;
     for (;;) {
       if (performance.now() - t0 > 30_000) return { error: "no text" };
@@ -62,7 +69,7 @@ const oneClick = (page: Page) =>
     const click = events.filter((e) => e.name === "click" && e.startTime >= t0 - 1);
     const inpMs = click.length ? Math.max(...click.map((e) => e.duration)) : 0;
     const chars = document.querySelector('[data-testid="text-markdown"]')?.textContent?.length ?? 0;
-    return { inpMs, dialogMs: +dialogMs.toFixed(1), textMs: +textMs.toFixed(1), blockedMs: +Math.max(0, ...longs).toFixed(1), chars };
+    return { handlerMs, firstFrameMs, dialogInFirstFrame: frame.dialog, inpMs, dialogMs: +dialogMs.toFixed(1), textMs: +textMs.toFixed(1), blockedMs: +Math.max(0, ...longs).toFixed(1), chars };
   });
 
 async function measure(page: Page, label: string, url: string) {
@@ -70,7 +77,7 @@ async function measure(page: Page, label: string, url: string) {
   await page.goto(url);
   await expect(page.getByTestId("button-markdown")).toBeEnabled({ timeout: 120_000 });
   await page.waitForTimeout(3000);
-  const runs: { inpMs: number; dialogMs: number; textMs: number; blockedMs: number; chars: number }[] = [];
+  const runs: { handlerMs: number; firstFrameMs: number; dialogInFirstFrame: boolean; inpMs: number; dialogMs: number; textMs: number; blockedMs: number; chars: number }[] = [];
   for (let k = 0; k <= CLICKS; k++) {
     const r = await oneClick(page);
     expect(r, `${label} click ${k}`).not.toHaveProperty("error");
@@ -81,7 +88,9 @@ async function measure(page: Page, label: string, url: string) {
   }
   return {
     chars: runs[0]!.chars,
-    inpMs: median(runs.map((r) => r.inpMs)),
+    handlerMs: median(runs.map((r) => r.handlerMs)),
+    firstFrameMs: median(runs.map((r) => r.firstFrameMs)),
+    dialogInFirstFrame: runs.every((r) => r.dialogInFirstFrame),
     dialogMs: median(runs.map((r) => r.dialogMs)),
     textMs: median(runs.map((r) => r.textMs)),
     blockedMs: median(runs.map((r) => r.blockedMs)),
