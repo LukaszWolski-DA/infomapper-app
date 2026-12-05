@@ -716,3 +716,60 @@ slice/44-infocatalog-responsibility-and-editors` and `git pull`):
 
 `npm run lint`, `npm run typecheck`: clean. `scripts/ui-check.ts` and `scripts/bench-catalog.ts` changed (the screens,
 the bench's people); no application code changed in this step.
+
+## Bringing the branch up to date with `dev` (5 December 2026)
+
+Slice 46 was merged into `dev` meanwhile (`015ebac`, tag `slice-46`, D-97). `origin/dev` was merged into the slice
+branch (a merge commit, `74cccdb`), in a worktree of its own (`../infomapper-s44`): the shared checkout was on
+`slice/47-navigation-to-the-canvas` with another piece of work's untracked files, so it was left as it was.
+
+**Conflicts:** one, in `CLAUDE.md`'s list of extension points: slice 44's "Organization settings" and slice 46's "KB small
+items" were added at the same place; both kept, in slice order. `docs/decisions.md`, `ideas.md`, `known-limitations.md`
+and `inventory-prototype-vs-app.md` merged without a conflict (slice 44 has not written its decisions yet: D-96 comes at
+the closing, after D-97). No code conflict; `scripts/ui-check.ts` merged by itself (slice 44 calls `addNewestDemoData`,
+slice 46's fixtures keep `addLatestDemoData`, which slice 44 left as it was).
+
+**Checks on the merge:** `npm run lint`, `npm run typecheck`, `npm test` (253 files, 2,988 tests, 18 skipped) pass;
+`e2e/slice-44/` and `e2e/slice-46/` as single files: 45 passed.
+
+**The full run,** [run 47566290928](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/47566290928) on
+`74cccdb4496b263bf529ae9edb9e75b687d147f3` (which contains `dev`'s head `015ebac`): **1,106 passed, 0 failed, 0 flaky,
+16 skipped, 0 expected failures**; 16 min 17 s from start to the merged report. S12B-04 (step 6's flake) passed.
+
+| Part | Time | Heap peak |
+| --- | --- | --- |
+| 1 | 11:52 | 1,238 MB |
+| 2 | 10:24 | **1,771 MB** |
+| 3 | 13:09 | 1,301 MB |
+| 4 | 10:57 | 1,301 MB |
+| 5 | 6:35 | 1,518 MB |
+| 6 | 5:40 | 1,517 MB |
+| 7 | 9:54 | 1,048 MB |
+| 8 | 7:10 | 1,444 MB |
+| 9 | 8:05 | 1,672 MB |
+| 10 | 8:22 | 1,221 MB |
+| 11 | 4:57 | 1,311 MB |
+| 12 | 11:09 | 1,264 MB |
+
+The highest peak is part 2's 1,771 MB, under 1,900 MB: no recut.
+
+### Can `dev` (slice 46, deployed) run on `infomapper-dev` after slice 44's migration?
+
+Read from `dev`'s code (`origin/dev`, `src/data/postgres/`):
+
+- **Reads: yes.** Every table is read with `select *` (`readTable`; only `baseline` names its columns), so `catalog_entry`'s
+  rows simply carry the two new columns, which `dev`'s code passes along and never shows. `catalog_editor` is a table
+  `dev`'s store does not know; nothing of `dev` reads it, and the insert order (`insertOrder`) visits only the store's
+  tables.
+- **Writes: yes on a fresh server, with one catch on a server that was already running.** A write checks every field of
+  its rows against the database's columns, read **once per connection pool and cached** (`tableColumns`, `knownColumns`:
+  "Fields no column holds, nothing was written"). A row `dev` read after the migration carries `owner_text` and
+  `steward_text`; when such a row is written back (changing a catalog entry; deleting an item that has an entry, whose
+  cascade writes the entry; an undo of either) by a server whose pool cached the columns **before** the migration, the
+  write is refused ("Something went wrong. Nothing was saved."). A new entry is not affected (`dev`'s new row has no such
+  field; the database fills null), nor is any other table. On Vercel a warm instance keeps its pool; a laptop's
+  `dev:pg` keeps it until it is restarted.
+- **The order:** run the migration, then merge slice 44 promptly; the merge deploys `dev` again, and every new instance
+  reads the columns afresh. Between the two, avoid editing catalog entries and deleting items that have one on the
+  preview, or redeploy `dev` on Vercel right after the migration; restart a running `dev:pg`. Nothing is written wrongly
+  in the meantime: such a write is refused whole.
