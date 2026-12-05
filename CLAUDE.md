@@ -160,6 +160,11 @@ step; the browser's tooltip on the concept's name (one line, 239 characters and 
 text paragraphs in the Model overview and under the dictionary's concept headings, and Model readiness's first check is
 "Concepts without a definition" (older recipes read it ticked where the entity check is, until their next save);
 InfoCatalog shows it as a concept's "Definition". No migration.
+Slice 46 (D-97) is KB's small items: the data dictionary's "Alias" field and column (on in "Data dictionary for the
+business"), the armed delete wrapping, white side panels, the details panel keeping its panel while a new item's row is
+on its way and panel labels not selectable, no fresh page after the names switch, a parked mapping input never dropped
+silently with the change card's "Already mapped: settle", the Delete key removing the selected cards from the canvas, and
+the Markdown dialog opening at once. No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -626,6 +631,19 @@ list up to date in each sub-slice):
   raises the version and adds its own read rule there, so a person's untick of it holds. The demo's definition is
   `addConceptDefinitionsDemoData` in `addLatestDemoData` (the seed, the reset, `npm run demo`, `ui:check`); slice 42's
   fixtures keep `addAllDemoData`.
+- **KB small items** (slice 46, D-97): the dictionary's `alias` field and column (`DICTIONARY_ENTITY_FIELDS`,
+  `DICTIONARY_COLUMNS`, `aliasOf` and `columnsFor` in `builders.ts`: the column left out of a table no attribute fills;
+  the hints `noEntityAlias`, `noAttributeAlias`). The inspector's held panel (`HELD_MS`, `panelFor` in
+  `src/app/_panels/inspector.tsx`): a selection the page does not know yet keeps the panel shown before, at most 3 s.
+  **A later create that selects its result** needs nothing more. Panel words are not selectable by one rule in
+  `globals.css` (`.im-panels > aside :is(label, h1…h4, button, [role="tab"], [data-kind-line])`); a Shift+mousedown on
+  the canvas prevents the browser's default (`ModelCanvas`'s `onMouseDownCapture`). `setCanvasNamesAction` brings no fresh
+  page (`frame.ts`). A mapping's parked input is `src/ui/parked-inputs.ts` (per mapping, the leave guard while one
+  waits; the panel parks it on unmount a task later, past React's development remount, and saves it with its rule on the
+  rule's blur); the change card's `settle_mapped` is `settleAlreadyMapped` (`actions.ts`), its undo label "Settle
+  {label}" (`change-label.ts`). The Delete key on `card` and `multi` selections (`removeCardsRef` in `ModelCanvas`).
+  `ExportDialog`'s `text` may be null (`preparing`): InfoDocumenter's Markdown opens at once and builds after the paint
+  (`markdownRun` in `editor.tsx`).
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).
@@ -1125,6 +1143,8 @@ SCREENS=<folder> npx playwright test e2e/slice-10c/S10C-screens.spec.ts         
 npx tsx scripts/bench-catalog.ts                              # slice 39: the catalog's read, index and search at KB's size and 4 x (BENCH_PG: a local Postgres too; reference figures, no bar)
 MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S39-measure.spec.ts   # slice 39: InfoCatalog's timing with the demo accounts only (INFOMAPPER_TIMING=1 on the server); S39-03's bar is judged on the preview
 MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S42-measure.spec.ts   # slice 42: search with entries, the drawer's Catalog box, an entry's save (items.cat_code, removed again), the demo only; give the path: a bare name ran every spec here
+MEASURE=1 MEASURE_BUILD=production LABEL=<name> npx playwright test e2e/slice-46/S46-05-names.spec.ts      # slice 46: the names switch, both check boxes, exceptions, 30 % and 100 %: the time to the names and the main thread's work after them
+MEASURE=1 MEASURE_BUILD=production LABEL=<name> npx playwright test e2e/slice-46/S46-08-markdown.spec.ts   # slice 46: the Markdown click on Performance test's two largest documents (Event Timing, the text's time)
 npx tsx scripts/bench-baselines.ts                            # slice 35: a baseline's content, size, comparison and taking, on the demo and Performance test (reference figures, no bar)
 SCREENS=<folder> npm run e2e -- e2e/slice-35/S35-screens.spec.ts                         # slice 35: the Baselines tab (owner, reader), Rename, Delete, Compare with a filter, beside the prototype's
 SCREENS=<folder> npm run e2e -- e2e/slice-36/S36-screens.spec.ts                         # slice 36: the editor from a baseline, the presets, a long changes section, Compare's "Make a document", the delete dialog's line, a gone baseline
@@ -1527,6 +1547,13 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   stored concept (`storedConcept`) and add a concept with a definition to the archived "Bank X – Risk DWH"
   (`bankConcept`, `bankCanvasUrl`). The e2e file is written before a save's answer reaches the page: a spec waits for the
   tooltip's attribute, not the stored row (S43-02). S43-03 uses slices 25 to 36's document helpers.
+
+  Slice 46's fixtures reseed with `seed` "plain" (the default), "docs" (InfoDocumenter's demo) or "full"
+  (`addLatestDemoData`). Its helpers watch what the details panel shows on every frame (`watchPanel`, `panelSeen`), read
+  the page's text selection (`selectedText`, `doubleClickOn`), read a server action's revalidation (`revalidationOf`:
+  Next.js's `x-action-revalidated`, 0 without a fresh page) and make a column an input of a mapping without settling its
+  change, as before slice 46 (`inputWithoutSettling`). Its measuring specs (`S46-05-names`, `S46-08-markdown`) run in the
+  measurement build only and keep their results in `.data/measure/s46/` (Playwright empties `test-results/` on every run).
 
   The undo history lives in the server's memory and is empty again after each reseed.
 - In development the canvas counts its commits in `window.__imCanvasCommits` (slice 2c): `S2C-12.spec.ts` checks that

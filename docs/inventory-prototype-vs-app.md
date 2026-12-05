@@ -751,6 +751,11 @@ To be brought into the prototype at its next handover (slice 21's two lines are 
 
 - **A fact's Dimensions show "no match → {value}" on a line of its own**, under the dimension's name and its key, so both
   stay whole at the panel's default width (Łukasz, slice 22 step 3); the prototype has it on the key's line.
+- **Slice 46 (D-97, no prototype change, Łukasz's choice):** the data dictionary's entity field and attribute column
+  "Alias" (on in "Data dictionary for the business"); the armed delete wrapping in its panel; white side panels; the
+  details panel keeping its panel while a new item's row is on its way; a parked mapping input kept for its mapping with
+  its toast; a change card's "Already mapped: settle"; the Delete key removing the selected cards from the canvas; the
+  Markdown dialog's "Preparing Markdown…".
 
 ## Not product features
 

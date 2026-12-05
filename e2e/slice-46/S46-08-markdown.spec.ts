@@ -1,7 +1,7 @@
 // S46-08 (slice 46, Q8's "the Markdown dialog opens at once"; measurement build only, MEASURE=1 MEASURE_BUILD=production
 // after `npm run measure:build`): the click on "Markdown" in the document editor on "Performance test", the two
 // largest documents slice 26 measured (the dictionary preset and the source-to-target preset, every mapping shown).
-// Per click, in the page: `dialogMs`, from the click until the dialog is shown and the next frame; `textMs`, until its
+// Per click, in the page: `inpMs`, the click's Event Timing duration (input to the next paint, as INP); `dialogMs`, from the click until the dialog is shown and the next frame; `textMs`, until its
 // box holds the text and the next frame; `blockedMs`, the longest long task from the click until the text is there (the
 // INP's blocking part). CLICKS clicks after one warm-up (default 5). Results in test-results/S46-08-<LABEL>.json.
 //
@@ -32,6 +32,12 @@ const oneClick = (page: Page) =>
       for (const e of list.getEntries()) longs.push(e.duration);
     });
     obs.observe({ type: "longtask", buffered: false });
+    // the click's own Event Timing entry: from the input to the next paint, what INP reports (8 ms steps)
+    const events: PerformanceEventTiming[] = [];
+    const evObs = new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) events.push(e as PerformanceEventTiming);
+    });
+    evObs.observe({ type: "event", durationThreshold: 16, buffered: false } as PerformanceObserverInit);
     const button = document.querySelector<HTMLElement>('[data-testid="button-markdown"]');
     if (!button) return { error: "no button" };
     const t0 = performance.now();
@@ -50,10 +56,13 @@ const oneClick = (page: Page) =>
     }
     await nextFrame();
     const textMs = performance.now() - t0;
-    await sleep(100);
+    await sleep(300);
     obs.disconnect();
+    evObs.disconnect();
+    const click = events.filter((e) => e.name === "click" && e.startTime >= t0 - 1);
+    const inpMs = click.length ? Math.max(...click.map((e) => e.duration)) : 0;
     const chars = document.querySelector('[data-testid="text-markdown"]')?.textContent?.length ?? 0;
-    return { dialogMs: +dialogMs.toFixed(1), textMs: +textMs.toFixed(1), blockedMs: +Math.max(0, ...longs).toFixed(1), chars };
+    return { inpMs, dialogMs: +dialogMs.toFixed(1), textMs: +textMs.toFixed(1), blockedMs: +Math.max(0, ...longs).toFixed(1), chars };
   });
 
 async function measure(page: Page, label: string, url: string) {
@@ -61,7 +70,7 @@ async function measure(page: Page, label: string, url: string) {
   await page.goto(url);
   await expect(page.getByTestId("button-markdown")).toBeEnabled({ timeout: 120_000 });
   await page.waitForTimeout(3000);
-  const runs: { dialogMs: number; textMs: number; blockedMs: number; chars: number }[] = [];
+  const runs: { inpMs: number; dialogMs: number; textMs: number; blockedMs: number; chars: number }[] = [];
   for (let k = 0; k <= CLICKS; k++) {
     const r = await oneClick(page);
     expect(r, `${label} click ${k}`).not.toHaveProperty("error");
@@ -72,6 +81,7 @@ async function measure(page: Page, label: string, url: string) {
   }
   return {
     chars: runs[0]!.chars,
+    inpMs: median(runs.map((r) => r.inpMs)),
     dialogMs: median(runs.map((r) => r.dialogMs)),
     textMs: median(runs.map((r) => r.textMs)),
     blockedMs: median(runs.map((r) => r.blockedMs)),
