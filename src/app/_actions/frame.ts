@@ -155,13 +155,17 @@ export async function resetCanvasViewAction(
 /**
  * The top bar's “Entity aliases” and “Attribute aliases” (slice 11, item 8): the canvas's mode in one dimension, every
  * card's exception there cleared, in one change; all or nothing on the cards' versions, the canvas row read as it stands.
+ * Slice 46 (B1, A5): no fresh page after it. The canvas shows the names at the click and takes every version this answer
+ * writes (`ModelCanvas.setNames`); the fresh page only drew every card again, once or twice, a second or more after the
+ * click. Another editor's names and an undo still come with the next fresh page (the names effect). A refusal brings
+ * its fresh page as every refusal does (`runCommand`).
  */
 export async function setCanvasNamesAction(
   workspaceId: string,
   canvasId: string,
   input: { dimension: string; mode: string; cards: { canvasItemId: string; expectedVersion: number }[] },
 ) {
-  return refreshed(await onCanvas(workspaceId, canvasId, async (ctx, access, state) => setCanvasNames(ctx, access, state, { ...input, canvasId })));
+  return onCanvas(workspaceId, canvasId, async (ctx, access, state) => setCanvasNames(ctx, access, state, { ...input, canvasId }));
 }
 
 /** The resize handle at a frame's bottom-right corner. */

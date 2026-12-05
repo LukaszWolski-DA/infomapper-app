@@ -15,11 +15,11 @@ export const TEXT_BODY_MAX = 20000;
 /** The longest heading. */
 export const HEADING_MAX = 200;
 
-/** Above each entity's table, in this order (PRD section 2). */
-export const DICTIONARY_ENTITY_FIELDS = ["stereotype", "definition", "coverage", "requirements", "relationships"] as const;
+/** Above each entity's table, in this order (PRD section 2; slice 46, D1: the alias first, under the heading). */
+export const DICTIONARY_ENTITY_FIELDS = ["alias", "stereotype", "definition", "coverage", "requirements", "relationships"] as const;
 export type DictionaryEntityField = (typeof DICTIONARY_ENTITY_FIELDS)[number];
-/** The attribute columns, in this order; the definition is drawn under the row (one layout). */
-export const DICTIONARY_COLUMNS = ["attribute", "type", "keys", "nullable", "pii", "definition", "mappedFrom", "calculation", "requirements"] as const;
+/** The attribute columns, in this order; the definition is drawn under the row (one layout); slice 46 (D1): the alias after the name. */
+export const DICTIONARY_COLUMNS = ["attribute", "alias", "type", "keys", "nullable", "pii", "definition", "mappedFrom", "calculation", "requirements"] as const;
 export type DictionaryColumn = (typeof DICTIONARY_COLUMNS)[number];
 /** The source-to-target columns, in this order; the rule and the note are drawn under the row (D9). */
 export const S2T_COLUMNS = ["target", "targetType", "system", "sourceColumn", "sourceType", "rule", "status", "typeCheck", "note", "requirements"] as const;

@@ -111,6 +111,10 @@ export function changeLabel(events: readonly ChangeEvent[], nouns: Readonly<Reco
     const verb = ACTION_OF.find(([start]) => resolution.startsWith(start));
     if (verb) return verb[1](label);
   }
+  // slice 46 (B6, A7): “Already mapped: settle” writes only the change, settled as a mapping elsewhere settles it
+  if (settled.length && settled.length === events.length && settled.every((e) => String(e.after_image?.resolution).startsWith("Settled: mapped to "))) {
+    return settled.length > 1 ? `Settle ${settled.length} changes` : `Settle ${String(settled[0]!.after_image!.object_label)}`;
+  }
   const columns = of("source_column");
   if (columns.length === events.length && columns.every((e) => e.operation === "update" && only(e, ["not_needed"]))) {
     const name = String(columns[0]!.after_image!.name);

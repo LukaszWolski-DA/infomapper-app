@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAPPING_TO_DIMENSIONAL_MESSAGE } from "../model/levels";
-import type { CommandContext } from "../changes";
+import { buildWriteSet, type CommandContext, type Write } from "../changes";
+import { changeLabel } from "../model/change-label";
 import { ids, requirement, requirementLink, workspace } from "../__fixtures__/domain";
 import { attributeNamed, columnNamed, importId, tableNamed, withMapping } from "../__fixtures__/import";
 import { ACTOR, applyEdits, crmAfterReimport, rowsOf } from "../__fixtures__/source-changes";
@@ -23,6 +24,8 @@ import {
   moveTargets,
   acknowledge,
   retire,
+  NOT_MAPPED_YET,
+  settleAlreadyMapped,
   type ActionResult,
 } from "./actions";
 import { coverageChangeText } from "./coverage";
@@ -323,5 +326,50 @@ describe("approve again all {n} (item 17, P9, Q11, S7B-09)", () => {
 
     const on = approveAllPlan(rowsOf(s.model), importOf, workspace({ four_eyes: true }), ACTOR, () => ACTOR);
     expect([on.approve.length, on.notFit.map((e) => e.attribute), on.refused.map((e) => e.attribute)]).toEqual([0, ["Customer.email"], ["Customer.customer_number"]]);
+  });
+});
+
+describe("already mapped: settle (slice 46, B6, A7)", () => {
+  /** dbo.customers.phone, a new column, made an input of Customer.label's combined mapping by a path that settled nothing. */
+  function phoneMapped(status: "draft" | "review" | "approved" = "approved") {
+    const s = scenario();
+    const phone = s.col("customers", "phone");
+    const label = attributeNamed(s.model, "label");
+    const { model } = withMapping(s.model, label.id, [phone.id], { status, rule: "phone" });
+    return { ...s, model, phone };
+  }
+  it("offered first while the column is an input of a live mapping, and only then", () => {
+    const s = phoneMapped();
+    expect(actionsFor(rowsOf(s.model), s.change("dbo.customers.phone"))).toEqual(["settle_mapped", "map", "not_needed"]);
+    const deleted = { ...s.model, mappings: s.model.mappings.map((m) => (s.model.mappingInputs.some((i) => i.mapping_id === m.id && i.source_column_id === s.phone.id) ? { ...m, deleted_at: NOW } : m)) };
+    expect(actionsFor(rowsOf(deleted), s.change("dbo.customers.phone"))).toEqual(["map", "not_needed"]);
+  });
+  it("settles only the change, as a mapping elsewhere settles it: the attribute and the mapping's status", () => {
+    const s = phoneMapped("review");
+    const r = settleAlreadyMapped(ctx(), rowsOf(s.model), s.change("dbo.customers.phone").id);
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.edits.map((e) => e.table)).toEqual(["source_change"]);
+    expect(r.resolution).toBe("Settled: mapped to Customer.label (in review)");
+    expect(changeIn(applied(s.model, r), s.change("dbo.customers.phone").id)).toMatchObject({ status: "resolved", resolution: "Settled: mapped to Customer.label (in review)" });
+  });
+  it("names the first attribute and how many more when several mappings read the column", () => {
+    const s = phoneMapped();
+    const { model } = withMapping(s.model, attributeNamed(s.model, "created_at").id, [s.phone.id], { rule: "phone" });
+    const r = settleAlreadyMapped(ctx(), rowsOf(model), s.change("dbo.customers.phone").id);
+    expect(r.ok && r.resolution).toBe("Settled: mapped to Customer.created_at and 1 more (approved)");
+  });
+  it("is one undo step named “Settle {label}”", () => {
+    const s = phoneMapped();
+    const r = settleAlreadyMapped(ctx(), rowsOf(s.model), s.change("dbo.customers.phone").id);
+    if (!r.ok) throw new Error(r.error.message);
+    expect(changeLabel(buildWriteSet(ctx(), ids.ws, r.edits as Write[]).events)).toBe("Settle dbo.customers.phone");
+  });
+  it("refuses a column no mapping reads, another kind of change, and a change already resolved", () => {
+    const s = scenario();
+    expect(settleAlreadyMapped(ctx(), rowsOf(s.model), s.change("dbo.customers.phone").id)).toEqual({ ok: false, error: { code: "conflict", message: NOT_MAPPED_YET } });
+    expect(settleAlreadyMapped(ctx(), rowsOf(s.model), s.change("dbo.customers.segment").id)).toMatchObject({ ok: false, error: { code: "not_found" } });
+    const m = phoneMapped();
+    const once = applied(m.model, settleAlreadyMapped(ctx(), rowsOf(m.model), m.change("dbo.customers.phone").id));
+    expect(settleAlreadyMapped(ctx(), rowsOf(once), m.change("dbo.customers.phone").id)).toMatchObject({ ok: false, error: { code: "conflict" } });
   });
 });

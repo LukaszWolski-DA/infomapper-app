@@ -238,7 +238,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
           const opened = isOpen(shut, key, q);
           return (
             <div key={c.id} data-testid="tree-concept" data-concept-id={c.id}>
-              <div className="group/head sticky top-0 z-[2] flex items-center bg-im-panel">
+              <div className="group/head sticky top-0 z-[2] flex items-center bg-im-surface">
                 {renaming === c.id ? (
                   <NameInput
                     initial={c.name}
@@ -375,7 +375,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
       const key = systemGroup(s.id);
       return (
         <div key={s.id} data-testid="tree-system" data-system-id={s.id}>
-          <div className="group/head sticky top-0 z-[2] flex items-center bg-im-panel">
+          <div className="group/head sticky top-0 z-[2] flex items-center bg-im-surface">
             <GroupHead open={isOpen(shut, key, q)} count={total} dot={<i className="size-2 flex-none rounded-[2px] bg-im-physical" />} onClick={() => fold(key)} testId="tree-system-head">
               {s.name}
               {/* its open changes to resolve (slice 7b, item 22): one element per system */}
@@ -412,7 +412,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                 <div key={name}>
                   <button
                     type="button"
-                    className={`sticky top-7 z-[1] flex min-h-target w-full items-center gap-1.5 bg-im-panel py-[5px] pl-[18px] pr-1.5 pb-[3px] text-left font-mono text-[11px] text-im-ink-3 hover:text-im-ink`}
+                    className={`sticky top-7 z-[1] flex min-h-target w-full items-center gap-1.5 bg-im-surface py-[5px] pl-[18px] pr-1.5 pb-[3px] text-left font-mono text-[11px] text-im-ink-3 hover:text-im-ink`}
                     aria-expanded={isOpen(shut, sub, q)}
                     data-testid="tree-schema-head"
                     onClick={() => fold(sub)}
@@ -812,7 +812,7 @@ function GroupHead({
       title={title}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
-      className={`flex min-h-target min-w-0 flex-1 items-center gap-[7px] bg-im-panel px-1.5 pb-[5px] pt-2 text-left text-[11.5px] text-im-ink-3 hover:text-im-ink ${sticky ? "sticky top-0 z-[2] w-full" : ""}`}
+      className={`flex min-h-target min-w-0 flex-1 items-center gap-[7px] bg-im-surface px-1.5 pb-[5px] pt-2 text-left text-[11.5px] text-im-ink-3 hover:text-im-ink ${sticky ? "sticky top-0 z-[2] w-full" : ""}`}
     >
       <Chevron open={open} />
       {dot}

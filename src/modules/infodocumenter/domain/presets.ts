@@ -63,7 +63,7 @@ export const PRESETS: readonly Preset[] = [
       { type: "overview" },
       { type: "conv", options: { statuses: false, types: false, marks: true } },
       { type: "diagrams", figures: { view: "custom", rows: "keys", lines: { rel: true, map: false, src: false, cube: false }, status: false } },
-      { type: "dict", options: { columns: ["attribute", "type", "pii", "definition"], entity: ["definition"] } },
+      { type: "dict", options: { columns: ["attribute", "alias", "type", "pii", "definition"], entity: ["alias", "definition"] } },
       { type: "reqs", options: { columns: ["key", "name", "kind", "coverage"] } },
       { type: "dq", options: { columns: ["key", "name", "appliesTo", "description"] } },
       { type: "classreg" },

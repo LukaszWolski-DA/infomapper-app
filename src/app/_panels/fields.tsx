@@ -22,7 +22,11 @@ import { choiceLanded, choiceSettled, choiceShown, FieldDraft, storedBy, version
 import { dropDraft, isGone, keepDraft, markGone, takeDraft, unmarkGone, updateDraft } from "@/ui/field-drafts";
 import { guard, release } from "@/ui/leave-guard";
 
-export const Kind = ({ children }: { children: ReactNode }) => <div className="mb-1.5 text-[11.5px] text-im-ink-3">{children}</div>;
+export const Kind = ({ children }: { children: ReactNode }) => (
+  <div className="mb-1.5 text-[11.5px] text-im-ink-3" data-kind-line>
+    {children}
+  </div>
+);
 
 export const Section = ({ children }: { children: ReactNode }) => (
   <h3 className="mb-2 mt-5 text-xs font-semibold text-im-ink-2">{children}</h3>
@@ -96,6 +100,8 @@ function setRef<E>(ref: { current: E | null } | object, el: E | null): void {
 
 /** The toast of a draft refused after its panel closed (slice 13, item 5a). */
 export const notSavedAway = (field: string, object: string): string => `Not saved: ${field} of ${object}. Open it again to see your text.`;
+/** Slice 46 (B6): a mapping's panel went with an input waiting for its rule; the input is parked for the mapping. */
+export const parkedAway = (column: string, mapping: string): string => `Not saved: the input ${column} of ${mapping}. Open the mapping again to save it.`;
 
 /**
  * A text field's draft (slice 13, D-66; the rules in `src/ui/field-draft.ts`): the element is uncontrolled, so typing
@@ -765,8 +771,9 @@ export function ConfirmDelete({
   return (
     <button
       type="button"
-      // armed, the text may name an attribute's copies (slice 10c, F7): the button grows to hold it
-      className={armed ? cn(buttonVariants({ variant: "danger" }), "h-auto min-h-control-md whitespace-normal border-im-warn bg-im-warn-soft py-1.5 text-left") : buttonVariants({ variant: "danger" })}
+      // armed, the text may name an attribute's copies (slice 10c, F7): the button grows to hold it, as wide as its row and
+      // no wider, its text wrapping (slice 46, B4: the shared look's `shrink-0` had let it run out of a narrow panel)
+      className={armed ? cn(buttonVariants({ variant: "danger" }), "h-auto min-h-control-md w-full min-w-0 shrink whitespace-normal border-im-warn bg-im-warn-soft py-1.5 text-left") : buttonVariants({ variant: "danger" })}
       data-testid={testId}
       data-armed={armed || undefined}
       onBlur={() => setArmed(false)}
