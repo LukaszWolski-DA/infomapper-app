@@ -10,6 +10,7 @@ import { useContext, useMemo } from "react";
 import { useAction } from "@/app/_components/use-action";
 import { Field, Fold, GroupedSelect, Hint, Li, LongList, TypeDot } from "@/app/_panels/fields";
 import { usePanel } from "@/app/_panels/inspector";
+import { entityEnds, OtherEndButton, useOtherEnd } from "@/app/_panels/show-on-canvas";
 import { CanvasUiCtx } from "@/canvas/context";
 import type { Attribute, Entity } from "@/domain/types";
 import { CUBE_MAPPING_KIND } from "../canvas/lines";
@@ -26,15 +27,36 @@ const typesOk = (index: MappingIndex, row: FeedRow) => {
   return !index.inputsOf(m.id).some((i) => typesDiffer(index.attribute(i.attribute_id), target));
 };
 
-function FeedList({ rows, index, testId }: { rows: FeedRow[]; index: MappingIndex; testId: string }) {
+/**
+ * A row's other end (slice 47, S47-05): a dimensional attribute's logical inputs, placed left of its fact's or
+ * dimension's card; a logical attribute's targets, placed right of its entity's card; shown when they are here.
+ */
+function FeedList({ rows, index, testId, end, entityId }: { rows: FeedRow[]; index: MappingIndex; testId: string; end: "inputs" | "target"; entityId: string }) {
   const ui = useContext(CanvasUiCtx);
+  const p = usePanel();
+  const otherEnd = useOtherEnd();
+  const endOf = (mappingId: string) => {
+    const attrs = end === "inputs" ? index.inputsOf(mappingId).map((i) => i.attribute_id) : [index.mapping(mappingId)?.attribute_id].filter((a): a is string => !!a);
+    if (!attrs.length) return undefined;
+    const ends = entityEnds(p.ix, attrs.map((a) => index.attribute(a)?.entity_id));
+    return otherEnd({ ends, anchor: p.cardOf(entityId), side: end === "inputs" ? "left" : "right", show: { t: "attribute", id: attrs[0]! }, open: () => p.goAttribute(attrs[0]!) });
+  };
   return (
     <LongList
       items={rows}
       testId={testId}
       text={(r) => r.label}
       render={(r) => (
-        <Li key={r.mappingId} onClick={() => ui.select({ t: "ext", kind: CUBE_MAPPING_KIND, id: r.mappingId })} meta={`${r.transform ? "ƒ " : r.lookup ? "lookup · " : ""}${CUBE_STATUS_LABEL[r.status]}`} testId="item-cube-feed">
+        <Li
+          key={r.mappingId}
+          onClick={() => ui.select({ t: "ext", kind: CUBE_MAPPING_KIND, id: r.mappingId })}
+          meta={`${r.transform ? "ƒ " : r.lookup ? "lookup · " : ""}${CUBE_STATUS_LABEL[r.status]}`}
+          testId="item-cube-feed"
+          aside={(() => {
+            const e = endOf(r.mappingId);
+            return e ? <OtherEndButton end={e} /> : undefined;
+          })()}
+        >
           <span className="flex items-center gap-2">
             <TypeDot ok={typesOk(index, r)} />
             <span className="truncate font-mono text-xs">{r.label}</span>
@@ -54,7 +76,7 @@ export function CubeAttributeFeeds({ attribute: a }: { attribute: Attribute }) {
   if (!rows.length) return null;
   return (
     <Fold title="Feeds facts and dimensions" count={rows.length} testId="fold-cube-feeds">
-      <FeedList rows={rows} index={index} testId="list-cube-feeds" />
+      <FeedList rows={rows} index={index} testId="list-cube-feeds" end="target" entityId={a.entity_id} />
     </Fold>
   );
 }
@@ -75,7 +97,7 @@ function ComesFrom({ a, index }: { a: Attribute; index: MappingIndex }) {
 
   return (
     <Fold title="Comes from the logical model" count={rows.length} testId="fold-cube-comes-from">
-      {rows.length ? <FeedList rows={rows} index={index} testId="list-cube-comes-from" /> : <Hint>Not fed yet. Drag a logical attribute onto this row, or pick one below.</Hint>}
+      {rows.length ? <FeedList rows={rows} index={index} testId="list-cube-comes-from" end="inputs" entityId={a.entity_id} /> : <Hint>Not fed yet. Drag a logical attribute onto this row, or pick one below.</Hint>}
       {p.editable && (
         <Field label="Add a logical attribute" htmlFor="f-addla">
           <GroupedSelect id="f-addla" placeholder="Choose an attribute…" groups={groups} onPick={(id) => void add(id)} testId="select-add-logical-attribute" />

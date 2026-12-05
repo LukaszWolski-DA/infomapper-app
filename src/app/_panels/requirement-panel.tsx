@@ -20,6 +20,7 @@ import { NAME_REQUIRED } from "@/domain/validation";
 import { useToast } from "@/ui/components/toast";
 import { RichTextField } from "@/ui/rich-text/rich-text-field";
 import { Actions, Field, Hint, Kind, List, Note, Section, Seg, TextArea, TextField, fieldKey, useChoice } from "./fields";
+import { ShowOnCanvas } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { attributeLabel, columnLabel, inputsLabel } from "./model-index";
@@ -111,7 +112,7 @@ export function RequirementPanel({ requirement: r }: { requirement: Requirement 
 
   return (
     <div data-testid="panel-requirement" data-version={r.version}>
-      <Kind>Requirement</Kind>
+      <Kind action={<ShowOnCanvas target={{ t: "req", id: r.id }} />}>Requirement</Kind>
       <div className="grid grid-cols-2 gap-2.5">
         <Field label="ID" htmlFor="f-rqk">
           <TextField key={fieldKey(rid, "key")} version={r.version} id="f-rqk" value={r.key} mono readOnly={!p.editable} onSave={(key) => save("key", key)} testId="input-req-key" keep={{ key: fieldKey(rid, "key"), field: "ID", object: r.key }} />

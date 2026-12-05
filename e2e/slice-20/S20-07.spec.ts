@@ -3,7 +3,7 @@
 // `?ext=cube_mapping:{id}` a dimensional mapping, each centred on its first card here. Each is a history place (Back and
 // Forward return to it), and an address whose object is gone says so with the places' words (GONE).
 
-import { clickVisible } from "../canvas-click";
+import { treeItem } from "../slice-01a/helpers";
 import { SEED_IDS } from "../../src/data/local/seed";
 import { expect, test } from "./fixtures";
 import { backButton, canvasUrl, card, cubeMappingId, demoEntity, demoRel, forwardButton, hydrated, openCanvas, recordToasts, signInAs, starUrl, toasts, WHOLE_CO } from "./helpers";
@@ -26,7 +26,10 @@ test("S20-07: the checks' arrival addresses, as history places, and gone objects
   await page.goto(`${starUrl()}?rel=${demoRel("country>address")}`);
   await hydrated(page);
   await expect(page.getByTestId("panel-relationship")).toContainText("Country and Customer Address");
-  await clickVisible(card(page, "Customer").getByTestId("card-name"));
+  // slice 47 (D-98, A1): the arrival shows the relationship's two entities at 100 %, so Customer's card may lie outside
+  // the view (and a fit may take it below 40 %, where its name is not drawn): Customer is selected from the Model tab,
+  // which selects its card as a click on it does (a history place, so Back and Forward below are unchanged)
+  await treeItem(page, "Customer").click();
   await expect(page.getByTestId("input-entity-name")).toHaveValue("Customer");
   await backButton(page).click();
   await expect(page.getByTestId("panel-relationship")).toContainText("Country and Customer Address");

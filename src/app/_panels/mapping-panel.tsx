@@ -31,6 +31,7 @@ import { guard, release } from "@/ui/leave-guard";
 import { dropParkedInput, parkedInputOf, parkInput, takeParkedInput } from "@/ui/parked-inputs";
 import { STATUS_LABEL } from "./attribute-panel";
 import { Actions, Field, fieldKey, Fold, parkedAway, GroupedSelect, Kind, Li, List, LongList, Note, Seg, TextArea, TypeDot, useDraft, DraftLine } from "./fields";
+import { entityEnds, ShowOnCanvas, tableEnds, useOtherEnd } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { RequirementsSection } from "./requirements-section";
@@ -55,6 +56,7 @@ const iconButton = cn(iconButtonVariants({ size: "xs" }), "flex-none text-im-ink
 
 export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
   const p = usePanel();
+  const otherEnd = useOtherEnd();
   const ui = useContext(CanvasUiCtx);
   const { saveRow, saveRows } = useAction();
   const toast = useToast();
@@ -295,15 +297,33 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
   const first = inputs[0] ? ix.column.get(inputs[0].source_column_id) : undefined;
   const firstTable = first ? ix.table.get(first.source_table_id)?.name : undefined;
   const fourEyesBlocks = p.fourEyes && m.status !== "approved" && p.contentAuthors[m.id] === p.userId;
+  // slice 47 (S47-05, A4): the trace pills place the other end beside the end that is here, or show it
+  const inputTables = tableEnds(ix, inputs.map((i) => i.source_column_id));
+  const entityCard = attribute ? p.cardOf(attribute.entity_id) : null;
+  const inputEnd = first
+    ? otherEnd({ ends: inputTables, anchor: entityCard, side: "left", show: { t: "column", id: first.id }, open: () => p.goColumn(first.id) })
+    : null;
+  const targetEnd = attribute
+    ? otherEnd({
+        ends: entityEnds(ix, [attribute.entity_id]),
+        anchor: inputTables.map((t) => p.cardOf(t.id)).find((c) => c) ?? null,
+        side: "right",
+        show: { t: "attribute", id: attribute.id },
+        open: () => p.goAttribute(attribute.id),
+      })
+    : null;
 
   return (
     <div data-testid="panel-mapping">
-      <Kind>Mapping</Kind>
+      <Kind action={<ShowOnCanvas target={{ t: "map", id: m.id }} />}>Mapping</Kind>
       <div className="mb-1 mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
         <button
           type="button"
           className="min-w-0 rounded-md bg-im-physical-soft px-2.5 py-[7px] text-left text-im-physical"
-          onClick={() => first && p.goColumn(first.id)}
+          onClick={inputEnd?.run}
+          title={inputEnd?.title}
+          data-testid="trace-input"
+          data-end={inputEnd?.kind}
         >
           <small className="block text-[10.5px] opacity-80">{inputs.length > 1 ? `${inputs.length} inputs` : firstTable}</small>
           <b className="block truncate font-mono text-xs font-medium">
@@ -316,7 +336,10 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
         <button
           type="button"
           className="min-w-0 rounded-md bg-im-logical-soft px-2.5 py-[7px] text-left text-im-logical"
-          onClick={() => attribute && p.goAttribute(attribute.id)}
+          onClick={targetEnd?.run}
+          title={targetEnd?.title}
+          data-testid="trace-target"
+          data-end={targetEnd?.kind}
         >
           <small className="block text-[10.5px] opacity-80">{attribute ? ix.entity.get(attribute.entity_id)?.name : ""}</small>
           <b className="block truncate font-medium">{attribute?.name}</b>

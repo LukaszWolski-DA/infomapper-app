@@ -15,6 +15,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { useToast } from "@/ui/components/toast";
 import { navigationApi, readPlace, savePlace, traversal, type Place } from "@/ui/history-places";
 import { canvasReady } from "./canvas-ready";
+import { jumpRecorder, type JumpRecorder } from "./jump-history";
 import { CanvasUiCtx, type PlaceGone } from "./context";
 import { useValue } from "./value-store";
 import type { Selection } from "./line-data";
@@ -39,6 +40,8 @@ const ARRIVAL = ["card", "label", "req", "note", "map", "row", "system", "entity
 /** The place a selection stands for, or null when it is not one (nothing, several items, a bundle). */
 const placeOf = (canvasId: string, sel: Selection): Place | null => (!sel || sel.t === "multi" || sel.t === "bundle" ? null : { canvasId, sel });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** The same place, whatever view a jump left on it (slice 47). */
+const samePlace = (a: Place, b: Place) => a.canvasId === b.canvasId && same(a.sel, b.sel);
 
 export function SelectionHistory({
   canvasId,
@@ -97,7 +100,7 @@ export function SelectionHistory({
     }
     const keys = () => nav.entries().map((e) => e.key);
     const current = readPlace(storage, key);
-    if (current && same(current, place)) return;
+    if (current && samePlace(current, place)) return;
     if (arrival.current) {
       arrival.current = false;
       savePlace(storage, key, place, keys());
@@ -107,13 +110,50 @@ export function SelectionHistory({
     savePlace(storage, nav.currentEntry!.key, place, keys());
   }, [ui.selection, canvasId]);
 
-  // applying a place: the entry's own, or nothing for the page's entry
+  // jumps (slice 47, D-98, A5): the entry a jump leaves keeps its view, the jump's own entry holds its selection and the
+  // view it set, pushed even when the selection stays the same
+  useEffect(() => {
+    const entry = () => {
+      const nav = navigationApi();
+      const key = nav?.currentEntry?.key;
+      if (!nav || !key) return null;
+      try {
+        return { nav, key, storage: window.sessionStorage };
+      } catch {
+        return null;
+      }
+    };
+    /** What the entry being left stands for: the selection shown now when it is a place, else the entry's own. */
+    const leftSel = (storage: Storage, key: string): unknown => placeOf(canvasId, latest.current.ui.selection)?.sel ?? readPlace(storage, key)?.sel ?? null;
+    const recorder: JumpRecorder = {
+      jump: (sel, from, to) => {
+        const e = entry();
+        if (!e) return;
+        const keys = () => e.nav.entries().map((x) => x.key);
+        savePlace(e.storage, e.key, { canvasId, sel: leftSel(e.storage, e.key), view: from }, keys());
+        arrival.current = false;
+        window.history.pushState(null, "");
+        savePlace(e.storage, e.nav.currentEntry!.key, { canvasId, sel, view: to }, keys());
+      },
+      leave: (from) => {
+        const e = entry();
+        if (e) savePlace(e.storage, e.key, { canvasId, sel: leftSel(e.storage, e.key), view: from }, e.nav.entries().map((x) => x.key));
+      },
+    };
+    jumpRecorder.current = recorder;
+    return () => {
+      if (jumpRecorder.current === recorder) jumpRecorder.current = null;
+    };
+  }, [canvasId]);
+
+  // applying a place: the entry's own, or nothing for the page's entry; a jump's entry brings its view back
   const apply = useRef((place: Place | null) => {
     const { ui, toast, labelIds } = latest.current;
     const target: Selection = place?.sel as Selection ?? null;
     if (!same(ui.selection, target)) applying.current = true;
     if (!target) {
-      ui.select(null);
+      if (place?.view) ui.showPlace(null, place.view);
+      else ui.select(null);
       return;
     }
     if (target.t === "label" && !labelIds.includes(target.id)) {
@@ -122,7 +162,7 @@ export function SelectionHistory({
       toast(GONE.label);
       return;
     }
-    const gone = ui.showPlace(target);
+    const gone = ui.showPlace(target, place?.view);
     if (gone) toast(typeof gone === "string" ? GONE[gone] : gone.text);
   });
 

@@ -31,6 +31,7 @@
 import { Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { deleteMappingAction, setMappingStatusAction, splitMappingAction } from "@/app/_actions/mapping";
 import { useModules } from "@/app/_components/modules";
+import { extEntities } from "@/compose/checks";
 import { isLogical, MAPPING_TO_DIMENSIONAL_MESSAGE } from "@/domain/model/levels";
 import { CANVAS_EXTENSIONS } from "@/compose/canvas";
 import type { CanvasExtHandlers } from "@/canvas/extensions";
@@ -399,6 +400,8 @@ export function useCanvasHost({
         if (editable) ext(kind)?.remove(id);
       },
       extGone: (kind, id) => ext(kind)?.gone(id) ?? null,
+      // slice 47: what showing a module's object brings into view, by the composition's rule (as the arrivals' `?ext=`)
+      extEnds: (kind, id) => extEntities(modules, ix.model, kind, id),
       createEntityAt: (at, o) => createEntityAt(at, o),
       relate: (from, to) => void relate(from, to),
       openToolbox: setToolbox,
@@ -413,7 +416,7 @@ export function useCanvasHost({
       openDetails,
     });
     return () => ui.registerHost(null);
-  }, [ui, columns.dropColumn, createEntityAt, relate, moveAttribute, editable, deleteLine, panels, openDetails]);
+  }, [ui, columns.dropColumn, createEntityAt, relate, moveAttribute, editable, deleteLine, panels, openDetails, modules, ix.model]);
 
   // ---- the toolbox ----
 

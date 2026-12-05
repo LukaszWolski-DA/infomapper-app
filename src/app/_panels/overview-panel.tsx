@@ -19,6 +19,7 @@ import { LookControls, PageOutlineControls, useCanvasLook } from "@/canvas/look"
 import { Actions, Fold, Hint, Kind, Li, LongList, TypeDot } from "./fields";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
+import { checkTarget, useShowJump } from "./show-on-canvas";
 import { NoteRow } from "./note-row";
 import { inputsLabel, typeCheckOf } from "./model-index";
 import { coverage } from "./stats";
@@ -204,6 +205,7 @@ function CanvasChecks({ entityIds }: { entityIds: string[] }) {
   const p = usePanel();
   const ui = useContext(CanvasUiCtx);
   const index = useChecks();
+  const showJump = useShowJump();
   const jump = useValue(checksJump);
   const items = useMemo(() => (index ? index.onCanvas(entityIds) : []), [index, entityIds]);
   const lines = useMemo(() => items.map((x) => ({ x, line: lineOf(x.item) })), [items]);
@@ -231,6 +233,8 @@ function CanvasChecks({ entityIds }: { entityIds: string[] }) {
   if (!lines.length) return null;
   const open = (x: IndexedItem) => {
     const go: CheckRef = x.item.go;
+    // slice 47 (S47-04): as "Show on canvas"; the old go-to only when no canvas shows it
+    if (showJump.jump(checkTarget(go))) return;
     if (go.t === "entity") return p.goEntity(go.id);
     if (go.t === "attribute") {
       p.goAttribute(go.id);

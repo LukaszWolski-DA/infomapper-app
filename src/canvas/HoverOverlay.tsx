@@ -12,6 +12,7 @@
 import { memo } from "react";
 import { useStore } from "@xyflow/react";
 import type { CardNodeT } from "./CardNode";
+import type { CanvasUiApi } from "./context";
 import type { ResizeOutline } from "./CardResize";
 import { cardWidth, LOD_ZOOM, ROW_H, rowEnd } from "./geometry";
 import { hoverRows, type CanvasLines, type Selection } from "./line-data";
@@ -33,7 +34,7 @@ function HoverOverlay({
   /** Dragging, a tool, a resize, a frame or note gesture: no hover. */
   busy: boolean;
   lines: CanvasLines;
-  flash: { rowId: string; n: number } | null;
+  flash: CanvasUiApi["flash"];
   outline: ResizeOutline | null;
 }) {
   const hovered = useValue(hoverStore);
@@ -56,14 +57,16 @@ function HoverOverlay({
   const marks = lod ? [] : hoverRows(hover, lines).map(({ cardId, rowId }) => ({ key: `${cardId}|${rowId}`, b: box(cardId, rowId) }));
   const own = !lod && hover?.t === "row" ? box(hover.cardId, hover.id) : null;
   let flashBox = null;
-  if (flash && !lod) {
+  // a shown card's box (slice 47), drawn as a moved row is
+  const flashCard = flash?.box && !lod ? flash.box : null;
+  if (flash?.rowId && !lod) {
     for (const [id, n] of lookup) {
       if (n.type !== "card" || n.hidden) continue; // a block, or a card hidden in a collapsed frame (slice 2c)
       if ((n as unknown as CardNodeT).data.card.rows.some((r) => r.id === flash.rowId)) flashBox = box(id, flash.rowId);
       if (flashBox) break;
     }
   }
-  if (!marks.length && !flashBox && !outline) return null;
+  if (!marks.length && !flashBox && !flashCard && !outline) return null;
 
   return (
     <svg className="hover-layer" width={1} height={1} data-testid="layer-hover">
@@ -76,6 +79,7 @@ function HoverOverlay({
       )}
       {outline && <rect className="resize-outline" data-testid="outline-card-width" x={outline.x} y={outline.y} width={outline.w} height={outline.h} rx={8} />}
       {flashBox && <rect key={flash!.n} className="moved" data-testid="row-moved" x={flashBox.x} y={flashBox.y} width={flashBox.w} height={ROW_H} />}
+      {flashCard && <rect key={flash!.n} className="moved" data-testid="card-shown" x={flashCard.x} y={flashCard.y} width={flashCard.w} height={flashCard.h} rx={8} />}
     </svg>
   );
 }

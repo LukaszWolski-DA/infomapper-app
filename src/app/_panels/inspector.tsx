@@ -94,6 +94,8 @@ export interface CanvasPlace {
   where: string;
   /** The project it opens in, when that is not this one. */
   switchTo: string | null;
+  /** Slice 47: ties of "Show on canvas" go to the lower rank (the open project's tabs in order, then the others). */
+  rank: number;
 }
 
 export interface PanelContext extends Omit<InspectorProps, "model" | "cards" | "tree"> {
