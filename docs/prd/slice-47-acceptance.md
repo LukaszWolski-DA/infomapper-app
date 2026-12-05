@@ -231,3 +231,60 @@ button's text too; step 2 lists those it finds.
 5. The other end: icons and pills (A4), rights, live canvases.
 6. Specs S47-01 to S47-07, the earlier ones changed with their reasons, `ui:check`, lint, typecheck, `npm test`, the
    full run; the docs and D-98 quoted in full; the ideas appended (note 13 done, note 14 kept).
+
+## Step 2: build, check and close (5 December 2026)
+
+Branch at `07cbbe4` (contains `dev`'s `060e3ba`); draft PR #120 into `dev`.
+
+### What changed
+
+- **The rules** (pure, `src/domain/canvas/show.ts`, unit tests `show.test.ts`): `showViewport` (A3: kept from 70 %, else
+  100 %, fitted at up to it in the room below the toolbar; a single tall card shows its top part), `bestCanvas` (the most
+  anchors, the open canvas kept, ties by rank), `unionRect`.
+- **The canvas's one show function** (`ModelCanvas`: `show`, `openRow`, `setView`; `CanvasHandle.show`, `ShowTarget`):
+  used by "Show on canvas", the model check lines and every arrival (`arrivalShow`, `arrivalFallback` from the canvas
+  page; the older focus effects wait for it). D-72's `showRow` shares `openRow`: for reviewers and readers a hidden row's
+  card opens in the browser only (A2), so the left panel's search no longer shows them a refusal either. A card's flash
+  (`flashBox`, `card-shown`) beside the row's (`row-moved`).
+- **Jumps in the history** (A5, `src/canvas/jump-history.ts`, `SelectionHistory`, `Place.view`): a jump pushes its
+  entry even when the selection stays the same; the entry it leaves and its own carry their views; Back and Forward
+  restore them. Its cost was small (a field on a place, one recorder, `showPlace(sel, view)`), so it was built as
+  decided.
+- **The panels** (`src/app/_panels/show-on-canvas.tsx`): `ShowOnCanvas` in `Kind`'s new `action` slot of the entity,
+  attribute, table, column, mapping, relationship, requirement and InfoCube's dimensional mapping panels; `useShowJump`
+  (the best canvas from `canvasesOf` and `places`, now with requirement cards and a `rank`); the model check lines in the
+  details panel's group and a panel's box jump through it; the project home's lines open the best project canvas
+  (`project-checks.ts`). The other ends (A4): `useOtherEnd` and `OtherEndButton` in `Li`'s new `aside` slot ("Comes
+  from", "Feeds", InfoCube's two feed lists) and on both mapping panels' trace pills; `CanvasHost.extEnds`.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | clean |
+| `npm run typecheck` | clean |
+| `npm test` | 254 files, 2,999 tests passed, 18 skipped (11 new in `show.test.ts`) |
+| `e2e/slice-47` (local, 28 tests) | 28 passed (S47-01 to S47-07) |
+| Earlier specs the slice touches (local: slices 4a, 4b-2, 6b, 7b, 15c, 17, 20, 39) | 145 passed, 3 failed and fixed: **S7B-04** found the column panel's "Feeds" row by a name the new icon repeated (`Show Customer.created_at`): the icon is now named by its tooltip, the spec unchanged; **S20-07** clicked Customer's card after `?rel=`, which the arrival now shows at 100 % (A1): the spec fits the canvas first (no history place, so its Back and Forward steps are unchanged); **S20-Q10** failed at sign-in while the dev server recompiled my edits mid-run, and passed on its own after |
+| `ui:check` (`--label slice-47`, 12 panel screens: the eight panels with the button, the column and relationship panels and a column on no canvas added to the script, 1,280 / 1,440 / 1,920 light and dark, 390 light; 84 views) | 0 overlaps, 0 text out of its control, 0 words run together, 0 past the edge, 0 cut text, 0 targets under 24 px without their spacing (`.data/ui-check/slice-47-20261205-2339/`) |
+| The full run | see below |
+
+The CSS warning the dev server prints on `globals.css` (`@container (width < N)`, a `@max-[N]` token Tailwind finds in
+a file outside `src/`) is not this slice's: no file of `src/` contains the token; it is reported, not fixed (The slice
+cycle, 4).
+
+### Manual acceptance (Łukasz, on KB online after the merge, or on `dev:pg` with the demo accounts)
+
+1. An attribute whose entity is on another canvas: its panel's "Show on canvas" says "Opens {canvas}"; the click opens
+   that canvas, the row selected, in the middle, flashed.
+2. An attribute of a collapsed card: the card opens (one Undo step "Show row"), the row flashes.
+3. At 25 % zoom the button takes the view to 100 %; at 80 % the zoom stays.
+4. A mapping and a relationship: both ends in view; a requirement: its card, or its scope's cards on this canvas.
+5. An object on no canvas: the button disabled, its tooltip "Not on any canvas.".
+6. A model check line on the project home: the canvas that shows most of its entities, the object shown; the same from
+   the status bar's group and a panel's box.
+7. A mapping's source table from the attribute panel's "Comes from" icon: placed left of the entity's card; the icon then
+   says "On this canvas. Click to show it." and shows it; the same from the mapping panel's pill.
+8. Back after each jump: the selection and the view before it; Forward: the jump's view.
+9. As a reader (a demo account on `dev:pg`): a collapsed card opens in the browser only, no refusal; the icon of an end
+   not on the canvas opens its panel.
