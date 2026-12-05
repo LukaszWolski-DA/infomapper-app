@@ -4,6 +4,25 @@ Branch `slice/46-kb-small-items`, from `dev` at `00f77b1` (PR 117's merge). PRD:
 [slice-46-kb-small-items.md](slice-46-kb-small-items.md); the entries for `docs/ideas.md`:
 [slice-46-ideas-to-append.md](slice-46-ideas-to-append.md) (appended at the closing).
 
+## Łukasz's decisions on step 1 (5 December 2026)
+
+- **A1** accepted: "Alias: …" on a line under the entity heading. **A2** accepted: no Alias column in an entity's table
+  when none of its attributes has an alias. **A3:** the wrapping button.
+- **A4:** no other move named; the flash after a create is fixed; another one, if seen, is reported in the acceptance.
+  **B3:** rather than keeping the previous panel, the panel shows the new item at once from what the create returned, if
+  that does not cost much more (step 2 says what it costs).
+- **A5:** B1's fix is built (no fresh page after the names switch), with a measurement-build sitting before and after.
+- **A6:** checked in Łukasz's acceptance, after the fix: in KB, the code entities' key mappings (Directorate, Storey,
+  Strategy, AreaType, ResponsibleArea, StrategyActivity, StrategyEntryStatus): where `CODE.KAT_ID` is not an input, add it
+  again (it saves and settles the change by itself); where it is, settle the change with the new card action.
+- **A7** accepted: the card action "Already mapped: settle", shown only while the column is an input; never settled on
+  read.
+- **B6:** the silent drop of a parked input is the most important fix of the slice: a parked input is never lost without
+  a warning, whatever the person clicks next.
+- **A8:** build "Delete removes the selected cards from the canvas" and "the Markdown dialog opens at once" (after a
+  production-build measurement). "Place the other end's card from a panel" waits for a later slice, designed together
+  with Łukasz's new idea "Show on canvas" in every panel.
+
 ## Step 1: the check against the code (5 December 2026)
 
 No application code, no migration, no change to any committed data file, no online database. Facts were read on `dev` at
