@@ -151,7 +151,7 @@ export function SelectionHistory({
   // applying a place: the entry's own, or nothing for the page's entry; a jump's entry brings its view back
   const apply = useRef((place: Place | null) => {
     const { ui, toast, labelIds } = latest.current;
-    ((window as unknown as { __imDiag?: string[] }).__imDiag ??= []).push(`${Math.round(performance.now())} apply ${JSON.stringify(place)?.slice(0, 90)}`); // DIAG
+    (window as unknown as { __imLog: (s: string) => void }).__imLog?.(`${Math.round(performance.now())} apply ${JSON.stringify(place)?.slice(0, 90)}`); // DIAG
     const target: Selection = place?.sel as Selection ?? null;
     if (!same(ui.selection, target)) applying.current = true;
     if (!target) {
@@ -196,7 +196,7 @@ export function SelectionHistory({
   // canvas finish its own effects first.
   useEffect(() => {
     const key = navigationApi()?.currentEntry?.key;
-    ((window as unknown as { __imDiag?: string[] }).__imDiag ??= []).push(`${Math.round(performance.now())} mount ${canvasId.slice(-6)} key=${key?.slice(0, 8)} trav=${traversal.key?.slice(0, 8)} ready=${canvasReady.get()}`); // DIAG
+    (window as unknown as { __imLog: (s: string) => void }).__imLog?.(`${Math.round(performance.now())} mount ${canvasId.slice(-6)} key=${key?.slice(0, 8)} trav=${traversal.key?.slice(0, 8)} ready=${canvasReady.get()}`); // DIAG
     if (!key || traversal.key !== key) return;
     let frame = 0;
     const run = () => {
