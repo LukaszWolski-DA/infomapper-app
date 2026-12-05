@@ -773,3 +773,88 @@ Read from `dev`'s code (`origin/dev`, `src/data/postgres/`):
   reads the columns afresh. Between the two, avoid editing catalog entries and deleting items that have one on the
   preview, or redeploy `dev` on Vercel right after the migration; restart a running `dev:pg`. Nothing is written wrongly
   in the meantime: such a write is refused whole.
+
+## Step 8: the closing (5 December 2026)
+
+The docs: D-96 and AD-45 with their notes, and notes on D-91, D-93, D-94, AD-05, AD-33, AD-38 and AD-44
+(`docs/decisions.md`; D-96 in the InfoCatalog group after D-95, AD-45 after AD-44); `data-model-v2.md`
+(`catalog_entry`'s two columns and its check, the table `catalog_editor`); CLAUDE.md (the slice in "What this is", the
+extension points' "Responsibility and catalog editors", the reads, slice 44's fixtures and helpers); `known-limitations.md`
+(a server started before a migration, the browser's suggestions, a departed editor's row, the editors' change events, the
+search's cost); `ideas.md` ("Left by slice 44"); `inventory-prototype-vs-app.md` (the slice's deliberate differences).
+The decision rounds A3.3 to A8 the PRD names are Łukasz's own notes outside the repository: D-96 names them, nothing
+else changes for them.
+
+The full run of the code is [run 47566290928](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/47566290928)
+on `74cccdb`; the closing changes only Markdown files in `docs/` and the repository root (`git diff --stat
+74cccdb..HEAD`), so it stands (CLAUDE.md, "Test runs").
+
+### The manual acceptance on `dev`'s preview (Łukasz, after the migration and the merge)
+
+**Before:** the five migration commands of step 6 from the slice branch (`pg:backup`, `pg:migrate -- --dry-run`,
+`pg:migrate`, `pg:backup`, `schema:check -- --existing`), then the merge, which deploys `dev` (fresh servers: AD-38's
+note). On `dev`'s preview, with the demo accounts only. `pg:seed` writes no catalog entries and no catalog editors, so
+the demo there starts without owners, stewards or editors: the steps make them. InfoMate holds the InfoCatalog licence
+on `infomapper-dev` (slice 39); Retail Co does not.
+
+**As Łukasz (Owner of InfoMate and of "Retail Co – DWH"):**
+1. InfoCatalog, search "CRM", open the source system CRM: the section **Responsibility · a person or a group** after
+   the Catalog box, Owner and Data steward "Not set", and **Set owner and steward**.
+2. Click it: the catalog entry's dialog opens at the **Owner** field (focused); the placeholder "A person or a group";
+   under the fields the hint ending "Both are optional." (CRM has no parent).
+3. Owner: type "Finance team", Data steward: "Ewa Zielińska (ERP)"; Save. The section: "Finance team · set here",
+   "Ewa Zielińska (ERP) · set here". The toast "Catalog entry saved.".
+4. Open the system again, "Set owner and steward", Owner: type "FINANCE TEAM" (another letter case): the browser
+   suggests "Finance team"; save without picking it: the drawer shows "Finance team" as first written. Type "ewa
+   zielinska (erp)" in Data steward and save: it shows "Ewa Zielińska (ERP)" (accents and letter case).
+5. Open a table of CRM (e.g. customers): Owner "Finance team" and Data steward "Ewa Zielińska (ERP)", each "inherited from
+   **CRM**"; click "CRM": the drawer opens CRM; "← Back" returns to the table.
+6. In the table's dialog the placeholders say "Empty: inherit from CRM (Finance team)" and "Empty: inherit from CRM (Ewa
+   Zielińska (ERP))", and the hint ends "Left empty, the item follows its system; set here, it keeps its own.". Set the
+   table's own Data steward "Data office"; save: "Data office · set here", the Owner still inherited.
+7. Open a column of that table: Owner "inherited from CRM", Data steward "Data office, inherited from customers" (the
+   nearest parent); its dialog's Owner placeholder "Empty: inherit from customers (Finance team, set on CRM)".
+8. Clear the table's Data steward (empty field, Save): the table and its column show "Ewa Zielińska (ERP), inherited from
+   CRM" again.
+9. Open the entity Sales Order, set its Owner "Sales controlling"; open one of its attributes: Owner "Sales controlling,
+   inherited from Sales Order", Data steward "Not set".
+10. Open a mapping onto that attribute: Responsibility "· the target attribute's", Owner "Sales controlling, from
+    Sales Order.{attribute}, the mapping's target"; no "Set owner and steward"; "Edit catalog entry" (or "Write…") opens
+    the dialog with the line "A mapping has no owner or steward of its own: it shows its target attribute's." and no
+    people fields.
+11. Open the requirement REQ-101: Owner "Head of CRM, from InfoMapper (the requirement's owner)"; "Set owner and
+    steward" opens the dialog at the Data steward (the Owner read only, "Kept in InfoMapper, on the requirement."); set
+    the steward "Anna Nowak"; save: "Anna Nowak · set here".
+12. A concept, a relationship, a classification: no Responsibility section.
+13. A long name: in a dialog type more than 80 characters with Polish letters into Owner: the field stops at 80; save:
+    the drawer shows the 80 characters.
+14. The facet: Filters, **Owner or steward**: "Finance team", "Ewa Zielińska (ERP)", "Sales controlling", "Anna Nowak"…
+    with counts that include the inherited items (CRM, its tables and columns under "Finance team"); tick "Finance team":
+    the query line `owner or steward = "Finance team"`; reload: kept.
+15. The condition: "+ Condition", Has no, layer "Owner or steward", where "Role is… Owner": the chip "Has no owner", the
+    query line "has no owner"; CRM and its tables are gone from the results; reload: kept.
+16. Search "Finance team": CRM (and Sales Order's, if typed there) is found; its tables and columns are not (they only
+    inherit it). The results' Details show "Owner: Finance team" under a CRM table.
+17. Markdown of CRM, of a CRM column, of the mapping and of REQ-101: "## Responsibility" between "## Impact" and "##
+    Catalog", e.g. "- **Owner:** Finance team (inherited from CRM)".
+18. InfoMapper, the organization menu (InfoMate): **Organization settings…** with "InfoMate" beside it. The dialog
+    "Organization settings: InfoMate", the section "Catalog editors" with the sentence and InfoMate's members (Anna
+    Nowak, Łukasz, Piotr Wiśniewski), no one ticked. Tick **Piotr Wiśniewski**, Save: the toast "Saved the organization
+    settings of InfoMate.".
+19. InfoCatalog's header **Catalog editors**: "Catalog editors in InfoMate", "Piotr Wiśniewski", the hint, and **Change in
+    organization settings**, which opens InfoMapper with the dialog.
+20. The organization menu of Retail Co (no InfoCatalog licence): no "Organization settings…".
+
+**As Piotr Wiśniewski (a Reviewer in "Retail Co – DWH", now a catalog editor):**
+21. Open an entity of "Retail Co – DWH" in InfoCatalog: **Set owner and steward** and **Write a catalog entry** are there;
+    set an Owner; save: shown "set here".
+22. "Bank X – Risk DWH" (archived; switch on in the demo if it shows in the catalog): no button.
+23. InfoCatalog's **Catalog editors** shows the list without "Change in organization settings".
+
+**As Anna Nowak (a Modeler, no editor):** 24. The list read only; in "Retail Co – DWH" she writes as a Modeler anyway.
+
+**As Kasia Zielińska (a guest in InfoMate):** 25. No InfoCatalog ("not found" at `/catalog`), no "Organization
+settings…" in InfoMate's menu.
+
+**As Łukasz, to finish:** 26. Organization settings: untick Piotr, Save; as Piotr the buttons are gone (a reload). 27. The
+entries set in these steps may stay (they are the demo's) or be emptied; nothing else to undo.

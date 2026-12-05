@@ -1568,3 +1568,14 @@ together with note 10 above.
 - **The Delete key on a live canvas's several cards:** removing several labelled cards at once (each takes its label
   off) in one step, as the menu could too.
 
+
+## Left by slice 44 (responsibility and catalog editors, D-96)
+
+- **Members without a workspace role:** a person who belongs to an organization only to read its catalog or to be a
+  catalog editor (today a member needs a role in one of its workspaces, slice 33's P7).
+- **Notifications to owners and stewards** when their items change, or a proposal comes (InfoCatalog 3).
+- **An organization's own change log:** organization settings (catalog editors, the password) recorded where an
+  organization's owners and admins can read them, not in one workspace's log.
+- **Owners, stewards and tags in the exports** of the results and the lineage table (slice 45).
+- **A name's own suggestions control** in place of the browser's `<datalist>`, with the match highlighted and the
+  members told apart from the names used.

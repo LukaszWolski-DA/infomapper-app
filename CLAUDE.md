@@ -160,6 +160,15 @@ step; the browser's tooltip on the concept's name (one line, 239 characters and 
 text paragraphs in the Model overview and under the dictionary's concept headings, and Model readiness's first check is
 "Concepts without a definition" (older recipes read it ticked where the entity check is, until their next save);
 InfoCatalog shows it as a concept's "Definition". No migration.
+Slice 44 (D-96, AD-45) says who answers for an item and who writes the catalog: an entry's optional Owner and Data
+steward (free text, a person or a group, at most 80 characters; on systems, tables, columns, entities, attributes and
+a requirement's steward), inherited along system → table → column and entity → attribute, computed on read; the
+drawer's "Responsibility" after the Catalog box ("set here", "inherited from" as a link, a mapping's target, a
+requirement's owner from InfoMapper); the names in the entry's dialog with the organization's names as suggestions;
+catalog editors per organization (InfoCatalog's `catalog_editor`), granted in InfoMapper's "Organization settings…"
+by owners and admins while the licence holds, who write catalog content in every workspace they find without a role
+there; InfoCatalog's read-only "Catalog editors"; the facet "Owner or steward", the condition "has / has no owner
+or steward", "Owner: …" in the results and "## Responsibility" in an item's Markdown. One migration.
 Slice 46 (D-97) is KB's small items: the data dictionary's "Alias" field and column (on in "Data dictionary for the
 business"), the armed delete wrapping, white side panels, the details panel keeping its panel while a new item's row is
 on its way and panel labels not selectable, no fresh page after the names switch, a parked mapping input never dropped
@@ -610,6 +619,7 @@ list up to date in each sub-slice):
   (`CATALOG_TABLES`); `withEntries` (`domain/entry-items.ts`) gives items their searched description and tags, their
   `tags` and the mark `{ t: "catalog" }` in `workspaceCatalogItems`; the drawer's box is `catalogBoxView`
   (`domain/entry-view.ts`: a reader of a personal-data item never receives a real value); `catalog.organizationTags`
+  (since slice 44 `catalog.organizationSuggestions`, with the used names and the members' names)
   (both adapters, names only, across the organization's workspaces) through `catalogEntryTagsAction`. **The personal-data
   rule** is `personalDataRule` (`domain/personal-data.ts`), asked by the condition, the box, the dialog and the save.
   **The screen:** `app/entry-box.tsx` (`CatalogBoxBody`, `EntryDialog`, `EntryActions`), in the drawer after Context;
@@ -629,8 +639,26 @@ list up to date in each sub-slice):
   `checksVersion` (`READINESS_CHECKS_VERSION`): `upgradeDocument` (`style.ts`) reads a `ready` section without it with
   the new check ticked where `entityDefinitions` is, and the next save stores the marker. **A later readiness check**
   raises the version and adds its own read rule there, so a person's untick of it holds. The demo's definition is
-  `addConceptDefinitionsDemoData` in `addLatestDemoData` (the seed, the reset, `npm run demo`, `ui:check`); slice 42's
-  fixtures keep `addAllDemoData`.
+  `addConceptDefinitionsDemoData` in `addLatestDemoData` (slice 43's and slice 46's fixtures; the seed, the reset,
+  `npm run demo` and `ui:check` call `addNewestDemoData` since slice 44); slice 42's fixtures keep `addAllDemoData`.
+- **Responsibility and catalog editors** (slice 44, D-96, AD-45): `catalog_entry.owner_text` and `steward_text`;
+  InfoCatalog's second table `catalog_editor` (an organization's own rows, no `workspace_id`, outside undo, baseline
+  "out"; migration `20261203120000_infocatalog_responsibility.sql`). **The inheritance** is one pure function,
+  `responsibilityIndex` (`src/modules/infocatalog/domain/responsibility.ts`), computed on read from one workspace's
+  snapshot; `workspaceCatalogItems` gives every item its `people` (`CatalogItem.people`), which the facet "Owner or
+  steward" (`facets.ts`, `owner:`), the condition layer `people` (`conditions.ts`, `role` owner or steward) and the
+  results' `owner` read; the drawer's view is `responsibilityView` (`responsibility-view.ts`, `RESP_TEXTS`), the
+  section `app/responsibility-box.tsx`, the dialog's fields in `entry-box.tsx`, Markdown's `responsibilityLines`
+  (`exports.ts`). The names: `people.ts` (`normalName`, `peopleList`, `spelledName` by `foldText`, `peopleKindOf`).
+  **The rights:** `catalogReadable`/`catalogWritable` take `CatalogRightsInput.editors`, read by both adapters from
+  the table the composition root names (`StoreSchema.catalogEditors`, `localSchema`'s third argument); an editor's
+  right is read again inside every catalog write (`CheckedAccess.catalogEditor`). **The write**
+  `setCatalogEditors` (`domain/editors.ts`) through `saveCatalogEditorsAction` (`src/app/catalog/actions.ts`), its
+  change events in the page's workspace (`eventWorkspaceOf`), the organization locked for an organization's own rows
+  (`needsOrganizationLock`). **The reads:** `catalog.organizationSuggestions` and `catalog.organizationEditors`; the
+  store's reads by workspace refuse an organization's table (`assertWorkspaceTable`). InfoCatalog's header button and
+  read-only list are `CatalogEditorsButton`, the settings section `CatalogEditorsSection` (`app/editors.tsx`). **A
+  later catalog reader of an item's people** uses `CatalogItem.people` or `responsibilityIndex`, never its own walk.
 - **Organization settings** (slice 44, S44-03): `ORGANIZATION_SETTINGS` (`src/compose/organization-settings.ts`: each
   section's key, title and `shown(licences)`; `shownSettings(role, licences)` for the shell's
   `ShellData.organizationSettings`) and `ORGANIZATION_SETTINGS_SECTIONS` (`src/compose/organization-settings-ui.tsx`: the
@@ -1556,6 +1584,17 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   stored concept (`storedConcept`) and add a concept with a definition to the archived "Bank X – Risk DWH"
   (`bankConcept`, `bankCanvasUrl`). The e2e file is written before a save's answer reaches the page: a spec waits for the
   tooltip's attribute, not the stored row (S43-02). S43-03 uses slices 25 to 36's document helpers.
+
+  Slice 44's fixtures reseed with `seed` "full" by default (`addNewestDemoData`: slice 43's demo and slice 44's
+  owners, stewards and catalog editor: CRM's owner Piotr Wiśniewski and steward Anna Nowak, Sales Order's owner
+  Finance team, order_header's steward Ewa Zielińska, Customer.email's owner Łukasz, Piotr a catalog editor of
+  InfoMate) or "plain"; a test grants `infocatalog` as test data. Its helpers read the drawer's Responsibility
+  (`respSection`, `role`, `roleName`, `roleFrom`, `roleSource`, `respButton`, `shown`), open the dialog at the people
+  (`openPeopleDialog`, which waits for the names' `<datalist>`, `data-loaded`; `ownerField`, `stewardField`,
+  `peopleHint`, `suggestions`) and write test data into the e2e file (`makeEditor`, `archive`, `mappingOf`,
+  `crmParts`). A `<datalist>` is never visible: wait for it attached. The organization settings dialog is
+  `dialog-organization-settings` (its check boxes `check-catalog-editor` by `data-user`), InfoCatalog's list
+  `dialog-catalog-editors`.
 
   Slice 46's fixtures reseed with `seed` "plain" (the default), "docs" (InfoDocumenter's demo) or "full"
   (`addLatestDemoData`). Its helpers watch what the details panel shows on every frame (`watchPanel`, `panelSeen`), read
