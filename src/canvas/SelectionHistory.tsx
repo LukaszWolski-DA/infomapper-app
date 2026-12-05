@@ -89,6 +89,9 @@ export function SelectionHistory({
       applying.current = false;
       return;
     }
+    // slice 47 (S47-06's race): a Back pressed before this page recorded its arrival's selection makes the entry another
+    // page's; recording then would give that entry this canvas's place
+    if (window.location.pathname !== pagePath) return;
     const place = placeOf(canvasId, ui.selection);
     if (!place) return;
     let storage: Storage;
@@ -107,7 +110,7 @@ export function SelectionHistory({
     }
     window.history.pushState(null, "");
     savePlace(storage, nav.currentEntry!.key, place, keys());
-  }, [ui.selection, canvasId]);
+  }, [ui.selection, canvasId, pagePath]);
 
   // jumps (slice 47, D-98, A5): the entry a jump leaves keeps its view, the jump's own entry holds its selection and the
   // view it set, pushed even when the selection stays the same
