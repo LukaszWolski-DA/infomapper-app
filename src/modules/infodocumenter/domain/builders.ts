@@ -46,6 +46,7 @@ export function buildText({ options }: SectionBuildInput): DocNode[] {
 
 const DICTIONARY_LABEL: Record<DictionaryColumn, LabelKey> = {
   attribute: "attribute",
+  alias: "alias",
   type: "type",
   keys: "keys",
   nullable: "nullable",
@@ -55,6 +56,9 @@ const DICTIONARY_LABEL: Record<DictionaryColumn, LabelKey> = {
   calculation: "calc",
   requirements: "reqs",
 };
+
+/** An entity's or an attribute's alias as the dictionary prints it (slice 46, D1): trimmed, none when blank. */
+export const aliasOf = (x: { alias: string | null }): string | null => x.alias?.trim() || null;
 
 function mappedFromRuns(state: DocumentState, a: Attribute, scope: SectionScope, t: L): DocRuns {
   if (state.lookup.isDimensional(a.id)) return fedFromRuns(state, a, scope, t);
@@ -97,6 +101,8 @@ function dictionaryCell(state: DocumentState, a: Attribute, column: DictionaryCo
   switch (column) {
     case "attribute":
       return [mono(a.name)];
+    case "alias":
+      return aliasOf(a) ? [text(aliasOf(a)!)] : EMPTY;
     case "type":
       return typeRuns(a);
     case "keys": {
@@ -119,10 +125,10 @@ function dictionaryCell(state: DocumentState, a: Attribute, column: DictionaryCo
 }
 
 /** The prototype's `COLW`: the columns' shares of what the definition column leaves, in the "as a column" layout. */
-const COLUMN_WEIGHTS: Record<DictionaryColumn, number> = { attribute: 2, type: 1.2, keys: 0.7, nullable: 0.9, pii: 0.8, definition: 0, mappedFrom: 2.3, calculation: 1.6, requirements: 1 };
+const COLUMN_WEIGHTS: Record<DictionaryColumn, number> = { attribute: 2, alias: 1.8, type: 1.2, keys: 0.7, nullable: 0.9, pii: 0.8, definition: 0, mappedFrom: 2.3, calculation: 1.6, requirements: 1 };
 /** The cards' one line of properties (the prototype's `cardsH`), and their labelled lines. */
 const CARD_PROPS: readonly DictionaryColumn[] = ["type", "keys", "nullable", "pii"];
-const CARD_LINES: readonly DictionaryColumn[] = ["mappedFrom", "calculation", "requirements"];
+const CARD_LINES: readonly DictionaryColumn[] = ["alias", "mappedFrom", "calculation", "requirements"];
 
 /**
  * The entities of the scope, by concept when chosen (a concept on a new page when chosen), each a block: above its table
@@ -138,10 +144,14 @@ export function buildDictionary(input: SectionBuildInput): DocNode[] {
   const t = wordsOf(language);
   const fed = fedRule(state);
   const definitions = o.columns.includes("definition");
-  const columns = o.layout === "column" ? o.columns : o.columns.filter((c) => c !== "definition");
-  const rest = columns.filter((c) => c !== "definition").reduce((n, c) => n + COLUMN_WEIGHTS[c], 0);
-  const width = (c: DictionaryColumn) => (c === "definition" ? o.definitionWidth : Math.round(((100 - (definitions ? o.definitionWidth : 0)) * COLUMN_WEIGHTS[c] * 10) / rest) / 10);
-  const head: DocColumn[] = columns.map((c) => ({ key: c, label: t(DICTIONARY_LABEL[c]), ...(o.layout === "column" ? { width: width(c) } : {}) }));
+  const allColumns = o.layout === "column" ? o.columns : o.columns.filter((c) => c !== "definition");
+  /** Slice 46 (D1, A2): an entity's table has the Alias column only when one of its attributes has an alias. */
+  const columnsFor = (attributes: readonly Attribute[]) => (attributes.some((a) => aliasOf(a)) ? allColumns : allColumns.filter((c) => c !== "alias"));
+  const headFor = (columns: readonly DictionaryColumn[]): DocColumn[] => {
+    const rest = columns.filter((c) => c !== "definition").reduce((n, c) => n + COLUMN_WEIGHTS[c], 0);
+    const width = (c: DictionaryColumn) => (c === "definition" ? o.definitionWidth : Math.round(((100 - (definitions ? o.definitionWidth : 0)) * COLUMN_WEIGHTS[c] * 10) / rest) / 10);
+    return columns.map((c) => ({ key: c, label: t(DICTIONARY_LABEL[c]), ...(o.layout === "column" ? { width: width(c) } : {}) }));
+  };
   const words = { heading: t("rels"), related: t("related"), name: t("relname"), cardinality: t("cardin"), outsideScope: t("outScope") };
   const moved: Attribute[] = [];
   /** A definition in place, or its reference when it goes to the end (counted in plain words, the prototype's). */
@@ -156,6 +166,8 @@ export function buildDictionary(input: SectionBuildInput): DocNode[] {
   const cell = (a: Attribute, c: DictionaryColumn) => (c === "definition" ? definitionRuns(a) : dictionaryCell(state, a, c, scope, t));
 
   const attributesNode = (attributes: readonly Attribute[]): DocNode => {
+    const columns = columnsFor(attributes);
+    const head = headFor(columns);
     if (o.layout === "cards")
       return {
         kind: "cards",
@@ -197,6 +209,9 @@ export function buildDictionary(input: SectionBuildInput): DocNode[] {
       if (keys.length) meta.push(keys);
     }
     const nodes: DocNode[] = [{ kind: "heading", level: 3, text: e.name }];
+    // slice 46 (D1, A1): the alias on a line of its own under the heading; nothing without one
+    const alias = o.entity.includes("alias") ? aliasOf(e) : null;
+    if (alias) nodes.push({ kind: "meta", parts: [[text(`${t("alias")}: ${alias}`)]] });
     if (meta.length) nodes.push({ kind: "meta", parts: meta });
     if (o.entity.includes("definition") && e.definition_text) nodes.push({ kind: "paragraph", runs: [text(e.definition_text)] });
     nodes.push(attributes.length ? attributesNode(attributes) : NONE(t));

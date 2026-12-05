@@ -7,12 +7,13 @@
 //
 //   MEASURE=1 MEASURE_BUILD=production LABEL=before npx playwright test e2e/slice-46/S46-08-markdown.spec.ts
 
+import fs from "node:fs";
 import { STORE_SCHEMA } from "../../src/compose";
 import { seedLargeData } from "../../src/data/local/dev-data";
 import { LARGE_IDS } from "../../src/data/local/seed-large";
 import { E2E_DB, E2E_PRODUCTION } from "../config";
 import { MEASURE_USE, saveResults } from "../slice-01b/measure";
-import { createDocumentAs, formUrl, openEditor, SEED_IDS, setWorkspace, signInByName, updateDocumentAs } from "../slice-26/helpers";
+import { createDocumentAs, formUrl, SEED_IDS, setWorkspace, signInByName, updateDocumentAs } from "../slice-26/helpers";
 import { expect, test, type Page } from "./fixtures";
 
 test.use({ ...MEASURE_USE, seed: "docs" });
@@ -56,7 +57,10 @@ const oneClick = (page: Page) =>
   });
 
 async function measure(page: Page, label: string, url: string) {
-  await openEditor(page, url);
+  // the editor's tree is built (the Markdown is made from it); its pages need not be laid out
+  await page.goto(url);
+  await expect(page.getByTestId("button-markdown")).toBeEnabled({ timeout: 120_000 });
+  await page.waitForTimeout(3000);
   const runs: { dialogMs: number; textMs: number; blockedMs: number; chars: number }[] = [];
   for (let k = 0; k <= CLICKS; k++) {
     const r = await oneClick(page);
@@ -85,8 +89,18 @@ test("S46-08: the Markdown button on “Performance test”'s two largest docume
   for (const preset of ["dictionary", "s2t"] as const) {
     const { document } = await createDocumentAs(SEED_IDS.userLukasz, preset, LARGE_IDS.workspace);
     await updateDocumentAs(SEED_IDS.userLukasz, document.name, { scope: { mappings: "all" } }, LARGE_IDS.workspace);
+    // the same recipe before and after slice 46: the dictionary preset's options without slice 46's Alias, which the
+    // build before it refuses
+    const dict = document.sections.find((s) => s.type === "dict");
+    if (dict) {
+      const o = dict.options as { entity: string[]; columns: string[] };
+      const options = { ...o, entity: o.entity.filter((x) => x !== "alias"), columns: o.columns.filter((x) => x !== "alias") };
+      await updateDocumentAs(SEED_IDS.userLukasz, document.name, { section: { id: dict.id, options } }, LARGE_IDS.workspace);
+    }
     results[preset] = await measure(page, preset, formUrl(document.id, LARGE_IDS.workspace));
     saveResults(`S46-08-${LABEL}`, results);
+    fs.mkdirSync(".data/measure/s46", { recursive: true });
+    fs.writeFileSync(`.data/measure/s46/S46-08-${LABEL}.json`, JSON.stringify(results, null, 2));
   }
 });
 

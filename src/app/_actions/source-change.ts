@@ -16,6 +16,7 @@ import {
   leaveChangeInReview,
   mapChangeColumn,
   markChangeNotNeeded,
+  settleChangeMapped,
   markColumnNeeded,
   moveChangeMappings,
   retireChange,
@@ -107,6 +108,11 @@ export async function mapChangeColumnAction(workspaceId: string, input: MapChang
 
 export async function markChangeNotNeededAction(workspaceId: string, input: SourceChangeInput): Promise<ActionResult<ChangeOutcome>> {
   return changeCommand(workspaceId, (ctx, access, state) => markChangeNotNeeded(ctx, access, state, input));
+}
+
+/** Slice 46 (B6, A7): “Already mapped: settle”. */
+export async function settleChangeMappedAction(workspaceId: string, input: SourceChangeInput): Promise<ActionResult<ChangeOutcome>> {
+  return changeCommand(workspaceId, (ctx, access, state) => settleChangeMapped(ctx, access, state, input));
 }
 
 export async function splitChangeAction(workspaceId: string, input: SourceChangeInput): Promise<ActionResult<ChangeOutcome>> {

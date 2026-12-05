@@ -324,11 +324,31 @@ export function DocumentEditor(props: EditorProps) {
   // slice 34 (D1): the Markdown at the click, from the editor's tree as the preview builds it (the snapshot read when the
   // editor opened, the recipe with the text fields' drafts, so a keystroke still in its typing pause is in it too)
   const [markdown, setMarkdown] = useState<MarkdownShown | null>(null);
+  /**
+   * The click on "Markdown": the dialog opens at once, saying the text is being made, and the text is built after the next
+   * paint (slice 46, Q8: building it in the click's handler blocked the page for over 200 ms on a large document). The
+   * recipe is read at the click, with its drafts; closing the dialog first drops the build (`markdownRun`).
+   */
+  const markdownRun = useRef(0);
   const openMarkdown = () => {
     if (!state || gone) return;
+    const run = ++markdownRun.current;
     const recipe = withDrafts(docNow.current, drafts.current);
-    const tree = buildDocument({ definition: recipe, state: state.state, types: DOCUMENT_SECTION_TYPES, date });
-    setMarkdown({ text: documentMarkdown({ tree, name: recipe.name, generated: localTimestamp(new Date()) }), file: markdownFileName(recipe.name) });
+    const file = markdownFileName(recipe.name);
+    const generated = localTimestamp(new Date());
+    setMarkdown({ text: null, file });
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (markdownRun.current !== run) return;
+        const tree = buildDocument({ definition: recipe, state: state.state, types: DOCUMENT_SECTION_TYPES, date });
+        const text = documentMarkdown({ tree, name: recipe.name, generated });
+        if (markdownRun.current === run) setMarkdown({ text, file });
+      }, 0),
+    );
+  };
+  const closeMarkdown = () => {
+    markdownRun.current++;
+    setMarkdown(null);
   };
 
   // slice 27: the canvases and frames a figure may show (the projects' tab order, then the rest), and each figure's line
@@ -508,7 +528,7 @@ export function DocumentEditor(props: EditorProps) {
         <button type="button" className={smallButton} data-testid="button-markdown" disabled={!ready || gone} title={gone ? EDITOR_TEXTS.goneTitle : undefined} onClick={openMarkdown}>
           {MARKDOWN_TEXTS.button}
         </button>
-        <MarkdownDialog shown={markdown} onClose={() => setMarkdown(null)} />
+        <MarkdownDialog shown={markdown} onClose={closeMarkdown} />
         <SavePair server={server} />
         <PanelToggle side="right" panels={docPanels} />
       </div>

@@ -85,6 +85,7 @@ const longTexts = (which: string): FieldSpec => ({
 export const OPTION_TEXTS = {
   dictionaryColumns: {
     attribute: "Attribute",
+    alias: "Alias",
     type: "Type",
     keys: "Keys",
     nullable: "Nullable",
@@ -95,6 +96,7 @@ export const OPTION_TEXTS = {
     requirements: "Requirements",
   },
   entityFields: {
+    alias: "Alias",
     stereotype: "Stereotype",
     definition: "Definition",
     coverage: "Mapping coverage",

@@ -15,13 +15,15 @@ export const MARKDOWN_TEXTS = {
   copy: "Copy",
   download: "Download .md",
   copied: "Markdown copied.",
+  /** Slice 46 (Q8): the dialog opens at the click; the text is made after the next paint. */
+  preparing: "Preparing Markdown…",
   refused: "The browser did not allow copying. Select the text and copy it.",
   line: exportLine,
 } as const;
 
-/** What the dialog shows: the text and its file's name, made at the click. */
+/** What the dialog shows: the text (null while it is being made, slice 46) and its file's name, made at the click. */
 export interface MarkdownShown {
-  text: string;
+  text: string | null;
   file: string;
 }
 
@@ -35,6 +37,7 @@ export function MarkdownDialog({ shown, onClose }: { shown: MarkdownShown | null
       title={MARKDOWN_TEXTS.title}
       sentence={MARKDOWN_TEXTS.sentence}
       text={shown.text}
+      preparing={MARKDOWN_TEXTS.preparing}
       file={shown.file}
       type="text/markdown;charset=utf-8"
       downloadLabel={MARKDOWN_TEXTS.download}

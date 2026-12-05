@@ -6,6 +6,7 @@
 //   mapping filter leaves out (F3's words: draft and in-review mappings alike under "Approved only").
 // - Source tables' table note and table classifications: no table in scope has one.
 // - The dictionary's figure of a concept's frame: no canvas in scope has a frame for a concept the dictionary shows.
+// - The dictionary's Alias field and column (slice 46, D1): no entity, or no attribute, the dictionary shows has an alias.
 // - The style's List of figures: the document has no figure.
 //
 // Source-to-target's Rule column has no hint: every shown mapping prints its rule or "Direct" (`s2tCell`), so the
@@ -23,6 +24,8 @@ export const HINT_TEXTS = {
   noTableClassification: "No table in this document has a classification.",
   noConceptFrame: "No canvas in this document's scope has a concept's frame.",
   noFigures: "This document has no figures yet.",
+  noEntityAlias: "No entity in this document has an alias.",
+  noAttributeAlias: "No attribute in this document has an alias.",
 } as const;
 
 /** A section's hints by option key (`columns` for a column of its list), only for the options that are on. */
@@ -44,6 +47,16 @@ export function sectionHints(state: DocumentState, scope: SectionScope, type: st
     const tables = state.snapshot.model.sourceTables.filter((x) => scope.tableIds.has(x.id));
     if (options.tableNote === true && !tables.some((x) => x.note_text?.trim())) out.tableNote = HINT_TEXTS.noTableNote;
     if (options.tableClassifications === true && !tables.some((x) => state.classifications.of(x.id).length > 0)) out.tableClassifications = HINT_TEXTS.noTableClassification;
+  }
+  if (type === "dict") {
+    const fields = Array.isArray(options.entity) ? (options.entity as readonly string[]) : [];
+    if (fields.includes("alias") || columns.includes("alias")) {
+      // the entities the dictionary shows: logical ones, and dimensional ones with a role (as `buildDictionary`)
+      const entities = scopeEntities(state, scope).filter((e) => e.model_level === "logical" || state.modules.entityRole(e.id, "en") !== null);
+      const has = (x: { alias: string | null }) => !!x.alias?.trim();
+      if (fields.includes("alias") && !entities.some(has)) out.entity = HINT_TEXTS.noEntityAlias;
+      if (columns.includes("alias") && !entities.some((e) => attributesOf(state, e.id).some(has))) out.columns = HINT_TEXTS.noAttributeAlias;
+    }
   }
   if (type === "dict" && options.byConcept !== false && options.conceptFigures === true) {
     const concepts = new Set(byConcept(state, scopeEntities(state, scope)).keys());

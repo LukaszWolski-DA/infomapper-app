@@ -37,6 +37,7 @@ const EN = {
   t_s2t: "Source-to-target mapping",
   // the data dictionary
   attribute: "Attribute",
+  alias: "Alias",
   type: "Type",
   keys: "Keys",
   nullable: "Nullable",
@@ -265,6 +266,7 @@ const PL: Labels = {
   t_dict: "Słownik danych",
   t_s2t: "Mapowanie źródło–cel",
   attribute: "Atrybut",
+  alias: "Alias",
   type: "Typ",
   keys: "Klucze",
   nullable: "Może być pusty",
@@ -486,6 +488,7 @@ const DE: Labels = {
   t_dict: "Datenwörterbuch",
   t_s2t: "Quelle-Ziel-Mapping",
   attribute: "Attribut",
+  alias: "Alias",
   type: "Typ",
   keys: "Schlüssel",
   nullable: "NULL zulässig",

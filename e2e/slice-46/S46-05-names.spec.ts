@@ -12,6 +12,7 @@
 //
 //   MEASURE=1 MEASURE_BUILD=production LABEL=before npx playwright test e2e/slice-46/S46-05-names.spec.ts
 
+import fs from "node:fs";
 import { buildWriteSet, nextVersion, type Write } from "../../src/domain/changes";
 import { uuidv7 } from "../../src/domain/ids";
 import { resetDevData, seedLargeData } from "../../src/data/local/dev-data";
@@ -135,5 +136,9 @@ test("S46-05: the names switch on “Performance test”, both check boxes, with
       }
     }
   }
-  saveResults(`S46-05-${LABEL}`, { browser: browser.version(), pane, aliased, exceptions, rounds: ROUNDS, settleMs: SETTLE_MS, runs });
+  const results = { browser: browser.version(), pane, aliased, exceptions, rounds: ROUNDS, settleMs: SETTLE_MS, runs };
+  saveResults(`S46-05-${LABEL}`, results);
+  // kept apart from test-results/, which the next Playwright run empties
+  fs.mkdirSync(".data/measure/s46", { recursive: true });
+  fs.writeFileSync(`.data/measure/s46/S46-05-${LABEL}.json`, JSON.stringify(results, null, 2));
 });

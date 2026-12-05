@@ -23,6 +23,7 @@ import {
   mapToAttribute,
   markAsNeeded,
   markNotNeeded,
+  settleAlreadyMapped,
   moveMappings,
   retire,
   type ActionResult,
@@ -51,6 +52,7 @@ const SOURCE_CHANGE_ACTIONS_INPUT = {
   delete: z.object(ref).strict(),
   map: z.object({ ...ref, attributeId: uuidSchema }).strict(),
   notNeeded: z.object(ref).strict(),
+  settleMapped: z.object(ref).strict(),
   split: z.object(ref).strict(),
   approve: z.object(ref).strict(),
   leave: z.object(ref).strict(),
@@ -102,6 +104,10 @@ export const mapChangeColumn = (ctx: CommandContext, access: WorkspaceAccess, st
 
 export const markChangeNotNeeded = (ctx: CommandContext, access: WorkspaceAccess, state: SourceChangeState, input: unknown) =>
   run(ctx, access, state, "model.edit", SOURCE_CHANGE_ACTIONS_INPUT.notNeeded, input, (i) => markNotNeeded(ctx, state, i.changeId));
+
+/** Slice 46 (B6, A7): “Already mapped: settle”. */
+export const settleChangeMapped = (ctx: CommandContext, access: WorkspaceAccess, state: SourceChangeState, input: unknown) =>
+  run(ctx, access, state, "model.edit", SOURCE_CHANGE_ACTIONS_INPUT.settleMapped, input, (i) => settleAlreadyMapped(ctx, state, i.changeId));
 
 export const splitChange = (ctx: CommandContext, access: WorkspaceAccess, state: SourceChangeState, input: unknown) =>
   run(ctx, access, state, "model.edit", SOURCE_CHANGE_ACTIONS_INPUT.split, input, (i) => decideColumnByColumn(ctx, state, i.changeId, access.workspace.id));

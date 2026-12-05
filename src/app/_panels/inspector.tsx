@@ -6,8 +6,9 @@
 // (slice 7a, with its changes to resolve since 7b); with nothing selected, an overview of this canvas.
 
 import { CANVAS_EXTENSIONS } from "@/compose/canvas";
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CanvasUiCtx } from "@/canvas/context";
+import type { Selection } from "@/canvas/line-data";
 import type { Uuid } from "@/domain/ids";
 import { buildRequirementIndex, type RequirementIndex } from "@/domain/model/requirement-index";
 import type { Label, LabelLink, Requirement, RequirementLink, SourceChange, WorkspaceModel } from "@/domain/types";
@@ -130,6 +131,9 @@ export interface PanelContext extends Omit<InspectorProps, "model" | "cards" | "
 const Ctx = createContext<PanelContext | null>(null);
 export const usePanel = () => useContext(Ctx)!;
 
+/** Slice 46 (B3): how long a selection the page does not know yet keeps the panel shown before it (a fresh page's wait). */
+const HELD_MS = 3000;
+
 export function Inspector({ model, cards, tree, ...rest }: InspectorProps) {
   const ui = useContext(CanvasUiCtx);
   const ix = useMemo(() => indexModel(model), [model]);
@@ -188,56 +192,79 @@ export function Inspector({ model, cards, tree, ...rest }: InspectorProps) {
   }, [cards, tree, rest, ix, rx, ui, cardOf, mapColumn, pendingInput, clearPendingInput]);
 
   const sel = ui.selection;
-  let body: ReactNode = (
-    <OverviewPanel
-      entityIds={cards.filter((c) => c.kind === "ent").map((c) => c.targetId)}
-      tableCount={cards.filter((c) => c.kind === "src").length}
-      canvasName={rest.canvasName}
-      canvasCount={rest.canvasCount}
-    />
-  );
-  const card = sel?.t === "card" || sel?.t === "row" ? cards.find((c) => c.id === (sel.t === "card" ? sel.id : sel.cardId)) : null;
-  if (sel?.t === "card" && card?.kind === "ent" && ix.entity.has(card.targetId)) {
-    body = <EntityPanel key={card.targetId} entity={ix.entity.get(card.targetId)!} cardId={card.id} />;
-  } else if (sel?.t === "card" && card?.kind === "src" && ix.table.has(card.targetId)) {
-    body = <SourceTablePanel key={card.targetId} table={ix.table.get(card.targetId)!} cardId={card.id} />;
-  } else if (sel?.t === "row" && card?.kind === "ent" && ix.attribute.has(sel.id)) {
-    body = <AttributePanel key={sel.id} attribute={ix.attribute.get(sel.id)!} />;
-  } else if (sel?.t === "row" && card?.kind === "src" && ix.column.has(sel.id)) {
-    body = <SourceColumnPanel key={sel.id} column={ix.column.get(sel.id)!} />;
-  } else if (sel?.t === "map" && ix.mapping.has(sel.id)) {
-    body = <MappingPanel key={sel.id} mapping={ix.mapping.get(sel.id)!} />;
-  } else if (sel?.t === "frame" && ui.frameView(sel.id)) {
-    body = <FramePanel key={sel.id} frameId={sel.id} />;
-  } else if (sel?.t === "multi") {
-    body = <SelectionPanel keys={sel.keys} />;
-  } else if (sel?.t === "bundle" && ui.bundleView(sel.id)) {
-    // a bundle of lines at a collapsed frame (slice 2c); a relationship end that is a card is named by its entity
-    const entityName = (cardId: Uuid) => ix.entity.get(cards.find((c) => c.id === cardId)?.targetId ?? "")?.name ?? "?";
-    body = <BundlePanel key={sel.id} bundle={ui.bundleView(sel.id)!} entityName={entityName} />;
-  } else if (sel?.t === "note" && ui.noteView(sel.id)) {
-    body = <NotePanel key={sel.id} noteId={sel.id} />;
-  } else if (sel?.t === "label" && rest.labels.some((l) => l.id === sel.id)) {
-    body = <LabelPanel key={sel.id} label={rest.labels.find((l) => l.id === sel.id)!} />;
-  } else if (sel?.t === "req" && rx.byId.has(sel.id)) {
-    body = <RequirementPanel key={sel.id} requirement={rx.byId.get(sel.id)!} />;
-  } else if (sel?.t === "element" && sel.kind === "entity" && ix.entity.has(sel.id)) {
-    body = <EntityPanel key={sel.id} entity={ix.entity.get(sel.id)!} cardId={cardOf(sel.id)} />;
-  } else if (sel?.t === "element" && sel.kind === "attribute" && ix.attribute.has(sel.id)) {
-    body = <AttributePanel key={sel.id} attribute={ix.attribute.get(sel.id)!} />;
-  } else if (sel?.t === "element" && sel.kind === "source_table" && ix.table.has(sel.id)) {
-    body = <SourceTablePanel key={sel.id} table={ix.table.get(sel.id)!} cardId={cardOf(sel.id)} />;
-  } else if (sel?.t === "element" && sel.kind === "source_column" && ix.column.has(sel.id)) {
-    body = <SourceColumnPanel key={sel.id} column={ix.column.get(sel.id)!} />;
-  } else if (sel?.t === "element" && sel.kind === "source_system" && ix.model.sourceSystems.some((s) => s.id === sel.id)) {
-    body = <SystemPanel key={sel.id} system={ix.model.sourceSystems.find((s) => s.id === sel.id)!} />;
-  } else if (sel?.t === "ext" && CANVAS_EXTENSIONS.some((e) => e.kind === sel.kind)) {
-    // a module's object (slice 15c): its own panel
-    const Panel = CANVAS_EXTENSIONS.find((e) => e.kind === sel.kind)!.Panel;
-    body = <Panel key={sel.id} id={sel.id} />;
-  } else if (sel?.t === "rel" && ix.model.relationships.some((r) => r.id === sel.id)) {
-    body = <RelationshipPanel key={sel.id} relationship={ix.model.relationships.find((r) => r.id === sel.id)!} />;
-  }
+  /** The panel of a selection, or null while the page does not know its item (or nothing is selected). */
+  const panelFor = (sel: Selection): ReactNode => {
+    const card = sel?.t === "card" || sel?.t === "row" ? cards.find((c) => c.id === (sel.t === "card" ? sel.id : sel.cardId)) : null;
+    if (sel?.t === "card" && card?.kind === "ent" && ix.entity.has(card.targetId)) {
+      return <EntityPanel key={card.targetId} entity={ix.entity.get(card.targetId)!} cardId={card.id} />;
+    } else if (sel?.t === "card" && card?.kind === "src" && ix.table.has(card.targetId)) {
+      return <SourceTablePanel key={card.targetId} table={ix.table.get(card.targetId)!} cardId={card.id} />;
+    } else if (sel?.t === "row" && card?.kind === "ent" && ix.attribute.has(sel.id)) {
+      return <AttributePanel key={sel.id} attribute={ix.attribute.get(sel.id)!} />;
+    } else if (sel?.t === "row" && card?.kind === "src" && ix.column.has(sel.id)) {
+      return <SourceColumnPanel key={sel.id} column={ix.column.get(sel.id)!} />;
+    } else if (sel?.t === "map" && ix.mapping.has(sel.id)) {
+      return <MappingPanel key={sel.id} mapping={ix.mapping.get(sel.id)!} />;
+    } else if (sel?.t === "frame" && ui.frameView(sel.id)) {
+      return <FramePanel key={sel.id} frameId={sel.id} />;
+    } else if (sel?.t === "multi") {
+      return <SelectionPanel keys={sel.keys} />;
+    } else if (sel?.t === "bundle" && ui.bundleView(sel.id)) {
+      // a bundle of lines at a collapsed frame (slice 2c); a relationship end that is a card is named by its entity
+      const entityName = (cardId: Uuid) => ix.entity.get(cards.find((c) => c.id === cardId)?.targetId ?? "")?.name ?? "?";
+      return <BundlePanel key={sel.id} bundle={ui.bundleView(sel.id)!} entityName={entityName} />;
+    } else if (sel?.t === "note" && ui.noteView(sel.id)) {
+      return <NotePanel key={sel.id} noteId={sel.id} />;
+    } else if (sel?.t === "label" && rest.labels.some((l) => l.id === sel.id)) {
+      return <LabelPanel key={sel.id} label={rest.labels.find((l) => l.id === sel.id)!} />;
+    } else if (sel?.t === "req" && rx.byId.has(sel.id)) {
+      return <RequirementPanel key={sel.id} requirement={rx.byId.get(sel.id)!} />;
+    } else if (sel?.t === "element" && sel.kind === "entity" && ix.entity.has(sel.id)) {
+      return <EntityPanel key={sel.id} entity={ix.entity.get(sel.id)!} cardId={cardOf(sel.id)} />;
+    } else if (sel?.t === "element" && sel.kind === "attribute" && ix.attribute.has(sel.id)) {
+      return <AttributePanel key={sel.id} attribute={ix.attribute.get(sel.id)!} />;
+    } else if (sel?.t === "element" && sel.kind === "source_table" && ix.table.has(sel.id)) {
+      return <SourceTablePanel key={sel.id} table={ix.table.get(sel.id)!} cardId={cardOf(sel.id)} />;
+    } else if (sel?.t === "element" && sel.kind === "source_column" && ix.column.has(sel.id)) {
+      return <SourceColumnPanel key={sel.id} column={ix.column.get(sel.id)!} />;
+    } else if (sel?.t === "element" && sel.kind === "source_system" && ix.model.sourceSystems.some((s) => s.id === sel.id)) {
+      return <SystemPanel key={sel.id} system={ix.model.sourceSystems.find((s) => s.id === sel.id)!} />;
+    } else if (sel?.t === "ext" && CANVAS_EXTENSIONS.some((e) => e.kind === sel.kind)) {
+      // a module's object (slice 15c): its own panel
+      const Panel = CANVAS_EXTENSIONS.find((e) => e.kind === sel.kind)!.Panel;
+      return <Panel key={sel.id} id={sel.id} />;
+    } else if (sel?.t === "rel" && ix.model.relationships.some((r) => r.id === sel.id)) {
+      return <RelationshipPanel key={sel.id} relationship={ix.model.relationships.find((r) => r.id === sel.id)!} />;
+    }
+    return null;
+  };
+  // slice 46 (B3): a selection the page does not know yet (a create's answer selects what it made before the fresh page
+  // that brings its row) keeps the panel shown before it, never the Overview in between; at most HELD_MS, then the
+  // Overview, as before (an item that never comes)
+  const shown = panelFor(sel);
+  const known = shown !== null;
+  const [held, setHeld] = useState<Selection>(null);
+  const [heldOut, setHeldOut] = useState<Selection>(null);
+  useEffect(() => {
+    if (known) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- remembers the last selection whose panel was shown
+      setHeld(sel);
+      return;
+    }
+    if (!sel) return;
+    const t = setTimeout(() => setHeldOut(sel), HELD_MS);
+    return () => clearTimeout(t);
+  }, [sel, known]);
+  const body: ReactNode =
+    shown ??
+    (sel && held && heldOut !== sel ? panelFor(held) : null) ?? (
+      <OverviewPanel
+        entityIds={cards.filter((c) => c.kind === "ent").map((c) => c.targetId)}
+        tableCount={cards.filter((c) => c.kind === "src").length}
+        canvasName={rest.canvasName}
+        canvasCount={rest.canvasCount}
+      />
+    );
 
   return (
     <Ctx.Provider value={panel}>

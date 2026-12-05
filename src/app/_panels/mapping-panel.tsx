@@ -27,8 +27,10 @@ import { untilOf } from "@/domain/source-changes/rules";
 import { formatColumnType } from "@/domain/model/type-check";
 import type { Mapping, MappingKind, MappingStatus } from "@/domain/types";
 import { useToast } from "@/ui/components/toast";
+import { guard, release } from "@/ui/leave-guard";
+import { dropParkedInput, parkedInputOf, parkInput, takeParkedInput } from "@/ui/parked-inputs";
 import { STATUS_LABEL } from "./attribute-panel";
-import { Actions, Field, fieldKey, Fold, GroupedSelect, Kind, Li, List, LongList, Note, Seg, TextArea, TypeDot, useDraft, DraftLine } from "./fields";
+import { Actions, Field, fieldKey, Fold, parkedAway, GroupedSelect, Kind, Li, List, LongList, Note, Seg, TextArea, TypeDot, useDraft, DraftLine } from "./fields";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { RequirementsSection } from "./requirements-section";
@@ -62,8 +64,53 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
   const check = typeCheckOf(ix, m);
   const others = (ix.mappingsOf.get(m.attribute_id) ?? []).filter((x) => x.id !== m.id);
   const rule = useRef<HTMLTextAreaElement>(null);
-  /** A column picked as a further input, waiting for the rule it needs (D-49). */
-  const [pending, setPending] = useState<Uuid | null>(null);
+  /**
+   * A column picked as a further input, waiting for the rule it needs (D-49). Slice 46 (B6): never dropped without a
+   * word: a panel that goes with one parks it for the mapping (`parked-inputs.ts`) and says so, and the mapping's panel
+   * takes it back when it opens again; while one waits, leaving the page asks first.
+   */
+  const [pending, setPending] = useState<Uuid | null>(() => parkedInputOf(m.id));
+  const pendingNow = useRef(pending);
+  const parkNotice = useRef({ toast, words: (column: Uuid) => ({ column: column as string, mapping: "the mapping" }) });
+  useEffect(() => {
+    pendingNow.current = pending;
+    guard(pendingNow, pending !== null);
+  }, [pending]);
+  const mounted = useRef(true);
+  /** Parks the waiting column for this mapping and says so: the panel went before it was stored. */
+  const park = (column: Uuid) => {
+    parkInput(m.id, column);
+    const words = parkNotice.current.words(column);
+    parkNotice.current.toast(parkedAway(words.column, words.mapping), "refusal");
+  };
+  const parkNow = useRef(park);
+  useEffect(() => {
+    parkNow.current = park;
+  });
+  /** The park of an unmount, a task later: React's development mode unmounts and mounts a panel again at once. */
+  const parkLater = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    mounted.current = true;
+    if (parkLater.current) clearTimeout(parkLater.current);
+    parkLater.current = null;
+    // a parked input this panel showed from its first render is the panel's again
+    if (pendingNow.current && pendingNow.current === parkedInputOf(m.id)) takeParkedInput(m.id);
+    return () => {
+      mounted.current = false;
+      release(pendingNow);
+      const column = pendingNow.current;
+      // a save of it on its way decides when it answers (`savePending`)
+      if (!column || gone.current || savingPending.current) return;
+      parkLater.current = setTimeout(() => {
+        parkLater.current = null;
+        if (!mounted.current) parkNow.current(column);
+      }, 0);
+    };
+  }, [m.id]);
+  /** Saving the parked input: its blur and its Save button must not send it twice. */
+  const savingPending = useRef(false);
+  /** The mapping was deleted from this panel: nothing of it is parked. */
+  const gone = useRef(false);
   /** Transformation chosen, but no rule written yet. */
   const [wantsRule, setWantsRule] = useState(false);
 
@@ -71,11 +118,14 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
   const { pendingInput, clearPendingInput } = p;
   useEffect(() => {
     if (pendingInput?.mappingId !== m.id) return;
+    // a column already waiting is replaced by the new one: said, never silently (slice 46, B6)
+    const before = pendingNow.current;
+    if (before && before !== pendingInput.columnId) toast(`Not added: ${columnLabel(ix, before)}. ${columnLabel(ix, pendingInput.columnId)} waits for the rule instead.`, "refusal");
     // eslint-disable-next-line react-hooks/set-state-in-effect -- takes over a request made outside the panel
     setPending(pendingInput.columnId);
     clearPendingInput();
     setTimeout(() => rule.current?.focus(), 0);
-  }, [pendingInput, clearPendingInput, m.id]);
+  }, [pendingInput, clearPendingInput, m.id, ix, toast]);
 
   /** “Merge mappings”: open, and the other mappings ticked to go into this one. */
   const [merging, setMerging] = useState<Set<Uuid> | null>(null);
@@ -150,13 +200,16 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
       }
     } else if (wantsRule || pending) {
       setWantsRule(false);
+      // a direct copy has one input (D-49): the waiting column is not added, and the panel says so (slice 46, B6)
+      if (pending) toast(`Not added: ${columnLabel(ix, pending)}. A direct copy has one input.`, "refusal");
       setPending(null);
     } else void write((v) => updateMappingAction(p.workspaceId, { ...ref(v), kind: "direct" }));
   }
 
   /** Leaving the rule saves it (or the transformation with it); null when nothing is sent. */
   function onRuleBlur(text: string): ReturnType<typeof write> | null {
-    if (pending) return null; // saved with the input
+    // slice 46 (B6): an input waiting for its rule is saved with it when the rule is left written; left empty, it waits
+    if (pending) return text.trim() ? savePending(text) : null;
     const value = text.trim();
     if (wantsRule) {
       setWantsRule(false);
@@ -194,12 +247,24 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
     }
   }
 
-  async function savePending() {
-    if (!pending) return;
-    const ok = await write((v) =>
-      addMappingInputAction(p.workspaceId, { ...ref(v), sourceColumnId: pending, ruleExpression: rule.current?.value ?? "" }),
-    );
-    if (ok) setPending(null);
+  async function savePending(ruleText?: string): ReturnType<typeof write> {
+    const column = pendingNow.current;
+    if (!column || savingPending.current) return false;
+    savingPending.current = true;
+    try {
+      const result = await write((v) =>
+        addMappingInputAction(p.workspaceId, { ...ref(v), sourceColumnId: column, ruleExpression: ruleText ?? rule.current?.value ?? "" }),
+      );
+      if (result && pendingNow.current === column) {
+        pendingNow.current = null;
+        if (mounted.current) setPending(null);
+      }
+      // the panel went while the save was on its way and it was refused: parked, and said (slice 46, B6)
+      if (!result && !mounted.current && !gone.current) parkNow.current(column);
+      return result;
+    } finally {
+      savingPending.current = false;
+    }
   }
 
   function move(index: number, by: -1 | 1) {
@@ -211,8 +276,21 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
 
   async function remove() {
     const result = await saveRow(m, (v) => deleteMappingAction(p.workspaceId, ref(v)), "Mapping deleted", { undoable: true, deletes: true });
-    if (result.ok) ui.deselectDeleted(result.deleted);
+    if (result.ok) {
+      // the mapping is gone with its waiting input: nothing is parked for it (slice 46, B6)
+      gone.current = true;
+      dropParkedInput(m.id);
+      ui.deselectDeleted(result.deleted);
+    }
   }
+
+  // the words of the toast when the panel goes with an input waiting (slice 46, B6)
+  useEffect(() => {
+    parkNotice.current = {
+      toast,
+      words: (column) => ({ column: columnLabel(ix, column), mapping: `the mapping to ${attribute ? `${ix.entity.get(attribute.entity_id)?.name ?? "?"}.${attribute.name}` : "?"}` }),
+    };
+  });
 
   const first = inputs[0] ? ix.column.get(inputs[0].source_column_id) : undefined;
   const firstTable = first ? ix.table.get(first.source_table_id)?.name : undefined;
@@ -350,7 +428,8 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
       </Field>
       {pending && (
         <Note warn testId="note-rule-needed">
-          A mapping with more than one input needs a transformation rule. Write it, then save.
+          A mapping with more than one input needs a transformation rule. Write it: it is saved with the input when you leave
+          the field, or with Save.
           <div className="mt-2 flex gap-2">
             <button type="button" className={buttonVariants()} onClick={() => void savePending()} data-testid="button-save-input">
               Save

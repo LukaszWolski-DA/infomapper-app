@@ -179,7 +179,7 @@ export function SidePanelsGrid({ left, right, children }: { left: ReactNode; rig
         data-shown={state.left}
         data-overlay={overlay === "left"}
         inert={hidden("left")}
-        className="relative flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-im-line bg-im-panel"
+        className="relative flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-im-line bg-im-surface"
       >
         {/* keyed: the content comes from the server page, next to the grip (React's key check in development) */}
         <Fragment key="content">{left}</Fragment>
@@ -192,7 +192,7 @@ export function SidePanelsGrid({ left, right, children }: { left: ReactNode; rig
         data-shown={state.right}
         data-overlay={overlay === "right"}
         inert={hidden("right")}
-        className="relative flex min-h-0 min-w-0 flex-col overflow-hidden border-l border-im-line bg-im-panel"
+        className="relative flex min-h-0 min-w-0 flex-col overflow-hidden border-l border-im-line bg-im-surface"
       >
         <Grip key="grip" side="right" />
         <Fragment key="content">{right}</Fragment>
