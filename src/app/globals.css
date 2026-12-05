@@ -269,6 +269,9 @@
    keeps its size. */
 .im-panels { display: grid; grid-template-columns: 264px minmax(0, 1fr) 340px; position: relative; }
 .im-panels > aside[data-shown="false"] { visibility: hidden; border-width: 0; }
+/* Slice 46 (B3): in the side panels the words that name things are not selected by a double click or a drag (labels,
+   headings, the kind line, buttons, tabs); field values, definitions and names in read-only fields stay selectable. */
+.im-panels > aside :is(label, h1, h2, h3, h4, button, [role="tab"], [data-kind-line]) { user-select: none; }
 @media (max-width: 1000px) {
   .im-panels { grid-template-columns: minmax(0, 1fr) !important; } /* over the page's columns: the panels lie over it */
   /* slice 38 (S38-06): the panel slides over the canvas below its tabs (38 px), the navigation row (32 px) and the canvas

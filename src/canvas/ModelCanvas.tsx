@@ -632,6 +632,8 @@ export function ModelCanvas({
   const removeReqRef = useRef<(requirementId: string) => boolean>(() => false);
   /** On a live canvas: Delete on a card asks to take its label off (slice 3b; set once the canvas has it). */
   const removeLiveRef = useRef<(cardId: string) => void>(() => {});
+  /** Slice 46 (Q8): the Delete key on the selected card or cards of a canvas that is not live. */
+  const removeCardsRef = useRef<{ card: (cardId: string) => void; selection: () => void }>({ card: () => {}, selection: () => {} });
   /** N, the toolbar button: the Note tool on or off (editors and reviewers, slice 3a). */
   const toggleNoteTool = useCallback(() => {
     if (!canNote) return;
@@ -683,6 +685,18 @@ export function ModelCanvas({
       if ((e.key === "Delete" || e.key === "Backspace") && editable && live && selection?.t === "card") {
         e.preventDefault();
         removeLiveRef.current(selection.id);
+        return;
+      }
+      // slice 46 (Q8): elsewhere Delete removes the selected cards from this canvas, never from the model (D-47), one undo
+      // step with the toast's Undo; a live canvas's several cards say to remove them one at a time, as its menu does
+      if ((e.key === "Delete" || e.key === "Backspace") && editable && selection?.t === "card") {
+        e.preventDefault();
+        removeCardsRef.current.card(selection.id);
+        return;
+      }
+      if ((e.key === "Delete" || e.key === "Backspace") && editable && selection?.t === "multi") {
+        e.preventDefault();
+        removeCardsRef.current.selection();
         return;
       }
       if ((e.key === "Delete" || e.key === "Backspace") && editable && selection?.t === "req" && removeReqRef.current(selection.id)) {
@@ -1963,6 +1977,12 @@ export function ModelCanvas({
     reqs: reqMoverRef,
   });
   useEffect(() => {
+    removeCardsRef.current = {
+      card: remove,
+      selection: live ? () => toast("On a live canvas, remove cards one at a time: each one takes its label off.") : group.removeSelection,
+    };
+  });
+  useEffect(() => {
     groupDragRef.current = group.startDrag;
   });
 
@@ -2525,6 +2545,14 @@ export function ModelCanvas({
           if (noteState.onNoteToolPointerDown(e)) return;
           if (frameState.onFrameToolPointerDown(e)) return;
           if (!resize.onPointerDown(e)) modes.onPointerDownCapture(e);
+        }}
+        onMouseDownCapture={(e) => {
+          // slice 46 (B3): a Shift+click on the canvas (a card added to the selection) never extends a text selection
+          // from a panel across the page, and a click on the canvas drops a text selection left elsewhere
+          if (isTyping(e.target)) return;
+          if (e.shiftKey) e.preventDefault();
+          const text = window.getSelection();
+          if (text && !text.isCollapsed) text.removeAllRanges();
         }}
         onPointerOver={onHoverOver}
         onPointerLeave={() => hoverStore.set(null)}

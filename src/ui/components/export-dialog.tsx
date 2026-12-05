@@ -27,8 +27,10 @@ export const COPY_REFUSED_CUT = "The browser did not allow copying. Download the
 export interface ExportDialogProps {
   title: string
   sentence: string
-  /** The file's text, as downloaded. */
-  text: string
+  /** The file's text, as downloaded; null while it is being made (slice 46: the dialog opens first, `preparing` shows). */
+  text: string | null
+  /** What the box says while the text is being made. */
+  preparing?: string
   file: string
   /** The file's media type ("text/markdown;charset=utf-8"). */
   type: string
@@ -49,20 +51,21 @@ export interface ExportDialogProps {
 const btnClass = cn(buttonVariants({ size: "sm" }), "inline-flex items-center px-[9px] text-xs")
 const primaryClass = cn(buttonVariants({ variant: "primary", size: "sm" }), "inline-flex items-center px-[9px] text-xs")
 
-export function ExportDialog({ title, sentence, text, file, type, downloadLabel, copyLabel = "Copy", copiedText, copyText, lines, previewLimit, testIds, onClose }: ExportDialogProps) {
+export function ExportDialog({ title, sentence, text, preparing = "Preparing…", file, type, downloadLabel, copyLabel = "Copy", copiedText, copyText, lines, previewLimit, testIds, onClose }: ExportDialogProps) {
   const toast = useToast()
-  const cut = previewLimit !== undefined && text.length > previewLimit
+  const cut = text !== null && previewLimit !== undefined && text.length > previewLimit
   const copy = () => {
     const done = () => toast(copiedText)
     const refused = () => toast(cut ? COPY_REFUSED_CUT : COPY_REFUSED, "refusal")
     try {
       if (!navigator.clipboard) return refused()
-      void navigator.clipboard.writeText(copyText ?? text).then(done, refused)
+      void navigator.clipboard.writeText(copyText ?? text ?? "").then(done, refused)
     } catch {
       refused()
     }
   }
   const download = () => {
+    if (text === null) return
     const url = URL.createObjectURL(new Blob([text], { type }))
     const a = document.createElement("a")
     a.href = url
@@ -72,7 +75,7 @@ export function ExportDialog({ title, sentence, text, file, type, downloadLabel,
     a.remove()
     setTimeout(() => URL.revokeObjectURL(url), 0)
   }
-  const shown = cut ? (copyText ?? text).slice(0, previewLimit) : (copyText ?? text)
+  const shown = text === null ? null : cut ? (copyText ?? text).slice(0, previewLimit) : (copyText ?? text)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="w-[min(860px,94vw)] max-w-none grid-cols-[minmax(0,1fr)] gap-0 border-im-line bg-im-surface text-[13px] text-im-ink sm:max-w-none" data-testid={testIds.dialog}>
@@ -80,26 +83,34 @@ export function ExportDialog({ title, sentence, text, file, type, downloadLabel,
         <DialogDescription asChild>
           <p className="mt-3 text-[13px] text-im-ink">{sentence}</p>
         </DialogDescription>
-        <pre
-          data-testid={testIds.text}
-          tabIndex={0}
-          className="mt-3 max-h-[56vh] overflow-auto rounded-md border border-im-line bg-im-panel px-3.5 py-3 font-mono text-[12px] leading-normal [overflow-wrap:anywhere] whitespace-pre-wrap text-im-ink"
-        >
-          {shown}
-        </pre>
-        {cut && (
-          <p data-testid={testIds.cut} className="mt-2 text-[12px] text-im-ink-3">
-            {PREVIEW_CUT(previewLimit)}
+        {shown === null ? (
+          <p data-testid={`${testIds.text}-preparing`} role="status" className="mt-3 rounded-md border border-im-line bg-im-panel px-3.5 py-3 text-[12px] text-im-ink-3">
+            {preparing}
           </p>
+        ) : (
+          <>
+            <pre
+              data-testid={testIds.text}
+              tabIndex={0}
+              className="mt-3 max-h-[56vh] overflow-auto rounded-md border border-im-line bg-im-panel px-3.5 py-3 font-mono text-[12px] leading-normal [overflow-wrap:anywhere] whitespace-pre-wrap text-im-ink"
+            >
+              {shown}
+            </pre>
+            {cut && (
+              <p data-testid={testIds.cut} className="mt-2 text-[12px] text-im-ink-3">
+                {PREVIEW_CUT(previewLimit)}
+              </p>
+            )}
+            <p data-testid={testIds.line} className="mt-2 text-[12px] text-im-ink-3">
+              {exportLine(lines ?? (text ?? "").split("\n").length, exportKb(text ?? ""), file)}
+            </p>
+          </>
         )}
-        <p data-testid={testIds.line} className="mt-2 text-[12px] text-im-ink-3">
-          {exportLine(lines ?? text.split("\n").length, exportKb(text), file)}
-        </p>
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" data-testid={testIds.copy} className={btnClass} onClick={copy}>
+          <button type="button" data-testid={testIds.copy} className={btnClass} disabled={text === null} onClick={copy}>
             {copyLabel}
           </button>
-          <button type="button" data-testid={testIds.download} className={primaryClass} onClick={download}>
+          <button type="button" data-testid={testIds.download} className={primaryClass} disabled={text === null} onClick={download}>
             {downloadLabel}
           </button>
         </div>

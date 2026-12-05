@@ -63,8 +63,8 @@ test("S16-10: the canvas page cancels the browser's menu on its own surfaces; te
   expect(await cancelledAt(page, await centreOf(panel.getByTestId("input-entity-name"))), "name field").toBe(false);
   expect(await cancelledAt(page, await centreOf(page.getByTestId("breadcrumb").first())), "a breadcrumb link").toBe(false);
 
-  // selected text in the panel keeps it
-  const label = panel.locator("label").first();
+  // selected text in the panel keeps it (slice 46, B3: a label can no longer be selected, so the entity's definition)
+  const label = panel.getByTestId("field-entity-definition-view");
   await label.evaluate((el) => {
     const range = document.createRange();
     range.selectNodeContents(el);

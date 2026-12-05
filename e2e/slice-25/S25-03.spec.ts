@@ -63,10 +63,11 @@ test("S25-03: a change is saved with a version and a change event; a stale save 
   const saved = (await storedDocument(DEMO_DOCUMENT_NAMES.shared))!;
   expect(saved.version).toBe(doc.version + 1);
   expect(await documentEvents(doc.id)).toHaveLength(before + 1);
-  // a section's switch and its options too (slice 26: in the editor's right panel once the section is selected)
+  // a section's switch and its options too (slice 26: in the editor's right panel once the section is selected; the
+  // preset's columns hold "alias" since slice 46, D-97)
   await page.locator('[data-testid="editor-section"][data-section="dict"]').click();
   await page.locator('[data-testid="panel-section"][data-section="dict"]').getByTestId("checks-dict-columns-keys").check();
-  await expect.poll(async () => sectionOf((await storedDocument(DEMO_DOCUMENT_NAMES.shared))!, "dict").options.columns).toEqual(["attribute", "type", "keys", "pii", "definition"]);
+  await expect.poll(async () => sectionOf((await storedDocument(DEMO_DOCUMENT_NAMES.shared))!, "dict").options.columns).toEqual(["attribute", "alias", "type", "keys", "pii", "definition"]);
 
   await page.getByTestId("row-editor-document").click();
   // Anna changes the subtitle meanwhile; Łukasz's save of the same field is refused as stale and keeps his text

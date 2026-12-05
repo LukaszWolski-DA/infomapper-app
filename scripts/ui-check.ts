@@ -75,6 +75,8 @@ interface Ids {
   fact: string;
   dimension: string;
   document: string;
+  /** Slice 46: the demo's "Retail Co – data dictionary". */
+  dictionary: string;
   /** Slice 42: Customer's segment_code (the check's rich entry), email (personal data), last_order_id (no entry), CRM. */
   segmentCode: string;
   email: string;
@@ -176,6 +178,7 @@ function idsOf(db: DevDb): Ids {
     fact: cube.find((c) => c.role === "fact")!.entity_id as string,
     dimension: cube.find((c) => c.role === "dimension")!.entity_id as string,
     document: named(db, "document_definition", "Order management – S2T for the ETL team", ws).id,
+    dictionary: named(db, "document_definition", "Retail Co – data dictionary", ws).id,
     segmentCode: attributeOf(db, entity, "segment_code"),
     email: attributeOf(db, entity, "email"),
     noEntry: attributeOf(db, entity, "last_order_id"),
@@ -267,6 +270,16 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     { id: "canvas-mapping", path: `${canvas}?map=${ids.mapping}`, ready: NODE },
     { id: "canvas-requirement", path: `${canvas}?req=${ids.requirement}`, ready: NODE },
     ...(ids.note ? [{ id: "canvas-note", path: `${canvas}?note=${ids.note}`, ready: NODE }] : []),
+    // slice 46 (B4): an attribute's armed delete, its text wrapping in the details panel
+    {
+      id: "canvas-attribute-armed",
+      path: `${canvas}?row=${ids.attribute}`,
+      ready: NODE,
+      then: async (page: Page) => {
+        await page.getByTestId("panel-attribute").getByRole("button", { name: /^Delete/ }).click();
+        await page.locator('[data-testid="panel-attribute"] button[data-armed="true"]').waitFor();
+      },
+    },
     {
       id: "dialog-delete-entity",
       path: `${canvas}?card=entity:${ids.entity}`,
@@ -688,6 +701,16 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       then: async (page: Page) => {
         await page.getByTestId("button-add-section").click();
         await page.getByTestId("list-add-section").waitFor();
+      },
+    },
+    // slice 46 (D1): the data dictionary's options with Alias among the entity fields and the columns
+    {
+      id: "editor-dict-options",
+      path: `${w}/d/${ids.dictionary}`,
+      ready: '[data-testid="page-document-editor"]',
+      then: async (page: Page) => {
+        await page.locator('[data-testid="editor-section"][data-section="dict"]').first().dblclick();
+        await page.getByTestId("checks-dict-entity").waitFor();
       },
     },
     {

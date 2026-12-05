@@ -6,6 +6,7 @@
 // took it, F25) and Download .md (F9's name). Slice 41 (correction 12): the dialog itself is the design system's
 // `ExportDialog`; this is its texts and test ids, unchanged.
 
+import { memo, useRef, useState } from "react";
 import { ExportDialog, exportKb, exportLine } from "@/ui/components/export-dialog";
 
 export const MARKDOWN_TEXTS = {
@@ -15,13 +16,15 @@ export const MARKDOWN_TEXTS = {
   copy: "Copy",
   download: "Download .md",
   copied: "Markdown copied.",
+  /** Slice 46 (Q8): the dialog opens at the click; the text is made after the next paint. */
+  preparing: "Preparing Markdown…",
   refused: "The browser did not allow copying. Select the text and copy it.",
   line: exportLine,
 } as const;
 
-/** What the dialog shows: the text and its file's name, made at the click. */
+/** What the dialog shows: the text (null while it is being made, slice 46) and its file's name, made at the click. */
 export interface MarkdownShown {
-  text: string;
+  text: string | null;
   file: string;
 }
 
@@ -35,6 +38,7 @@ export function MarkdownDialog({ shown, onClose }: { shown: MarkdownShown | null
       title={MARKDOWN_TEXTS.title}
       sentence={MARKDOWN_TEXTS.sentence}
       text={shown.text}
+      preparing={MARKDOWN_TEXTS.preparing}
       file={shown.file}
       type="text/markdown;charset=utf-8"
       downloadLabel={MARKDOWN_TEXTS.download}
@@ -45,3 +49,45 @@ export function MarkdownDialog({ shown, onClose }: { shown: MarkdownShown | null
     />
   );
 }
+
+/** What the editor hands the button at the click: the file's name, and the text's build, run after the next paint. */
+export interface MarkdownJob {
+  file: string;
+  build: () => string;
+}
+
+/**
+ * Slice 46 (Q8): the "Markdown" button and its dialog, apart from the editor: a click renders only them. The dialog
+ * opens at once with "Preparing Markdown…"; the text is built after the next paint (`requestAnimationFrame`, then a
+ * task) and shown; closing the dialog first drops the build. `prepare` is stable and reads the recipe at the click.
+ */
+export const MarkdownControl = memo(function MarkdownControl({ className, disabled, title, prepare }: { className: string; disabled: boolean; title?: string; prepare: () => MarkdownJob | null }) {
+  const [shown, setShown] = useState<MarkdownShown | null>(null);
+  const run = useRef(0);
+  const open = () => {
+    const job = prepare();
+    if (!job) return;
+    const n = ++run.current;
+    setShown({ text: null, file: job.file });
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (run.current !== n) return;
+        const text = job.build();
+        if (run.current === n) setShown({ text, file: job.file });
+      }, 0),
+    );
+  };
+  const close = () => {
+    run.current++;
+    setShown(null);
+  };
+  return (
+    <>
+      <button type="button" className={className} data-testid="button-markdown" disabled={disabled} title={title} onClick={open}>
+        {MARKDOWN_TEXTS.button}
+      </button>
+      <MarkdownDialog shown={shown} onClose={close} />
+    </>
+  );
+});
+

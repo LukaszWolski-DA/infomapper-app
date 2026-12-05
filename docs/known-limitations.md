@@ -2261,3 +2261,23 @@ Every search reads the catalog's entries with the items and folds their descript
 entry on a third of the items at four times KB's size, a search on a local Postgres took 589 ms against 373 ms without
 entries (a filtered one 870 against 637 ms). S42-05's 1 s bars are judged on `dev`'s preview after the merge.
 
+## KB small items (slice 46, D-97)
+
+### The held panel waits at most 3 s
+
+While a selection names an item the page does not have yet, the details panel keeps the panel shown before it; if the
+item's row has not come after 3 s (a fresh page that never arrives), the Overview shows, as before slice 46. An item the
+page never gets (a selection of something deleted meanwhile) shows the previous panel for those 3 s.
+
+### A parked input lives in the page's memory
+
+A mapping's parked input (B6) is kept for the mapping while the page lives: leaving or reloading the page asks first, and
+a page left anyway loses it, as a kept draft (D-66). One input waits per mapping: a second "Add to mapping" replaces it
+and says so.
+
+### Text selection in the side panels
+
+Labels, headings, the kind line, buttons and tabs in the side panels cannot be selected; a drag that starts on a value
+and runs over them selects the values only. The top bar, the canvas toolbar and the status bar are unchanged: a drag
+across them still selects their words (only a Shift+click on the canvas no longer reaches them).
+

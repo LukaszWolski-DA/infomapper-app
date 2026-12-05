@@ -29,6 +29,7 @@ import {
   NOT_IN_REVIEW,
   RESOLUTION,
   SETTLED,
+  STATUS_WORD,
   type SourceChangeAction,
 } from "./texts";
 
@@ -88,7 +89,8 @@ export function actionsFor(rows: ChangeActionRows, change: SourceChange): Source
     case "table_left":
       return ["retire", "delete"];
     case "new_column":
-      return ["map", "not_needed"];
+      // slice 46 (B6, A7): a column already an input of a mapping (added before this action existed) settles from here
+      return change.source_column_id && mappingsReading(rows, change.source_column_id).length ? ["settle_mapped", "map", "not_needed"] : ["map", "not_needed"];
     case "new_table":
       return ["not_needed", "split"];
     default:
@@ -270,6 +272,26 @@ export function markNotNeeded(ctx: CommandContext, rows: ChangeActionRows, chang
   const edits: Edit[] = columns.filter((x) => !x.not_needed).map((x) => ({ kind: "update", table: "source_column", before: x, row: nextVersion(ctx, x, { not_needed: true }) }) as Edit);
   edits.push(...settle(ctx, [c], () => true, RESOLUTION.notNeeded));
   return { ok: true, edits, resolution: RESOLUTION.notNeeded, change: c };
+}
+
+/** Slice 46 (B6, A7): refused when the column is no input of any live mapping. */
+export const NOT_MAPPED_YET = "The column is not an input of any mapping. Map it to an attribute, or mark it not needed.";
+
+/**
+ * “Already mapped: settle” (slice 46, B6, A7): a new column that is already an input of a live mapping (by a path that
+ * settled nothing, before slice 46) settles with the words a mapping elsewhere writes (`settleMappedColumn`), naming the
+ * first mapping's attribute and status, and how many more. Only the change is written: one undo step, “Settle {label}”.
+ */
+export function settleAlreadyMapped(ctx: CommandContext, rows: ChangeActionRows, changeId: Uuid): ActionResult {
+  const got = openChange(rows, changeId, ["new_column"]);
+  if (!got.ok) return got;
+  const c = got.change;
+  const reading = c.source_column_id ? mappingsReading(rows, c.source_column_id) : [];
+  if (!reading.length) return refuse(NOT_MAPPED_YET);
+  const named = reading.map(({ mapping }) => ({ mapping, label: attributeLabel(rows, mapping.attribute_id) })).sort((a, b) => a.label.localeCompare(b.label));
+  const first = named[0]!;
+  const resolution = SETTLED.mappedElsewhere(named.length > 1 ? `${first.label} and ${named.length - 1} more` : first.label, STATUS_WORD[first.mapping.status]);
+  return { ok: true, edits: settle(ctx, [c], () => true, resolution), resolution, change: c };
 }
 
 /** “Decide column by column”: one `new_column` per column of the new table that has no mapping yet, same import. */

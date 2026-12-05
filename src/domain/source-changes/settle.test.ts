@@ -6,7 +6,7 @@ import { ACTOR, applyEdits, CHANGED, crmAfterReimport, crmWithMappings } from ".
 import { removeClassification, setClassification } from "../commands/classification";
 import { deleteAttribute } from "../commands/attribute";
 import { deleteEntity } from "../commands/entity";
-import { createMapping, deleteMapping, mergeMappings, removeMappingInput, setMappingStatus } from "../commands/mapping";
+import { addMappingInput, createMapping, deleteMapping, mergeMappings, removeMappingInput, setMappingStatus } from "../commands/mapping";
 import { deleteSourceTable } from "../commands/source";
 import type { ImportModel } from "../import/model";
 import type { SourceChange } from "../types";
@@ -113,6 +113,16 @@ describe("settled by any command's writes (settleAfterWrites, Q12)", () => {
     const c = columnNamed(s.model, "customers", "created_on");
     const writes = writesOf(createMapping(ctx, modeler, { attribute: a, column: c, mappings: s.model.mappings, mappingInputs: s.model.mappingInputs }, { attributeId: a.id, sourceColumnId: c.id }));
     expect(settledBy(s.model, writes)).toEqual({ "dbo.customers.created_on": "Settled: mapped to Customer.created_at (draft)" });
+  });
+
+  it("a new column added as a further input of an existing mapping (D-48's “Add to mapping”, the panel's input; slice 46, B6)", () => {
+    const s = crmAfterReimport();
+    const label = s.model.mappings.find((m) => m.id === s.mappings.label)!;
+    const phone = columnNamed(s.model, "customers", "phone");
+    const writes = writesOf(
+      addMappingInput(ctx, modeler, { mapping: label, inputs: s.model.mappingInputs, column: phone }, { mappingId: label.id, expectedVersion: label.version, sourceColumnId: phone.id }),
+    );
+    expect(settledBy(s.model, writes)).toEqual({ "dbo.customers.phone": "Settled: mapped to Customer.label (in review)" });
   });
 
   it("a source table deleted from its panel", () => {

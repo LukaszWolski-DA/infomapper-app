@@ -18,6 +18,7 @@ import {
   leaveChangeInReviewAction,
   mapChangeColumnAction,
   markChangeNotNeededAction,
+  settleChangeMappedAction,
   moveChangeMappingsAction,
   retireChangeAction,
   sourceDeleteImpactAction,
@@ -169,6 +170,7 @@ const FORMS: ReadonlySet<SourceChangeAction> = new Set<SourceChangeAction>(["mov
 const DIRECT: Partial<Record<SourceChangeAction, (workspaceId: string, input: { changeId: Uuid; expectedVersion: number }) => Promise<ActionResult<ChangeOutcome>>>> = {
   retire: retireChangeAction,
   not_needed: markChangeNotNeededAction,
+  settle_mapped: settleChangeMappedAction,
   split: splitChangeAction,
   approve: approveChangeAgainAction,
   leave: leaveChangeInReviewAction,
