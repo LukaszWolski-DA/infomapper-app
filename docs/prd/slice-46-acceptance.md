@@ -471,3 +471,83 @@ longer renders on the click (`MarkdownControl`). KB's document (about 120 KB of 
 206 ms were measured in development. My first two attempts at this figure measured the wrong thing (a synthetic click
 has no Event Timing entry; a frame's timestamp can precede the click's end); `before`, `after`, `before2`, `after2`,
 `before3` and `after3` in `.data/measure/s46/` are kept but not quoted.
+
+### ui:check and the documents
+
+- `npm run ui:check -- --only canvas,editor,star,project-home,workspace-home`, before (`dev`'s `src/` at `00f77b1`) and
+  after (`3636876`), 229 screen views each (1,280, 1,440 and 1,920 px light and dark, 390 px light), with two new screens
+  (`canvas-attribute-armed`, `editor-dict-options`): no overlap, text out of its control, words run together, control
+  past the edge or cut text on either side. The one difference is `editor-dict-options`' two new Alias check boxes (two
+  controls more, one more native 13 px check box under 24 px, as its neighbours; F9). `canvas-attribute-armed` shows
+  the armed text on one line running out of the panel before, wrapping inside it after. The comparison:
+  `.data/ui-check/slice-46-before-and-after.html` (the script names a comparison by slice 37 or 38 only; renamed).
+- `npx tsx scripts/document-texts.ts s46-after`: the 18 files (six documents' Markdown, HTML and CSS) are byte for byte
+  those of slice 43 (`documents-slice-43`), so D1 adds nothing where nothing has an alias.
+
+### Manual acceptance (Łukasz, on `npm run dev:pg` with the demo accounts, then on KB as he decides)
+
+1. **D1.** In "Retail Co – DWH", give Customer the alias "Kunde" and Customer.email "E-Mail" (the entity's and the
+   attribute's panels). Documentation → "Retail Co – data dictionary" (made from "Data dictionary for the business"):
+   the preview shows "Alias: Kunde" under Customer's heading and an Alias column with "E-Mail" in Customer's table; Sales
+   Order's table has no Alias column. "Print / PDF" shows the same; "Markdown" shows "Alias: Kunde" and the column.
+   Untick Alias among the entity fields: the line goes. In a document whose dictionary has no alias anywhere, tick
+   Alias: the hint "No entity in this document has an alias." shows under the fields.
+2. **B4.** On "Sales star" or "Customer & orders", make the details panel as narrow as it goes (its grip), select
+   Sales Order.total_amount and press Delete in its panel once: the second click's text wraps inside the panel and can
+   be read whole. The same for the relationship Country–Customer Address on the star (a lookup through it).
+3. **B2.** Both side panels are white in Light, and their dark counterpart in Dark (the person's menu); the canvas
+   between them stays grey.
+4. **B3.** Select Customer, press "Add attribute" in its panel: the panel goes from Customer to the new attribute with
+   no Overview between. Click a line of text in a panel, then Shift+click a card: no text turns blue. Double click a
+   panel's label ("Name", "Definition"): nothing is selected. If another move still flashes, name it here.
+5. **B1.** On the largest canvas, switch "Entity aliases" and "Attribute aliases" under "Names ▾" a few times, at 100 %
+   and zoomed out: the names change at the click and nothing stutters a second later.
+6. **B6.** In CRM's mapping of Customer.first_name (a direct copy), "Add an input…" another column: it waits as "not
+   saved yet". Click a card: a toast says "Not saved: the input … Open the mapping again to save it."; open the mapping
+   again: the column still waits. Write a rule and leave the field: the input is saved with it. On a new column's change
+   (after a re-import) do the same: the change settles ("Settled: mapped to …"), and one Undo takes both back.
+7. **Q8.** Select a card and press Delete: it leaves the canvas, stays in the model, and the toast's Undo brings it back;
+   Shift+click two cards and press Backspace: both go, one Undo. Open a large document's "Markdown": the dialog opens at
+   once with "Preparing Markdown…", then the text.
+8. **On KB (A6):** open the key mappings of the code entities (Directorate, Storey, Strategy, AreaType,
+   ResponsibleArea, StrategyActivity, StrategyEntryStatus) and check whether `CODE.KAT_ID` is an input. Where it is not,
+   add it again (with its rule, leaving the field): it saves and settles the change by itself. Where it is, GEDA's page
+   shows "Already mapped: settle" on `CODE.KAT_ID`'s change: press it. The change is settled.
+
+### Tests and checks
+
+- **Unit:** `tests/document-dictionary-alias-46.test.ts` (15: the options, the field, the column in three layouts,
+  dimensional entities, the languages, the tree unchanged without aliases, the hints); `actions.test.ts` (5 more:
+  "Already mapped: settle" offered, its words, several mappings, the refusals, the undo label); `settle.test.ts` (an
+  input added to an existing mapping settles its change, the gap step 1 found); `src/ui/parked-inputs.test.ts` (3).
+  `npm run lint`, `npm run typecheck`, `npm test`: 2,942 passed, 18 skipped (one earlier run had the own-model guard time
+  out at 6 s under the suite's load; it passes alone and in the next run).
+- **e2e, `e2e/slice-46/`:** S46-01 (two tests), S46-02 (two), S46-03 (three), S46-04 (three: the create's panel and the
+  Shift+click fail on step 1's code, as step 1 reproduced), S46-05 (two: the names' answer without a fresh page, and a
+  control that a look's answer has one), S46-06 (three), S46-08's Delete (three) and Markdown dialog (one): all pass
+  locally. S46-07 is the full run below. The measuring specs `S46-05-names` and `S46-08-markdown` are measurement-build
+  only (`playwright.config.ts`).
+- **The full run:** the first, on `3636876` ([run 47537418947](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/47537418947)),
+  failed two earlier specs that this slice's decisions change: `S10B-06` (a second Delete with `customers` selected,
+  "nothing goes") and `S16-10` (it selected a panel label's text, which B3 makes unselectable; now the entity's
+  definition). Both updated (above) and passing locally. The second, on `3e5cf52`
+  ([run 47539148942](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/47539148942)): **1,080 passed, 16
+  skipped, 0 failed, 0 flaky, no expected failures**, 16 min 23 s from start to end.
+
+| Part | Time | Heap peak |
+| --- | --- | --- |
+| 1 | 9 min 31 s | 1,366 MB |
+| 2 | 11 min 57 s | 1,701 MB |
+| 3 | 13 min 38 s | 1,328 MB |
+| 4 | 10 min 35 s | 1,318 MB |
+| 5 | 7 min 34 s | 1,382 MB |
+| 6 | 5 min 21 s | 1,664 MB |
+| 7 | 8 min 40 s | 1,499 MB |
+| 8 | 8 min 32 s | 1,215 MB |
+| 9 | 10 min 0 s | 1,363 MB |
+| 10 | 8 min 29 s | 1,137 MB |
+| 11 | 5 min 30 s | 1,142 MB |
+| 12 | 7 min 59 s | 1,593 MB |
+
+The highest peak is part 2's 1,701 MB, under the 2 GB at which a part is added. Later commits touch only Markdown in
+`docs/` (the run stays valid: `git diff --stat 3e5cf52..HEAD`).
