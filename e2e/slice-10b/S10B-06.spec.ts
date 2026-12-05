@@ -48,11 +48,17 @@ test("S10B-06: a click selects order_line without moving the view; Back; hover; 
   await page.mouse.move(at.x, at.y);
   await expect.poll(width).toBe("2.6px");
 
-  // Delete with the line hovered (customers still selected): nothing goes
+  // Delete with the line hovered (customers still selected): the line is not what goes. Since slice 46 (D-97) Delete
+  // removes the selected card from the canvas (customers), never the line or the model's relationship; Undo brings it back
   const before = await loadModel();
   await page.keyboard.press("Delete");
-  await page.waitForTimeout(400);
+  await expect(card(page, "customers")).toHaveCount(0);
+  await expect(line).toHaveCount(1);
+  expect((await loadModel()).sourceRelationships.map((r) => r.id)).toEqual(before.sourceRelationships.map((r) => r.id));
+  await undo(page);
   await expect(card(page, "customers")).toHaveCount(1);
+  await page.mouse.move(at.x, at.y);
+  await expect.poll(width).toBe("2.6px");
 
   // the click: order_line selected, the view where it was
   const view = await viewportTransform(page);

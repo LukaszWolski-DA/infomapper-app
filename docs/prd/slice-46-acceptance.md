@@ -360,3 +360,114 @@ parked input, the card's action, the unit test), the proposals Łukasz accepts; 
 criterion and per move; B3's and B6's fail without the fix); `npm run ui:check` before and after; lint, typecheck,
 `npm test`, the earlier specs of what it touches, the full run; the docs and decisions quoted in full; `ideas-to-append.md`
 appended to `docs/ideas.md`; the manual acceptance steps. A draft PR into `dev` opens at the start of step 2.
+
+## Step 2: build, check and close (5 December 2026)
+
+### What was built
+
+- **D1, aliases in the dictionary** (A1, A2): `alias` first among `DICTIONARY_ENTITY_FIELDS` and second among
+  `DICTIONARY_COLUMNS` (`sections.ts`); `buildDictionary` prints "Alias: {alias}" as a meta line of its own under the
+  entity's heading, the column after Attribute, left out of an entity's table when none of its attributes has one
+  (`columnsFor`, the widths of the "as a column" layout shared again), and a labelled card line in the cards layout
+  (`builders.ts`, `aliasOf` trims and drops a blank alias). Off in the defaults and in every recipe stored before (no
+  marker); on, both, in "Data dictionary for the business" (`presets.ts`); "Alias" in English, Polish and German
+  (`labels.ts`) and in the editor's options (`section-options.tsx`); the hints "No entity in this document has an alias."
+  and "No attribute in this document has an alias." under each list (`hints.ts`). Dimensional entities come through the
+  same builder. The Markdown needs nothing of its own.
+- **B4, the armed delete** (A3): `ConfirmDelete`'s armed class adds `w-full min-w-0 shrink` (`fields.tsx`): the button is
+  as wide as its row and its text wraps; its texts and test ids are unchanged, so no earlier spec changes.
+- **B2, white side panels:** the two `aside`s (`side-panels.tsx`), the left panel's four sticky headers
+  (`left-panel.tsx`), `AppShell`'s three wrappers and `global-error`'s body on `bg-im-surface`. The other `im-panel`
+  uses stay, as step 1 listed. No token changed.
+- **B3, smooth navigation:** the inspector chooses a panel with `panelFor(selection)`; a selection the page does not know
+  yet keeps the panel shown before it, at most `HELD_MS` (3 s), never the Overview between (`inspector.tsx`). Panel
+  words are not selectable (one rule in `globals.css` on the side panels' labels, headings, the kind line, buttons and
+  tabs; `Kind` has `data-kind-line`); the canvas's `onMouseDownCapture` prevents a Shift+mousedown's default and drops a
+  text selection left elsewhere (`ModelCanvas.tsx`). **The cost of the alternative Łukasz asked about** (the panel
+  showing the new item at once from what the create returned): every panel reads its item and everything around it
+  from the page's index (`ix`: the entity, its attributes, mappings, requirement links, classifications, copies), which
+  only the fresh page brings; showing the item from the answer would mean a client-side overlay of rows on the page's
+  model for every kind of create, merged until the fresh page arrives, so step 1's proposal (keep the previous panel)
+  was built.
+- **B1, the names switch** (A5): `setCanvasNamesAction` without `refreshed` (`frame.ts`).
+- **B6, the parked input** (the slice's most important fix): `src/ui/parked-inputs.ts` keeps a mapping's waiting column
+  per mapping. The mapping panel (`mapping-panel.tsx`) parks it when it goes (a task later, past React's development
+  remount), with the toast "Not saved: the input {column} of the mapping to {Entity.attr}. Open the mapping again to save
+  it.", takes it back when the mapping's panel opens again, on any canvas, and holds the leave guard while one waits;
+  leaving the rule field written saves the input with the rule (`onRuleBlur` → `savePending`, which never sends twice);
+  a refusal after the panel went parks it and says so; choosing "Direct copy" or a second "Add to mapping" says the
+  waiting column is not added; deleting the mapping drops it.
+- **B6, "Already mapped: settle"** (A7): `settleAlreadyMapped` (`actions.ts`), offered first on a new column's card only
+  while the column is an input of a live mapping (`actionsFor`); `settleChangeMapped` (`commands/source-change.ts`,
+  `model.edit`), `settleChangeMappedAction`, the card's `DIRECT` entry; the undo step "Settle {label}"
+  (`change-label.ts`). The server's own settling of an added input (`settleAfterWrites`) was already right and now has
+  its unit test.
+- **Q8, the Delete key:** Delete and Backspace on a `card` or `multi` selection of a canvas that is not live remove the
+  card or cards (`removeCardsRef` → `remove`, `group.removeSelection`), with their toasts and Undo; a live canvas keeps
+  its card's label question and says to remove several cards one at a time. Text fields are untouched (`isTyping`).
+- **Q8, the Markdown dialog:** `ExportDialog`'s `text` may be null (`preparing`, Copy and Download disabled);
+  InfoDocumenter's button and dialog are their own component, `MarkdownControl` (`markdown-dialog.tsx`), so a click
+  renders only them; the editor hands it a stable `prepare` that reads the recipe at the click; the text is built after
+  the next paint.
+
+### Earlier specs changed, with their reasons
+
+- `e2e/slice-10b/S10B-06.spec.ts`: "after the click, Delete is the card's own: on an ordinary canvas nothing goes" is
+  now Q8's Delete: the card leaves the canvas with its line, the relationship stays in the model, Undo brings both back.
+- `e2e/slice-25/S25-03.spec.ts`: the stored columns of "Retail Co – data dictionary" after ticking Keys hold "alias"
+  (the preset's, D1).
+- `playwright.config.ts`: the two measuring specs are measurement-build only, as S11-13.
+
+### B1: the names switch, before and after (A5)
+
+`e2e/slice-46/S46-05-names.spec.ts` in the measurement build (headed Chrome 158, 1,536 × 864), on "Performance test"
+with an alias on every entity and attribute (41 and 779), in S6A-09's two views, both check boxes, without exceptions
+and with five entity cards' exceptions (both dimensions), 3 balanced rounds per case, medians. "Names shown": from the
+click until the check box shows its new state and the next frame. "Main thread after them": the long tasks (over 50 ms)
+after that until 2.5 s pass without one: the fresh page's redraws. Before: `d3d2787` (step 1's code); after: `7a23f4e`.
+
+| Cards | View | Check box | Click | Names shown (ms) before / after | Main thread after them (ms) before / after | Last long task (ms after the click) before / after |
+| --- | --- | --- | --- | --- | --- | --- |
+| no exceptions | 30 % | entity aliases | on | 49.5 / 59.3 | 0 / 0 | 0 / 0 |
+| no exceptions | 30 % | entity aliases | off | 78.2 / 47.9 | 57 / 0 | 737.2 / 0 |
+| no exceptions | 30 % | attribute aliases | on | 45.8 / 62 | 0 / 0 | 0 / 0 |
+| no exceptions | 30 % | attribute aliases | off | 65.4 / 52 | 53 / 0 | 509.8 / 0 |
+| no exceptions | 100 % dense | entity aliases | on | 120.9 / 136.6 | 184 / 0 | 639.7 / 0 |
+| no exceptions | 100 % dense | entity aliases | off | 112.8 / 111.8 | 92 / 0 | 770.5 / 0 |
+| no exceptions | 100 % dense | attribute aliases | on | 175.5 / 176.8 | 230 / 0 | 694.2 / 0 |
+| no exceptions | 100 % dense | attribute aliases | off | 170.4 / 143.3 | 147 / 0 | 909.3 / 0 |
+| 5 with exceptions | 30 % | entity aliases | on | 66.7 / 53.6 | 122 / 0 | 594 / 0 |
+| 5 with exceptions | 30 % | entity aliases | off | 80.1 / 71.6 | 60 / 0 | 860.6 / 0 |
+| 5 with exceptions | 30 % | attribute aliases | on | 65 / 74.3 | 64 / 0 | 754.3 / 0 |
+| 5 with exceptions | 30 % | attribute aliases | off | 49.5 / 74.8 | 64 / 0 | 650.7 / 0 |
+| 5 with exceptions | 100 % dense | entity aliases | on | 146.6 / 106.7 | 281 / 0 | 886.4 / 0 |
+| 5 with exceptions | 100 % dense | entity aliases | off | 143.5 / 98.5 | 187 / 0 | 1000.7 / 0 |
+| 5 with exceptions | 100 % dense | attribute aliases | on | 227.6 / 148.3 | 401 / 0 | 1591.4 / 0 |
+| 5 with exceptions | 100 % dense | attribute aliases | off | 203.2 / 155.2 | 253 / 0 | 1038.9 / 0 |
+
+**Result:** after the switch nothing runs any more: the 53 to 401 ms of long tasks that landed 0.5 to 1.6 s after the
+click (the lag Łukasz saw, worst at 100 % with exceptions) are gone in all 16 cases. The time to the names themselves is
+unchanged within the sitting's spread (slice 11's bar of 60 ms at 30 % and 300 ms at 100 % holds on both sides). KB's
+largest canvas (23 entity cards, 1 December backup's copy) draws far less than these views.
+
+### Q8: the Markdown button, before and after
+
+`e2e/slice-46/S46-08-markdown.spec.ts` in the measurement build, on "Performance test"'s two largest documents (slice
+26's dictionary preset and source-to-target preset, every mapping shown; the recipes stored without slice 46's Alias so
+both builds read them), 5 clicks after a warm-up, medians. "Click handler": the click's own handler with React's commit;
+"first frame": from the click to the first animation frame after it (the page paints after it); "text shown": until the
+box holds the text. Before: the three files of the Markdown dialog as `d3d2787` had them; after: `14d7756`.
+
+| Document | Markdown | Click handler (ms) before / after | First frame after the click (ms) before / after | Dialog in the first frame | Text shown (ms) before / after | Longest long task (ms) before / after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Data dictionary for the business | 34,815 characters | 5.8 / 0.7 | 104.9 / 84.5 | yes / yes | 131.4 / 130 | 105 / 84 |
+| Source-to-target | 171,706 characters | 27.1 / 1.4 | 310.7 / 183 | yes / yes | 354.3 / 272 | 310 / 182 |
+
+**Result:** the click's handler was never the slow part (27 ms before on the largest document); the time was the frame
+after it, which drew the dialog with the whole text (311 ms). Now the first frame comes after 183 ms with the dialog in it
+("Preparing Markdown…") and the text follows (272 ms against 354). **Assumption, not traced:** the 183 ms left is the
+modal dialog's opening over a large preview (Radix's scroll lock and `aria-hidden` on the page restyle it); the editor no
+longer renders on the click (`MarkdownControl`). KB's document (about 120 KB of Markdown) lies between the two; Łukasz's
+206 ms were measured in development. My first two attempts at this figure measured the wrong thing (a synthetic click
+has no Event Timing entry; a frame's timestamp can precede the click's end); `before`, `after`, `before2`, `after2`,
+`before3` and `after3` in `.data/measure/s46/` are kept but not quoted.
