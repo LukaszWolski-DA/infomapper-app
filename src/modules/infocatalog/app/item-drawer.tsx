@@ -31,6 +31,8 @@ import { FOLLOW_TEXTS } from "../domain/table-follow";
 import { WINDOW_TEXTS } from "../domain/window";
 import { BOX_TEXTS } from "../domain/entry-view";
 import { CatalogBoxBody, EntryDialog, type EntryActions } from "./entry-box";
+import { RESP_TEXTS } from "../domain/responsibility-view";
+import { ResponsibilityBody } from "./responsibility-box";
 
 export const OPEN_AS_TABLE = "Open as a table";
 
@@ -88,7 +90,8 @@ function PopOutIcon() {
 }
 
 export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose, onOpen, onTable, onMarkdown, markdownBusy, variant = "drawer", onPopOut, onNavigate, onStep, canPrevious, canNext, entry, onTag }: ItemDrawerProps) {
-  const [editing, setEditing] = useState<string | null>(null);
+  // slice 44 (R3 a): the entry's dialog, opened at its top or with the Owner (a requirement's: the steward) field focused
+  const [editing, setEditing] = useState<{ ref: string; people: boolean } | null>(null);
   /** A link into InfoMapper: the way back kept, then followed, or handed to `onNavigate` (the details window). */
   const go = (href: string) => (e: React.MouseEvent) => {
     if (onNavigate) {
@@ -309,11 +312,28 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
 
         {/* slice 42 (S42-02): the catalog's own content, after Context */}
         <Section title={BOX_TEXTS.title} note={BOX_TEXTS.note} testId="section-drawer-catalog">
-          <CatalogBoxBody key={item.ref} box={item.catalog} onEdit={entry ? () => setEditing(item.ref) : undefined} onTag={onTag} />
+          <CatalogBoxBody key={item.ref} box={item.catalog} onEdit={entry ? () => setEditing({ ref: item.ref, people: false }) : undefined} onTag={onTag} />
         </Section>
+
+        {/* slice 44 (S44-01, S44-02): who answers for it, after the Catalog box */}
+        {item.responsibility && (
+          <Section title={RESP_TEXTS.title} note={item.responsibility.kind === "mapping" ? RESP_TEXTS.mappingNote : RESP_TEXTS.note} testId="section-drawer-responsibility">
+            <ResponsibilityBody key={item.ref} view={item.responsibility} onEdit={entry && item.catalog.kind === "entry" ? () => setEditing({ ref: item.ref, people: true }) : undefined} onOpen={onOpen} />
+          </Section>
+        )}
       </div>
-      {entry && editing === item.ref && item.catalog.kind === "entry" && (
-        <EntryDialog name={item.name} org={entry.org} itemRef={item.ref} box={item.catalog} actions={entry.actions} onClose={() => setEditing(null)} onSaved={entry.onSaved} />
+      {entry && editing?.ref === item.ref && item.catalog.kind === "entry" && (
+        <EntryDialog
+          name={item.name}
+          org={entry.org}
+          itemRef={item.ref}
+          box={item.catalog}
+          responsibility={item.responsibility}
+          focusPeople={editing.people}
+          actions={entry.actions}
+          onClose={() => setEditing(null)}
+          onSaved={entry.onSaved}
+        />
       )}
     </div>
   );

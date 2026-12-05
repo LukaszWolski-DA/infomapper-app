@@ -103,7 +103,8 @@ export function contractRows(): DevDb {
   return db;
 }
 
-export const MODULE_TABLES = Object.keys(STORE_SCHEMA.rules).filter((t) => !(t in contractRows())) as ModuleTable[];
+/** The modules' workspace tables (slice 44: an organization's own table, the catalog editors, is read on its own). */
+export const MODULE_TABLES = Object.keys(STORE_SCHEMA.rules).filter((t) => !(t in contractRows()) && STORE_SCHEMA.rules[t]!.foreignKeys.workspace_id === "workspace") as ModuleTable[];
 
 /** Every read, keyed by a readable name, for every workspace and person of the rows. */
 export async function readEverything(store: DataStore, db: DevDb): Promise<Record<string, unknown>> {
@@ -131,6 +132,8 @@ export async function readEverything(store: DataStore, db: DevDb): Promise<Recor
     await all(`organizations.get ${o.id}`, () => store.organizations.get(o.id!));
     await all(`organizations.getAccess ${o.id}`, () => store.organizations.getAccess(o.id!));
     await all(`organizations.listLicences ${o.id}`, () => store.organizations.listLicences(o.id!));
+    // slice 44: the organization's members and catalog editors
+    await all(`catalog.organizationEditors ${o.id}`, () => store.catalog.organizationEditors(o.id!));
     for (const u of users) await all(`organizations.getMember ${o.id} ${u.id}`, () => store.organizations.getMember(o.id!, u.id!));
   }
   for (const w of rows.workspace!) {

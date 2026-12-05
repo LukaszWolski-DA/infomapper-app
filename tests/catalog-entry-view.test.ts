@@ -19,6 +19,8 @@ const entry: CatalogEntry = {
     { value: "real@firm.pl", note: null, made_up: false },
   ],
   tags: ["Core", "Contact data"],
+  owner_text: null,
+  steward_text: null,
   version: 4,
   created_at: T0,
   created_by: ANNA,

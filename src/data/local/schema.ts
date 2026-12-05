@@ -633,14 +633,20 @@ export const RULES: Record<DevTable, TableRules> = {
 export const TABLES = Object.keys(RULES) as DevTable[];
 
 /** InfoMapper's rules with a module's added; a name InfoMapper already has is refused. */
-export function localSchema(moduleRules: Readonly<Partial<Record<ModuleTable, TableRules>>>, undoable: readonly string[] = UNDOABLE_TABLES): LocalSchema {
+export function localSchema(
+  moduleRules: Readonly<Partial<Record<ModuleTable, TableRules>>>,
+  undoable: readonly string[] = UNDOABLE_TABLES,
+  options: { readonly catalogEditors?: ModuleTable } = {},
+): LocalSchema {
   const rules: Record<string, TableRules> = { ...RULES };
   for (const [table, r] of Object.entries(moduleRules) as [string, TableRules | undefined][]) {
     if (!r) continue;
     if (table in rules) throw new Error(`The table ${table} is InfoMapper's or registered twice.`);
     rules[table] = r;
   }
-  return { rules, tables: Object.keys(rules), undoable };
+  // slice 44: the catalog editors' table must be one the store knows
+  if (options.catalogEditors && !rules[options.catalogEditors]) throw new Error(`The store does not know the table ${options.catalogEditors}.`);
+  return { rules, tables: Object.keys(rules), undoable, ...(options.catalogEditors ? { catalogEditors: options.catalogEditors } : {}) };
 }
 
 /** InfoMapper's tables only: tests, scripts and earlier specs' helpers that write no module rows. */

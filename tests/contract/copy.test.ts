@@ -38,7 +38,7 @@ import { localFileOf, upgradedFrom, withBaselineContents } from "../../scripts/l
 import { organizationRows, type Tables } from "../../scripts/lib/organization-rows";
 import { resetRefusal } from "../../scripts/lib/seed-organizations";
 import { seedRows } from "../../scripts/lib/seed-rows";
-import { addCatalogDemoData } from "@/compose/seed";
+import { addCatalogDemoData, addResponsibilityDemoData } from "@/compose/seed";
 import { assertLocalDatabase, AT, contractClock, preparePostgres, readEverything, spreadAll, type Row } from "./shared";
 
 const CONTRACT_DB = process.env.INFOMAPPER_CONTRACT_DB;
@@ -71,6 +71,8 @@ async function demoFileText(dir: string): Promise<string> {
   // slice 42: InfoCatalog's demo entries too, so the copy, the backup and the restore carry `catalog_entry`
   const demo = seedRows(AT);
   if (!addCatalogDemoData(demo, AT.toISOString())) throw new Error("The demo's catalog entries were not added.");
+  // slice 44: owners and stewards (two entries more) and InfoMate's catalog editor, an organization's own row
+  if (!addResponsibilityDemoData(demo, AT.toISOString())) throw new Error("The demo's owners, stewards and catalog editor were not added.");
   fs.writeFileSync(file, JSON.stringify(demo));
   const store = createLocalDataStore(file, STORE_SCHEMA);
   const ctxOf = clock();
@@ -184,9 +186,12 @@ describe.runIf(!!CONTRACT_DB)("the copy on Postgres: one organization at a time,
     const report = await copy(org);
     expect(report.removed.undo_step).toBe(1);
     expect(report.peopleKept).toBe(report.counts.find((c) => c.table === "app_user")!.given);
-    // slice 42: the organization's catalog entries are copied with it
-    expect(report.counts.find((c) => c.table === "catalog_entry")?.given).toBe(4);
-    expect(await count("select count(*) as n from catalog_entry where workspace_id = $1", [RETAIL])).toBe(4);
+    // slice 42: the organization's catalog entries are copied with it; slice 44: with their people, and its catalog editor
+    expect(report.counts.find((c) => c.table === "catalog_entry")?.given).toBe(6);
+    expect(await count("select count(*) as n from catalog_entry where workspace_id = $1", [RETAIL])).toBe(6);
+    expect(await count("select count(*) as n from catalog_entry where workspace_id = $1 and (owner_text is not null or steward_text is not null)", [RETAIL])).toBe(4);
+    expect(report.counts.find((c) => c.table === "catalog_editor")?.given).toBe(1);
+    expect(await count("select count(*) as n from catalog_editor where organization_id = $1 and deleted_at is null", [org])).toBe(1);
     expect(await count("select count(*) as n from undo_step where workspace_id = $1", [ws])).toBe(0);
     expect(await count("select count(*) as n from undo_step where workspace_id = $1", [otherWs])).toBe(1);
     expect(await count("select count(*) as n from project where name = 'Changed online'")).toBe(0);

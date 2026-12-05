@@ -8,3 +8,7 @@ export const newestImportFirst = (a: SourceImport, b: SourceImport): number => b
 
 /** A workspace's changes to resolve, oldest first (slice 7b). */
 export const oldestChangeFirst = (a: SourceChange, b: SourceChange): number => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
+
+/** Slice 44: an organization's members for its settings, by name then id (code units: the same on both adapters). */
+export const byMemberName = <T extends { readonly name: string; readonly userId: string }>(a: T, b: T): number =>
+  a.name < b.name ? -1 : a.name > b.name ? 1 : a.userId < b.userId ? -1 : a.userId > b.userId ? 1 : 0;

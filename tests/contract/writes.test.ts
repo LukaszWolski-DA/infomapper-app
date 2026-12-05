@@ -25,7 +25,9 @@ import { buildWriteSet, type CommandContext, type CommandResult, type Write, typ
 import { addAttribute, deleteAttribute } from "@/domain/commands/attribute";
 import { moduleCascade } from "@/domain/commands/module-cascade";
 import { entryAt, saveCatalogEntry, type EntryState, type EntryTarget } from "@/modules/infocatalog/domain/entry";
-import type { CatalogEntry } from "@/modules/infocatalog/domain/types";
+import type { CatalogEditor, CatalogEntry } from "@/modules/infocatalog/domain/types";
+import { catalogEditorsState, setCatalogEditors } from "@/compose/catalog";
+import { editorChangedMessage } from "@/domain/commands/access-check";
 import { createBaseline, deleteBaseline, renameBaseline } from "@/domain/commands/baseline";
 import { baselineContentNow } from "@/compose/baselines";
 import { baselineDocumentCounts, baselineRefs, documentModel } from "@/compose/document-model";
@@ -56,6 +58,7 @@ const clock = () => contractClock("01a1c000");
 const RETAIL = SEED_IDS.wsRetailDwh;
 const LUKASZ = SEED_IDS.userLukasz;
 const ANNA = SEED_IDS.userAnna;
+const PIOTR = SEED_IDS.userPiotr;
 
 /** An answer as both adapters must give it: the code and the message up to its detail in brackets (table and rule). */
 const answerOf = (r: ApplyResult) => (r.ok ? { ok: true } : { ok: false, code: r.error.code, message: r.error.message.split(" (")[0] });
@@ -402,6 +405,7 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
         current,
         knownVersion: current?.version ?? null,
         organizationTags: ["Core"],
+        organizationPeople: [],
         nameOf: () => "Anna Nowak",
         timeOf: (x) => x,
         ...over,
@@ -437,6 +441,34 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
     answers["catalog: entry after the undo"] = entryAt(await entriesOf(), target)?.description ?? null;
     await step("catalog: an empty save removes it", ok(saveCatalogEntry(ctxOf(ANNA), await entryState(target), { description: " ", examples: [], tags: "" })));
     answers["catalog: entry after the removal"] = entryAt(await entriesOf(), target);
+
+    // slice 44 (S44-03, step 1's Q5): the catalog editors, an organization's rows filed in a workspace's log with the
+    // organization's lock; an editor without a writing role saves an entry; the right taken away between the read and
+    // the write refuses the save (the editor right read again inside the write); a second live row is refused
+    const org = SEED_IDS.orgInfoMate;
+    const editorsNow = async () => (await store.catalog.organizationEditors(org)).editors as unknown as CatalogEditor[];
+    const known = async () => (await editorsNow()).filter((e) => e.deleted_at === null).map((e) => ({ id: e.id, version: e.version }));
+    const editorsState = async () => (await catalogEditorsState(store, LUKASZ, org, RETAIL))!;
+    const licenceCtx = ctxOf(LUKASZ);
+    const licence = { id: licenceCtx.newId(), version: 1, created_at: licenceCtx.now, created_by: LUKASZ, updated_at: licenceCtx.now, updated_by: LUKASZ, deleted_at: null, organization_id: org, module: "infocatalog" };
+    await step("editors: InfoMate's InfoCatalog licence", buildWriteSet(licenceCtx, RETAIL, [insert("organization_licence", licence)]));
+    await step("editors: grant Piotr", ok(setCatalogEditors(ctxOf(LUKASZ), await editorsState(), { organizationId: org, editors: [PIOTR], known: await known() })));
+    answers["editors: live after the grant"] = (await editorsNow()).filter((e) => e.deleted_at === null).map((e) => [e.user_id === PIOTR, e.created_by === LUKASZ]);
+    answers["editors: Piotr writes in Retail as an editor"] = (await store.catalog.readable(PIOTR, new Set([org]))).find((o) => o.id === org)?.workspaces.find((w) => w.id === RETAIL)?.writable ?? null;
+    const twiceCtx = ctxOf(LUKASZ);
+    const [live] = await editorsNow();
+    await step("editors: a second live row", buildWriteSet(twiceCtx, RETAIL, [insert("catalog_editor", { ...live!, id: twiceCtx.newId(), created_at: twiceCtx.now, updated_at: twiceCtx.now })]));
+    const editorAccess = (held: boolean): ApplyOptions => ({
+      access: { userId: PIOTR, workspace: { id: RETAIL, name: "Retail Co – DWH", archived: false, role: "reviewer" }, catalogEditor: { organizationId: org, name: "InfoMate", held } },
+    });
+    const piotrsEntry = async () => ok(saveCatalogEntry(ctxOf(PIOTR), await entryState(target), { description: "By an editor.", examples: [], tags: "", owner: "Finance team" }));
+    await step("editors: a save by an editor", await piotrsEntry(), editorAccess(true));
+    answers["editors: the entry's owner"] = entryAt(await entriesOf(), target)?.owner_text ?? null;
+    await step("editors: take Piotr's right away", ok(setCatalogEditors(ctxOf(LUKASZ), await editorsState(), { organizationId: org, editors: [], known: await known() })));
+    const later = ok(saveCatalogEntry(ctxOf(PIOTR), await entryState(target), { description: "Once more.", examples: [], tags: "" }));
+    await step("editors: a save after the right was taken", later, editorAccess(true));
+    await step("editors: grant Piotr again", ok(setCatalogEditors(ctxOf(LUKASZ), await editorsState(), { organizationId: org, editors: [PIOTR], known: await known() })));
+    answers["editors: rows after granting again"] = (await editorsNow()).map((e) => [e.user_id === PIOTR, e.deleted_at === null]);
   }
   return answers;
 }
@@ -531,6 +563,21 @@ const EXPECTED: Record<string, unknown> = {
   "catalog: entry after the undo": "Changed.",
   "catalog: an empty save removes it": { ok: true },
   "catalog: entry after the removal": null,
+  // slice 44
+  "editors: InfoMate's InfoCatalog licence": { ok: true },
+  "editors: grant Piotr": { ok: true },
+  "editors: live after the grant": [[true, true]],
+  "editors: Piotr writes in Retail as an editor": true,
+  "editors: a second live row": { ok: false, code: "conflict", message: "This already exists" },
+  "editors: a save by an editor": { ok: true },
+  "editors: the entry's owner": "Finance team",
+  "editors: take Piotr's right away": { ok: true },
+  "editors: a save after the right was taken": { ok: false, code: "forbidden", message: editorChangedMessage("InfoMate") },
+  "editors: grant Piotr again": { ok: true },
+  "editors: rows after granting again": [
+    [true, false],
+    [true, true],
+  ],
 };
 
 describe("the writes on the local adapter (S30-10)", () => {

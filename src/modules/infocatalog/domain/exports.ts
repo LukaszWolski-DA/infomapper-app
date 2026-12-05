@@ -10,6 +10,7 @@ import type { CatalogDetails } from "@/domain/catalog/details";
 import { COLUMN_LABELS, type ColumnKey, type ShowKey, type TableRows } from "./lineage-table";
 import type { ImpactView, LineageView } from "./lineage-view";
 import { BOX_TEXTS, type CatalogBoxView } from "./entry-view";
+import { RESP_TEXTS, type ResponsibilityView, type RoleView } from "./responsibility-view";
 
 export const GENERATOR = "InfoMapper (InfoCatalog)";
 export const NO_DEFINITION = "_No definition in the model yet._";
@@ -59,6 +60,8 @@ export interface ItemExportInput {
   readonly timeText: (iso: string) => string;
   /** Slice 42 (S42-05): the Catalog box as the reader receives it (a reader's has no real value on personal data). */
   readonly catalog: CatalogBoxView;
+  /** Slice 44 (S44-05): who answers for it; null or absent for a kind without ("## Responsibility" left out). */
+  readonly responsibility?: ResponsibilityView | null;
 }
 
 const DEFINITION_TITLES = ["Definition", "Description"];
@@ -95,8 +98,26 @@ export function itemMarkdown(x: ItemExportInput): ExportFile {
     blocks.push("## Impact", "What depends on it.");
     blocks.push(x.impact.layers.length ? x.impact.layers.map((l) => `- **${escapeText(l.title)}:** ${l.count.toLocaleString("en")}`).join("\n") : escapeText("Nothing depends on it yet."));
   }
+  if (x.responsibility) blocks.push("## Responsibility", responsibilityLines(x.responsibility));
   blocks.push("## Catalog", ...catalogBlocks(x.catalog, x.timeText));
   return markdownFile(join(blocks), x.name);
+}
+
+/** Slice 44 (S44-05): "- **Owner:** {text} ({where})" and "- **Data steward:** …", "Not set" when empty. */
+function responsibilityLines(r: ResponsibilityView): string {
+  const line = (label: string, v: RoleView) => {
+    if (!v.text) return `- **${label}:** ${RESP_TEXTS.notSet}`;
+    const where =
+      v.from === "here"
+        ? RESP_TEXTS.setHere
+        : v.from === "parent"
+          ? `${RESP_TEXTS.inheritedFrom} ${v.source?.name ?? ""}`
+          : v.from === "target"
+            ? `${RESP_TEXTS.targetBefore} ${v.source?.name ?? ""}${RESP_TEXTS.targetAfter}`
+            : "from InfoMapper";
+    return `- **${label}:** ${escapeText(v.text)} (${escapeText(where)})`;
+  };
+  return [line(RESP_TEXTS.owner, r.owner), line(RESP_TEXTS.steward, r.steward)].join("\n");
 }
 
 /**

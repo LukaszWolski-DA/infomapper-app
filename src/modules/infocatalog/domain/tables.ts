@@ -6,12 +6,17 @@ import type { BaselineFlag } from "@/domain/baseline/tables";
 import type { ModuleTableClass } from "@/domain/commands/undo";
 import { ENTRY_ITEM_COLUMNS, ENTRY_ITEM_TABLES, type InfoCatalogTable } from "./types";
 
-export const INFOCATALOG_BASELINE: Readonly<Record<InfoCatalogTable, BaselineFlag>> = { catalog_entry: "out" };
+// Slice 44: the catalog editors are an organization setting, outside undo (as `organization_member` and the licences) and
+// never in a baseline.
+export const INFOCATALOG_BASELINE: Readonly<Record<InfoCatalogTable, BaselineFlag>> = { catalog_entry: "out", catalog_editor: "out" };
 
 export const INFOCATALOG_UNDO: Readonly<Record<InfoCatalogTable, ModuleTableClass>> = {
   catalog_entry: {
     parents: ENTRY_ITEM_COLUMNS.map((c) => [c, ENTRY_ITEM_TABLES[c]] as const),
     noun: "catalog entry",
     ownSteps: false,
+    // slice 44: an image written before slice 44 had no owner or steward
+    defaults: { owner_text: null, steward_text: null },
   },
+  catalog_editor: "outside undo",
 };

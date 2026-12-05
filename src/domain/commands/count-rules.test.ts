@@ -111,4 +111,12 @@ describe("the count rules inside the write (slice 30, F5)", () => {
   it("a write within one workspace needs no organization lock", () => {
     expect(needsOrganizationLock([w({ kind: "update", table: "project", before: {}, row: {} })])).toBe(false);
   });
+
+  it("a row of an organization's own table (slice 44: the catalog editors) takes the organization's lock", () => {
+    expect(needsOrganizationLock([w({ kind: "insert", table: "catalog_editor", row: { id: "e", organization_id: O, user_id: U } })])).toBe(true);
+    expect(needsOrganizationLock([w({ kind: "update", table: "catalog_editor", before: { organization_id: O }, row: { organization_id: O, deleted_at: "t" } })])).toBe(true);
+    // a workspace's module row is no organization's, nor is a workspace's own row
+    expect(needsOrganizationLock([w({ kind: "update", table: "catalog_entry", before: {}, row: { workspace_id: "w", organization_id: O } })])).toBe(false);
+    expect(needsOrganizationLock([w({ kind: "update", table: "workspace", before: {}, row: { id: "w", organization_id: O } })])).toBe(false);
+  });
 });

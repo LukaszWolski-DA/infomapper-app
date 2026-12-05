@@ -23,11 +23,13 @@ import { STATUS_NAMES } from "@/domain/model/requirements";
 import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import type { ModuleTable } from "@/domain/types";
 
-export type FacetKey = "class" | "status" | "system" | "gap";
+export type FacetKey = "class" | "status" | "system" | "owner" | "gap";
 export const FACETS: readonly { key: FacetKey; label: string }[] = [
   { key: "class", label: "Classification" },
   { key: "status", label: "Status" },
   { key: "system", label: "System" },
+  // slice 44 (S44-04): every effective owner and steward, own and inherited, together; grouped by folding (R2 b)
+  { key: "owner", label: "Owner or steward" },
   { key: "gap", label: "Gaps" },
 ];
 
@@ -76,9 +78,10 @@ export function parseFilter(raw: string): string | null {
       const [of, status] = value.split(".");
       return of && status && STATUS_GROUPS[of]?.words[status] ? raw : null;
     }
-    case "system": {
+    case "system":
+    case "owner": {
       const v = foldText(value).trim();
-      return v ? `system:${v}` : null;
+      return v ? `${key}:${v}` : null;
     }
     case "gap":
       return GAP_WORDS[value] ? raw : null;
@@ -144,6 +147,13 @@ export function workspaceFacetValues(snapshot: WorkspaceSnapshot<ModuleTable>, i
       for (const s of lineage.index.systemsOf(target)) {
         const name = systems.get(s);
         if (name) values.push({ token: `system:${foldText(name)}`, label: name });
+      }
+    // Owner or steward (slice 44): the item's effective names, each once
+    if (item.people)
+      for (const name of [item.people.owner, item.people.steward]) {
+        if (!name) continue;
+        const token = `owner:${foldText(name)}`;
+        if (!values.some((v) => v.token === token)) values.push({ token, label: name });
       }
     // Gaps
     if (DEFINED_KINDS.has(item.kind) && !item.definition?.trim()) values.push({ token: "gap:nodef", label: GAP_WORDS.nodef! });

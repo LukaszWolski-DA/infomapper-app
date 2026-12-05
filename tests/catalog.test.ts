@@ -20,7 +20,7 @@ const rows = db as unknown as Record<string, unknown[]>;
 const modules = Object.fromEntries(CATALOG_TABLES.map((t) => [t, rows[t] ?? []])) as never;
 const snapshotOf = (ws: string, data: DevDb = db) => workspaceSnapshotOf<ModuleTable>(data as unknown as StoredRows, ws, modules)!;
 const retail = snapshotOf(SEED_IDS.wsRetailDwh);
-const read = (snapshots: WorkspaceSnapshot<ModuleTable>[]) => ({ organization: { id: SEED_IDS.orgInfoMate, name: "InfoMate", workspaces: [] }, snapshots });
+const read = (snapshots: WorkspaceSnapshot<ModuleTable>[]) => ({ organization: { id: SEED_IDS.orgInfoMate, name: "InfoMate", workspaces: [], editor: false }, snapshots });
 const kinds = (items: readonly CatalogItem[]) => items.reduce<Record<string, number>>((n, i) => ({ ...n, [i.kind]: (n[i.kind] ?? 0) + 1 }), {});
 
 describe("InfoMapper's kinds (C2, C3)", () => {

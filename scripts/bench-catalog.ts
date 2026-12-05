@@ -14,7 +14,11 @@
 // Slice 42, step 6: InfoCatalog's entries on a third of each workspace's entities, attributes, source tables, source
 // columns and mappings (a description of about 200 characters, two examples, two or three tags of a list of 30), unless
 // BENCH_ENTRIES=0; timed besides: a "#" search, the save (`catalogEntryState`, `saveCatalogEntry` and the store's write)
-// and the organization's tags (`catalog.organizationTags`).
+// and the organization's tags (`catalog.organizationTags`; since slice 44 `catalog.organizationSuggestions`, with the names).
+// Slice 44, step 6: owners and stewards, set mostly on parents so most values are inherited (unless BENCH_PEOPLE=0):
+// every source system an owner and a steward; every second entity and source table entry an owner, every third a
+// steward; one attribute and column entry in ten an owner of its own; 40 names. Timed besides: a search with the facet
+// "Owner or steward" ticked and with the condition "has no owner", and how many items end with an effective owner.
 // Run: npx tsx scripts/bench-catalog.ts
 //      BENCH_PG=postgres://user@127.0.0.1:<port>/<empty database> npx tsx scripts/bench-catalog.ts   (also Postgres;
 //      a database on this machine only, emptied first, never infomapper-dev)
@@ -94,7 +98,10 @@ function model(workspaces: number): DevDb {
   for (let c = 2; c <= workspaces; c++) cloneWorkspace(db, LARGE_IDS.workspace, c, clock);
   const iso = at.toISOString();
   db.organization_licence!.push({ id: uuidv7(clock.t++), version: 1, created_at: iso, created_by: SEED_IDS.userLukasz, updated_at: iso, updated_by: SEED_IDS.userLukasz, deleted_at: null, organization_id: SEED_IDS.orgInfoMate, module: "infocatalog" });
-  if (process.env.BENCH_ENTRIES !== "0") addEntries(db, clock, iso);
+  if (process.env.BENCH_ENTRIES !== "0") {
+    addEntries(db, clock, iso);
+    addSystemPeople(db, clock, iso);
+  }
   return db as unknown as DevDb;
 }
 
@@ -119,6 +126,7 @@ function addEntries(db: Record<string, Row[]>, clock: { t: number }, iso: string
         ],
         // the n-th entry: every tag of the 30 used about as often (k itself is always 1 more than a multiple of 3)
         tags: ((n) => [TAGS[n % 30]!, TAGS[(n * 7 + 3) % 30]!, ...(n % 2 ? [TAGS[(n * 11 + 5) % 30]!] : [])])(entries.length).filter((t, i, all) => all.indexOf(t) === i),
+        ...peopleFor(table, entries.length),
         version: 1,
         created_at: iso,
         created_by: SEED_IDS.userAnna,
@@ -127,6 +135,42 @@ function addEntries(db: Record<string, Row[]>, clock: { t: number }, iso: string
         deleted_at: null,
       });
     }
+  }
+}
+
+/** Slice 44, step 6: 40 names, owners and stewards mostly on parents (entities, tables, every system), a few on children. */
+const PEOPLE = Array.from({ length: 40 }, (_, i) => (i === 0 ? "Finance team" : `Data team ${i}`));
+const PEOPLE_ON = process.env.BENCH_PEOPLE !== "0";
+function peopleFor(table: string, n: number): { owner_text: string | null; steward_text: string | null } {
+  if (!PEOPLE_ON) return { owner_text: null, steward_text: null };
+  const parent = table === "entity" || table === "source_table";
+  return {
+    owner_text: (parent && n % 2 === 0) || (!parent && table !== "mapping" && n % 10 === 0) ? PEOPLE[n % 40]! : null,
+    steward_text: parent && n % 3 === 0 ? PEOPLE[(n * 7 + 1) % 40]! : null,
+  };
+}
+
+/** Every source system an entry with an owner and a steward (the top of the source chain). */
+function addSystemPeople(db: Record<string, Row[]>, clock: { t: number }, iso: string): void {
+  if (!PEOPLE_ON) return;
+  const entries = (db.catalog_entry ??= []);
+  for (const [i, s] of (db.source_system ?? []).filter((x) => !x.deleted_at).entries()) {
+    entries.push({
+      id: uuidv7(clock.t++),
+      workspace_id: s.workspace_id,
+      ...Object.fromEntries(ITEM_COLUMNS.map((c) => [c, c === "source_system_id" ? s.id : null])),
+      description: null,
+      examples: [],
+      tags: [],
+      owner_text: PEOPLE[i % 40]!,
+      steward_text: PEOPLE[(i + 20) % 40]!,
+      version: 1,
+      created_at: iso,
+      created_by: SEED_IDS.userAnna,
+      updated_at: iso,
+      updated_by: SEED_IDS.userAnna,
+      deleted_at: null,
+    });
   }
 }
 
@@ -146,6 +190,13 @@ async function measureLineage(read: CatalogRead<ModuleTable>): Promise<void> {
   const lineage = l.index.lineageOf(target)!;
   console.log(`      lineage: ${lineage.tables.length} tables, ${lineage.columns.length} columns, ${lineage.attributes.length} attributes, ${lineage.requirements.length} requirements`);
   const items = read.snapshots.map((s) => workspaceCatalogItems(s));
+  // slice 44, step 6: how many items have an effective owner or steward, and how many of those are inherited
+  {
+    const all = items.flat().filter((i) => i.people);
+    const withOwner = all.filter((i) => i.people!.owner).length;
+    const withSteward = all.filter((i) => i.people!.steward).length;
+    console.log(`      people: ${all.length.toLocaleString("en")} items with Responsibility, ${withOwner.toLocaleString("en")} with an owner, ${withSteward.toLocaleString("en")} with a steward`);
+  }
   // slice 40, step 4: the facets' parts over the same read (pure): every item's values, then the counts and the keep
   let values = new Map<string, FacetValue[]>();
   await time("the facets' values of every item (workspaceFacetValues, with each workspace's lineage built)", () => {
@@ -242,6 +293,9 @@ async function measure(side: string, raw: DataStore): Promise<void> {
     ["a, two conditions", "a", [], TWO],
     ["customer, two conditions", "customer", [], TWO],
     ["a, a facet and two conditions", "a", ["gap:nodef"], TWO],
+    // slice 44, step 6
+    ["a, Owner or steward = Finance team", "a", ["owner:finance team"], []],
+    ["a, has no owner", "a", [], ["no.people.role:owner"]],
   ];
   for (const [label, q, filters, conditions] of filtered) {
     let shown = 0;
@@ -306,7 +360,7 @@ async function measure(side: string, raw: DataStore): Promise<void> {
   const entries = once.snapshots.reduce((n, s) => n + ((s.modules as unknown as Record<string, readonly unknown[]>).catalog_entry ?? []).length, 0);
   console.log(`    ${entries.toLocaleString("en")} catalog entries`);
   let tags = 0;
-  await time("the organization's tags (catalog.organizationTags)", async () => (tags = (await store.catalog.organizationTags(SEED_IDS.userLukasz, unlocked, SEED_IDS.orgInfoMate, "catalog_entry")).length));
+  await time("the organization's suggestions (catalog.organizationSuggestions)", async () => (tags = (await store.catalog.organizationSuggestions(SEED_IDS.userLukasz, unlocked, SEED_IDS.orgInfoMate, "catalog_entry")).tags.length));
   console.log(`      ${tags.toLocaleString("en")} entries' tag lists`);
   if (side === "local adapter" && retail && customer) {
     const ref = `entity:${retail.workspace.id}:${customer.id}`;

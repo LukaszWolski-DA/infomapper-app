@@ -140,3 +140,62 @@ describe("catalogWritable (slice 42, S42-02, S42-06)", () => {
     expect(out[0]!.workspaces.map((w) => [w.name, w.writable])).toEqual([["A shown", false], ["B mine", true]]);
   });
 });
+
+describe("catalogWritable with catalog editors (slice 44, S44-03)", () => {
+  const editorRow = (over: Partial<{ organization_id: string; user_id: string; deleted_at: string | null }> = {}) => ({ organization_id: ids.org, user_id: ids.actor, deleted_at: null, ...over });
+  const roles = [undefined, "owner", "admin", "modeler", "reviewer", "reader"] as const;
+
+  it("lets an editor write in every readable workspace that is not archived, whatever the role; the role alone as before", () => {
+    // B mine: the role (or none: then it is not read unless shown); A shown: no role; C hidden: never read
+    for (const role of roles) {
+      for (const editor of [false, true]) {
+        for (const shown of [false, true]) {
+          for (const isArchived of [false, true]) {
+            const input = base({
+              workspaces: [workspace({ name: "B mine", catalog_shown: shown, ...(isArchived ? archived : {}) }), workspace({ id: WS3, name: "C hidden" })],
+              workspaceMembers: role ? [member(role)] : [],
+              editors: editor ? [editorRow()] : [],
+            });
+            const readsIt = !!role || shown;
+            const byRole = !!role && ["owner", "admin", "modeler"].includes(role);
+            const expected = readsIt && !isArchived && (byRole || editor);
+            expect(catalogWritable(input, ids.ws), `role ${role ?? "none"}, editor ${editor}, shown ${shown}, archived ${isArchived}`).toBe(expected);
+            expect(catalogWritable(input, WS3)).toBe(false);
+            expect(catalogReadable(input)[0]!.editor).toBe(editor);
+          }
+        }
+      }
+    }
+  });
+
+  it("gives nothing to a guest, a person who left the organization, without the licence or with the organization locked", () => {
+    const shown = [workspace({ catalog_shown: true })];
+    // a guest: a role, no membership; a person who left: no membership, the row stays
+    expect(catalogWritable(base({ memberships: [], workspaceMembers: [member("reader")], editors: [editorRow()] }), ids.ws)).toBe(false);
+    expect(catalogWritable(base({ memberships: [], workspaceMembers: [], workspaces: shown, editors: [editorRow()] }), ids.ws)).toBe(false);
+    expect(catalogWritable(base({ licences: [], workspaces: shown, workspaceMembers: [], editors: [editorRow()] }), ids.ws)).toBe(false);
+    expect(catalogWritable(base({ unlocked: new Set(), workspaces: shown, workspaceMembers: [], editors: [editorRow()] }), ids.ws)).toBe(false);
+  });
+
+  it("reads only the person's live row of that organization", () => {
+    const shown = { workspaces: [workspace({ catalog_shown: true })], workspaceMembers: [] };
+    expect(catalogWritable(base({ ...shown, editors: [editorRow({ deleted_at: T0 })] }), ids.ws)).toBe(false);
+    expect(catalogWritable(base({ ...shown, editors: [editorRow({ user_id: ids.someoneElse })] }), ids.ws)).toBe(false);
+    expect(catalogWritable(base({ ...shown, editors: [editorRow({ organization_id: ids.otherOrg })] }), ids.ws)).toBe(false);
+    expect(catalogWritable(base({ ...shown, editors: [editorRow()] }), ids.ws)).toBe(true);
+  });
+
+  it("makes an editor of one organization no editor of another", () => {
+    const input = base({
+      memberships: [organizationMember(), organizationMember({ organization_id: ids.otherOrg })],
+      licences: [licence(), licence({ id: "01900000-0000-7000-8000-000000000901", organization_id: ids.otherOrg })],
+      workspaceMembers: [],
+      editors: [editorRow()],
+    });
+    const out = catalogReadable(input);
+    expect(out.map((o) => [o.name, o.editor, o.workspaces.map((w) => [w.name, w.writable])])).toEqual([
+      ["InfoMate", true, [["A shown", true]]],
+      ["Retail Co", false, [["Retail's", false]]],
+    ]);
+  });
+});
