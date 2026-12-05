@@ -19,7 +19,8 @@ import { stereotypeIndex } from "@/domain/model/stereotypes";
 import { useToast } from "@/ui/components/toast";
 import { RichTextField } from "@/ui/rich-text/rich-text-field";
 import { DeleteEntityDialog } from "./delete-entity-dialog";
-import { Actions, Field, fieldKey, Fold, Hint, Li, LongList, TextField, useChoice } from "./fields";
+import { Actions, Field, fieldKey, Fold, Hint, Kind, Li, LongList, TextField, useChoice } from "./fields";
+import { ShowOnCanvas } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { ItemLabels } from "./item-labels";
@@ -93,7 +94,7 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
 
   return (
     <div data-testid="panel-entity">
-      <div className="mb-1.5 text-[11.5px] text-im-ink-3">Entity</div>
+      <Kind action={<ShowOnCanvas target={{ t: "entity", id: e.id }} />}>Entity</Kind>
       {/* slice 20 (PRD item 6): its own model checks and its attributes' */}
       <ChecksBox of={{ t: "entity", id: e.id }} />
       <Field label="Name" htmlFor="f-en">

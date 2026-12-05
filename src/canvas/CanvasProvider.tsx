@@ -46,11 +46,16 @@ export function CanvasProvider({ children, userId = "" }: { children: ReactNode;
   const undo = useRef<UndoHooks | null>(null);
   const [mode, setMode] = useState<CanvasMode>(null);
   const [layoutKey, setLayoutKey] = useState("");
-  const [flash, setFlash] = useState<{ rowId: string; n: number } | null>(null);
+  const [flash, setFlash] = useState<CanvasUiApi["flash"]>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flashRow = useCallback((rowId: string) => {
     if (flashTimer.current) clearTimeout(flashTimer.current);
     setFlash((f) => ({ rowId, n: (f?.n ?? 0) + 1 }));
+    flashTimer.current = setTimeout(() => setFlash(null), 700);
+  }, []);
+  const flashBox = useCallback((box: { x: number; y: number; w: number; h: number }) => {
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    setFlash((f) => ({ box, n: (f?.n ?? 0) + 1 }));
     flashTimer.current = setTimeout(() => setFlash(null), 700);
   }, []);
 
@@ -101,7 +106,9 @@ export function CanvasProvider({ children, userId = "" }: { children: ReactNode;
       place: (target, rows, options) => handle.current?.place(target, rows, options) ?? Promise.resolve(null),
       remove: (cardId) => handle.current?.remove(cardId),
       centerOn: (cardId) => handle.current?.centerOn(cardId),
-      showPlace: (sel) => handle.current?.showPlace(sel) ?? null,
+      showPlace: (sel, view) => handle.current?.showPlace(sel, view) ?? null,
+      show: (target, options) => handle.current?.show(target, options) ?? false,
+      leaveForJump: () => handle.current?.leaveForJump(),
       freeSpot: () => handle.current?.freeSpot() ?? { x: 40, y: 40 },
       besideSpot: (anchorCardId, height, side, gap) => handle.current?.besideSpot(anchorCardId, height, side, gap) ?? null,
       registerCanvas: (h) => {
@@ -156,6 +163,7 @@ export function CanvasProvider({ children, userId = "" }: { children: ReactNode;
       addToCanvas: (target, rows) => handle.current?.addToCanvas(target, rows),
       flash,
       flashRow,
+      flashBox,
       mode,
       setMode,
       host: () => host.current,
@@ -171,7 +179,7 @@ export function CanvasProvider({ children, userId = "" }: { children: ReactNode;
       hideResolved,
       setHideResolved,
     }),
-    [overviewOpen, toggleOverview, notation, setNotation, selection, holder, mode, flash, flashRow, layoutKey, hideResolved, setHideResolved],
+    [overviewOpen, toggleOverview, notation, setNotation, selection, holder, mode, flash, flashRow, flashBox, layoutKey, hideResolved, setHideResolved],
   );
 
   return (

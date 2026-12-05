@@ -1,9 +1,10 @@
 // The project home's model checks (slice 20, PRD items 1–2, B1, F; Łukasz's step 2 decisions): the entities on the
-// project's canvases are the scope (Q1); each line opens the project's first canvas, in its order, that shows the line's
-// first entity, else one that shows any entity it names, else the project's first canvas (prototype `goCheck`, F17), at
-// the line's object (`?entity=`, `?row=`, `?rel=`, `?ext=`). The page renders 20 lines per group; "Show all" reads the
+// project's canvases are the scope (Q1); each line opens the project's canvas that shows most of the entities it names
+// (slice 47, D-98: ties to the earlier one in the project's order), else the project's first canvas, at the line's object
+// (`?entity=`, `?row=`, `?rel=`, `?ext=`), which the canvas shows by its one show function. The page renders 20 lines per group; "Show all" reads the
 // rest through `projectChecksAction`, which computes the same here. Server only.
 
+import { bestCanvas } from "@/domain/canvas/show";
 import { moduleHomeData } from "@/compose";
 import type { Uuid } from "@/domain/ids";
 import { lineOf, modelChecks, projectScope, type CheckGroup, type CheckRef, type ModelChecks } from "@/domain/model/checks";
@@ -58,13 +59,13 @@ export function homeChecks(
   limit = HOME_LINES,
   only?: string,
 ): HomeChecks {
-  const shows = new Map<Uuid, Set<Uuid>>(where.canvasIds.map((id) => [id, new Set()]));
-  for (const i of where.items) if (i.deleted_at === null && i.entity_id) shows.get(i.canvas_id)?.add(i.entity_id);
-  const canvasOf = (entities: readonly Uuid[]): Uuid => {
-    const order = [...shows];
-    const first = entities[0];
-    return (order.find(([, s]) => first && s.has(first)) ?? order.find(([, s]) => entities.some((e) => s.has(e))) ?? order[0])?.[0] ?? where.canvasIds[0]!;
-  };
+  // slice 47 (D-98): the project's canvas that shows most of the line's entities, ties to the earlier one in the
+  // project's order (was: the first showing its first entity); none shows any: the project's first canvas
+  const canvasesOf: Record<Uuid, Uuid[]> = {};
+  const inProject = new Set(where.canvasIds);
+  for (const i of where.items) if (i.deleted_at === null && i.entity_id && inProject.has(i.canvas_id)) (canvasesOf[i.entity_id] ??= []).push(i.canvas_id);
+  const ranked = where.canvasIds.map((id, rank) => ({ id, rank }));
+  const canvasOf = (entities: readonly Uuid[]): Uuid => bestCanvas(entities, canvasesOf, ranked, null) ?? where.canvasIds[0]!;
   const group = (g: CheckGroup): HomeCheckGroup => ({
     id: g.id,
     title: g.title,

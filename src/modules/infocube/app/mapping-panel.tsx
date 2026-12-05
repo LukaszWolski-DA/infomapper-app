@@ -42,6 +42,7 @@ import { addCubeMappingInputAction, removeCubeMappingInputAction, retargetCubeMa
 import { useCubeMappingDelete, useMappingIndex } from "./canvas-ext";
 import { ruleFocus } from "./rule-focus";
 import { ChecksBox } from "@/app/_panels/checks-box";
+import { entityEnds, ShowOnCanvas, useOtherEnd } from "@/app/_panels/show-on-canvas";
 import { CHECK_MAPPING_KIND } from "../domain/checks";
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { cn } from "@/ui/lib/utils";
@@ -90,6 +91,7 @@ export function CubeMappingPanel({ id }: { id: Uuid }) {
 
 function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
   const p = usePanel();
+  const otherEnd = useOtherEnd();
   const ui = useContext(CanvasUiCtx);
   const toast = useToast();
   const { saveRow, saveRows } = useAction();
@@ -99,6 +101,19 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
   const inputs = index.inputsOf(id);
   const target = index.attribute(m.attribute_id);
   const ref = (expectedVersion: number) => ({ mappingId: m.id, expectedVersion });
+  // slice 47 (S47-05, A4): a pill places its end beside the other end's card, or shows it when it is here
+  const targetCard = target ? p.cardOf(target.entity_id) : null;
+  const inputEnd = (attributeId: Uuid) =>
+    otherEnd({ ends: entityEnds(p.ix, [index.attribute(attributeId)?.entity_id]), anchor: targetCard, side: "left", show: { t: "attribute", id: attributeId }, open: () => p.goAttribute(attributeId) });
+  const targetEnd = target
+    ? otherEnd({
+        ends: entityEnds(p.ix, [target.entity_id]),
+        anchor: inputs.map((i) => p.cardOf(index.attribute(i.attribute_id)?.entity_id ?? "")).find((c) => c) ?? null,
+        side: "right",
+        show: { t: "attribute", id: target.id },
+        open: () => p.goAttribute(target.id),
+      })
+    : null;
   const focusRule = () => setTimeout(() => document.getElementById(RULE_ID)?.focus(), 0);
 
   // "Edit transformation rule…" and the like: the cursor goes into the rule once it can take it
@@ -156,7 +171,7 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
 
   return (
     <div data-testid="panel-cube-mapping" data-mapping={id} data-status={m.status} data-version={m.version}>
-      <Kind>
+      <Kind action={<ShowOnCanvas target={{ t: "ext", kind: CHECK_MAPPING_KIND, id: m.id }} />}>
         Dimensional mapping{" "}
         <span className="stereo cube inline-flex items-center gap-1 font-medium">
           <CubeIcon />
@@ -169,8 +184,9 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
         <span className="flex min-w-0 flex-col gap-1">
           {inputs.map((i) => {
             const a = index.attribute(i.attribute_id);
+            const end = inputEnd(i.attribute_id);
             return (
-              <button key={i.id} type="button" className={pillClass} onClick={() => p.goAttribute(i.attribute_id)} data-testid="trace-input">
+              <button key={i.id} type="button" className={pillClass} onClick={end.run} title={end.title} data-testid="trace-input" data-end={end.kind}>
                 <small className="block text-[10.5px] opacity-80">{a ? index.entity(a.entity_id)?.name : ""}</small>
                 <b className="block truncate font-medium">{a?.name}</b>
               </button>
@@ -180,7 +196,7 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
         <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-im-ink-3 stroke-[1.6]" aria-hidden>
           <path d="M2.5 8h11M9.5 4l4 4-4 4" />
         </svg>
-        <button type="button" className={`${pillClass} shadow-[inset_0_0_0_1px_var(--im-ink-3)]`} onClick={() => target && p.goAttribute(target.id)} data-testid="trace-target">
+        <button type="button" className={`${pillClass} shadow-[inset_0_0_0_1px_var(--im-ink-3)]`} onClick={targetEnd?.run} title={targetEnd?.title} data-testid="trace-target" data-end={targetEnd?.kind}>
           <small className="block text-[10.5px] opacity-80">{target ? index.entity(target.entity_id)?.name : ""}</small>
           <b className="block truncate font-medium">{target?.name}</b>
         </button>

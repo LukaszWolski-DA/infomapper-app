@@ -24,6 +24,7 @@ import { LOGICAL_TYPES, type Attribute, type LogicalType } from "@/domain/types"
 import { useToast } from "@/ui/components/toast";
 import { RichTextField } from "@/ui/rich-text/rich-text-field";
 import { Actions, attributeDeleteParts, ConfirmDelete, Field, Flag, GroupedSelect, Hint, fieldKey, Kind, Li, Note, Fold, LongList, TextField, TypeDot, useChoice, useDraft, DraftLine, type FieldSave } from "./fields";
+import { OtherEndButton, ShowOnCanvas, tableEnds, useOtherEnd } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { inputVariants } from "@/ui/components/input";
 import { usePanel } from "./inspector";
@@ -67,6 +68,7 @@ const toNumber = (v: string): number | null => (v.trim() === "" ? null : Number(
 
 export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
   const p = usePanel();
+  const otherEnd = useOtherEnd();
   const move = useMoveAttribute(p.ix, p.workspaceId);
   const ui = useContext(CanvasUiCtx);
   const { run, saveRow, saveRows } = useAction();
@@ -135,7 +137,7 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
   const position = siblings.findIndex((x) => x.id === a.id) + 1;
   return (
     <div data-testid="panel-attribute" data-version={a.version}>
-      <Kind>
+      <Kind action={<ShowOnCanvas target={{ t: "attribute", id: a.id }} />}>
         Attribute of{" "}
         <button
           type="button"
@@ -296,7 +298,18 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
             testId="list-attribute-mappings"
             text={(m) => inputsLabel(ix, m.id)}
             render={(m) => (
-              <Li key={m.id} onClick={() => p.goMapping(m.id)} meta={`${m.kind === "transform" ? "ƒ " : ""}${STATUS_LABEL[m.status]}`}>
+              <Li
+                key={m.id}
+                onClick={() => p.goMapping(m.id)}
+                meta={`${m.kind === "transform" ? "ƒ " : ""}${STATUS_LABEL[m.status]}`}
+                aside={(() => {
+                  // slice 47 (S47-05): the source tables it reads, placed left of this entity's card or shown
+                  const columns = (ix.inputsOf.get(m.id) ?? []).map((i) => i.source_column_id);
+                  if (!columns.length) return undefined;
+                  const end = otherEnd({ ends: tableEnds(ix, columns), anchor: p.cardOf(a.entity_id), side: "left", show: { t: "column", id: columns[0]! }, open: () => p.goColumn(columns[0]!) });
+                  return <OtherEndButton end={end} label={inputsLabel(ix, m.id)} />;
+                })()}
+              >
                 <span className="flex items-center gap-2">
                   <TypeDot ok={typeCheckOf(ix, m).ok} />
                   <span className="truncate font-mono text-xs">{inputsLabel(ix, m.id)}</span>

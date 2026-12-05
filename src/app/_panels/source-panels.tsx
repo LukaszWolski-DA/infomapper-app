@@ -23,6 +23,7 @@ import type { SourceColumn, SourceRelationship, SourceTable } from "@/domain/typ
 import { STATUS_LABEL } from "./attribute-panel";
 import { ClassificationsSection, DataVaultReading, SourceNote } from "./classifications";
 import { Actions, Field, Fold, GroupedSelect, Hint, Kind, Li, LongList, TypeDot } from "./fields";
+import { entityEnds, OtherEndButton, ShowOnCanvas, useOtherEnd } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { ItemLabels } from "./item-labels";
@@ -103,7 +104,7 @@ export function SourceTablePanel({ table: t, cardId }: { table: SourceTable; car
 
   return (
     <div data-testid="panel-source-table">
-      <Kind>
+      <Kind action={<ShowOnCanvas target={{ t: "table", id: t.id }} />}>
         <span data-testid="source-table-kind">
           {KIND_OF[t.object_type](t)} of{" "}
           {system ? (
@@ -280,6 +281,7 @@ function RelationshipLi({ r, tableId }: { r: SourceRelationship; tableId: string
 /** A column, with or without its table's card on this canvas; the table chip goes to the table (slice 4a fallback). */
 export function SourceColumnPanel({ column: c }: { column: SourceColumn }) {
   const p = usePanel();
+  const otherEnd = useOtherEnd();
   const { saveRow } = useAction();
   const table = p.ix.table.get(c.source_table_id)!;
   const mappings = mappingsOfColumn(p.ix, c.id);
@@ -295,7 +297,7 @@ export function SourceColumnPanel({ column: c }: { column: SourceColumn }) {
 
   return (
     <div data-testid="panel-source-column">
-      <Kind>
+      <Kind action={<ShowOnCanvas target={{ t: "column", id: c.id }} />}>
         Column of{" "}
         <button
           type="button"
@@ -350,7 +352,24 @@ export function SourceColumnPanel({ column: c }: { column: SourceColumn }) {
             items={mappings}
             text={(m) => attributeLabel(p.ix, m.attribute_id)}
             render={(m) => (
-              <Li key={m.id} onClick={() => p.goMapping(m.id)} meta={STATUS_LABEL[m.status]}>
+              <Li
+                key={m.id}
+                onClick={() => p.goMapping(m.id)}
+                meta={STATUS_LABEL[m.status]}
+                // slice 47 (S47-05): the entity it feeds, placed right of this table's card or its row shown
+                aside={
+                  <OtherEndButton
+                    end={otherEnd({
+                      ends: entityEnds(p.ix, [p.ix.attribute.get(m.attribute_id)?.entity_id]),
+                      anchor: p.cardOf(c.source_table_id),
+                      side: "right",
+                      show: { t: "attribute", id: m.attribute_id },
+                      open: () => p.goAttribute(m.attribute_id),
+                    })}
+                    label={attributeLabel(p.ix, m.attribute_id)}
+                  />
+                }
+              >
                 <span className="flex items-center gap-2">
                   <TypeDot ok={typeCheckOf(p.ix, m).ok} />
                   <span className="truncate">{attributeLabel(p.ix, m.attribute_id)}</span>

@@ -4,6 +4,32 @@ Branch `slice/47-navigation-to-the-canvas`, from `dev` at `015ebac` (PR 119's me
 [slice-47-navigation-to-the-canvas.md](slice-47-navigation-to-the-canvas.md); the entries for `docs/ideas.md`:
 [slice-47-ideas-to-append.md](slice-47-ideas-to-append.md) (appended at the closing).
 
+## Łukasz's decisions on step 1 (5 December 2026)
+
+- **A1:** "selected but not seen" is the cause. One shared show function, used by "Show on canvas", every model check
+  line and every arrival on a canvas.
+- **A2:** for readers and reviewers a hidden row's card opens in the browser only: nothing saved, no refusal.
+- **A3:** the threshold is 70 %; below it 100 %; an object that does not fit at 100 % is fitted at up to 100 %.
+- **A4:** an icon per row (place or show, its tooltip saying which); the row's click stays as it is. In both mapping
+  panels the trace pills place or show.
+- **A5:** D-38 changes for jumps only: a jump's history entry carries the view, so Back returns to the view before the
+  jump. Ordinary pans and zooms stay out of the history. If this costs much more than the rest of the slice, Łukasz is
+  told before it is built, and D-38 stays.
+- **A6:** a requirement whose card is not on the open canvas but whose scope is: its scope's cards fitted on this canvas.
+- **A7:** the button in the dimensional mapping panel too; not in the source system panel.
+- The decision is **D-98**. Before step 2, `origin/dev` (slice 44, `060e3ba`, tag `slice-44`) was merged into the branch
+  (`55c7283`, a merge, no conflicts).
+
+### The acceptance criteria as amended (S47-03, S47-05, S47-06)
+
+The PRD's section 6 stays as handed over; these three replace its rows.
+
+| ID | Criterion |
+| --- | --- |
+| S47-03 | **Zoom.** The zoom stays when it is 70 % or more; below 70 % it becomes 100 %. An object that does not fit the view at 100 % (a mapping's or a relationship's ends far apart, a tall card) is fitted at up to 100 %. |
+| S47-05 | **The other end.** In an attribute's and a column's panel (and InfoCube's feed lists), each row naming the other end has an icon that places its card beside the selected one (one undo step) or, when the card is on the canvas already, shows it; the icon's tooltip says which, and the row's own click stays as it was. In both mapping panels the trace pills place or show the end they name. Readers and reviewers: the icon shows the card when it is on the canvas and opens its panel otherwise. |
+| S47-06 | **History.** Every jump is a place in the browser's history: Back after a jump returns to the selection and the view (position and zoom) before it, on the same canvas or across canvases. Ordinary pans and zooms are not places. The jump itself is no undo step. |
+
 ## Step 1: the check against the code (5 December 2026)
 
 No application code, no migration, no change to any committed data file, no online database. Facts were read on `dev` at

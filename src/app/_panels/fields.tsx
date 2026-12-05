@@ -22,11 +22,20 @@ import { choiceLanded, choiceSettled, choiceShown, FieldDraft, storedBy, version
 import { dropDraft, isGone, keepDraft, markGone, takeDraft, unmarkGone, updateDraft } from "@/ui/field-drafts";
 import { guard, release } from "@/ui/leave-guard";
 
-export const Kind = ({ children }: { children: ReactNode }) => (
-  <div className="mb-1.5 text-[11.5px] text-im-ink-3" data-kind-line>
-    {children}
-  </div>
-);
+/** A panel's kind line; `action` (slice 47: "Show on canvas") stands at its right end, the line's text shrinking first. */
+export const Kind = ({ children, action }: { children: ReactNode; action?: ReactNode }) =>
+  action ? (
+    <div className="mb-1.5 flex min-w-0 items-center gap-2">
+      <div className="min-w-0 flex-1 text-[11.5px] text-im-ink-3" data-kind-line>
+        {children}
+      </div>
+      {action}
+    </div>
+  ) : (
+    <div className="mb-1.5 text-[11.5px] text-im-ink-3" data-kind-line>
+      {children}
+    </div>
+  );
 
 export const Section = ({ children }: { children: ReactNode }) => (
   <h3 className="mb-2 mt-5 text-xs font-semibold text-im-ink-2">{children}</h3>
@@ -645,6 +654,7 @@ export function Li({
   title,
   testId,
   physical,
+  aside,
 }: {
   children: ReactNode;
   meta?: ReactNode;
@@ -653,6 +663,8 @@ export function Li({
   testId?: string;
   /** Slice 38 (S38-05): the meta is physical names, the name wins (`ROW_NAME_WINS`); this is their full text, the meta's title. */
   physical?: string;
+  /** Slice 47: a control after the row (the other end's icon), outside the row's own button. */
+  aside?: ReactNode;
 }) {
   const body = (
     <>
@@ -668,6 +680,15 @@ export function Li({
     </>
   );
   const cls = "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left";
+  if (aside !== undefined && onClick)
+    return (
+      <div className="flex items-center gap-1 rounded-md hover:bg-im-hover">
+        <button type="button" className={`${cls} min-w-0 flex-1`} onClick={onClick} title={title} data-testid={testId}>
+          {body}
+        </button>
+        <span className="mr-1 flex flex-none items-center">{aside}</span>
+      </div>
+    );
   return onClick ? (
     <button type="button" className={`${cls} hover:bg-im-hover`} onClick={onClick} title={title} data-testid={testId}>
       {body}

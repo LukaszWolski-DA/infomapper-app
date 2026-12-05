@@ -12,6 +12,7 @@ import { CanvasUiCtx } from "@/canvas/context";
 import { relationshipSentences } from "@/domain/model/relationship-sentences";
 import type { CardinalityMax, CardinalityMin, Relationship } from "@/domain/types";
 import { Actions, ConfirmDelete, Field, fieldKey, Kind, Seg, TextField } from "./fields";
+import { ShowOnCanvas } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { PANEL_SECTIONS } from "@/compose/panels";
 import { usePanel } from "./inspector";
@@ -58,7 +59,7 @@ export function RelationshipPanel({ relationship: r }: { relationship: Relations
 
   return (
     <div data-testid="panel-relationship">
-      <Kind>Relationship</Kind>
+      <Kind action={<ShowOnCanvas target={{ t: "rel", id: r.id }} />}>Relationship</Kind>
       <ChecksBox of={{ t: "relationship", id: r.id }} />
       <h2 className="text-base font-semibold leading-snug">
         {from} and {to}
