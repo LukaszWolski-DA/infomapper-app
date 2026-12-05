@@ -1461,7 +1461,8 @@ December): the aliases in the data dictionary (below), 8, 5, 1, 6 and 12.
 9. **Delete removes the selected card from the canvas.** **Built in slice 46 (D-97).** On a selected entity or source card the Delete key removes the
    card from the canvas, not the object from the model (deleting from the model stays in the menus and panels, D-47).
    One undo step, with the toast's Undo; several selected cards at once.
-10. **Bring the mapped entity onto the canvas from the right panel.** Left for a later slice (Łukasz, 5 December 2026), to be designed together with his idea "Show on canvas" in every panel. The entity panel's "Feeding sources" and the table
+10. **Bring the mapped entity onto the canvas from the right panel.** *Done in slice 47 (D-98): a row's icon in "Comes
+    from", "Feeds" and InfoCube's feed lists and the mapping panels' trace pills place the other end or show it.* It was left for a later slice (Łukasz, 5 December 2026), to be designed together with his idea "Show on canvas" in every panel. The entity panel's "Feeding sources" and the table
     panel's "Feeds entities" already place a card beside the selected one on a click, with "Add the N missing" (slice
     1b). To check with Łukasz where he looked: probably an attribute's or a column's panel, or a mapping's panel, which
     name the other end without a way to place its card. The same click there (and the right panel's drag, the slice 1b
@@ -1554,6 +1555,8 @@ finds two paths between the same tables could propose a data quality requirement
 
 ### "Show on canvas" in every panel (Łukasz, 5 December 2026)
 
+*Done in slice 47 (D-98).*
+
 Named by Łukasz in his answers to slice 46's step 1: every panel that names a model object (an attribute's, a column's,
 a mapping's, a requirement's) offers to show it on the canvas, placing its card when it is not there; to be designed
 together with note 10 above.
@@ -1579,3 +1582,54 @@ together with note 10 above.
 - **Owners, stewards and tags in the exports** of the results and the lineage table (slice 45).
 - **A name's own suggestions control** in place of the browser's `<datalist>`, with the match highlighted and the
   members told apart from the names used.
+
+## Łukasz's notes from working on KB, continued (5 December 2026; appended by slice 47)
+
+Numbered after the notes of 3 to 5 December (1 to 12); Łukasz gave them as 12 and 13.
+
+13. *Done in slice 47 (D-98).* **From a model check to the object on the canvas, and "Show on canvas" in every panel.** Łukasz: when the project
+    home's model checks (D-75) list a problem, a click should select the object on the canvas at once. And as he often
+    jumps between objects, the right panel should always have a **"Show on canvas"** button that moves the view to the
+    object, so he sees at once what it is about.
+    - *To check first:* what a check line's click does today. D-75: "Each opens what it names"; "a line without a
+      canvas that shows its entities opens the project's first canvas"; slice 4a's rule that a go-to link to an element
+      whose card is not on the open canvas opens its panel only. Łukasz's experience suggests the object is not
+      selected or not brought into view.
+    - **The idea:** a check line opens the canvas that shows the object (the one with most of it, as slice 4b-2's rule
+      for requirements, item 23), selects it, centres it and flashes it (as a found attribute's row, D-72); a row-level
+      object (an attribute, a column) shows its row, opening a collapsed card or a row filter as the search does.
+    - **"Show on canvas"** at the top of every element panel (entity, attribute, source table, column, mapping,
+      relationship, fact, dimension, requirement card): on this canvas, centre, select and flash it; not on this canvas,
+      the panel's existing "Add to this canvas" stays, and the button offers the canvases that show it (the panel's
+      canvas list) to open there. A move of the view only: no undo step, a place in the history (D-38) as other
+      navigation.
+    - Open: whether "Show on canvas" also zooms (to a readable zoom when the view is far out), and a keyboard shortcut.
+
+14. **Examples behind the app's terms, and an example model to learn from.** Łukasz: the app's terms (Direct copy,
+    Transformation, …) as small links to a worked example on a page of its own; and a simple example model (4–5
+    entities, a few sources, use cases from the database model through the LDM to InfoCube) that the examples point to.
+    - **Terms that would get a link** (a first list): a mapping's kinds (Direct copy, Transformation; InfoCube's
+      Lookup), a calculated attribute, a business key, a foreign key copy and "Stop following", a relationship's
+      cardinality and roles, mapping statuses and four-eyes, changes to resolve, classifications (BK, PII, TECH, Link
+      key…), stereotypes, a fact's type, grain, additivity (Additive, Semi-additive, Non-additive), a dimension's SCD
+      type, unknown member, outrigger, junk dimension, aggregate and factless fact, coverage.
+    - **The link:** a small "?" or "Example" next to the term in the panel (the segmented control's label, a section's
+      title), opening the help page in a new tab (*assumption*), never a modal over the work.
+    - **The example model:** the demo's "Retail Co – DWH" already has a logical model, sources and a Sales star with
+      Order date and Ship date (slices 15b to 22): step 1 of such a slice checks whether it covers the use cases or a
+      small new one is clearer (Łukasz suggests 4–5 entities). Each help page shows the case on that model (a
+      screenshot or a live link "Open in the example workspace", read only for the reader).
+    - Open: where the pages live (inside the app as static pages, or a documentation site), the languages (English,
+      Polish, German, as the app's labels), who writes the texts, and how a page stays in step with the app (the
+      examples drawn from the demo's seed so a changed rule shows).
+
+## Left by slice 47 (navigation to the canvas, D-98)
+
+- **A keyboard shortcut for "Show on canvas"**, with a shortcuts sheet (PRD section 9).
+- **A canvas in a second window** to jump in while the first stays (PRD section 9).
+- **Dragging the other end from a panel onto the canvas** (slice 1b's "Feeding sources: drag from the panel onto the
+  canvas"), beside the icon's click.
+- **A flash for a line:** a shown mapping or relationship is selected, not flashed; a short pulse along its path could
+  say where it is when both ends are far apart.
+- **"Show on canvas" for a source system:** the canvas with most of its tables, its tables fitted (slice 42's "Open in
+  InfoMapper" opens the first such canvas).

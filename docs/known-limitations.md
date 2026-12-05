@@ -2305,3 +2305,18 @@ workspace the person was on (or their first live, not archived one), as the orga
 ### The search reads more with people (bench, step 6)
 Every search gives each item its effective owner and steward: at four times KB's size on a local Postgres a filtered
 search took 890 ms (870 in slice 42), 110 ms under the 1 s bar, which is judged on `dev`'s preview after the merge.
+
+## Navigation to the canvas (slice 47, D-98)
+
+### A reader's opened card closes again on a fresh page
+For reviewers and readers, a collapsed card or a row filter that "Show on canvas" opens is open in the browser only
+(Łukasz's A2): a reload, or a fresh page after someone else's change, shows the card as it is stored again.
+
+### A jump's view is kept per browser tab
+The views a jump's history entries carry are in the tab's `sessionStorage`, as D-38's places are: a reload keeps the
+entries but starts without a selection, and Back onto a jump's entry after a reload restores its view.
+
+### The best canvas is the page's
+The canvases a jump compares are the ones the canvas page read: a card another person placed meanwhile counts after the
+next fresh page.
+

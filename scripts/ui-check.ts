@@ -90,6 +90,9 @@ interface Ids {
   conceptCustomer: string;
   conceptSales: string;
   conceptDocument: string;
+  /** Slice 47: a relationship of Customer, and a column of a table on no canvas ("Show on canvas" disabled). */
+  relationship: string;
+  nowhereColumn: string;
 }
 type Row = Record<string, unknown> & { id: string; workspace_id?: string; deleted_at?: string | null };
 const rows = (db: DevDb, table: string) => ((db as unknown as Record<string, Row[]>)[table] ?? []).filter((r) => !r.deleted_at);
@@ -193,6 +196,12 @@ function idsOf(db: DevDb): Ids {
     conceptCustomer: named(db, "concept", "Customer", ws).id,
     conceptSales: named(db, "concept", "Sales", ws).id,
     conceptDocument: named(db, "document_definition", CONCEPT_DOCUMENT, ws).id,
+    relationship: rows(db, "relationship").find((r) => r.workspace_id === ws && (r.from_entity_id === entity || r.to_entity_id === entity))!.id,
+    nowhereColumn: (() => {
+      const shown = new Set(rows(db, "canvas_item").map((i) => i.source_table_id).filter(Boolean));
+      const table = rows(db, "source_table").find((t) => t.workspace_id === ws && !shown.has(t.id));
+      return table ? rows(db, "source_column").find((c) => c.source_table_id === table.id)!.id : "";
+    })(),
   };
 }
 
@@ -269,6 +278,10 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     { id: "canvas-source-table", path: `${canvas}?card=source:${ids.table}`, ready: NODE },
     { id: "canvas-mapping", path: `${canvas}?map=${ids.mapping}`, ready: NODE },
     { id: "canvas-requirement", path: `${canvas}?req=${ids.requirement}`, ready: NODE },
+    // slice 47: "Show on canvas" in the column's and the relationship's panels, and disabled for a column on no canvas
+    { id: "canvas-column", path: `${canvas}?row=${ids.crmColumn}`, ready: NODE },
+    { id: "canvas-relationship", path: `${canvas}?rel=${ids.relationship}`, ready: NODE },
+    ...(ids.nowhereColumn ? [{ id: "canvas-column-nowhere", path: `${canvas}?row=${ids.nowhereColumn}`, ready: NODE }] : []),
     ...(ids.note ? [{ id: "canvas-note", path: `${canvas}?note=${ids.note}`, ready: NODE }] : []),
     // slice 46 (B4): an attribute's armed delete, its text wrapping in the details panel
     {
