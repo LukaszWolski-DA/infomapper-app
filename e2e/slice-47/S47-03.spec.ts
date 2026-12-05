@@ -1,7 +1,7 @@
 // S47-03: the zoom stays when it is 70 % or more; below 70 % it becomes 100 %; an object that does not fit the view at
 // 100 % (a mapping's ends far apart) is fitted at up to 100 %.
 
-import { openCanvas, signInAs } from "../slice-01a/helpers";
+import { signInAs } from "../slice-01a/helpers";
 import { expect, test } from "./fixtures";
 import { arrive, attributeId, entityId, expectPanel, expectZoom, settledView, showButton } from "./helpers";
 import { openArriving } from "./helpers";
