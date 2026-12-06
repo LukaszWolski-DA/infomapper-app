@@ -102,6 +102,17 @@ export async function settleSaves(context: BrowserContext, timeout = SETTLE_TIME
   return false;
 }
 
+/**
+ * Waits until the page's saves have their answers (chore/e2e-saves-settled): the e2e data file is written before a save's
+ * answer reaches the page, so a stored row alone does not mean the write, and the undo step it records, has finished. A
+ * spec calls it after a poll on the data file and before a step that needs the save finished (Undo, Redo, a reload, a
+ * new page). Fails the test when something is still on its way after `timeout`.
+ */
+export async function savesSettled(page: Page, timeout = SETTLE_TIMEOUT_MS): Promise<void> {
+  trackPosts(page.context());
+  if (!(await settleSaves(page.context(), timeout))) throw new Error(`a save was still on its way after ${timeout} ms`);
+}
+
 export const test = base.extend<{ settledSaves: void }>({
   settledSaves: [
     async ({ browser, context }, use, testInfo) => {

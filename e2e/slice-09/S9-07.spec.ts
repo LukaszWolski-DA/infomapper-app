@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { loadProject, projectHome, recordToasts, signInAs, toasts, hydrated } from "./helpers";
+import { savesSettled } from "../settle";
 
 // The project's description (D-59): plain text with its lines, saved on leaving the field (Enter adds a line), shown
 // after a reload; emptied, it is stored as empty (null).
@@ -35,6 +36,7 @@ test("S9-07: the description keeps its lines, saves on leaving the field and sho
   await page.getByTestId("field-project-description").fill("");
   await page.getByTestId("field-project-description").press("Tab");
   await expect.poll(async () => (await loadProject()).description).toBeNull();
+  await savesSettled(page);
   await page.reload();
   await hydrated(page);
   await expect(page.getByTestId("field-project-description")).toHaveValue("");

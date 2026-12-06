@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures";
 import { cubeMappingId, cubeMappingRow, hydrated, openCubeMapping, openStar, recordToasts, signInAs, toasts, undoButton } from "./helpers";
 import { setFourEyes } from "../slice-04a/helpers";
 import { SEED_IDS } from "../slice-01a/helpers";
+import { savesSettled } from "../settle";
 
 // S15-21 (O9, AD-06): with four-eyes on, Anna, who made Dim Customer.city's Draft (the star's author), is told
 // beforehand that someone else has to approve it, and her approval is refused; Piotr, a reviewer, sets the status and
@@ -40,6 +41,7 @@ test("S15-21: four-eyes stops the last editor; a reviewer approves and edits not
 
   await reviewed.getByTestId("seg-cube-status").getByText("Approved", { exact: true }).click();
   await expect.poll(async () => [(await cubeMappingRow(city))?.status, (await cubeMappingRow(city))?.approved_by]).toEqual(["approved", SEED_IDS.userPiotr]);
+  await savesSettled(page);
   await undoButton(page).click();
   await expect.poll(async () => [(await cubeMappingRow(city))?.status, (await cubeMappingRow(city))?.approved_by]).toEqual(["draft", null]);
 });

@@ -3,6 +3,7 @@
 
 import { expect, test } from "./fixtures";
 import { changeDb, DEMO_DOCUMENT_NAMES, formUrl, keepOnly, laidOut, openEditor, RETAIL, setWorkspace, signInAs, storedDocument, viewUrl } from "./helpers";
+import { savesSettled } from "../settle";
 
 const SHARED = DEMO_DOCUMENT_NAMES.shared;
 
@@ -20,6 +21,7 @@ test("S26-09: a document in German in a Polish workspace", async ({ page }) => {
   await page.getByTestId("select-style-language").selectOption("de");
   await expect.poll(async () => (await storedDocument(SHARED))!.style.language).toBe("de");
 
+  await savesSettled(page);
   await page.goto(viewUrl(doc.id));
   await laidOut(page);
   expect(await headings(page)).toEqual(["1Einleitung", "2Datenwörterbuch"]);

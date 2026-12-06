@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { canvasRow, canvasUrl, entityBox, expectBox, headerOf, idsOf, liveUrl, openCanvas, openLiveFor, setEntityAlias, signInAs, undo, clickBox } from "./helpers";
+import { savesSettled } from "../settle";
 
 // Entity aliases on a canvas (items 8, 10): “Entity aliases” shows Customer's alias, names where there is none; one
 // undo step; kept after a reload; another canvas with Customer still shows its name.
@@ -28,6 +29,7 @@ test("S11-02: checking “Entity aliases” shows “Klient” in Customer's hea
 
   await clickBox(page, entityBox(page));
   await expect.poll(async () => (await canvasRow()).entity_names).toBe("alias");
+  await savesSettled(page);
   await page.reload();
   await expect(page.getByTestId("area-canvas")).toHaveAttribute("data-ready", "true");
   await expect(headerOf(page, customer)).toHaveText("Klient");
@@ -43,6 +45,7 @@ test("S11-02: another canvas with Customer still shows “Customer”", async ({
   await clickBox(page, entityBox(page));
   await expect.poll(async () => (await canvasRow()).entity_names).toBe("alias");
 
+  await savesSettled(page);
   await openCanvas(page, liveUrl(live));
   const customer = (await idsOf("Customer", undefined, live)).itemId;
   await expect(headerOf(page, customer)).toHaveText("Customer");

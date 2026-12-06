@@ -18,6 +18,7 @@ import {
   signInAs,
   store,
 } from "./helpers";
+import { savesSettled } from "../settle";
 
 const home = (projectId: string) => `/w/${RETAIL}/p/${projectId}`;
 const homeRows = (page: Page) => page.getByTestId("item-project-requirement").evaluateAll((els) => els.map((e) => `${(e as HTMLElement).dataset.key} ${(e as HTMLElement).querySelector("[data-testid=text-project-requirement-coverage]")!.textContent}`));
@@ -57,6 +58,7 @@ test("S4A-13: the workspace Overview's “{covered} of {total} requirements cove
   const dob = await mappingId("customers.dob", "Customer.birth_date");
   await expect.poll(async () => (await store().model.load(RETAIL)).mappings.find((m) => m.id === dob)?.status).toBe("approved");
   await expect(page.getByTestId("status-requirements")).toHaveText("Requirements 5, covered 4");
+  await savesSettled(page);
   await page.goto(`/w/${RETAIL}`);
   await expect(page.getByTestId("stat-workspace-requirements")).toHaveText("4 of 5 requirements covered");
 

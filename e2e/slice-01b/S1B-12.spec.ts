@@ -3,6 +3,7 @@ import { updateCanvasItem } from "../../src/domain/commands/canvas-item";
 import { updateEntity } from "../../src/domain/commands/entity";
 import { expect, test, type Page } from "./fixtures";
 import { asUser, box, canvasUrl, card, expectToast, ids, loadItems, loadModel, openCanvas, rowNamed, SEED_IDS, signInAs } from "./helpers";
+import { savesSettled } from "../settle";
 
 /** Ctrl+Z and Ctrl+Shift+Z act outside text fields: leave the field first, as a person would. */
 async function key(page: Page, keys: string) {
@@ -102,6 +103,7 @@ test("S1B-12: undo and redo: create, edit, move, reorder and delete are each und
   for (let i = 1; i <= 6; i++) await page.mouse.move(otherHead.x + otherHead.width / 3 + i * 8, otherHead.y + otherHead.height / 2);
   await page.mouse.up();
   await expect.poll(async () => (await loadItems(undefined, SEED_IDS.canvasOrderLines)).find((i) => i.id === other.id)!.x).not.toBe(other.x);
+  await savesSettled(page);
   await openCanvas(page, canvasUrl(), { x: 0, y: 0, zoom: 0.7 });
   await key(page, "Control+z");
   await expectToast(page, "Undone: Move card on Order lines & products");

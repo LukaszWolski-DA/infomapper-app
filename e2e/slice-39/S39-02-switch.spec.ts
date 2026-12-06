@@ -5,6 +5,7 @@
 
 import { expect, test } from "./fixtures";
 import { catalogBox, catalogCheck, catalogEvents, expectToast, grantCatalogLicence, RETAIL, SEED_IDS, settingsUrl, signInTo, storedWorkspace } from "./helpers";
+import { savesSettled } from "../settle";
 
 test("S39-02: without the licence the settings show no InfoCatalog box", async ({ page }) => {
   await signInTo(page, "Łukasz");
@@ -32,6 +33,7 @@ test("S39-02: with the licence an owner turns it on and off, with its line and a
   await catalogCheck(page).check();
   await expectToast(page, "Retail Co – DWH is shown in InfoCatalog to everyone in InfoMate.");
   await expect.poll(async () => (await storedWorkspace()).catalog_shown).toBe(true);
+  await savesSettled(page);
   await page.reload();
   await expect(catalogCheck(page)).toBeChecked();
 
