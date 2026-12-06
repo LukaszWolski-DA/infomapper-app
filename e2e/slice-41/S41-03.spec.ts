@@ -50,11 +50,11 @@ test("S41-03: an item as Markdown: front matter, the definition from InfoMapper,
   expect(text).toContain("## Lineage\n\nFrom the source table to the requirement.");
   expect(text).toContain("- **Requirements and rules:** `REQ-101 Single view of the customer`");
   expect(text).toMatch(/## Impact\n\nWhat depends on it\.\n\n(- \*\*[^*]+:\*\* \d+\n?)+/);
-  // slice 42 (S42-05): "## Catalog" after Impact (this seed has no entries); the other catalog sections come later
-  expect(text.endsWith("## Catalog\n\n_No catalog entry yet._\n")).toBe(true);
+  // slice 42 (S42-05): "## Catalog" after Impact (this seed has no entries); slice 45 (S45-05): "## Completeness" after it
+  expect(text).toContain("## Catalog\n\n_No catalog entry yet._\n\n## Completeness\n");
   // slice 44 (S44-05): "## Responsibility" between Impact and Catalog (this seed sets no one); the other sections come later
   expect(text).toContain("\n\n## Responsibility\n\n- **Owner:** Not set\n- **Data steward:** Not set\n\n## Catalog\n");
-  for (const h of ["## Completeness", "## Proposals", "## Notes"]) expect(text).not.toContain(h);
+  for (const h of ["## Proposals", "## Notes"]) expect(text).not.toContain(h);
   await expect(page.getByTestId("text-export-line")).toHaveText(new RegExp(`^${text.split("\n").length} lines · [\\d.]+ ${"K"}${"B"} · customer\\.md$`));
   const file = await download(page);
   expect(file.name).toBe("customer.md");
@@ -73,7 +73,7 @@ test("S41-03: the results as Markdown: the search, scope, kind tab and query lin
   const text = (await page.getByTestId("text-export").textContent())!;
   expect(text).toContain('query: "customer"\nscope: "Workspace: Retail Co – DWH"\nkind: "Attributes"\nfilter: "kind = attribute AND text ~ \\"customer\\" AND workspace = \\"Retail Co – DWH\\" AND has personal data"');
   expect(text).toContain(`results: "${total}"`);
-  expect(text).toContain(`# InfoCatalog: “customer”\n\n${total} ${total === 1 ? "result" : "results"}.\n\n| Kind | Item | Workspace | Details | Definition | Classifications |`);
+  expect(text).toContain(`# InfoCatalog: “customer”\n\n${total} ${total === 1 ? "result" : "results"}.\n\n| Kind | Item | Workspace | Details | Definition | Classifications | Tags | Owner | Data steward |`);
   expect(text.split("\n").filter((x) => x.startsWith("| Attribute |"))).toHaveLength(total);
   const file = await download(page);
   expect(file.name).toBe("infocatalog-customer.md");

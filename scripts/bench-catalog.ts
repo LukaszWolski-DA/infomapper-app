@@ -19,6 +19,8 @@
 // every source system an owner and a steward; every second entity and source table entry an owner, every third a
 // steward; one attribute and column entry in ten an owner of its own; 40 names. Timed besides: a search with the facet
 // "Owner or steward" ticked and with the condition "has no owner", and how many items end with an effective owner.
+// Slice 45, step 2: every item's completeness, and searches with the facets Completeness and Tag and the condition "has
+// no catalog entry".
 // Run: npx tsx scripts/bench-catalog.ts
 //      BENCH_PG=postgres://user@127.0.0.1:<port>/<empty database> npx tsx scripts/bench-catalog.ts   (also Postgres;
 //      a database on this machine only, emptied first, never infomapper-dev)
@@ -41,6 +43,7 @@ import { uuidv7 } from "../src/domain/ids";
 import { searchCatalog, textMatches } from "../src/modules/infocatalog/domain/search";
 import { facetAnswer, workspaceFacetValues, type FacetValue } from "../src/modules/infocatalog/domain/facets";
 import { workspaceItemLayers, type ConditionOptions } from "../src/modules/infocatalog/domain/conditions";
+import { completenessIndex } from "../src/modules/infocatalog/domain/completeness";
 import { DEFAULT_TABLE } from "../src/modules/infocatalog/domain/table-address";
 import { lineageTableRows, PICKABLE, QUICK_PICKS, tableRowsView, type TableRows } from "../src/modules/infocatalog/domain/lineage-table";
 import { csvText } from "../src/modules/infocatalog/domain/csv";
@@ -206,6 +209,14 @@ async function measureLineage(read: CatalogRead<ModuleTable>): Promise<void> {
       for (const [k, v] of workspaceFacetValues(s, items[w]!, { index: l.index, lookup: l.requirements.lookup, target: l.target })) values.set(k, v);
     });
   });
+  // slice 45, step 2: every item's completeness (each workspace's lineage built, as the page does with the filters open)
+  await time("the completeness of every item (completenessIndex, with each workspace's lineage built)", () => {
+    read.snapshots.forEach((s, w) => {
+      const l = catalogLineage(s);
+      const of = completenessIndex(s, { index: l.index, lookup: l.requirements.lookup }, ((s.modules as unknown as Record<string, unknown[]>).catalog_entry ?? []) as never);
+      for (const item of items[w]!) of(item);
+    });
+  });
   const all = items.flat();
   await time("the facets' counts and the filter (facetAnswer over every item, two facets ticked)", () => facetAnswer(values, all, ["class:PII", "gap:unmapped", "gap:nodef"]));
   // slice 40, step 5: every item's layers for the conditions (each workspace's lineage built again, as the page does)
@@ -296,6 +307,10 @@ async function measure(side: string, raw: DataStore): Promise<void> {
     // slice 44, step 6
     ["a, Owner or steward = Finance team", "a", ["owner:finance team"], []],
     ["a, has no owner", "a", [], ["no.people.role:owner"]],
+    // slice 45, step 2
+    ["a, Completeness = Missing 2 or more", "a", ["comp:missing2"], []],
+    [`a, Tag = #${TAGS[0]}`, "a", [`tag:${TAGS[0]!.toLowerCase()}`], []],
+    ["a, Completeness, Tag and has no catalog entry", "a", ["comp:missing1", `tag:${TAGS[0]!.toLowerCase()}`], ["no.entry"]],
   ];
   for (const [label, q, filters, conditions] of filtered) {
     let shown = 0;
