@@ -25,6 +25,7 @@ import {
   typeAndLeave,
   undoButton,
 } from "./helpers";
+import { savesSettled } from "../settle";
 
 const DEFINITION = "Joins two objects and takes its identity from both, e.g. an order line.";
 
@@ -45,8 +46,10 @@ test("S24-03: rename Link and define it: one undo step each; the names change, t
   await typeAndLeave(stDefinition(link), `  ${DEFINITION} `);
   await expectToast(page, "Saved the definition of Association.");
   await expect.poll(async () => (await storedStereotype("link"))?.definition).toBe(DEFINITION);
+  await savesSettled(page);
   await undoButton(page).click();
   await expect.poll(async () => (await storedStereotype("link"))?.definition).toBe("Connects objects and takes its identity from them, e.g. an order line.");
+  await savesSettled(page);
   await redoButton(page).click();
   await expect.poll(async () => (await storedStereotype("link"))?.definition).toBe(DEFINITION);
   expect((await storedEntity("Order Line")).stereotype).toBe("link");

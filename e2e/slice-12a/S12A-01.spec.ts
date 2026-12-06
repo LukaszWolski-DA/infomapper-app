@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { box, canvasUrl, card, expectToast, moveCardUp, openCanvas, projectHome, redoButton, signInAs, undoButton, WS_HOME, yOf } from "./helpers";
+import { savesSettled } from "../settle";
 
 // S12A-01 (items 1, 3, 4): the project home and the workspace home show the top bar's Undo and Redo, on the person's
 // history of the workspace; a step made on a canvas is undone there and its toast names the canvas (F16).
@@ -28,6 +29,7 @@ test("S12A-01: Undo and Redo on both homes undo a card's move made on a canvas; 
   await expectToast(page, "Undone: Move card on Customer & orders");
   await expect.poll(() => yOf(moved.id)).toBe(moved.y);
   await expect(redoButton(page)).toBeEnabled();
+  await savesSettled(page);
   await redoButton(page).click();
   await expectToast(page, "Redone: Move card on Customer & orders");
   await expect.poll(() => yOf(moved.id)).toBe(movedY);

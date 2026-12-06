@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures";
 import { canvasUrl, hydrated, model, openCanvas, pillOf, redoButton, signInAs, undoButton } from "./helpers";
 import { SEED_IDS } from "../slice-01a/helpers";
 import { clickLine, LOOP_VIEW, selfRelationship } from "../slice-10a/helpers";
+import { savesSettled } from "../settle";
 
 // RP-14 (RP-A, R2): roles are InfoMapper's, on any relationship. A logical relationship with the role "billing": the
 // pill shows it, the sentences say "as billing", there is no InfoCube section, a swap moves the role with its end, and
@@ -36,9 +37,11 @@ test("RP-14: Customer – Sales Order with the role billing: the pill, the sente
 
   await undoButton(page).click();
   await expect.poll(async () => [(await stored()).from_entity_id, (await stored()).from_role]).toEqual([id("Customer"), "billing"]);
+  await savesSettled(page);
   await undoButton(page).click();
   await expect.poll(async () => (await stored()).from_role).toBeNull();
   await expect(pillOf(page, places.id).locator("text")).toHaveText(places.label ?? "");
+  await savesSettled(page);
   await redoButton(page).click();
   await expect.poll(async () => (await stored()).from_role).toBe("billing");
 });

@@ -1,6 +1,7 @@
 import { clickVisible } from "../canvas-click";
 import { expect, test, type Page } from "./fixtures";
 import { box, canvasUrl, card, HEADER_MIDDLE, lineEnds, loadItems, loadModel, mappingLine, openCanvas, signInAs } from "./helpers";
+import { savesSettled } from "../settle";
 
 /** The lines that read a column of `customers`, and whether each has an end on the card's header (left or right edge). */
 async function headerEnds(page: Page) {
@@ -45,6 +46,7 @@ test("S1A-04: collapsing a card and filtering rows re-anchors hidden rows' lines
   // the state is saved with the card
   const cardId = await customers.getAttribute("data-card");
   await expect.poll(async () => (await loadItems()).find((i) => i.id === cardId)?.row_filter).toBe("unmapped");
+  await savesSettled(page);
   await page.reload();
   await expect(card(page, "customers").locator("[data-card]")).toHaveAttribute("data-filter", "unmapped");
 });

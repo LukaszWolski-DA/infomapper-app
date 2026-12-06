@@ -4,6 +4,7 @@
 
 import { expect, test } from "./fixtures";
 import { definitionInput, expectToast, nameInput, openColumn, openConventions, redoButton, rowOf, stored, toggle, typeAndLeave, undoButton } from "./helpers";
+import { savesSettled } from "../settle";
 
 test("S23-02: rename and define Business key, each one undo step; the panel's toggle shows the new name", async ({ page }) => {
   await openConventions(page, "Anna Nowak");
@@ -13,10 +14,12 @@ test("S23-02: rename and define Business key, each one undo step; the panel's to
   await typeAndLeave(nameInput(bk), "  Natural key  ");
   await expect.poll(async () => (await stored({ code: "BK" }))?.name).toBe("Natural key");
   await expect(nameInput(bk)).toHaveValue("Natural key");
+  await savesSettled(page);
   await undoButton(page).click();
   await expectToast(page, "Undone: Rename classification Business key");
   await expect.poll(async () => (await stored({ code: "BK" }))?.name).toBe("Business key");
   await expect(nameInput(bk)).toHaveValue("Business key");
+  await savesSettled(page);
   await redoButton(page).click();
   await expect.poll(async () => (await stored({ code: "BK" }))?.name).toBe("Natural key");
   await expect(nameInput(bk)).toHaveValue("Natural key");
@@ -26,10 +29,12 @@ test("S23-02: rename and define Business key, each one undo step; the panel's to
   await typeAndLeave(definitionInput(bk), "  The key the business uses.  ");
   await expectToast(page, "Saved the definition of Natural key.");
   await expect.poll(async () => (await stored({ code: "BK" }))?.definition).toBe("The key the business uses.");
+  await savesSettled(page);
   await undoButton(page).click();
   await expectToast(page, "Undone: Change definition of Natural key");
   await expect.poll(async () => (await stored({ code: "BK" }))?.definition).toBe(before);
   await expect(definitionInput(bk)).toHaveValue(before!);
+  await savesSettled(page);
   await redoButton(page).click();
   await expect.poll(async () => (await stored({ code: "BK" }))?.definition).toBe("The key the business uses.");
   // emptied: cleared

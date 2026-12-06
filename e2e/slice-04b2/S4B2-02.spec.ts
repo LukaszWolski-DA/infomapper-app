@@ -26,6 +26,7 @@ import {
   SEED_IDS,
   signInAs,
 } from "./helpers";
+import { savesSettled } from "../settle";
 
 const VIEW = { x: 10, y: 10, zoom: 0.42 };
 
@@ -115,6 +116,7 @@ test("S4B2-02: placed from the panel, moved on the grid and kept out of frames, 
   await page.getByTestId("button-delete-requirement").click();
   await expect(reqCard(page, "REQ-104")).toHaveCount(0);
   await expect.poll(async () => (await loadRequirementCards()).length + (await loadRequirementCards(RETAIL, SEED_IDS.canvasOrderLines)).length).toBe(0);
+  await savesSettled(page);
   await page.getByTestId("button-undo").click();
   await expect(reqCard(page, "REQ-104")).toBeVisible();
   await expect.poll(async () => [(await reqCardData("REQ-104")) !== undefined, (await reqCardData("REQ-104", SEED_IDS.canvasOrderLines)) !== undefined]).toEqual([true, true]);

@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { cubeRowOf, entityIdOf, hydrated, openEntity, openStar, signInAs, undoButton } from "./helpers";
+import { savesSettled } from "../settle";
 
 // S15-08b (B-4, the dimension's section): the SCD type 0, 1, 2 with its sentence; the Cube tab's "SCD n" follows, and
 // so do a fact's "grain set" and "no grain"; one undo step each.
@@ -23,8 +24,10 @@ test("S15-08b: Dim Date's SCD type 0 → 2 with its sentence and the Cube tab's 
   await page.getByTestId("seg-cube-scd").getByText("1 · overwrite", { exact: true }).click();
   await expect(page.getByTestId("text-cube-scd")).toHaveText(`SCD 1: a change overwrites the old value; no history. ${TECHNICAL}`);
   await expect.poll(async () => (await cubeRowOf(entityIdOf("date")))?.history).toBe("overwrite");
+  await savesSettled(page);
   await undoButton(page).click();
   await expect.poll(async () => (await cubeRowOf(entityIdOf("date")))?.history).toBe("history");
+  await savesSettled(page);
   await undoButton(page).click();
   await expect.poll(async () => (await cubeRowOf(entityIdOf("date")))?.history).toBe("keep");
   await expect(treeItem(page, "Dim Date")).toContainText("SCD 0");

@@ -6,6 +6,7 @@ import { setLabelPinned } from "../../src/domain/commands/label";
 import { makeFrame } from "../slice-02b/helpers";
 import { labelNamed, rawDb } from "../slice-03a/helpers";
 import { asLukasz, box, card, loadItems, loadModel, placeReqCards, RETAIL, SEED_IDS, store } from "../slice-11/helpers";
+import { savesSettled } from "../settle";
 
 export * from "../slice-11/helpers";
 export { archive } from "../slice-07a/helpers";
@@ -29,7 +30,7 @@ export const OM_HOME = `/w/${RETAIL}/p/${SEED_IDS.projOrderManagement}`;
  * Drags a card on the open canvas by its header, up by 80 px; resolves once the move is stored and its undo step is
  * recorded. Returns the card's y before. The e2e data file is written before the move's answer reaches the page, so the
  * stored row alone does not mean the write, and the undo step it records, has finished (fix/e2e-move-card-settled,
- * S12B-04's race): it also waits until the page has no save on its way and its Undo is enabled.
+ * S12B-04's race): it also waits until the page's saves are answered (`savesSettled`) and its Undo is enabled.
  */
 export async function moveCardUp(page: Page, name: string, canvasId: string = SEED_IDS.canvasCustomerOrders): Promise<{ id: string; y: number }> {
   const before = await cardRow(name, canvasId);
@@ -39,7 +40,7 @@ export async function moveCardUp(page: Page, name: string, canvasId: string = SE
   for (let i = 1; i <= 8; i++) await page.mouse.move(head.x + head.width / 3, head.y + head.height / 2 - i * 10);
   await page.mouse.up();
   await expect.poll(async () => (await loadItems(RETAIL, canvasId)).find((i) => i.id === before.id)!.y).not.toBe(before.y);
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __imSavesOnTheWay?: () => number }).__imSavesOnTheWay?.() ?? 0)).toBe(0);
+  await savesSettled(page);
   await expect(page.getByTestId("button-undo")).toBeEnabled();
   return { id: before.id, y: before.y };
 }

@@ -23,6 +23,7 @@ import {
   toolboxAt,
   workspaceRow,
 } from "./helpers";
+import { savesSettled } from "../settle";
 
 // S15-04 (C-7 as changed on 4 November 2026; replaces the spec's IC-14): InfoCube is turned off only while the
 // workspace has no facts or dimensions. While it is off nothing creates or brings one back: no Cube tab, no New fact or
@@ -84,6 +85,7 @@ test("S15-04: turning off is refused with 5 facts and dimensions; after deleting
   await hydrated(page);
   await infocubeCheck(page).check();
   await expect.poll(async () => (await workspaceRow()).infocube).toBe(true);
+  await savesSettled(page);
   await openCanvas(page, starUrl(), STAR_VIEW);
   await page.getByTestId("button-undo").click();
   await expect.poll(async () => (await liveEntityNamed("Country"))?.name).toBe("Country");

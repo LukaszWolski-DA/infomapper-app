@@ -25,6 +25,7 @@ import {
   undoButton,
 } from "./helpers";
 import { redoButton } from "../slice-12a/helpers";
+import { savesSettled } from "../settle";
 
 const without = (row: Record<string, unknown>, columns: readonly string[]) => Object.fromEntries(Object.entries(row).filter(([k]) => !columns.includes(k)));
 
@@ -87,6 +88,7 @@ test("S18-01: a calculation and a lookup survive a reload, an undo and a redo", 
   await noMatch.fill("Unbekannt");
   await noMatch.blur();
   await expect.poll(async () => (await cubeMappingRow(country))?.lookup_default).toBe("Unbekannt");
+  await savesSettled(page);
   await page.reload();
   await hydrated(page);
   await openCubeMapping(page, country);
@@ -95,6 +97,7 @@ test("S18-01: a calculation and a lookup survive a reload, an undo and a redo", 
   await undoButton(page).click();
   await expectToast(page, "Undone: Change dimensional mapping");
   await expect.poll(async () => (await cubeMappingRow(country))?.lookup_default).toBe("Unknown");
+  await savesSettled(page);
   await redoButton(page).click();
   await expectToast(page, "Redone: Change dimensional mapping");
   await expect.poll(async () => (await cubeMappingRow(country))?.lookup_default).toBe("Unbekannt");

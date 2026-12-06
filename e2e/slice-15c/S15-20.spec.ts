@@ -14,6 +14,7 @@ import {
   toasts,
   undoButton,
 } from "./helpers";
+import { savesSettled } from "../settle";
 
 // S15-20 (B-4, X2, X5, O12; prototype `insCmap`): the dimensional mapping's panel. On segment_code's approved direct
 // copy: the note alone keeps the approval; a second input makes it a transformation, sends it back to review with
@@ -36,6 +37,7 @@ test("S15-20: the note keeps the approval; a second input, × , the kind, the ru
   await panel.getByTestId("input-cube-note").fill("Checked with sales.");
   await panel.getByTestId("input-cube-note").press("Tab");
   await expect.poll(async () => [(await cubeMappingRow(segment))?.note, (await cubeMappingRow(segment))?.status]).toEqual(["Checked with sales.", "approved"]);
+  await savesSettled(page);
   await undoButton(page).click();
   await expect.poll(async () => (await cubeMappingRow(segment))?.note).toBeNull();
   await expectCubePanelAt(page, segment);
@@ -78,8 +80,10 @@ test("S15-20: the note keeps the approval; a second input, × , the kind, the ru
   await page.locator("#f-crule").fill("Latest billing address");
   await page.locator("#f-crule").press("Tab");
   await expect.poll(async () => (await cubeMappingRow(city))?.rule_expression).toBe("Latest billing address");
+  await savesSettled(page);
   await undoButton(page).click();
   await expect.poll(async () => (await cubeMappingRow(city))?.rule_expression).toBeNull();
+  await savesSettled(page);
   await undoButton(page).click();
   await expect.poll(async () => (await cubeMappingRow(city))?.kind).toBe("direct");
   await expectCubePanelAt(page, city);
@@ -88,6 +92,7 @@ test("S15-20: the note keeps the approval; a second input, × , the kind, the ru
   await cityPanel.getByTestId("select-cube-target").selectOption(attrId("cust.country_name"));
   await expect.poll(async () => (await cubeMappingRow(city))?.attribute_id).toBe(attrId("cust.country_name"));
   await expect.poll(() => toasts(page)).toContain("Re-pointed to Dim Customer.country_name");
+  await savesSettled(page);
   await undoButton(page).click();
   await expect.poll(async () => (await cubeMappingRow(city))?.attribute_id).toBe(attrId("cust.city"));
 });

@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { canvasUrl, card, closeToolbox, TOOLBAR_BOTTOM, emptySpot, ids, loadItems, loadModel, openCanvas, pointOnLine, rowNamed, signInAs, toolboxAt, pickConcept } from "./helpers";
+import { savesSettled } from "../settle";
 
 test("S1B-07: the Entity tool and “New entity here” create an entity at the clicked spot with the name ready to type; the toolbox offers the actions listed for each kind of item", async ({ page }) => {
   const { model, attribute } = await ids();
@@ -35,6 +36,7 @@ test("S1B-07: the Entity tool and “New entity here” create an entity at the 
   await expect(nameField).toHaveValue("New entity");
   await expect.poll(async () => (await loadModel()).entities.length).toBe(model.entities.length + 2);
   await nameField.blur();
+  await savesSettled(page);
   await openCanvas(page, canvasUrl(), { x: 0, y: 0, zoom: 1 });
 
   // a card: its sources, relate, rows, collapse, fit width, remove, delete

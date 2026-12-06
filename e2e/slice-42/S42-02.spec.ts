@@ -35,6 +35,7 @@ import {
   storedEntries,
 } from "./helpers";
 import { undoButton } from "../slice-12a/helpers";
+import { savesSettled } from "../settle";
 
 test.beforeEach(async () => {
   await grantCatalogLicence();
@@ -214,6 +215,7 @@ test("S42-02: an attribute deleted in InfoMapper takes its entry; Undo brings bo
   await expect(del).toHaveAttribute("data-armed", "true");
   await del.click();
   await expect.poll(async () => (await storedEntries()).find((e) => e.id === entry.id)?.deleted_at ?? null).not.toBeNull();
+  await savesSettled(page);
   await page.goto(`/catalog?${new URLSearchParams({ org: SEED_IDS.orgInfoMate, item: ref }).toString()}`);
   await expect(page.getByTestId("page-not-found")).toBeVisible();
 

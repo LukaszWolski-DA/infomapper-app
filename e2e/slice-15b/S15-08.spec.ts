@@ -18,6 +18,7 @@ import {
   undoButton,
   attrId,
 } from "./helpers";
+import { savesSettled } from "../settle";
 
 // S15-08 (IC-04 to IC-06, B-4, B-3): clearing Fact Sales' grain shows its hint and one undo brings it back; quantity
 // semi-additive across "Date" shows Σ~ on its row and in Measures; order_number as a measure shows the type hint in its
@@ -37,6 +38,7 @@ test("S15-08: grain cleared and undone; quantity semi-additive across Date (Σ~)
   await page.getByTestId("input-cube-grain").press("Tab");
   await expect.poll(async () => (await cubeRowOf(entityIdOf("sales")))?.grain).toBeNull();
   await expect(hints(page)).toHaveText(["No grain yet. Write what one row of this fact stands for."]);
+  await savesSettled(page);
   await undoButton(page).click();
   await expect.poll(async () => (await cubeRowOf(entityIdOf("sales")))?.grain).toBe("One order line");
   await expect(page.getByTestId("input-cube-grain")).toHaveValue("One order line");

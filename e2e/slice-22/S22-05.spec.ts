@@ -27,6 +27,7 @@ import {
   unknownOnOf,
   writeInfoCubeOff,
 } from "./helpers";
+import { savesSettled } from "../settle";
 
 const UNKVAL = "Dim Customer.customer_keyunknown member: “abc” is not an Integer";
 const NOUNK = "Dim Productused by Fact Sales";
@@ -92,6 +93,7 @@ test("S22-05: a value that does not fit and a dimension without an unknown membe
   await undoButton(page).click();
   await expect.poll(() => storedValue("cust.customer_key")).toBeNull();
   await expectMark(headLine(page, "Dim Customer"), null);
+  await savesSettled(page);
   await page.goto(OM_HOME);
   await hydrated(page);
   expect(await groupCounts(page)).toEqual(demo);
