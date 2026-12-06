@@ -23,9 +23,10 @@ import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import type { ModuleTable } from "@/domain/types";
 import { REQUIREMENT_KINDS, REQUIREMENT_PRIORITIES, REQUIREMENT_STATUSES } from "@/domain/types";
 import { GAP_WORDS, type FilterLabel } from "./facets";
+import { entryTargetOf } from "./entry";
 import { personalDataRule } from "./personal-data";
 
-export type ConditionLayer = "mapping" | "requirement" | "relationship" | "definition" | "pii" | "people";
+export type ConditionLayer = "mapping" | "requirement" | "relationship" | "definition" | "pii" | "people" | "entry";
 
 /** The layers in the dialog's order, with their "where" fields (the prototype's `CLAYERS`, the PRD's). */
 export const CONDITION_LAYERS: readonly { key: ConditionLayer; label: string; fields: readonly { key: string; label: string }[] }[] = [
@@ -45,6 +46,8 @@ export const CONDITION_LAYERS: readonly { key: ConditionLayer; label: string; fi
   { key: "pii", label: "Personal data", fields: [] },
   // slice 44 (S44-04): the effective owner and steward, "where" one of the two roles
   { key: "people", label: "Owner or steward", fields: [{ key: "role", label: "Role" }] },
+  // slice 45 (S45-03): whether the item has a catalog entry, whatever it holds; no "where" (the people and tags have theirs)
+  { key: "entry", label: "Catalog entry", fields: [] },
 ];
 
 /** At most this many conditions, each with at most `CONDITION_VALUES_MAX` values (§ 5). */
@@ -119,6 +122,8 @@ export interface ItemLayers {
   readonly pii: boolean | null;
   /** Slice 44: the roles the item has a name for (own or inherited); null for a kind without Responsibility. */
   readonly people: readonly { readonly role: string }[] | null;
+  /** Slice 45: whether it has a live catalog entry; null for a kind without a place for one (a dimensional mapping). */
+  readonly entry: boolean | null;
 }
 
 /** What the conditions read of one workspace's lineage. */
@@ -223,7 +228,9 @@ export function workspaceItemLayers(snapshot: WorkspaceSnapshot<ModuleTable>, it
     const pii = personalData(item);
     // slice 44: the effective roles
     const people = item.people ? [...(item.people.owner ? [{ role: "owner" }] : []), ...(item.people.steward ? [{ role: "steward" }] : [])] : null;
-    out.set(`${item.workspaceId}:${item.kind}:${item.id}`, { mapping, requirement, relationship, definition, pii, people });
+    // slice 45: an entry exists while it holds something (an empty save removes it), so the mark "Catalog" says it
+    const entry = entryTargetOf(item, target) ? item.marks.some((x) => x.t === "catalog") : null;
+    out.set(`${item.workspaceId}:${item.kind}:${item.id}`, { mapping, requirement, relationship, definition, pii, people, entry });
   }
   return out;
 }
@@ -231,7 +238,7 @@ export function workspaceItemLayers(snapshot: WorkspaceSnapshot<ModuleTable>, it
 /** Whether a condition holds for an item; false where its layer does not apply to the item's kind (§ 2.6). */
 export function conditionHolds(layers: ItemLayers | undefined, c: Condition): boolean {
   if (!layers) return false;
-  if (c.layer === "definition" || c.layer === "pii") {
+  if (c.layer === "definition" || c.layer === "pii" || c.layer === "entry") {
     const v = layers[c.layer];
     return v === null ? false : v === c.has;
   }
@@ -298,9 +305,10 @@ const QUERY_LAYER: Readonly<Record<ConditionLayer, string>> = {
   definition: "definition",
   pii: "personal data",
   people: "owner or steward",
+  entry: "catalog entry",
 };
 /** A facet's name in the query line (slice 44: "owner or steward = …"). */
-const QUERY_FACET: Readonly<Record<string, string>> = { class: "class", owner: "owner or steward" };
+const QUERY_FACET: Readonly<Record<string, string>> = { class: "class", tag: "tag", owner: "owner or steward", comp: "completeness" };
 
 /** The whole filter as one readable line; empty when nothing is set. */
 export function queryLine(o: {

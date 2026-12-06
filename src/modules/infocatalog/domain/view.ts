@@ -1,10 +1,11 @@
 // What the search page draws (slice 39, S39-03): an answer as plain data the browser receives, built on the server from
 // the search (`search.ts`) and the scope. Pure. The words are the PRD's and the prototype's (layout B).
 
-import type { CatalogMark, CatalogTab } from "@/domain/catalog/items";
+import type { CatalogItem, CatalogMark, CatalogTab } from "@/domain/catalog/items";
 import type { DefinitionLine, TextRange } from "@/domain/catalog/match";
 import type { Uuid } from "@/domain/ids";
 import type { CatalogOrganization, CatalogWorkspace } from "@/domain/permissions";
+import { filledText, type Completeness } from "./completeness";
 import type { FacetView, FilterLabel } from "./facets";
 import { ALL_TAB, type CatalogAnswer } from "./search";
 import type { CatalogTabKey, TableState } from "./table-address";
@@ -55,6 +56,11 @@ export interface CatalogRowView {
   readonly tags: readonly string[];
   /** Slice 44 (S44-04): the item's effective owner, "Owner: {name}" in Details after the tags; null when not set. */
   readonly owner: string | null;
+  /**
+   * Slice 45 (S45-01): "{met}/{total} filled" among the marks, only while something is missing (a complete item shows
+   * nothing more), with its title; null otherwise and for a kind without completeness.
+   */
+  readonly completeness: { readonly text: string; readonly title: string } | null;
 }
 
 export interface CatalogTabView {
@@ -114,6 +120,12 @@ export function markText(m: CatalogMark): { text: string; tone: "pii" | "plain" 
   return { text: m.t === "missing" ? "Missing" : "Retired", tone: "plain" };
 }
 
+/** The results' mark (the prototype's `.cp`): "4/5 filled", titled "Completeness: 4 of 5 filled"; none when complete. */
+export function resultCompleteness(c: Completeness | null): CatalogRowView["completeness"] {
+  if (!c || c.met === c.total) return null;
+  return { text: `${c.met}/${c.total} filled`, title: `Completeness: ${filledText(c)}` };
+}
+
 /** The scope's options: "Whole organization (n workspaces)", then "Workspace: {name}", archived ones marked. */
 export const scopeOptions = (organization: CatalogOrganization): { value: string; label: string }[] => [
   { value: "", label: `Whole organization (${organization.workspaces.length} workspace${organization.workspaces.length === 1 ? "" : "s"})` },
@@ -137,6 +149,8 @@ export function catalogView(
     readonly conditionOptions?: CatalogView["conditionOptions"];
     readonly query?: string;
   } = { facets: null, labels: [] },
+  /** Slice 45: a result's completeness (the composition root's, for the page's results only). */
+  completenessOf?: (item: CatalogItem) => Completeness | null,
 ): CatalogView {
   const many = scope.length > 1;
   const names = new Map(scope.map((w) => [w.id, w]));
@@ -158,6 +172,7 @@ export function catalogView(
       marks: [...r.item.marks.map(markText), ...(w?.archived ? [{ text: "Archived", tone: "plain" as const }] : [])],
       tags: r.item.tags ?? [],
       owner: r.item.people?.owner ?? null,
+      completeness: resultCompleteness(completenessOf?.(r.item) ?? null),
     };
   });
   const total = state.kind === ALL_TAB ? (state.q.trim() ? answer.counts[ALL_TAB] ?? 0 : 0) : answer.counts[state.kind] ?? 0;

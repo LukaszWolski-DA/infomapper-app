@@ -6,6 +6,7 @@ import type { CatalogCanvas } from "@/domain/catalog/canvases";
 import type { CatalogDocument } from "@/domain/catalog/contribution";
 import type { CatalogDetails } from "@/domain/catalog/details";
 import { isUuid, type Uuid } from "@/domain/ids";
+import type { Completeness } from "./completeness";
 import type { CatalogBoxView } from "./entry-view";
 import type { ImpactView, LineageView } from "./lineage-view";
 import type { ResponsibilityView } from "./responsibility-view";
@@ -56,6 +57,8 @@ export interface CatalogItemView {
    * relationship, a classification, a stereotype, a dimensional mapping: R5 a).
    */
   readonly responsibility: ResponsibilityView | null;
+  /** Slice 45 (S45-01): the checks of the five kinds (the header's meter and the last section); null for another kind. */
+  readonly completeness: Completeness | null;
 }
 
 /** "You have no role in {workspace}. Ask its owner for access: {owners}." */

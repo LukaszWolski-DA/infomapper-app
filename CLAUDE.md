@@ -169,6 +169,12 @@ catalog editors per organization (InfoCatalog's `catalog_editor`), granted in In
 by owners and admins while the licence holds, who write catalog content in every workspace they find without a role
 there; InfoCatalog's read-only "Catalog editors"; the facet "Owner or steward", the condition "has / has no owner
 or steward", "Owner: …" in the results and "## Responsibility" in an item's Markdown. One migration.
+Slice 45 (D-99) is InfoCatalog 2's last: completeness of a logical entity, a logical attribute, a source table, a source
+column and a requirement (checks per kind, computed on read: the drawer's meter first among its marks and its section
+last, "{met}/{total} filled" among a result's marks while something is missing, "## Completeness" as a task list in an
+item's Markdown), the facets Tag (after Classification) and Completeness (after Owner or steward), the condition "Catalog
+entry" (no "where"), Tags, Owner and Data steward in the results' exports, and Show's "Tags" and "Owner and steward" in the
+lineage table and its exports. No migration.
 Slice 46 (D-97) is KB's small items: the data dictionary's "Alias" field and column (on in "Data dictionary for the
 business"), the armed delete wrapping, white side panels, the details panel keeping its panel while a new item's row is
 on its way and panel labels not selectable, no fresh page after the names switch, a parked mapping input never dropped
@@ -666,6 +672,17 @@ list up to date in each sub-slice):
   store's reads by workspace refuse an organization's table (`assertWorkspaceTable`). InfoCatalog's header button and
   read-only list are `CatalogEditorsButton`, the settings section `CatalogEditorsSection` (`app/editors.tsx`). **A
   later catalog reader of an item's people** uses `CatalogItem.people` or `responsibilityIndex`, never its own walk.
+- **Completeness** (slice 45, D-99): one pure function, `completenessIndex` (`src/modules/infocatalog/domain/completeness.ts`:
+  the checks per kind, `COMPLETENESS_TEXTS`, `bandOf`, `meterTitle`), over a workspace's snapshot, its lineage's index and
+  lookup and its entries; computed only where it is shown (`catalogSearchView`'s page of results and, while the facets are
+  computed, every item in scope; `catalogItemView` and its Markdown), never in `workspaceCatalogItems` and never on
+  `CatalogItem` or `CatalogMark`: the views carry it (`CatalogRowView.completeness`, `resultCompleteness`;
+  `CatalogItemView.completeness`). The drawer's parts are `app/completeness-box.tsx`. The facets `tag` and `comp`
+  (`facets.ts`; a facet may keep its values' own order, `FACETS[].order`), the condition layer `entry` (`conditions.ts`,
+  read from the mark "Catalog"), the results' columns (`RESULT_HEADER`), Show's `tags` and `people`
+  (`lineage-table.ts`: `TAG_COLUMNS`, `PEOPLE_COLUMNS`, `TableWorkspace.item`; `table-view.ts`'s `tg` and `pp`).
+  **A later check** goes into `completenessIndex` with its words in `COMPLETENESS_TEXTS`; **a later reader of an item's
+  completeness** uses the function, never its own rules.
 - **Organization settings** (slice 44, S44-03): `ORGANIZATION_SETTINGS` (`src/compose/organization-settings.ts`: each
   section's key, title and `shown(licences)`; `shownSettings(role, licences)` for the shell's
   `ShellData.organizationSettings`) and `ORGANIZATION_SETTINGS_SECTIONS` (`src/compose/organization-settings-ui.tsx`: the
@@ -1621,6 +1638,13 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   `crmParts`). A `<datalist>` is never visible: wait for it attached. The organization settings dialog is
   `dialog-organization-settings` (its check boxes `check-catalog-editor` by `data-user`), InfoCatalog's list
   `dialog-catalog-editors`.
+
+  Slice 45's fixtures are slice 44's (`seed` "full" by default: `addNewestDemoData`); a test grants `infocatalog` as test
+  data. Its helpers read the drawer's completeness (`meter`, `compSection`, `checkRows`: "✓ {check}" or "○ {check} · {where
+  it is filled}", `sectionOrder`), download an export (`exportButton`, `download`, `exportText`) and compute what the
+  domain says of the e2e file's "Retail Co – DWH" (`retailCompleteness`: the bands, the complete items by kind, a tag's
+  items, the entries), which the facets' and the condition's counts are compared with. S45-06 is the measuring spec
+  `e2e/slice-29/S45-measure.spec.ts` (MEASURE=1, the demo accounts, `dev`'s preview).
 
   Slice 46's fixtures reseed with `seed` "plain" (the default), "docs" (InfoDocumenter's demo) or "full"
   (`addLatestDemoData`). Its helpers watch what the details panel shows on every frame (`watchPanel`, `panelSeen`), read

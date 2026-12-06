@@ -79,7 +79,10 @@ describe("the tokens in an address (C7)", () => {
     // slice 44 (S44-04): "Owner or steward" is a facet now, folded as System's
     expect(parseFilter("owner:Anna Nowak")).toBe("owner:anna nowak");
     expect(parseFilter("owner:")).toBeNull();
-    expect(parseFilter("tag:core")).toBeNull();
+    // slice 45 (S45-03): Tag is a facet now, folded as System's
+    expect(parseFilter("tag:Core")).toBe("tag:core");
+    expect(parseFilter("comp:missing1")).toBe("comp:missing1");
+    expect(parseFilter("flag:entry")).toBeNull();
     expect(parseFilter("nonsense")).toBeNull();
     expect(parseFilter(`system:${"x".repeat(200)}`)).toBe(`system:${"x".repeat(200)}`);
     expect(parseFilter(`system:${"x".repeat(202)}`)).toBeNull();

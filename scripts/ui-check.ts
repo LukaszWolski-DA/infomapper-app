@@ -697,6 +697,59 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       },
     },
     { id: "catalog-results-owner", path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&q=order`, ready: '[data-testid="text-result-owner"]' },
+    // slice 45, step 2: the drawer's completeness (the header's meter: orange on an attribute with gaps, green on a
+    // complete table; the section scrolled into view), the results' "{met}/{total} filled", the facets Tag and
+    // Completeness open, the condition "Catalog entry" and Show's Tags and Owner and steward
+    ...([
+      ["catalog-comp-meter", `attribute:${ids.ws}:${ids.segmentCode}`, false],
+      ["catalog-comp-attribute", `attribute:${ids.ws}:${ids.segmentCode}`, true],
+      ["catalog-comp-table", `source_table:${ids.ws}:${ids.crmTable}`, true],
+    ] as const).map(([id, item, scroll]) => ({
+      id,
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&q=customer&item=${encodeURIComponent(item)}`,
+      ready: '[data-testid="details-catalog-item"]:not([aria-busy])',
+      then: async (page: Page) => {
+        await page.waitForFunction(() => {
+          const d = document.querySelector('[data-testid="drawer-catalog"]');
+          return !!d && Math.round(d.getBoundingClientRect().right) === window.innerWidth;
+        });
+        if (scroll) await page.getByTestId("section-drawer-completeness").evaluate((e) => e.scrollIntoView({ block: "start" }));
+      },
+    })),
+    { id: "catalog-results-comp", path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&q=order`, ready: '[data-testid="text-result-completeness"]' },
+    ...(["tag", "comp"] as const).map((facet) => ({
+      id: `catalog-facet-${facet}`,
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&q=customer&f=tag%3Acore&f=comp%3Amissing2`,
+      ready: '[data-testid="row-catalog-result"]',
+      then: async (page: Page) => {
+        await page.getByTestId("button-catalog-filters").click();
+        await page.getByTestId("row-catalog-facets").waitFor();
+        await page.locator(`[data-testid="button-catalog-facet"][data-facet="${facet}"]`).click();
+        await page.getByTestId("popover-catalog-facet").waitFor();
+      },
+    })),
+    {
+      id: "catalog-conditions-entry",
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&q=customer&c=no.entry&f=comp%3Amissing1`,
+      ready: '[data-testid="row-catalog-result"]',
+      then: async (page: Page) => {
+        await page.getByTestId("button-catalog-filters").click();
+        await page.getByTestId("line-catalog-query").waitFor();
+      },
+    },
+    {
+      id: "catalog-lineage-show",
+      path: `/catalog?org=${SEED_IDS.orgInfoMate}&scope=${ids.ws}&tab=lineage&cols=system%2Ctable%2Ccol%2Centity%2Cattr&show=status%2Ctags%2Cpeople`,
+      ready: '[data-testid="row-lineage"]',
+      then: async (page: Page) => {
+        await page.waitForFunction(() => {
+          const b = document.querySelector('[data-testid="button-table-show"]');
+          return !!b && Object.keys(b).some((k) => k.startsWith("__reactProps$"));
+        });
+        await page.getByTestId("button-table-show").click();
+        await page.getByTestId("popover-table-show").waitFor();
+      },
+    },
     // slice 37, step 6: the Markdown dialog and the list of section types
     {
       id: "editor-markdown",

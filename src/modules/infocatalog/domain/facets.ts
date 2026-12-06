@@ -1,5 +1,6 @@
 // The facet filters (slice 40, S40-03; acceptance C6, C7, § 2.7 to § 2.10; the prototype's `FACETS`, `fv`, `fOk`,
-// `passF` and `facetCounts`, without Tag, Owner or steward, Completeness and the catalog's own flags). Pure.
+// `passF` and `facetCounts`, without the catalog's own flags; slice 44 added Owner or steward, slice 45 Tag and
+// Completeness). Pure.
 //
 // - **The four facets:** Classification (a source table's or column's classifications; built-in ones by code, own ones
 //   by name), Status (mappings, dimensional mappings and requirements by their status; source columns Missing and
@@ -22,14 +23,19 @@ import type { ModelLookup } from "@/domain/model/requirements";
 import { STATUS_NAMES } from "@/domain/model/requirements";
 import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import type { ModuleTable } from "@/domain/types";
+import { bandOf, BAND_WORDS, type Completeness } from "./completeness";
 
-export type FacetKey = "class" | "status" | "system" | "owner" | "gap";
-export const FACETS: readonly { key: FacetKey; label: string }[] = [
+export type FacetKey = "class" | "tag" | "status" | "system" | "owner" | "comp" | "gap";
+export const FACETS: readonly { key: FacetKey; label: string; order?: readonly string[] }[] = [
   { key: "class", label: "Classification" },
+  // slice 45 (S45-03, A7.1): the catalog's tags of the items in scope, a group of their own after the classifications
+  { key: "tag", label: "Tag" },
   { key: "status", label: "Status" },
   { key: "system", label: "System" },
   // slice 44 (S44-04): every effective owner and steward, own and inherited, together; grouped by folding (R2 b)
   { key: "owner", label: "Owner or steward" },
+  // slice 45 (S45-02): the five kinds' completeness, its values in their own order (never by count)
+  { key: "comp", label: "Completeness", order: ["comp:complete", "comp:missing1", "comp:missing2"] },
   { key: "gap", label: "Gaps" },
 ];
 
@@ -79,12 +85,15 @@ export function parseFilter(raw: string): string | null {
       return of && status && STATUS_GROUPS[of]?.words[status] ? raw : null;
     }
     case "system":
+    case "tag":
     case "owner": {
       const v = foldText(value).trim();
       return v ? `${key}:${v}` : null;
     }
     case "gap":
       return GAP_WORDS[value] ? raw : null;
+    case "comp":
+      return value in BAND_WORDS ? raw : null;
     default:
       return null;
   }
@@ -109,8 +118,16 @@ export interface FacetLineage {
 
 export const itemKey = (item: Pick<CatalogItem, "workspaceId" | "kind" | "id">): string => `${item.workspaceId}:${item.kind}:${item.id}`;
 
-/** Every item's facet values in one workspace. */
-export function workspaceFacetValues(snapshot: WorkspaceSnapshot<ModuleTable>, items: readonly CatalogItem[], lineage: FacetLineage): Map<string, FacetValue[]> {
+/**
+ * Every item's facet values in one workspace; slice 45: `completeness` gives the five kinds' (`completenessIndex`),
+ * none without it.
+ */
+export function workspaceFacetValues(
+  snapshot: WorkspaceSnapshot<ModuleTable>,
+  items: readonly CatalogItem[],
+  lineage: FacetLineage,
+  completeness?: (item: CatalogItem) => Completeness | null,
+): Map<string, FacetValue[]> {
   const m = snapshot.model;
   const classes = classificationIndex(m.classifications, m.classificationLinks);
   const systems = new Map(m.sourceSystems.map((s) => [s.id, s.name]));
@@ -133,6 +150,11 @@ export function workspaceFacetValues(snapshot: WorkspaceSnapshot<ModuleTable>, i
         const label = c.code && foldText(c.code) !== foldText(c.name) ? `${c.name} (${c.code})` : c.name;
         values.push({ token: own ? `class:~${foldText(c.name)}` : `class:${c.code}`, label });
       }
+    // Tag (slice 45): the item's own entry's tags, never inherited, grouped by folding as the organization's tag list
+    for (const tag of item.tags ?? []) {
+      const token = `tag:${foldText(tag).trim()}`;
+      if (!values.some((v) => v.token === token)) values.push({ token, label: `#${tag}` });
+    }
     // Status
     for (const mark of item.marks) {
       const of = item.kind === "source_column" ? "column" : item.kind;
@@ -155,6 +177,12 @@ export function workspaceFacetValues(snapshot: WorkspaceSnapshot<ModuleTable>, i
         const token = `owner:${foldText(name)}`;
         if (!values.some((v) => v.token === token)) values.push({ token, label: name });
       }
+    // Completeness (slice 45)
+    const comp = completeness?.(item);
+    if (comp) {
+      const band = bandOf(comp);
+      values.push({ token: `comp:${band}`, label: BAND_WORDS[band] });
+    }
     // Gaps
     if (DEFINED_KINDS.has(item.kind) && !item.definition?.trim()) values.push({ token: "gap:nodef", label: GAP_WORDS.nodef! });
     const attribute = attributeOf(item);
@@ -218,7 +246,7 @@ export function facetAnswer(values: ReadonlyMap<string, readonly FacetValue[]>, 
     }
     return true;
   };
-  const facets: FacetView[] = FACETS.map(({ key, label }) => {
+  const facets: FacetView[] = FACETS.map(({ key, label, order }) => {
     const counts = new Map<string, number>();
     for (const item of candidates) {
       if (!passes(item, key)) continue;
@@ -234,7 +262,8 @@ export function facetAnswer(values: ReadonlyMap<string, readonly FacetValue[]>, 
       const v = meta.get(token)!;
       return { token, label: v.label, ...(v.group ? { group: v.group } : {}), count, selected: sel.has(token) };
     });
-    options.sort((a, b) => b.count - a.count || (a.group ?? "").localeCompare(b.group ?? "", "en") || a.label.localeCompare(b.label, "en"));
+    if (order) options.sort((a, b) => order.indexOf(a.token) - order.indexOf(b.token));
+    else options.sort((a, b) => b.count - a.count || (a.group ?? "").localeCompare(b.group ?? "", "en") || a.label.localeCompare(b.label, "en"));
     return { key, label, options };
   });
   const labels = filters.map((token) => {

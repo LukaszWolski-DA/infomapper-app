@@ -36,7 +36,7 @@ docs (some are repeated below where they explain an item).
 | Projects and workspace | workspace export, export and delete, duplicate, transfer | – |
 | Settings and roles | inviting people by e-mail (slice 8 adds them at once instead) | database (AD-04) |
 | The look and the layout (slices 37 and 38) | "Proposals"; a canvas in a second window | InfoCatalog 3; the look **done** (slice 37, D-89), the layout **done** (slice 38, D-90); "All apps" **done** (slice 39, D-91) |
-| InfoCatalog | completeness; proposals; ✦ Ask | slice 45, InfoCatalog 3; owners, stewards and catalog editors **done** (slice 44, D-96); entry and search **done** (slice 39, D-91); lineage and impact, facets and the query line **done** (slice 40, D-92); the lineage table, Markdown and CSV and the details window **done** (slice 41, D-93); source systems and the catalog entry (description, examples, tags) **done** (slice 42, D-94) |
+| InfoCatalog | proposals; ✦ Ask | InfoCatalog 3; completeness, the facets Tag and Completeness, the condition "Catalog entry", tags, owners and stewards in the exports **done** (slice 45, D-99); owners, stewards and catalog editors **done** (slice 44, D-96); entry and search **done** (slice 39, D-91); lineage and impact, facets and the query line **done** (slice 40, D-92); the lineage table, Markdown and CSV and the details window **done** (slice 41, D-93); source systems and the catalog entry (description, examples, tags) **done** (slice 42, D-94) |
 | InfoDocumenter | logos, versions, links | idea (slice D); documents from a baseline and changes since a baseline **done** (slice 36, D-88) |
 
 ## Canvas
@@ -666,12 +666,12 @@ InfoCatalog".
 | Conditions on catalog content, proposals, notes and owners; a mapping's kind and a relationship's name as a "where" | more condition layers and fields | the condition dialog | InfoCatalog 2 and 3, later |
 | The lineage table, Markdown and CSV | the results as a lineage table; an export | the Search tab, the summary's buttons | built, slice 41 (D-93) |
 | "Open in a window" | the drawer's item in a second window | the drawer's header | built, slice 41 (D-93, AD-43) |
-| Tags in Show and the exports, a CSV separator choice, saved tables | the table's and the exports' catalog content | the lineage table, the export dialog | slice 44, later; the item's "## Catalog" in Markdown built, slice 42 (D-94) |
+| Tags in Show and the exports, a CSV separator choice, saved tables | the table's and the exports' catalog content | the lineage table, the export dialog | tags, owners and stewards in Show and the exports built, slice 45 (D-99); a CSV separator choice and saved tables later; the item's "## Catalog" in Markdown built, slice 42 (D-94) |
 | The Display menu | how results are drawn (rows, blocks), dark styles of the blocks | the Search tab | idea |
 | Context kinds as tabs | projects, canvases, documents and baselines as kind tabs | the kind tabs | idea |
 | Catalog content | descriptions, examples and tags, the Catalog box and its dialog, the mark "Catalog", "#" searches, the tile's third bullet | the drawer, the results, the landing tile | built, slice 42 (D-94) |
 | Source systems as a kind | the "Source systems" kind tab, a system's details | the kind tabs, the drawer | built, slice 42 (D-94) |
-| Completeness, notes | the rest of the catalog's content (owners, stewards and "Catalog editors" done in slice 44) | the drawer, the dialog | slice 45, InfoCatalog 3 |
+| Completeness, notes | the rest of the catalog's content (owners, stewards and "Catalog editors" done in slice 44) | the drawer, the dialog | completeness built, slice 45 (D-99); notes InfoCatalog 3 |
 | Proposals | proposals to the modeller; InfoMapper's Proposals tab and inspector box | the drawer, InfoMapper's tabs | InfoCatalog 3 |
 | ✦ Ask | a question to an AI model | the search field | a separate decision (AD-41) |
 | The sign-in card | "One account for InfoMapper and InfoCatalog" | the sign-in page | – (the sign-in page is unchanged) |
@@ -767,6 +767,23 @@ To be brought into the prototype at its next handover (slice 21's two lines are 
   `npm run reset-dev-data`.
 - **The importer's sample links and its fixed date and person:** prototype only (P10, PRD 7a section 8).
 - **"Signing out is not part of the prototype.":** the app signs out.
+
+**Deliberate differences in slice 45** (D-99, `docs/prd/slice-45-acceptance.md`, step 1 and Łukasz's answers):
+- **"Fed"** follows slice 40's rule (a calculated attribute counts only through its inputs); the prototype takes any
+  calculated attribute as fed.
+- **"Personal data covered by a rule"** asks for a Data quality rule among the attribute's requirements by scope (Q-B a);
+  the prototype takes any requirement linked to the attribute directly.
+- **Description** of a table or a column is also met by the modeller's note (Q-A a).
+- **The fix hints** leave out "or a proposal" (InfoCatalog 3) and are the PRD's longer ones ("InfoMapper: a mapping, or
+  Not needed").
+- **The section** comes last, after Responsibility (the prototype draws it between Responsibility and the Catalog box;
+  slice 44 put Responsibility after the Catalog box).
+- **The facet "Catalog and gaps"** stays slice 40's "Gaps"; "Has a catalog entry" is the condition layer "Catalog entry"
+  (no "where"), not a flag, and the prototype's "where" Owner, Data steward and Tag are slice 44's layer and the facet.
+- **The query line** says `completeness = Complete` (the prototype writes "undefined = Complete") and `tag = #Core`.
+- **Show** has "Tags" and "Owner and steward" as ticks of their own (the prototype merges tags into "Classifications and
+  tags" and has no owner or steward); the table's exports carry them per ticked column.
+- **Markdown's** "## Completeness" stands after "## Catalog" (the prototype's after Impact).
 
 **Deliberate differences in slice 44** (D-96, AD-45, `docs/prd/slice-44-acceptance.md`, § 10 and steps 3 to 5):
 - **Responsibility** stands after the Catalog box (the prototype draws it before); a dimensional mapping has none (R5 a).

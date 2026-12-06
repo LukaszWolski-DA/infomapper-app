@@ -891,6 +891,12 @@ function Row({ row, cols, many, current, onOpen }: { row: CatalogRowView; cols: 
             {m.text}
           </span>
         ))}
+        {/* slice 45 (S45-01): "{met}/{total} filled" only while something is missing */}
+        {row.completeness && (
+          <span data-testid="text-result-completeness" title={row.completeness.title} className={chipVariants({ tone: "pii" })}>
+            {row.completeness.text}
+          </span>
+        )}
       </span>
     </div>
   );

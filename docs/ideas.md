@@ -1579,9 +1579,19 @@ together with note 10 above.
 - **Notifications to owners and stewards** when their items change, or a proposal comes (InfoCatalog 3).
 - **An organization's own change log:** organization settings (catalog editors, the password) recorded where an
   organization's owners and admins can read them, not in one workspace's log.
-- **Owners, stewards and tags in the exports** of the results and the lineage table (slice 45).
+- **Owners, stewards and tags in the exports** of the results and the lineage table. *Done in slice 45 (D-99).*
 - **A name's own suggestions control** in place of the browser's `<datalist>`, with the match highlighted and the
   members told apart from the names used.
+
+## Left by slice 45 (completeness and filters, D-99)
+
+- **Weights per check** and a score across checks (today every check counts one).
+- **Completeness in InfoMapper's own screens** (a card's mark, the entity panel) and for more kinds (source systems,
+  mappings, relationships, concepts, InfoCube's objects).
+- **Managing the tag list:** renaming and merging tags across the organization's entries.
+- **"Personal data covered by a rule" through the entity:** a Data quality rule linked to an entity covers none of its
+  attributes today (slice 4b-1's scope rule); whether a rule on the entity should count for its personal-data attributes.
+- **Saved filters** (the prototype's "Saved filters ▾").
 
 ## Łukasz's notes from working on KB, continued (5 December 2026; appended by slice 47)
 

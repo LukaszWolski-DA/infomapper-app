@@ -24,6 +24,10 @@ export interface TableCellOut {
   readonly ti?: string;
   /** The classifications or an attribute's marks. */
   readonly mk?: readonly string[];
+  /** Slice 45: the item's tags (Show's Tags). */
+  readonly tg?: readonly string[];
+  /** Slice 45: "Owner: … · Steward: …" (Show's Owner and steward). */
+  readonly pp?: string;
   /** A leading value repeating the row above (left blank while unsorted). */
   readonly rp?: 1;
 }
@@ -72,6 +76,8 @@ function cellOut(c: TableCell, repeat: boolean): TableCellOut {
     ...(c.dq ? { dq: 1 as const } : {}),
     ...(c.title ? { ti: c.title } : {}),
     ...(c.marks?.length ? { mk: c.marks } : {}),
+    ...(c.tags?.length ? { tg: c.tags } : {}),
+    ...(c.people ? { pp: c.people } : {}),
     ...(repeat ? { rp: 1 as const } : {}),
   };
 }

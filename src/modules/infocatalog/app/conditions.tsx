@@ -54,6 +54,8 @@ export function conditionHint(c: Condition, valueLabels: readonly string[]): str
     const who = c.field && c.values.length === 1 ? (c.values[0] === "owner" ? "an owner" : "a steward") : "an owner or a steward";
     return `Keeps the items that have ${c.has ? who : `no ${who.replace(/^an? /, "").replace(" or a ", " or ")}`}, set on the item or inherited from its parent.`;
   }
+  // slice 45: an entry, whatever it holds
+  if (c.layer === "entry") return `Keeps the items that have ${c.has ? "a" : "no"} catalog entry, whatever it holds.`;
   const layer = CONDITION_LAYERS.find((l) => l.key === c.layer)!;
   return `Keeps the items that have ${c.has ? "" : "no "}${layer.label.toLowerCase()}${valueLabels.length ? ` matching: ${valueLabels.join(", ")}` : ""}. For an entity, its attributes' mappings and requirements count too.`;
 }

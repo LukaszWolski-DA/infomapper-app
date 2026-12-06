@@ -175,15 +175,16 @@ describe("an item's Catalog section (slice 42, S42-05)", () => {
 });
 
 describe("the results as Markdown and CSV (S41-03, S41-04)", () => {
-  const result: ResultRow = { kind: "Attribute", item: "e|mail `x`", workspace: "Retail Co – DWH", details: "Customer · string", definition: "Line one\nline two", classifications: "Personal data" };
+  const result: ResultRow = { kind: "Attribute", item: "e|mail `x`", workspace: "Retail Co – DWH", details: "Customer · string", definition: "Line one\nline two", classifications: "Personal data", tags: "#Core, #Contact data", owner: "Finance team", steward: "" };
   const input = { q: "e-mail", scope: "Whole organization: InfoMate", kind: "All", filter: 'kind = attribute AND has personal data', organization: "InfoMate", rows: [result, { ...result, item: "=cmd", definition: "" }], generated: GENERATED };
 
   it("writes the search in the front matter, a heading, the count and one row per result", () => {
     const md = resultsMarkdown(input);
     expect(frontOf(md.text)).toContain('query: "e-mail"\nscope: "Whole organization: InfoMate"\nkind: "All"\nfilter: "kind = attribute AND has personal data"\nresults: "2"');
-    expect(md.text).toContain("# InfoCatalog: “e-mail”\n\n2 results.\n\n| Kind | Item | Workspace | Details | Definition | Classifications |\n| --- | --- | --- | --- | --- | --- |");
-    // a code span that ends with a backtick is padded with a space (CommonMark), its | escaped in the table
-    expect(md.text).toContain("| Attribute | `` e\\|mail `x` `` | Retail Co – DWH | Customer · string | Line one line two | Personal data |");
+    expect(md.text).toContain("# InfoCatalog: “e-mail”\n\n2 results.\n\n| Kind | Item | Workspace | Details | Definition | Classifications | Tags | Owner | Data steward |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+    // a code span that ends with a backtick is padded with a space (CommonMark), its | escaped in the table; slice 45
+    // (S45-04): the tags, the owner and the steward after the classifications, empty when not set
+    expect(md.text).toContain("| Attribute | `` e\\|mail `x` `` | Retail Co – DWH | Customer · string | Line one line two | Personal data | #Core, #Contact data | Finance team | |");
     expect(md.file).toBe("infocatalog-e-mail.md");
     expect(resultsMarkdown({ ...input, q: "", kind: "Attributes", filter: "" }).text).toContain('filter: "none"');
     expect(resultsMarkdown({ ...input, q: "", kind: "Attributes" }).file).toBe("infocatalog-attributes.md");
@@ -191,8 +192,8 @@ describe("the results as Markdown and CSV (S41-03, S41-04)", () => {
 
   it("writes CSV with semicolons, the byte order mark, CRLF, quotes and the formula guard", () => {
     const csv = resultsCsv(input);
-    expect(csv.text.startsWith(`${BOM}Kind;Item;Workspace;Details;Definition;Classifications\r\n`)).toBe(true);
-    expect(csv.text).toContain('Attribute;e|mail `x`;Retail Co – DWH;Customer · string;"Line one\nline two";Personal data\r\n');
+    expect(csv.text.startsWith(`${BOM}Kind;Item;Workspace;Details;Definition;Classifications;Tags;Owner;Data steward\r\n`)).toBe(true);
+    expect(csv.text).toContain('Attribute;e|mail `x`;Retail Co – DWH;Customer · string;"Line one\nline two";Personal data;#Core, #Contact data;Finance team;\r\n');
     expect(csv.text).toContain("Attribute;'=cmd;");
     expect(csv.file).toBe("infocatalog-e-mail.csv");
     expect(csv.lines).toBe(3);

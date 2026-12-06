@@ -64,7 +64,8 @@ test("S41-04: the results as CSV: Kind, Item, Workspace, Details, Definition, Cl
   expect(file.name).toBe("infocatalog-customer.csv");
   expect([...file.bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
   const lines = file.bytes.toString("utf8").slice(1).split("\r\n").slice(0, -1);
-  expect(lines[0]).toBe("Kind;Item;Workspace;Details;Definition;Classifications");
+  // slice 45 (S45-04): the tags, the owner and the steward after the classifications
+  expect(lines[0]).toBe("Kind;Item;Workspace;Details;Definition;Classifications;Tags;Owner;Data steward");
   expect(lines).toHaveLength(total + 1);
   expect(lines.some((x) => x.startsWith("Entity;Customer;Retail Co – DWH;"))).toBe(true);
 });

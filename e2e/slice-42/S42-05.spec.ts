@@ -87,14 +87,15 @@ test("S42-05: an item's Markdown has '## Catalog' after Impact: with an entry, w
   await signInTo(page, "Łukasz");
   const table = await markdownOf(page, "source_table", await demoId("source_table", "customers"));
   expect(table.indexOf("## Catalog")).toBeGreaterThan(table.indexOf("## Impact"));
-  expect(table).toMatch(/## Catalog\n\n\*Written in InfoCatalog by Anna Nowak, \d{4}-\d{2}-\d{2} \d{2}:\d{2}\.\*\n\nThe CRM's customer table, exported to the warehouse every night at 02:00\.\n\nTags: #CRM\n$/);
+  expect(table).toMatch(/## Catalog\n\n\*Written in InfoCatalog by Anna Nowak, \d{4}-\d{2}-\d{2} \d{2}:\d{2}\.\*\n\nThe CRM's customer table, exported to the warehouse every night at 02:00\.\n\nTags: #CRM\n\n## Completeness\n/);
 
+  // slice 45 (S45-05): "## Completeness" after "## Catalog"
   const none = await markdownOf(page, "attribute", await demoId("attribute", "segment_code", "Customer"));
-  expect(none.endsWith("## Catalog\n\n_No catalog entry yet._\n")).toBe(true);
+  expect(none).toContain("## Catalog\n\n_No catalog entry yet._\n\n## Completeness\n");
 
   // Customer.email is personal data: its example only counted
   const email = await markdownOf(page, "attribute", await demoId("attribute", "email", "Customer"));
-  expect(email).toMatch(/## Catalog\n\n\*Written in InfoCatalog by Anna Nowak, [^*]+\.\*\n\nTags: #Core, #Contact data\n\n1 example, hidden \(personal data\)\.\n$/);
+  expect(email).toMatch(/## Catalog\n\n\*Written in InfoCatalog by Anna Nowak, [^*]+\.\*\n\nTags: #Core, #Contact data\n\n1 example, hidden \(personal data\)\.\n\n## Completeness\n/);
   expect(email).not.toContain("@example.com");
 });
 
