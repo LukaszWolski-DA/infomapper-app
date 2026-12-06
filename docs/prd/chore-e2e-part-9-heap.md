@@ -65,4 +65,30 @@ job.
 
 ## 4. The results
 
-(The full run follows.)
+**The full run:** [47695684224](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/47695684224) on
+`d28601b6d92e9fab1316e1da628c564bb2a0860b`, 15 min 5 s (20:07:54 to 20:22:59 UTC, 6 December): **1,150 passed, 1 failed,
+0 flaky, 16 skipped, 0 expected failures**. One server per part, no restart.
+
+| Part | Folders | Part's time | Heap peak |
+| --- | --- | --- | --- |
+| 1 | `fixes` to `slice-01b` | 634 s | 1,233 MB |
+| 2 | `slice-02a` to `slice-03a` | 699 s | 1,211 MB |
+| 3 | `slice-03b` to `slice-05a` | 559 s | 1,483 MB |
+| 4 | `slice-06a` to `slice-07b` | 679 s | 1,164 MB |
+| 5 | `slice-07c` to `slice-09` | 578 s | 1,572 MB |
+| 6 | `slice-10a` to `slice-12a` | 691 s | 1,148 MB |
+| 7 | `slice-12b` to `slice-15d` | 738 s | 1,470 MB |
+| 8 | `slice-16` to `slice-21` | 464 s | 1,633 MB |
+| 9 | `slice-22` to `slice-24` | 286 s | 1,205 MB |
+| 10 | `slice-25` to `slice-26` | 338 s | 1,275 MB |
+| 11 | `slice-27` to `slice-35` | 444 s | 1,285 MB |
+| 12 | `slice-36` to `slice-40` | 423 s | 1,323 MB |
+| 13 | `slice-41` to `slice-47` | 579 s | 1,648 MB |
+
+Part 9's old folders peak at 1,205 and 1,275 MB, against 1,916 MB together; the run's highest peak is 1,648 MB.
+
+**The failure:** S41-05 ("a lineage table's cell steers the window; …", part 13, folders unchanged by this cut) timed out
+waiting for the details window's popup after the pop-out click (`popOut`, line 58), and the settle fixture's teardown
+then waited out its time too. The single-file check
+[47697379917](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/47697379917) (3 rounds) passed 3 of 3: a
+flake under load, not caused by the cut. Not merged; reported to Łukasz.
