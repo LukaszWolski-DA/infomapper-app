@@ -91,4 +91,12 @@ Part 9's old folders peak at 1,205 and 1,275 MB, against 1,916 MB together; the 
 waiting for the details window's popup after the pop-out click (`popOut`, line 58), and the settle fixture's teardown
 then waited out its time too. The single-file check
 [47697379917](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/47697379917) (3 rounds) passed 3 of 3: a
-flake under load, not caused by the cut. Not merged; reported to Łukasz.
+flake under load, not caused by the cut. Reported to Łukasz; `fix/e2e-s41-05-popup` looks into it.
+
+**The second full run** (Łukasz's call):
+[47699579648](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/47699579648) on
+`5c8f54fce354c5810bc60fd74e94828bc3f6b7e4`, 17 min 2 s (20:45:15 to 21:02:17 UTC): **1,151 passed, 0 failed, 0 flaky,
+16 skipped, 0 expected failures**. One server per part, no restart. Parts' times and heap peaks, 1 to 13: 635 s 1,175 MB /
+677 s 1,234 / 540 s 1,669 / 543 s 1,260 / 399 s 1,757 / 534 s 1,542 / 842 s 1,325 / 435 s 1,619 / **248 s 1,151** /
+**354 s 1,273** / 532 s 1,420 / 286 s 1,574 / 701 s 1,485. Parts 9 and 10 (the old part 9's folders) stay near 1.2 to
+1.3 GB in both runs; the highest peak is part 5's 1,757 MB (`slice-07c` to `slice-09`, unchanged, its known spike).
