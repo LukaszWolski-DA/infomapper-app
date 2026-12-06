@@ -1719,9 +1719,10 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   parts; recut by chore recut e2e parts; nine since chore ninth e2e part; ten since chore e2e recut,
   `docs/prd/chore-e2e-recut.md`; eleven since chore e2e parts recut, `docs/prd/chore-e2e-parts-recut.md`; recut after
   slice 39 by chore e2e recut parts, `docs/prd/chore-e2e-recut-parts.md`; recut after slice 40 by chore e2e part 11
-  heap, the same doc's "After slice 40"; twelve since chore e2e part 12, `docs/prd/chore-e2e-part-12.md`): `npm run e2e`
-  (`scripts/e2e.ts`) runs the folders in twelve parts (`e2e/parts.ts`, `PART_STARTS`: from `slice-02a`, `slice-04a`,
-  `slice-07a`, `slice-09`, `slice-10c`, `slice-14a`, `slice-15d`, `slice-20`, `slice-26`, `slice-34`, `slice-39`;
+  heap, the same doc's "After slice 40"; twelve since chore e2e part 12, `docs/prd/chore-e2e-part-12.md`; recut after
+  slice 47 by chore recut e2e parts 47, `docs/prd/chore-e2e-recut-parts-47.md`): `npm run e2e`
+  (`scripts/e2e.ts`) runs the folders in twelve parts (`e2e/parts.ts`, `PART_STARTS`: from `slice-02a`, `slice-03b`,
+  `slice-06a`, `slice-07c`, `slice-10a`, `slice-12b`, `slice-16`, `slice-22`, `slice-27`, `slice-36`, `slice-41`;
   `tests/e2e-parts.test.ts`),
   each with its own fresh dev server, one
   after another locally and side by side in CI, and merges their blob reports into one result (`playwright-report/`);
