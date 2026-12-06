@@ -25,7 +25,12 @@ export async function key(page: Page, keys: string): Promise<void> {
 /** Order management's home, besides Customer 360's (`projectHome`). */
 export const OM_HOME = `/w/${RETAIL}/p/${SEED_IDS.projOrderManagement}`;
 
-/** Drags a card on the open canvas by its header, up by 80 px; resolves once the move is stored. Returns the card's y before. */
+/**
+ * Drags a card on the open canvas by its header, up by 80 px; resolves once the move is stored and its undo step is
+ * recorded. Returns the card's y before. The e2e data file is written before the move's answer reaches the page, so the
+ * stored row alone does not mean the write, and the undo step it records, has finished (fix/e2e-move-card-settled,
+ * S12B-04's race): it also waits until the page has no save on its way and its Undo is enabled.
+ */
 export async function moveCardUp(page: Page, name: string, canvasId: string = SEED_IDS.canvasCustomerOrders): Promise<{ id: string; y: number }> {
   const before = await cardRow(name, canvasId);
   const head = await box(card(page, name).locator(".c-head .c-l2"));
@@ -34,6 +39,8 @@ export async function moveCardUp(page: Page, name: string, canvasId: string = SE
   for (let i = 1; i <= 8; i++) await page.mouse.move(head.x + head.width / 3, head.y + head.height / 2 - i * 10);
   await page.mouse.up();
   await expect.poll(async () => (await loadItems(RETAIL, canvasId)).find((i) => i.id === before.id)!.y).not.toBe(before.y);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __imSavesOnTheWay?: () => number }).__imSavesOnTheWay?.() ?? 0)).toBe(0);
+  await expect(page.getByTestId("button-undo")).toBeEnabled();
   return { id: before.id, y: before.y };
 }
 
