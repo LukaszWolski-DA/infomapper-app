@@ -10,17 +10,28 @@
 // abandons a request of the document it leaves, and Playwright never reports that request's end (a sign-in as another
 // person or a `page.goto` right after a save, in S3B-02, S3B-12, S25-02 and others). No test's assertions change: the
 // wait is after the test.
+//
+// A page that does not answer (fix/e2e-s41-05-popup: S41-05's main page froze in a full run, and the wait's evaluate never
+// returned, so the teardown took the test's whole timeout again) is asked only for the time left of the wait; then its
+// save check is skipped, said in a warning and in a test annotation ("page not answering: save check skipped after
+// {n} s"), and its requests no longer count. The fixture also records the test's pages' crashes, page errors and console
+// errors, attached to a failed test as "page-events", which tells a renderer crash from a hang.
 
-import { test as base, type BrowserContext, type Page, type Request } from "@playwright/test";
+import { test as base, type BrowserContext, type Page, type Request, type TestInfo } from "@playwright/test";
 import { beginCanvasWatch, finishCanvasWatch, watchCanvasScrolls, watchNewContexts } from "./canvas-scroll-watch";
 
 /** How long the wait may take before the test goes on anyway, with a warning (a save held on purpose and never let go). */
 export const SETTLE_TIMEOUT_MS = 10_000;
 
+/** After a page's save check was skipped, how long the other pages may still be asked. */
+const SKIP_GRACE_MS = 1_000;
+
 /** The POST requests of a context still waiting for their answer. */
 const posts = new WeakMap<BrowserContext, Set<Request>>();
 /** How many documents each page has loaded (`domcontentloaded`; a Next.js navigation inside the app is no new document). */
 const documents = new WeakMap<Page, number>();
+/** Pages whose renderer crashed: nothing on them can still be on its way. */
+const crashed = new WeakSet<Page>();
 /** The page's document count when each POST started. */
 const sentFrom = new WeakMap<Request, number>();
 
@@ -28,7 +39,10 @@ function trackPosts(context: BrowserContext): void {
   if (posts.has(context)) return;
   const open = new Set<Request>();
   posts.set(context, open);
-  const watch = (page: Page) => page.on("domcontentloaded", () => documents.set(page, (documents.get(page) ?? 0) + 1));
+  const watch = (page: Page) => {
+    page.on("domcontentloaded", () => documents.set(page, (documents.get(page) ?? 0) + 1));
+    page.on("crash", () => crashed.add(page));
+  };
   for (const page of context.pages()) watch(page);
   context.on("page", watch);
   context.on("request", (r) => {
@@ -57,27 +71,52 @@ function pageOf(r: Request): Page | null {
  */
 function stillOpen(r: Request): boolean {
   const page = pageOf(r);
-  if (!page || page.isClosed()) return false;
+  if (!page || page.isClosed() || crashed.has(page)) return false;
   return (documents.get(page) ?? 0) === (sentFrom.get(r) ?? 0);
 }
 
-/** The saves a page counts, or 0 for a page without the hook (not loaded, another site) or one that is closing. */
-async function pageSaves(page: Page): Promise<number> {
-  if (page.isClosed()) return 0;
+/** A page whose save check was skipped, and after how many milliseconds of the wait. */
+export interface SkippedPage {
+  readonly page: Page;
+  readonly afterMs: number;
+}
+
+/** The pages one wait has given up on: never asked again, their requests no longer counted. */
+type Skips = Map<Page, number>;
+
+const NOT_ANSWERED = Symbol("not answered");
+
+/**
+ * The saves a page counts, or 0 for a page without the hook (not loaded, another site), one that is closing, or one that
+ * did not answer within `budgetMs` (then `skips` holds it).
+ */
+async function pageSaves(page: Page, budgetMs: number, skips: Skips, startedAt: number): Promise<number> {
+  if (page.isClosed() || crashed.has(page) || skips.has(page)) return 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await page.evaluate(() => (window as unknown as { __imSavesOnTheWay?: () => number }).__imSavesOnTheWay?.() ?? 0);
+    const asked = page.evaluate(() => (window as unknown as { __imSavesOnTheWay?: () => number }).__imSavesOnTheWay?.() ?? 0);
+    asked.catch(() => {}); // a skipped page's call may fail later, when its page closes
+    const n = await Promise.race([asked, new Promise<typeof NOT_ANSWERED>((done) => (timer = setTimeout(() => done(NOT_ANSWERED), Math.max(0, budgetMs))))]);
+    if (n !== NOT_ANSWERED) return n;
+    skips.set(page, Date.now() - startedAt);
+    return 0;
   } catch {
     // a page in the middle of a navigation: ask again
-    return page.isClosed() ? 0 : 1;
+    return page.isClosed() || crashed.has(page) ? 0 : 1;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
 /** How many saves the open pages of these contexts have on their way, and the requests the tracked ones have open. */
-async function onTheWay(contexts: readonly BrowserContext[]): Promise<number> {
+async function onTheWay(contexts: readonly BrowserContext[], until: number, skips: Skips, startedAt: number): Promise<number> {
   let n = 0;
   for (const context of contexts) {
-    for (const r of posts.get(context) ?? []) if (stillOpen(r)) n++;
-    for (const page of context.pages()) n += await pageSaves(page);
+    for (const r of posts.get(context) ?? []) {
+      const page = pageOf(r);
+      if (stillOpen(r) && !(page && skips.has(page))) n++;
+    }
+    for (const page of context.pages()) n += await pageSaves(page, until - Date.now(), skips, startedAt);
   }
   return n;
 }
@@ -87,19 +126,76 @@ async function onTheWay(contexts: readonly BrowserContext[]): Promise<number> {
  * person), twice in a row a frame apart; a later save the first answer starts (the chain's next one) counts as soon as
  * it is queued. Answers whether everything settled within `timeout`.
  */
-export async function settleSaves(context: BrowserContext, timeout = SETTLE_TIMEOUT_MS): Promise<boolean> {
+export async function settleSaves(context: BrowserContext, timeout = SETTLE_TIMEOUT_MS, skipped?: (pages: readonly SkippedPage[]) => void): Promise<boolean> {
   const contexts = () => {
     const all = context.browser()?.contexts() ?? [];
     return all.includes(context) ? all : [context, ...all];
   };
-  const until = Date.now() + timeout;
-  let quiet = 0;
-  while (Date.now() < until) {
-    quiet = (await onTheWay(contexts())) === 0 ? quiet + 1 : 0;
-    if (quiet >= 2) return true;
-    await new Promise((r) => setTimeout(r, 25));
+  const startedAt = Date.now();
+  const until = startedAt + timeout;
+  const skips: Skips = new Map();
+  const result = await (async () => {
+    let quiet = 0;
+    // a page skipped at the end of the wait used its time: the others get one more second of rounds
+    while (Date.now() < until || (skips.size > 0 && Date.now() < until + SKIP_GRACE_MS)) {
+      quiet = (await onTheWay(contexts(), skips.size > 0 ? until + SKIP_GRACE_MS : until, skips, startedAt)) === 0 ? quiet + 1 : 0;
+      if (quiet >= 2) return true;
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    return false;
+  })();
+  if (skips.size) skipped?.([...skips].map(([page, afterMs]) => ({ page, afterMs })));
+  return result;
+}
+
+/** The words of a skipped page's warning and annotation. */
+export const notAnsweringText = (afterMs: number) => `page not answering: save check skipped after ${Math.round(afterMs / 1000)} s`;
+
+/**
+ * The fixture's wait after a test: a warning when something is still on its way, and for every page that did not answer
+ * a warning and an annotation of type "settle" on the test.
+ */
+export async function settleAfterTest(context: BrowserContext, testInfo: TestInfo, timeout = SETTLE_TIMEOUT_MS): Promise<void> {
+  const name = testInfo.titlePath.join(" › ");
+  const settled = await settleSaves(context, timeout, (pages) => {
+    for (const { page, afterMs } of pages) {
+      const text = notAnsweringText(afterMs);
+      console.warn(`[settle] ${name}: ${text} (${safeUrl(page)})`);
+      testInfo.annotations.push({ type: "settle", description: text });
+    }
+  });
+  if (!settled) console.warn(`[settle] ${name}: a save was still on its way after ${timeout} ms`);
+}
+
+function safeUrl(page: Page): string {
+  try {
+    return new URL(page.url()).pathname;
+  } catch {
+    return "?";
   }
-  return false;
+}
+
+/** What a test's pages reported: crashes, page errors, console errors, each with its second since the recording began. */
+export interface PageEvents {
+  readonly lines: string[];
+}
+
+/** Records the crashes, uncaught page errors and console errors of a context's pages, popups included. */
+export function recordPageEvents(context: BrowserContext): PageEvents {
+  const since = Date.now();
+  const lines: string[] = [];
+  const add = (page: Page, what: string) => lines.push(`${((Date.now() - since) / 1000).toFixed(2)} s ${safeUrl(page)} ${what}`);
+  const watch = (page: Page) => {
+    page.on("crash", () => add(page, "crash"));
+    page.on("pageerror", (e) => add(page, `page error: ${e.message.slice(0, 500)}`));
+    page.on("console", (m) => {
+      if (m.type() === "error") add(page, `console error: ${m.text().slice(0, 500)}`);
+    });
+    page.on("close", () => add(page, "closed"));
+  };
+  for (const page of context.pages()) watch(page);
+  context.on("page", watch);
+  return { lines };
 }
 
 /**
@@ -122,8 +218,11 @@ export const test = base.extend<{ settledSaves: void }>({
       beginCanvasWatch();
       watchNewContexts(browser);
       await watchCanvasScrolls(context);
+      const events = recordPageEvents(context);
       await use();
-      if (!(await settleSaves(context))) console.warn(`[settle] ${testInfo.titlePath.join(" › ")}: a save was still on its way after ${SETTLE_TIMEOUT_MS} ms`);
+      await settleAfterTest(context, testInfo);
+      if (testInfo.status !== testInfo.expectedStatus && events.lines.some((l) => !l.endsWith(" closed")))
+        await testInfo.attach("page-events", { body: events.lines.join("\n"), contentType: "text/plain" });
       finishCanvasWatch(since, testInfo);
     },
     { auto: true },
