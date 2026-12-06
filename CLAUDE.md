@@ -174,6 +174,13 @@ business"), the armed delete wrapping, white side panels, the details panel keep
 on its way and panel labels not selectable, no fresh page after the names switch, a parked mapping input never dropped
 silently with the change card's "Already mapped: settle", the Delete key removing the selected cards from the canvas, and
 the Markdown dialog opening at once. No migration.
+Slice 47 (D-98) is navigation to the canvas: "Show on canvas" in every element panel's kind line (InfoCube's dimensional
+mapping too, not the source system) and one show function on the canvas, used by the button, every model check line and
+every arrival: the object selected, a hidden row's card opened (for reviewers and readers in the browser only), in the
+middle below the toolbar at its zoom from 70 %, else 100 % (fitted at up to it when it does not fit), a row or a card
+flashed; not on the open canvas, the canvas that shows most of it opens; a row's icon in "Comes from", "Feeds" and
+InfoCube's feed lists and the mapping panels' trace pills place the other end beside the selected card or show it; every
+jump is a history place whose entry carries its view, so Back returns to the view before it. No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -681,6 +688,25 @@ list up to date in each sub-slice):
   {label}" (`change-label.ts`). The Delete key on `card` and `multi` selections (`removeCardsRef` in `ModelCanvas`).
   `ExportDialog`'s `text` may be null (`preparing`): InfoDocumenter's Markdown opens at once and builds after the paint
   (`markdownRun` in `editor.tsx`).
+- **Navigation to the canvas** (slice 47, D-98): the pure rules are `src/domain/canvas/show.ts` (`showViewport`: the zoom
+  rule, `SHOW_MIN_ZOOM` 70 %, the room below the toolbar, a tall card's top part; `bestCanvas`: the most anchors, the open
+  canvas kept, ties by rank; `unionRect`). The canvas's one show function is `CanvasHandle.show(target, { jump })`
+  (`ShowTarget` in `src/canvas/context.ts`; `ModelCanvas`'s `show`, `openRow`, `setView`): an arrival is `arrivalShow`
+  with `arrivalFallback` (the panel when nothing of it is here; `arrivalShowOf` in the canvas page), and the older focus
+  props wait for it. A card's flash is `flashBox` (`flash.box`, drawn by `HoverOverlay` as `card-shown`). **Jumps in the
+  history:** `src/canvas/jump-history.ts` (`jumpRecorder`, registered by `SelectionHistory`): `jump` keeps the left
+  entry's view and pushes the jump's entry with its own; `leave` before another canvas opens; `Place.view`
+  (`src/ui/history-places.ts`) makes `showPlace(sel, view)` restore the view instead of centring. **The panels:**
+  `src/app/_panels/show-on-canvas.tsx` (`ShowOnCanvas` in `Kind`'s `action`; `useShowJump` with `showAnchors`,
+  `showQuery`, `checkTarget`; `useOtherEnd`, `OtherEndButton` in `Li`'s `aside`, `tableEnds`, `entityEnds`); the
+  canvas page's `places` carry a `rank` (the project's tab order first) and `canvasesOf` holds requirement cards too;
+  `CanvasHost.extEnds` gives a module object's entities (`extEntities`). **An arrival acts only while its query is in
+  the address** (`arrivalInAddress`, `ModelCanvas.tsx`): a page Next.js draws again for Back gets the query it was first
+  opened with from its cache; acting on it again reloaded the page and lost Back's place. `SelectionHistory` applies a
+  place from another page once this canvas is ready (read when it applies, a frame later) and records a place only while
+  the address is its own page's; **a later arrival effect** takes the same guard. **A later selectable kind** gets its case in
+  `show`, `showAnchors` and `showQuery`; **a later list that names another object** places or shows it through
+  `useOtherEnd`.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).
@@ -1602,6 +1628,14 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   Next.js's `x-action-revalidated`, 0 without a fresh page) and make a column an input of a mapping without settling its
   change, as before slice 46 (`inputWithoutSettling`). Its measuring specs (`S46-05-names`, `S46-08-markdown`) run in the
   measurement build only and keep their results in `.data/measure/s46/` (Playwright empties `test-results/` on every run).
+
+  Slice 47's fixtures reseed with `seed` "full" (the default: `addLatestDemoData`, the star on Order management's "Sales
+  star") or "plain". Its helpers name the demo's objects by name (`entityId`, `attributeId`, `tableId`, `columnId`,
+  `itemOf`), open a canvas with an arrival (`arrive`, `CO_C360`, `CO_OM`, `STAR`), read the view React Flow holds and
+  wait for it to settle (`viewOf`, `settledView`, `expectZoom`), the button and the panel shown (`showButton`,
+  `panelShows`, `expectPanel`), the flashes (`rowFlash`, `cardFlash`) and an object's distance from the middle below the
+  toolbar (`offCentre`). An arrival is shown by the same function as the button: a spec that needs the button's own
+  effect first moves the view (the fit) after the arrival.
 
   The undo history lives in the server's memory and is empty again after each reseed.
 - In development the canvas counts its commits in `window.__imCanvasCommits` (slice 2c): `S2C-12.spec.ts` checks that

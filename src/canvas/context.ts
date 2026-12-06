@@ -78,6 +78,22 @@ export type Notation = "ie" | "uml";
 /** An element of the model that can get a card: an entity or a source table. */
 export type CardTarget = { entityId: Uuid } | { sourceTableId: Uuid };
 
+/**
+ * What "Show on canvas", a model check line, a shown other end and an arrival show (slice 47, D-98): an entity (a fact
+ * or a dimension too) or a table by its card, an attribute or a column by its row, a mapping and a relationship by their
+ * ends' cards, a module's object (InfoCube's dimensional mapping) by its ends, a requirement by its card, else its scope's
+ * cards.
+ */
+export type ShowTarget =
+  | { t: "entity"; id: Uuid }
+  | { t: "table"; id: Uuid }
+  | { t: "attribute"; id: Uuid }
+  | { t: "column"; id: Uuid }
+  | { t: "map"; id: Uuid }
+  | { t: "rel"; id: Uuid }
+  | { t: "ext"; kind: string; id: Uuid }
+  | { t: "req"; id: Uuid };
+
 /** What the mounted canvas offers the panels and the top bar; registered by the canvas once it is mounted. */
 export interface CanvasHandle {
   /** Fits all cards into the view. */
@@ -96,9 +112,19 @@ export interface CanvasHandle {
   centerOn: (cardId: Uuid) => void;
   /**
    * Back or Forward onto a selection place (slice 6b): selects it as a click would and centres it at the same zoom when
-   * it is off screen; returns what is gone when the place no longer exists (then nothing is selected).
+   * it is off screen; returns what is gone when the place no longer exists (then nothing is selected). Slice 47: a jump's
+   * place brings its `view` back instead (a null selection with a view: nothing selected, the view set).
    */
-  showPlace: (sel: Selection) => PlaceGone | null;
+  showPlace: (sel: Selection, view?: { x: number; y: number; zoom: number }) => PlaceGone | null;
+  /**
+   * Shows an object on this canvas (slice 47, D-98): selects it, opens a collapsed card or a row filter that hides its
+   * row (D-72: one undo step for editors, in the browser only for readers and reviewers), brings it into view by the
+   * zoom rule (S47-03) and flashes a row or a card. `jump`: a history place with the view it leaves (A5); an arrival is
+   * none. False when nothing of it is on this canvas (nothing changes).
+   */
+  show: (target: ShowTarget, options?: { jump?: boolean }) => boolean;
+  /** Before a jump opens another canvas (slice 47): the history entry left keeps the view it had. */
+  leaveForJump: () => void;
   /** A free spot near the middle of the view for a new entity (D-46). */
   freeSpot: () => { x: number; y: number };
   /**
@@ -393,6 +419,8 @@ export interface CanvasHost {
   deleteExt: (kind: string, id: Uuid) => void;
   /** The module's text when its object no longer exists (a history place, slice 15c); null while it does. */
   extGone: (kind: string, id: Uuid) => string | null;
+  /** The entities a module's object joins (slice 47: what showing it brings into view); null when it is gone. */
+  extEnds: (kind: string, id: Uuid) => Uuid[] | null;
   /** The Entity tool or “New entity here”: a new entity whose card's top left is at a canvas point. */
   /** `screen`: where the concept picker opens when no concept frame is under `at` (slice 17, D-72). */
   createEntityAt: (at: { x: number; y: number }, o?: { name?: string; screen?: { x: number; y: number } }) => void;
@@ -450,9 +478,11 @@ export interface CanvasUiApi extends CanvasHandle {
   /** The active canvas tool, shared with the top bar's Entity tool button. */
   mode: CanvasMode;
   setMode: (mode: CanvasMode) => void;
-  /** A row that was just moved flashes briefly (D-36); `n` restarts the flash. */
-  flash: { rowId: Uuid; n: number } | null;
+  /** A row that was just moved flashes briefly (D-36); `n` restarts the flash. Slice 47: a shown card's box flashes too. */
+  flash: { rowId: Uuid; n: number; box?: undefined } | { box: { x: number; y: number; w: number; h: number }; n: number; rowId?: undefined } | null;
   flashRow: (rowId: Uuid) => void;
+  /** A shown card (or a requirement card, or a collapsed frame's block) flashes: its box on the canvas (slice 47). */
+  flashBox: (box: { x: number; y: number; w: number; h: number }) => void;
   /** The page's handlers for what happens on the canvas; null until the page registers them. */
   host: () => CanvasHost | null;
   registerHost: (host: CanvasHost | null) => void;
@@ -488,6 +518,8 @@ export const CanvasUiCtx = createContext<CanvasUiApi>({
   remove: noop,
   centerOn: noop,
   showPlace: () => null,
+  show: () => false,
+  leaveForJump: noop,
   freeSpot: () => ({ x: 0, y: 0 }),
   besideSpot: () => null,
   placeAt: noop,
@@ -542,6 +574,7 @@ export const CanvasUiCtx = createContext<CanvasUiApi>({
   setMode: noop,
   flash: null,
   flashRow: noop,
+  flashBox: noop,
   host: () => null,
   registerHost: noop,
   undo: () => null,

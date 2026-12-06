@@ -36,6 +36,11 @@ export interface Place {
   canvasId: string;
   /** The selection, as the canvas stores it. */
   sel: unknown;
+  /**
+   * Slice 47 (D-98, A5): the view of a jump's two ends. The entry a jump leaves keeps the view it left, the jump's entry
+   * the view it set; Back and Forward onto it restore that view instead of centring. Ordinary selections have none.
+   */
+  view?: { x: number; y: number; zoom: number };
 }
 
 export function readPlace(storage: Storage, key: string): Place | null {

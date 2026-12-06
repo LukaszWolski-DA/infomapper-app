@@ -90,7 +90,7 @@ import SelectionOverlay from "./SelectionOverlay";
 import { afterLasso, allKeys, cardKey, frameKey, fromKeys, lassoHits, noteKey, removedSelectionIds, reqKey, sameSelection, toggleCard as toggledSelection, toggleItem, unitsOf, type ItemBox } from "./selection";
 import { fitWidth as fitWidthOf } from "./text-fit";
 import { readPreference, writePreference } from "./CanvasProvider";
-import { CanvasCardsCtx, CanvasUiCtx, CARD_DRAG_TYPE, DiagnosisCtx, REQ_CARD_DRAG_TYPE, REQ_DRAG_TYPE, type CanvasCardsApi, type CardTarget, type ColumnDrop, type Diagnosis, type RowDrag, type RowDragFrom, type RowDrop, type RowDropTarget, type NoteListItem } from "./context";
+import { CanvasCardsCtx, CanvasUiCtx, CARD_DRAG_TYPE, DiagnosisCtx, REQ_CARD_DRAG_TYPE, REQ_DRAG_TYPE, type CanvasCardsApi, type CardTarget, type ShowTarget, type ColumnDrop, type Diagnosis, type RowDrag, type RowDragFrom, type RowDrop, type RowDropTarget, type NoteListItem } from "./context";
 import {
   besideAnchor,
   besideSpots,
@@ -110,9 +110,12 @@ import {
   snap8,
   stackSpot,
   TOOLBAR_TOP_ROOM,
+  ROW_H,
   type Placed,
   type Rect,
 } from "./geometry";
+import { showViewport, unionRect } from "@/domain/canvas/show";
+import { jumpRecorder } from "./jump-history";
 import { relatedLines, type CanvasLines, type Selection } from "./line-data";
 import { useCanvasLook } from "./look";
 import { viewKey } from "./views";
@@ -143,6 +146,14 @@ const NO_IMPORTS: ChangesImport[] = [];
 
 /** How far the grid layer reaches past the pane: the largest grid step (Lines at the highest zoom). Also in canvas.css. */
 const GRID_BLEED = 32 * MAX_ZOOM;
+
+/**
+ * Whether the page's address still holds its arrival's query (slice 47, S47-06's race): a page drawn again for Back or
+ * Forward gets the query it was first opened with from Next.js's cached tree, while its address has lost it; acting on
+ * it again selected and rewrote the address in the middle of the traversal, and Next.js then loaded the page anew, so
+ * the place Back brings was lost. An arrival acts only while its query is in the address.
+ */
+const arrivalInAddress = () => typeof window !== "undefined" && window.location.search.length > 1;
 
 export interface CardChange {
   canvasItemId: string;
@@ -204,6 +215,13 @@ export interface ModelCanvasProps {
   focusSelection?: Selection;
   /** Slice 20: the card to centre on for an arrival without a card of its own (a relationship, a module's object). */
   focusCenter?: string;
+  /**
+   * Slice 47 (D-98, A1): what an arrival shows (`?card=`, `?row=`, `?map=`, `?entity=`, `?rel=`, `?ext=`, `?req=`), by the
+   * shared show function; the focus props above then wait. When nothing of it is on this canvas, `arrivalFallback` is
+   * selected (its panel) instead.
+   */
+  arrivalShow?: ShowTarget;
+  arrivalFallback?: Selection;
   /** The imports the Changes view's select offers, newest first (slice 7b, item 26). */
   changeImports?: readonly ChangesImport[];
   /** Measurement-only switches (only the measurement-only production build passes them). */
@@ -344,6 +362,8 @@ export function ModelCanvas({
   focusNoteId,
   focusSelection,
   focusCenter,
+  arrivalShow,
+  arrivalFallback,
   changeImports,
   diagnosis = NO_DIAGNOSIS,
   fadeData,
@@ -529,6 +549,16 @@ export function ModelCanvas({
       writePreference(viewKey(canvasId), JSON.stringify(next));
     },
     [canvasId, storeApi],
+  );
+
+  /** A view the app sets to show something (slice 47): animated as the fit, stored at once (slice 16, item 6). */
+  const setView = useCallback(
+    (view: Viewport) => {
+      animatingUntil.current = performance.now() + 250;
+      void rf.setViewport(view, { duration: 250 });
+      storeView(view);
+    },
+    [rf, storeView],
   );
 
   const fit = useCallback(() => {
@@ -1064,24 +1094,24 @@ export function ModelCanvas({
   // A card asked for on arrival (“On canvases”): selected and in view, once the view is set.
   const focused = useRef(false);
   useEffect(() => {
-    if (!ready || !focusCardId || focused.current) return;
+    if (!ready || !focusCardId || focused.current || arrivalShow || !arrivalInAddress()) return;
     focused.current = true;
     if (rf.getNode(focusCardId)) {
       select({ t: "card", id: focusCardId });
       centerOn(focusCardId);
     }
     window.history.replaceState(null, "", window.location.pathname);
-  }, [ready, focusCardId, rf, select, centerOn]);
+  }, [ready, focusCardId, rf, select, centerOn, arrivalShow]);
   const focusedLabel = useRef(false);
   useEffect(() => {
-    if (!ready || !focusLabelId || focusedLabel.current) return;
+    if (!ready || !focusLabelId || focusedLabel.current || !arrivalInAddress()) return;
     focusedLabel.current = true;
     select({ t: "label", id: focusLabelId });
     window.history.replaceState(null, "", window.location.pathname);
   }, [ready, focusLabelId, select]);
   const focusedRequirement = useRef(false);
   useEffect(() => {
-    if (!ready || !focusRequirementId || focusedRequirement.current) return;
+    if (!ready || !focusRequirementId || focusedRequirement.current || arrivalShow || !arrivalInAddress()) return;
     focusedRequirement.current = true;
     select({ t: "req", id: focusRequirementId });
     // slice 39 (S39-05): from InfoCatalog, a requirement with a card on this canvas is centred on it, as a card asked for
@@ -1089,11 +1119,11 @@ export function ModelCanvas({
     const card = centerRequirement ? reqNodesOf(rf).find((n) => n.data.card.requirementId === focusRequirementId) : undefined;
     if (card) centerOnRect({ x: card.position.x, y: card.position.y, w: REQ_CARD.width, h: requirementCardHeight(card.data.card.nameLines) });
     window.history.replaceState(null, "", window.location.pathname);
-  }, [ready, focusRequirementId, centerRequirement, select, rf, centerOnRect]);
+  }, [ready, focusRequirementId, centerRequirement, select, rf, centerOnRect, arrivalShow]);
 
   const focusedSelection = useRef(false);
   useEffect(() => {
-    if (!ready || !focusSelection || focusedSelection.current) return;
+    if (!ready || !focusSelection || focusedSelection.current || arrivalShow || !arrivalInAddress()) return;
     focusedSelection.current = true;
     select(focusSelection);
     const cardId =
@@ -1115,7 +1145,7 @@ export function ModelCanvas({
           : focusCenter;
     if (cardId) centerOn(cardId);
     window.history.replaceState(null, "", window.location.pathname);
-  }, [ready, focusSelection, focusCenter, fadeData, rf, select, centerOn]);
+  }, [ready, focusSelection, focusCenter, fadeData, rf, select, centerOn, arrivalShow]);
 
   const cardOf = useCallback(
     (t: CardTarget) =>
@@ -1901,7 +1931,7 @@ export function ModelCanvas({
   // A note asked for on arrival (the project home): selected and in view, at 100 % (prototype data-hnote).
   const focusedNote = useRef(false);
   useEffect(() => {
-    if (!ready || !focusNoteId || focusedNote.current) return;
+    if (!ready || !focusNoteId || focusedNote.current || !arrivalInAddress()) return;
     focusedNote.current = true;
     if (noteList.some((n) => n.id === focusNoteId)) {
       select({ t: "note", id: focusNoteId });
@@ -2012,7 +2042,12 @@ export function ModelCanvas({
    * when the place no longer exists; then nothing is selected.
    */
   const showPlace = useCallback(
-    (sel: Selection): PlaceGone | null => {
+    (sel: Selection, view?: Viewport): PlaceGone | null => {
+      if (!sel && view) {
+        select(null);
+        setView(view);
+        return null;
+      }
       if (!sel || sel.t === "multi" || sel.t === "bundle") return null;
       const model = fadeData?.model;
       const cardRect = (n: CardNodeT): Rect =>
@@ -2064,15 +2099,158 @@ export function ModelCanvas({
       }
       if (gone) {
         select(null);
+        if (view) setView(view);
         return gone;
       }
       select(sel);
+      // a jump's place (slice 47, A5): the view it had
+      if (view) {
+        setView(view);
+        return null;
+      }
       const v = viewRect();
       if (rect && (rect.x + rect.w < v.x || rect.x > v.x + v.w || rect.y + rect.h < v.y || rect.y > v.y + v.h)) centerOnRect(rect);
       return null;
     },
-    [fadeData, rf, frameRectsNow, notesNow, reqNodeOf, select, viewRect, centerOnRect, ui],
+    [fadeData, rf, frameRectsNow, notesNow, reqNodeOf, select, viewRect, centerOnRect, ui, setView],
   );
+
+  /**
+   * A row shown (D-72, slice 47): a collapsed card or a row filter that hides it opens, one undo step "Show row" for
+   * editors; for readers and reviewers in the browser only, nothing saved (A2). Answers the card as it shows the row, or
+   * null when the card has no such row.
+   */
+  const openRow = useCallback(
+    (cardId: string, rowId: string): CardData | null => {
+      const card = (rf.getNode(cardId) as CardNodeT | undefined)?.data.card;
+      if (!card?.rows.some((r) => r.id === rowId)) return null;
+      const filtered = !visibleRows({ ...card, collapsed: false }).some((r) => r.id === rowId);
+      const patch: CardPatch = { ...(card.collapsed ? { collapsed: false } : {}), ...(filtered ? { rowFilter: "all" as const } : {}) };
+      if (!Object.keys(patch).length) return card;
+      if (editable) {
+        const undo: CardPatch = { ...(card.collapsed ? { collapsed: true } : {}), ...(filtered ? { rowFilter: card.rowFilter } : {}) };
+        change(cardId, patch, undo, { ...(patch as CardChangeFields), showRow: true });
+      } else patchCard(cardId, patch);
+      return { ...card, ...patch };
+    },
+    [rf, editable, change, patchCard],
+  );
+
+  /** Shows an object on this canvas (slice 47, D-98): see `CanvasHandle.show`. */
+  const show = useCallback(
+    (target: ShowTarget, options?: { jump?: boolean }): boolean => {
+      const model = fadeData?.model;
+      if (!model) return false;
+      const cards = cardNodesOf(rf);
+      const blocks = frameRectsNow();
+      const blockOf = (n: CardNodeT): Rect | null => blocks.find(({ f }) => f.collapsed && f.id === n.data.card.frameId)?.r ?? null;
+      const boxOf = (n: CardNodeT): Rect => blockOf(n) ?? { x: n.position.x, y: n.position.y, w: cardWidth(n.data.card), h: cardHeight(n.data.card) };
+      const cardFor = (kind: "ent" | "src", id: string | undefined) => (id ? cards.find((c) => c.data.card.kind === kind && c.data.card.targetId === id) : undefined);
+      const entityCards = (ids: readonly (string | undefined)[]) => ids.map((id) => cardFor("ent", id)).filter((n): n is CardNodeT => !!n);
+      let sel: Selection = null;
+      let box: Rect | null = null;
+      let flashBox: Rect | null = null;
+      let flashRowId: string | null = null;
+      let topPart = false;
+      switch (target.t) {
+        case "entity":
+        case "table": {
+          const n = cardFor(target.t === "entity" ? "ent" : "src", target.id);
+          if (!n) return false;
+          sel = { t: "card", id: n.id };
+          box = flashBox = boxOf(n);
+          topPart = !blockOf(n);
+          break;
+        }
+        case "attribute":
+        case "column": {
+          const owner = target.t === "attribute" ? model.attributes.find((a) => a.id === target.id)?.entity_id : model.sourceColumns.find((c) => c.id === target.id)?.source_table_id;
+          const n = cardFor(target.t === "attribute" ? "ent" : "src", owner);
+          if (!n) return false;
+          sel = { t: "row", cardId: n.id, id: target.id };
+          const block = blockOf(n);
+          if (block) {
+            // a card in a collapsed frame stays in its block, the row selected all the same (D-72)
+            box = flashBox = block;
+            break;
+          }
+          const card = openRow(n.id, target.id) ?? n.data.card;
+          const end = rowEnd({ x: n.position.x, y: n.position.y, card }, target.id);
+          if (end.hidden) {
+            box = flashBox = boxOf(n);
+            topPart = true;
+          } else {
+            box = { x: n.position.x, y: end.y - ROW_H / 2, w: cardWidth(card), h: ROW_H };
+            flashRowId = target.id;
+          }
+          break;
+        }
+        case "map": {
+          const m = model.mappings.find((x) => x.id === target.id);
+          if (!m) return false;
+          const columns = new Set(model.mappingInputs.filter((i) => i.mapping_id === m.id && i.deleted_at === null).map((i) => i.source_column_id));
+          const tables = new Set(model.sourceColumns.filter((c) => columns.has(c.id)).map((c) => c.source_table_id));
+          const ends = [...[...tables].map((t) => cardFor("src", t)), ...entityCards([model.attributes.find((a) => a.id === m.attribute_id)?.entity_id])].filter((n): n is CardNodeT => !!n);
+          if (!ends.length) return false;
+          sel = { t: "map", id: m.id };
+          box = unionRect(ends.map(boxOf));
+          break;
+        }
+        case "rel": {
+          const r = model.relationships.find((x) => x.id === target.id);
+          const ends = r ? entityCards([r.from_entity_id, r.to_entity_id]) : [];
+          if (!ends.length) return false;
+          sel = { t: "rel", id: target.id };
+          box = unionRect(ends.map(boxOf));
+          break;
+        }
+        case "ext": {
+          const ends = entityCards(ui.host()?.extEnds(target.kind, target.id) ?? []);
+          if (!ends.length) return false;
+          sel = { t: "ext", kind: target.kind, id: target.id };
+          box = unionRect(ends.map(boxOf));
+          break;
+        }
+        case "req": {
+          const n = reqNodeOf(target.id);
+          if (n) {
+            box = flashBox = { x: n.position.x, y: n.position.y, w: REQ_CARD.width, h: requirementCardHeight(n.data.card.nameLines) };
+          } else {
+            // its scope's cards on this canvas (A6)
+            const scope = requirementIndex?.byId.has(target.id) ? requirementIndex.scope(target.id) : null;
+            const ends = scope ? [...entityCards([...scope.entities]), ...[...scope.tables].map((t) => cardFor("src", t)).filter((c): c is CardNodeT => !!c)] : [];
+            if (!ends.length) return false;
+            box = unionRect(ends.map(boxOf));
+          }
+          sel = { t: "req", id: target.id };
+          break;
+        }
+      }
+      if (!box || !sel) return false;
+      const { width, height, transform } = storeApi.getState();
+      const view = showViewport(box, { width, height }, transform[2], { topPart });
+      if (options?.jump) jumpRecorder.current?.jump(sel, { x: transform[0], y: transform[1], zoom: transform[2] }, view);
+      select(sel);
+      setView(view);
+      if (flashRowId) flashRowNow(flashRowId);
+      else if (flashBox) ui.flashBox(flashBox);
+      return true;
+    },
+    [fadeData, rf, frameRectsNow, openRow, reqNodeOf, requirementIndex, storeApi, select, setView, flashRowNow, ui],
+  );
+  const leaveForJump = useCallback(() => {
+    const [x, y, zoom] = storeApi.getState().transform;
+    jumpRecorder.current?.leave({ x, y, zoom });
+  }, [storeApi]);
+
+  // an arrival (slice 47, A1): shown by the same function; with nothing of it here, its panel
+  const shownArrival = useRef(false);
+  useEffect(() => {
+    if (!ready || !arrivalShow || shownArrival.current || !arrivalInAddress()) return;
+    shownArrival.current = true;
+    if (!show(arrivalShow) && arrivalFallback) select(arrivalFallback);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [ready, arrivalShow, arrivalFallback, show, select]);
 
   useEffect(() => {
     registerCanvas({
@@ -2082,6 +2260,8 @@ export function ModelCanvas({
       remove,
       centerOn,
       showPlace,
+      show,
+      leaveForJump,
       freeSpot: () => freeSpot(placeRect(), occupied()),
       besideSpot: (anchorCardId, height, side, gap) => {
         const anchor = rf.getNode(anchorCardId) as CardNodeT | undefined;
@@ -2177,23 +2357,15 @@ export function ModelCanvas({
         change(id, patch, undo, view);
       },
       showRow: (cardId, rowId) => {
-        // a collapsed card or a filter that hides the row opens, one undo step "Show row" (slice 17, D-72); a card in a
-        // collapsed frame stays in its block, the row selected all the same
-        const card = (rf.getNode(cardId) as CardNodeT | undefined)?.data.card;
-        if (card?.rows.some((r) => r.id === rowId)) {
-          const filtered = !visibleRows({ ...card, collapsed: false }).some((r) => r.id === rowId);
-          const patch: CardPatch = { ...(card.collapsed ? { collapsed: false } : {}), ...(filtered ? { rowFilter: "all" as const } : {}) };
-          if (Object.keys(patch).length) {
-            const undo: CardPatch = { ...(card.collapsed ? { collapsed: true } : {}), ...(filtered ? { rowFilter: card.rowFilter } : {}) };
-            change(cardId, patch, undo, { ...(patch as CardChangeFields), showRow: true });
-          }
-        }
+        // a collapsed card or a filter that hides the row opens, one undo step "Show row" (slice 17, D-72; slice 47: in the
+        // browser only for readers and reviewers); a card in a collapsed frame stays in its block, the row selected
+        openRow(cardId, rowId);
         select({ t: "row", cardId, id: rowId });
         flashRowNow(rowId);
       },
     });
     return () => registerCanvas(null);
-  }, [registerCanvas, frameRectsNow, fit, shiftView, showPlace, place, remove, placeRequirementCard, removeRequirementCard, reqNodeOf, placeRequirementCardsBeside, showRequirementCard, addToCanvas, centerOn, viewRect, placeRect, occupied, placeAt, change, rf, fitWidth, placeBeside, settled, withCard, selectAll, group.arrangeSelection, group.fitSelectionWidths, group.removeSelection, group.placeSourcesOfSelection, frameState.createFrameAt, frameState.frameView, frameState.updateFrame, frameState.deleteFrame, frameState.fitFrame, frameState.zoomToFrame, frameState.selectFrameCards, frameState.setCollapsed, frameState.setAllCollapsed, frameState.resetView, setNames, frameState.framesView, frameState.cardFrame, frameState.frameAt, frameState.frameRefs, frameState.putInNewFrame, arrangeIntoFrames, noteState.noteView, noteState.newNote, noteState.edit, noteState.update, noteState.pin, noteState.unpin, noteState.remove, noteState.drafts, notesNow, nameOf, select, centerOnRect, live, toast, flashRowNow]);
+  }, [registerCanvas, frameRectsNow, fit, shiftView, showPlace, show, leaveForJump, openRow, place, remove, placeRequirementCard, removeRequirementCard, reqNodeOf, placeRequirementCardsBeside, showRequirementCard, addToCanvas, centerOn, viewRect, placeRect, occupied, placeAt, change, rf, fitWidth, placeBeside, settled, withCard, selectAll, group.arrangeSelection, group.fitSelectionWidths, group.removeSelection, group.placeSourcesOfSelection, frameState.createFrameAt, frameState.frameView, frameState.updateFrame, frameState.deleteFrame, frameState.fitFrame, frameState.zoomToFrame, frameState.selectFrameCards, frameState.setCollapsed, frameState.setAllCollapsed, frameState.resetView, setNames, frameState.framesView, frameState.cardFrame, frameState.frameAt, frameState.frameRefs, frameState.putInNewFrame, arrangeIntoFrames, noteState.noteView, noteState.newNote, noteState.edit, noteState.update, noteState.pin, noteState.unpin, noteState.remove, noteState.drafts, notesNow, nameOf, select, centerOnRect, live, toast, flashRowNow]);
 
   // ---- an item dropped from the left panel: the top middle of its card goes where the mouse is ----
   // ---- a requirement dragged from the left panel (slice 4b-2, items 17–19): the target under the pointer in a store

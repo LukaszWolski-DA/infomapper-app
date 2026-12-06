@@ -43,6 +43,7 @@ import { buildRequirementCards } from "@/canvas/requirement-card-data";
 import { buildFrames, conceptsOf } from "@/canvas/frame-data";
 import { FrameToolButton } from "@/canvas/FrameToolButton";
 import { buildLines, type CanvasLines, type ModuleLineData, type Selection } from "@/canvas/line-data";
+import type { ShowTarget } from "@/canvas/context";
 import { buildNotes } from "@/canvas/note-data";
 import { NoteToolButton } from "@/canvas/NoteToolButton";
 import { MoreTools } from "@/canvas/MoreTools";
@@ -186,10 +187,16 @@ export default async function CanvasPage({
   // `?entity=`, `?rel=`, `?ext={kind}:{id}` (slice 20, F17, answer 9): the project home's model checks; the card to
   // centre on for a relationship or a module's object, and what to say when the object is gone
   const checkArrival = focusSelection ? null : checkArrivalOf(query, model, cards, modules);
+  // slice 47 (D-98, A1): every arrival that names an object is shown by the canvas's one show function; the selections
+  // above are what it selects when nothing of the object is on this canvas
+  const arrivalShow = arrivalShowOf(query, model, checkArrival);
+  const arrivalFallback = focusSelection ?? checkArrival?.selection ?? (focusRequirementId ? ({ t: "req", id: focusRequirementId } as const) : undefined);
 
   // “On canvases” (slice 2a): every canvas of the workspace and where it opens, and the canvases each element is on.
   // A canvas outside this project opens in the first project that has it (assumption 4).
   const projectOrder = new Map(projects.map((p, i) => [p.id, i]));
+  // slice 47: the tie-break of "Show on canvas" (the open project's canvases in its tab order, then the others)
+  const tabOrder = new Map(view.canvases.map((c, i) => [c.id, i]));
   const places = await Promise.all(
     canvases.map(async (c) => {
       const links = (await store.canvases.listLinksOfCanvas(ws, c.id)).sort((a, b) => (projectOrder.get(a.project_id) ?? 0) - (projectOrder.get(b.project_id) ?? 0));
@@ -201,12 +208,14 @@ export default async function CanvasPage({
         href: canvasHref(ws, project?.id ?? projectId, c.id),
         where: c.id === canvasId ? "this canvas" : here ? "open" : `in ${project?.name ?? ""}`,
         switchTo: project?.name ?? null,
+        rank: tabOrder.get(c.id) ?? tabOrder.size + canvases.indexOf(c),
       };
     }),
   );
   const canvasesOf: Record<string, string[]> = {};
   for (const i of items) {
-    const target = i.entity_id ?? i.source_table_id;
+    // slice 47: a requirement's card counts for "Show on canvas" too (slice 4b-2's item 23)
+    const target = i.entity_id ?? i.source_table_id ?? i.requirement_id;
     if (target) (canvasesOf[target] ??= []).push(i.canvas_id);
   }
   // the import wizard (slice 7a): the same objects the inspector gets, so the payload carries them once, and when each
@@ -338,6 +347,8 @@ export default async function CanvasPage({
               focusNoteId={focusNoteId}
               focusSelection={focusSelection ?? checkArrival?.selection}
               focusCenter={checkArrival?.center}
+              arrivalShow={arrivalShow}
+              arrivalFallback={arrivalFallback}
               // fading (slice 4p): the same objects the inspector gets, so the page's payload carries them once
               fadeData={{ model, requirements, requirementLinks, changes: sourceChanges }}
               changeImports={changeImports}
@@ -393,6 +404,30 @@ function arrivalSelection(query: Record<string, string | string[] | undefined>, 
   if (!attribute && !column) return undefined;
   const card = cards.find((c) => (attribute ? c.kind === "ent" && c.targetId === attribute.entity_id : c.kind === "src" && c.targetId === column!.source_table_id));
   return card ? { t: "row", cardId: card.id, id: row } : { t: "element", kind: attribute ? "attribute" : "source_column", id: row };
+}
+
+/**
+ * What an arrival shows (slice 47, D-98, A1): `?card=entity:|source:`, `?row=`, `?map=`, `?entity=`, `?rel=`, `?ext=`
+ * and `?req=` name an object that exists; `?system=`, `?label=` and `?note=` keep their own arrivals.
+ */
+function arrivalShowOf(query: Record<string, string | string[] | undefined>, model: WorkspaceModel, check: ReturnType<typeof checkArrivalOf>): ShowTarget | undefined {
+  const { card, row, map, entity, rel, ext, req } = query;
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+  const c = one(card) ? /^(entity|source):(.+)$/.exec(one(card)!) : null;
+  if (c) return c[1] === "entity" ? (model.entities.some((e) => e.id === c[2]) ? { t: "entity", id: c[2]! } : undefined) : model.sourceTables.some((t) => t.id === c[2]) ? { t: "table", id: c[2]! } : undefined;
+  const r = one(row);
+  if (r) return model.attributes.some((a) => a.id === r) ? { t: "attribute", id: r } : model.sourceColumns.some((x) => x.id === r) ? { t: "column", id: r } : undefined;
+  const m = one(map);
+  if (m) return model.mappings.some((x) => x.id === m) ? { t: "map", id: m } : undefined;
+  const e = one(entity);
+  if (e) return model.entities.some((x) => x.id === e) ? { t: "entity", id: e } : undefined;
+  const l = one(rel);
+  if (l) return model.relationships.some((x) => x.id === l) ? { t: "rel", id: l } : undefined;
+  const x = one(ext);
+  if (x && check?.selection?.t === "ext") return { t: "ext", kind: check.selection.kind, id: check.selection.id };
+  const q = one(req);
+  if (q) return { t: "req", id: q };
+  return undefined;
 }
 
 /**

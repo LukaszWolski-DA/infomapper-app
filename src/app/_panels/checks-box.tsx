@@ -13,11 +13,13 @@ import { CanvasUiCtx } from "@/canvas/context";
 import { CHECK_TEXTS, lineOf, type CheckRef } from "@/domain/model/checks";
 import { useChecks } from "../_components/modules";
 import { usePanel } from "./inspector";
+import { checkTarget, useShowJump } from "./show-on-canvas";
 
 export function ChecksBox({ of }: { of: CheckRef }) {
   const index = useChecks();
   const p = usePanel();
   const ui = useContext(CanvasUiCtx);
+  const showJump = useShowJump();
   const key = of.t === "ext" ? `${of.kind}:${of.id}` : `${of.t}:${of.id}`;
   const lines = useMemo(() => (index ? index.panel(of).map((x) => ({ x, line: lineOf(x.item) })) : []), [index, key]); // eslint-disable-line react-hooks/exhaustive-deps -- `of` by its key
   const hints = index && of.t === "entity" ? index.hintsOf(of.id) : 0;
@@ -26,6 +28,8 @@ export function ChecksBox({ of }: { of: CheckRef }) {
   const same = (r: CheckRef) => r.t === of.t && r.id === of.id && (r.t !== "ext" || (of.t === "ext" && r.kind === of.kind));
   /** Another object: its card or row here, else its panel (the panels' go-to links, slice 4a). */
   const go = (r: CheckRef) => {
+    // slice 47 (S47-04): as "Show on canvas"; the old go-to only when no canvas shows it
+    if (showJump.jump(checkTarget(r))) return;
     if (r.t === "entity") return p.goEntity(r.id);
     if (r.t === "attribute") return p.goAttribute(r.id);
     ui.select(r.t === "relationship" ? { t: "rel", id: r.id } : { t: "ext", kind: r.kind, id: r.id });

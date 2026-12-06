@@ -756,6 +756,10 @@ To be brought into the prototype at its next handover (slice 21's two lines are 
   details panel keeping its panel while a new item's row is on its way; a parked mapping input kept for its mapping with
   its toast; a change card's "Already mapped: settle"; the Delete key removing the selected cards from the canvas; the
   Markdown dialog's "Preparing Markdown…".
+- **Slice 47 (D-98, no prototype change, Łukasz's choice):** "Show on canvas" at the end of every element panel's kind
+  line (the prototype has none; it follows its "On canvases" list, `placeNear` and "Add to this canvas"); the shown
+  object's flash, the zoom rule and the best canvas; a row's place-or-show icon in "Comes from", "Feeds" and InfoCube's
+  feed lists; the mapping panels' trace pills placing or showing their end; Back after a jump returning to its view.
 
 ## Not product features
 

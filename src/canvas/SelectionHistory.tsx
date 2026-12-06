@@ -15,8 +15,8 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { useToast } from "@/ui/components/toast";
 import { navigationApi, readPlace, savePlace, traversal, type Place } from "@/ui/history-places";
 import { canvasReady } from "./canvas-ready";
+import { jumpRecorder, type JumpRecorder } from "./jump-history";
 import { CanvasUiCtx, type PlaceGone } from "./context";
-import { useValue } from "./value-store";
 import type { Selection } from "./line-data";
 
 const GONE: Record<Exclude<PlaceGone, { text: string }>, string> = {
@@ -39,6 +39,8 @@ const ARRIVAL = ["card", "label", "req", "note", "map", "row", "system", "entity
 /** The place a selection stands for, or null when it is not one (nothing, several items, a bundle). */
 const placeOf = (canvasId: string, sel: Selection): Place | null => (!sel || sel.t === "multi" || sel.t === "bundle" ? null : { canvasId, sel });
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** The same place, whatever view a jump left on it (slice 47). */
+const samePlace = (a: Place, b: Place) => a.canvasId === b.canvasId && same(a.sel, b.sel);
 
 export function SelectionHistory({
   canvasId,
@@ -56,6 +58,9 @@ export function SelectionHistory({
   const search = useSearchParams();
   const [pagePath] = useState(pathname);
   // a selection asked for by the address the page was opened with: it belongs to the page's own entry
+  // (a page drawn again for Back gets its first query from Next.js's cache, but its arrival no longer selects: the
+  // canvas acts on an arrival only while the address holds it, slice 47; the address is read in effects, never here,
+  // since during a navigation's render it is still the previous page's)
   const arrival = useRef(ARRIVAL.some((k) => search.has(k)));
   // the selection a traversal is applying: not recorded again
   const applying = useRef(false);
@@ -72,7 +77,7 @@ export function SelectionHistory({
   // an arrival whose object is gone (slice 20, answer 9): said as a history place that no longer exists, once
   const said = useRef(false);
   useEffect(() => {
-    if (!arrivalGone || said.current) return;
+    if (!arrivalGone || said.current || window.location.search.length <= 1) return;
     said.current = true;
     latest.current.toast(arrivalGone.t === "ext" ? arrivalGone.text : GONE[arrivalGone.t]);
     window.history.replaceState(null, "", window.location.pathname);
@@ -87,6 +92,9 @@ export function SelectionHistory({
       applying.current = false;
       return;
     }
+    // slice 47 (S47-06's race): a Back pressed before this page recorded its arrival's selection makes the entry another
+    // page's; recording then would give that entry this canvas's place
+    if (window.location.pathname !== pagePath) return;
     const place = placeOf(canvasId, ui.selection);
     if (!place) return;
     let storage: Storage;
@@ -97,7 +105,7 @@ export function SelectionHistory({
     }
     const keys = () => nav.entries().map((e) => e.key);
     const current = readPlace(storage, key);
-    if (current && same(current, place)) return;
+    if (current && samePlace(current, place)) return;
     if (arrival.current) {
       arrival.current = false;
       savePlace(storage, key, place, keys());
@@ -105,15 +113,52 @@ export function SelectionHistory({
     }
     window.history.pushState(null, "");
     savePlace(storage, nav.currentEntry!.key, place, keys());
-  }, [ui.selection, canvasId]);
+  }, [ui.selection, canvasId, pagePath]);
 
-  // applying a place: the entry's own, or nothing for the page's entry
+  // jumps (slice 47, D-98, A5): the entry a jump leaves keeps its view, the jump's own entry holds its selection and the
+  // view it set, pushed even when the selection stays the same
+  useEffect(() => {
+    const entry = () => {
+      const nav = navigationApi();
+      const key = nav?.currentEntry?.key;
+      if (!nav || !key) return null;
+      try {
+        return { nav, key, storage: window.sessionStorage };
+      } catch {
+        return null;
+      }
+    };
+    /** What the entry being left stands for: the selection shown now when it is a place, else the entry's own. */
+    const leftSel = (storage: Storage, key: string): unknown => placeOf(canvasId, latest.current.ui.selection)?.sel ?? readPlace(storage, key)?.sel ?? null;
+    const recorder: JumpRecorder = {
+      jump: (sel, from, to) => {
+        const e = entry();
+        if (!e) return;
+        const keys = () => e.nav.entries().map((x) => x.key);
+        savePlace(e.storage, e.key, { canvasId, sel: leftSel(e.storage, e.key), view: from }, keys());
+        arrival.current = false;
+        window.history.pushState(null, "");
+        savePlace(e.storage, e.nav.currentEntry!.key, { canvasId, sel, view: to }, keys());
+      },
+      leave: (from) => {
+        const e = entry();
+        if (e) savePlace(e.storage, e.key, { canvasId, sel: leftSel(e.storage, e.key), view: from }, e.nav.entries().map((x) => x.key));
+      },
+    };
+    jumpRecorder.current = recorder;
+    return () => {
+      if (jumpRecorder.current === recorder) jumpRecorder.current = null;
+    };
+  }, [canvasId]);
+
+  // applying a place: the entry's own, or nothing for the page's entry; a jump's entry brings its view back
   const apply = useRef((place: Place | null) => {
     const { ui, toast, labelIds } = latest.current;
     const target: Selection = place?.sel as Selection ?? null;
     if (!same(ui.selection, target)) applying.current = true;
     if (!target) {
-      ui.select(null);
+      if (place?.view) ui.showPlace(null, place.view);
+      else ui.select(null);
       return;
     }
     if (target.t === "label" && !labelIds.includes(target.id)) {
@@ -122,7 +167,7 @@ export function SelectionHistory({
       toast(GONE.label);
       return;
     }
-    const gone = ui.showPlace(target);
+    const gone = ui.showPlace(target, place?.view);
     if (gone) toast(typeof gone === "string" ? GONE[gone] : gone.text);
   });
 
@@ -146,21 +191,37 @@ export function SelectionHistory({
     return () => window.removeEventListener("popstate", onPop, true);
   }, [pagePath, canvasId]);
 
-  // arriving by a traversal from another page: once the canvas is ready (its view set, its nodes there), the place of
-  // the entry the traversal landed on
-  const mounted = useValue(canvasReady);
+  // arriving by a traversal from another page: once this canvas is ready (its view set, its nodes there), the place of
+  // the entry the traversal landed on. Slice 47 (S47-06's race): "ready" is read when the effect runs and again on the
+  // store's change, never from this component's render: a page drawn for Back renders while the canvas it replaces still
+  // says ready, and applying then (before this canvas registered) lost the place; the frame after the change lets this
+  // canvas finish its own effects first.
   useEffect(() => {
     const key = navigationApi()?.currentEntry?.key;
-    if (!mounted || !key || traversal.key !== key) return;
-    traversal.key = null;
-    let place: Place | null = null;
-    try {
-      place = key ? readPlace(window.sessionStorage, key) : null;
-    } catch {
-      // blocked storage: no place
-    }
-    if (place && place.canvasId === canvasId) apply.current(place);
-  }, [mounted, canvasId]);
+    if (!key || traversal.key !== key) return;
+    let frame = 0;
+    const run = () => {
+      if (!canvasReady.get() || traversal.key !== key) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!canvasReady.get() || traversal.key !== key) return;
+        traversal.key = null;
+        let place: Place | null = null;
+        try {
+          place = readPlace(window.sessionStorage, key);
+        } catch {
+          // blocked storage: no place
+        }
+        if (place && place.canvasId === canvasId) apply.current(place);
+      });
+    };
+    run();
+    const unsubscribe = canvasReady.subscribe(run);
+    return () => {
+      unsubscribe();
+      cancelAnimationFrame(frame);
+    };
+  }, [canvasId]);
 
   return null;
 }
