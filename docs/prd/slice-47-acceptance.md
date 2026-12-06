@@ -273,6 +273,30 @@ The CSS warning the dev server prints on `globals.css` (`@container (width < N)`
 a file outside `src/`) is not this slice's: no file of `src/` contains the token; it is reported, not fixed (The slice
 cycle, 4).
 
+### A race found by S47-06 on CI, its cause and the fixes (bugs of the app, reported)
+
+S47-06's Back after a jump to another canvas passed locally every time and failed on GitHub's runners (1 of 3, then 3 of
+3 single-file rounds and the first full run, `47578569258`): the details panel showed nothing after Back. A diagnosis
+spec (temporary, removed) logged every selection, every place applied and the documents across a reload. The facts:
+
+1. **The cause (before this slice too):** Next.js draws a page again for Back from its cached tree, whose search
+   parameters are the ones the page was first opened with (`?row=…`), while the address has lost them (the arrival's
+   `replaceState`). The canvas acted on that stale arrival again: it selected, rewrote the address in the middle of
+   the traversal, and Next.js then loaded the page anew (a `navigate` document, `beforeunload` logged), which starts
+   without a selection (D-38). Any arrival address (`?card=` from "On canvases", `?row=` and `?map=` from the project
+   home, `?req=`, `?note=`, `?label=`), a move to another page and Back could hit it; slice 47 made it common, as every
+   cross-canvas jump arrives with an address. **Fix:** an arrival acts only while its query is in the address
+   (`arrivalInAddress` in `ModelCanvas.tsx`, its effects; `SelectionHistory`'s "gone" toast the same way).
+2. **Two smaller races on the way:** a page drawn for Back rendered while the canvas it replaced still reported ready,
+   so its place could be applied before the canvas registered and be lost (`SelectionHistory` now reads ready when it
+   applies and waits a frame for the canvas); and a Back pressed before a page recorded its arrival's selection could
+   write that place onto the earlier entry (`SelectionHistory` records only while the address is its own page's).
+3. **A wrong turn, reverted:** reading the address during `SelectionHistory`'s render broke slice 6b's Back (during a
+   navigation's render the address is still the previous page's); it is read in effects only.
+
+The single-file check after the fixes (`47586667204`: S47-06, S47-02, S6B-01-console, S6B-05, S20-07, three rounds):
+every test passed in every round.
+
 ### Manual acceptance (Łukasz, on KB online after the merge, or on `dev:pg` with the demo accounts)
 
 1. An attribute whose entity is on another canvas: its panel's "Show on canvas" says "Opens {canvas}"; the click opens

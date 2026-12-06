@@ -700,7 +700,11 @@ list up to date in each sub-slice):
   `src/app/_panels/show-on-canvas.tsx` (`ShowOnCanvas` in `Kind`'s `action`; `useShowJump` with `showAnchors`,
   `showQuery`, `checkTarget`; `useOtherEnd`, `OtherEndButton` in `Li`'s `aside`, `tableEnds`, `entityEnds`); the
   canvas page's `places` carry a `rank` (the project's tab order first) and `canvasesOf` holds requirement cards too;
-  `CanvasHost.extEnds` gives a module object's entities (`extEntities`). **A later selectable kind** gets its case in
+  `CanvasHost.extEnds` gives a module object's entities (`extEntities`). **An arrival acts only while its query is in
+  the address** (`arrivalInAddress`, `ModelCanvas.tsx`): a page Next.js draws again for Back gets the query it was first
+  opened with from its cache; acting on it again reloaded the page and lost Back's place. `SelectionHistory` applies a
+  place from another page once this canvas is ready (read when it applies, a frame later) and records a place only while
+  the address is its own page's; **a later arrival effect** takes the same guard. **A later selectable kind** gets its case in
   `show`, `showAnchors` and `showQuery`; **a later list that names another object** places or shows it through
   `useOtherEnd`.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
