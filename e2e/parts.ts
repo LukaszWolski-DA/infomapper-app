@@ -13,7 +13,10 @@
 // chore e2e part 11 heap on the folder times, retained heap growth and spikes of the full runs 46181118649, 46239133767
 // and 46281932736, the longest part as before and every part's expected peak at most about 1.5 GB, part 11 having
 // peaked at 1,948 MB, `docs/prd/chore-e2e-recut-parts.md`, "After slice 40"; twelve since chore e2e part 12 before slice 41, InfoCatalog's folders from `slice-39` in a part of
-// their own, `docs/prd/chore-e2e-part-12.md`): each part runs with its own fresh dev server, so the server's heap, which grows about 6 MB per
+// their own, `docs/prd/chore-e2e-part-12.md`; recut after slice 47 by chore recut e2e parts 47 on the folder times,
+// retained heap growth and spikes of the full runs 47587199671, 47578569258, 47566290928 and 47539148942, every part's
+// expected peak at most about 1.4 GB and the longest part about 12 minutes, the last part with room for the next slice,
+// `docs/prd/chore-e2e-recut-parts-47.md`): each part runs with its own fresh dev server, so the server's heap, which grows about 6 MB per
 // test, never comes near Next.js's restart threshold, and in GitHub Actions the parts run side by side
 // (`.github/workflows/e2e.yml` reads this list). A part is a run of folders in Playwright's order (alphabetical), from
 // its first folder up to the next part's first; a folder added later falls into the part before it, a new slice into
@@ -30,7 +33,7 @@ import path from "node:path";
 export const POSTGRES_ONLY_FOLDERS: readonly string[] = ["slice-29"];
 
 /** The first folder of parts 2 to 12. */
-export const PART_STARTS = ["slice-02a", "slice-04a", "slice-07a", "slice-09", "slice-10c", "slice-14a", "slice-15d", "slice-20", "slice-26", "slice-34", "slice-39"] as const;
+export const PART_STARTS = ["slice-02a", "slice-03b", "slice-06a", "slice-07c", "slice-10a", "slice-12b", "slice-16", "slice-22", "slice-27", "slice-36", "slice-41"] as const;
 export const PART_COUNT = PART_STARTS.length + 1;
 
 /** The folders under `e2e/` that part `part` (1-based) runs. */
