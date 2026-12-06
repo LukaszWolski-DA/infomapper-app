@@ -377,3 +377,116 @@ Owner, Data steward, empty when none (P5.1).
 - **The bench:** Łukasz closes other programs before the A/B; slice 44's tag against the branch in one sitting, reporting
   how much of the third comes from the machine and how much from code merged since slice 44. If the code itself got
   slower, it is reported and not optimised here (its own `fix/` branch).
+
+## Step 2: build, check and close (6 December 2026)
+
+### What was built
+
+- **Completeness** (`src/modules/infocatalog/domain/completeness.ts`, `completenessIndex`): the checks per kind, their
+  words (`COMPLETENESS_TEXTS`), the facet's band (`bandOf`) and the meter's title (`meterTitle`); pure, over a
+  workspace's snapshot, its lineage's index and lookup and its entries.
+- **Where it runs** (`src/compose/catalog.ts`, P2.2 as accepted): `catalogSearchView` computes it for the page's results
+  (a workspace's lineage built only for a workspace with a shown result of the five kinds) and, while the facets are
+  computed, for every item in scope from the lineage `filtersOver` builds anyway; `catalogItemView` (the drawer and its
+  Markdown) from the drawer's own lineage. `workspaceCatalogItems`, the landing count, the table and the exports never
+  compute it; `CatalogItem` and `CatalogMark` are unchanged (InfoMapper's domain untouched).
+- **The drawer:** the meter first among the header's marks (`CompletenessChip`) and the section last, after
+  Responsibility (`CompletenessBody`, `app/completeness-box.tsx`); the details window draws the same drawer.
+- **The results:** "{met}/{total} filled" (`resultCompleteness`, `view.ts`) after the marks while something is missing.
+- **The facets** (`facets.ts`): `tag` after Classification, `comp` after Owner or steward with its values in their fixed
+  order (`FACETS[].order`); tokens `tag:{folded}`, `comp:complete|missing1|missing2`; the query line's `tag` and
+  `completeness` (`QUERY_FACET`).
+- **The condition** (`conditions.ts`): the layer `entry`, no fields, read from the mark "Catalog" where the item has a
+  place for an entry (`entryTargetOf`); `conditionHint`'s own sentence in `app/conditions.tsx`.
+- **The exports** (`exports.ts`): `RESULT_HEADER` gains Tags, Owner, Data steward; `itemMarkdown` ends with "## Completeness"
+  as a task list. **The lineage table** (`lineage-table.ts`): `SHOW_KEYS` gains `tags` and `people` ("Tags", "Owner and
+  steward"), `TAG_COLUMNS` and `PEOPLE_COLUMNS`, each cell's item read through `TableWorkspace.item` (the catalog's items
+  of its workspace), drawn under the cell (`tg`, `pp` in `table-view.ts`) and written as "{Column} tags", "{Column}
+  owner", "{Column} steward" by the exports.
+
+### A correction to step 1 (Q-B)
+
+Step 1 wrote that a requirement's scope reaches an attribute "directly, through its entity and through its mappings". The
+code says otherwise for the entity: since slice 4b-1, "an entity link does not bring its attributes"
+(`scopeOfLinks`, `src/domain/model/requirements.ts`). So "Personal data covered by a rule" (Q-B a, slice 40's
+condition's answer) is met by a Data quality rule linked to the attribute, to a mapping onto it, or reaching it through a
+calculation or a feed, **not** by a rule linked only to its entity. `tests/catalog-completeness.test.ts` holds the three
+cases. The facet, the condition and the check still agree. Whether a rule on the entity should count is in
+`docs/ideas.md` (slice 45's list).
+
+### Earlier specs and tests changed by design
+
+| File | What changed | Why |
+| --- | --- | --- |
+| `e2e/slice-40/S40-03.spec.ts:43` | the chips' list gains Tag and Completeness | S45-02, S45-03 |
+| `e2e/slice-41/S41-03.spec.ts:53-57` | Customer's Markdown has "## Completeness" after "## Catalog"; it is no longer in the "not yet" list | S45-05 |
+| `e2e/slice-41/S41-03.spec.ts:76` | the results' Markdown header gains Tags, Owner, Data steward | S45-04 |
+| `e2e/slice-41/S41-04.spec.ts:67` | the results' CSV header gains the same | S45-04 |
+| `e2e/slice-42/S42-05.spec.ts:90-97` | the three Markdown texts anchored at "## Catalog"'s end now end before "## Completeness" | S45-05 |
+| `tests/catalog-exports.test.ts:178-198` | the results' rows and headers with the three new columns | S45-04 |
+| `tests/catalog-facets.test.ts:82` | `tag:` is a facet's token now (was refused) | S45-03 |
+
+S41-02 was not touched (Show's default stays Statuses). No other earlier spec or test changed.
+
+### Manual acceptance (Łukasz, on `dev`'s preview after the merge, on KB)
+
+No migration and no `pg:migrate`; a `pg:backup` before the merge only if KB changed since the last backup.
+
+1. **An attribute with personal data:** open `Building.RecordedBy` in InfoCatalog. The header shows the meter (orange);
+   the last section, "Completeness · of the metadata", lists "Personal data covered by a rule" with ○ and "InfoMapper:
+   link a data quality rule". (If it shows no such row, `RecordedBy` has no Personal data flag in KB.) A Data quality
+   rule linked to the attribute itself (or to its mapping) turns it ✓ on the next read; one linked only to `Building`
+   does not (step 2's correction).
+2. **An entity with an unfed attribute:** its last check reads "{n} attribute(s) not fed" with "InfoMapper: map or
+   calculate them"; the count matches the attributes without a mapping, a feed or a calculation of them.
+3. **A table and a column with the import's comment:** "Description" ✓ although neither has a catalog entry.
+4. **A column marked Not needed:** "Used, or marked not needed" ✓.
+5. **Inherited owner and steward:** an item under GEDA whose owner and steward are set on GEDA only: Owner and Data
+   steward ✓ (the Responsibility section above says "inherited from GEDA").
+6. **The facet Completeness:** Filters, Completeness: Complete, Missing 1, Missing 2 or more in that order; tick one and
+   compare its count with the kind tabs' counts; the query line says `completeness = …`; a reload keeps it.
+7. **The facet Tag:** set a tag on an item's catalog entry, search again: Tag lists "#{tag}" with its count; ticked,
+   the query line says `tag = #{tag}`.
+8. **"Has no catalog entry":** + Condition, Catalog entry, Has no: an orange chip, the query line `has no catalog entry`,
+   the items with an entry gone.
+9. **The results' exports:** CSV and Markdown of a search: the columns Tags, Owner, Data steward after Classifications,
+   inherited names filled.
+10. **The lineage table:** Show, tick "Tags" and "Owner and steward": the lines under each cell; its CSV has "{Column}
+    tags", "{Column} owner", "{Column} steward".
+11. **An item's Markdown:** "## Completeness" last, with "- [x]" and "- [ ] … (where it is filled)".
+12. **The 1 s bar (S45-06):** a filtered search on KB (Completeness and a Tag ticked) answers within 1 s on the preview.
+
+### The bench: slice 44's tag against the branch in one sitting (S45-06's reference figures)
+
+`BENCH_PG=… npx tsx scripts/bench-catalog.ts`, the tag `slice-44` in a temporary worktree and this branch, in one sitting
+in the order slice 44, branch, branch, slice 44 (each side first once), the same Postgres 18.3 cluster on 127.0.0.1 as
+step 1 (never `infomapper-dev`), 2.0 GB of 7.9 GB free (step 1: 0.8 GB). Medians of 9 after a warm-up, in ms: the two
+slice 44 runs, then the two branch runs.
+
+| What | KB's size, Postgres | Four times, Postgres | Four times, local |
+| --- | --- | --- | --- |
+| Filtered "a", the filters open, none ticked | 326, 313 → 293, 273 | 1,106, 1,129 → 1,267, 1,108 | 667, 627 → 776, 730 |
+| "a", Owner or steward = Finance team | 255, 260 → 270, 281 | 962, 980 → 1,079, 1,265 | 668, 731 → 736, 814 |
+| **"a", Completeness = Missing 2 or more** | – → **300, 310** | – → 1,225, 1,105 | – → 790, 787 |
+| **"a", Tag = #Core** | – → **270, 299** | – → 1,183, 1,172 | – → 753, 727 |
+| **"a", Completeness, Tag, has no catalog entry** | – → **275, 292** | – → 1,050, 1,096 | – → 829, 706 |
+| A plain search "a" (the page's completeness) | 200, 200 → 195, 178 | 696, 642 → 793, 659 | 322, 309 → 348, 364 |
+| The drawer, Customer | 23, 22 → 20, 23 | 19, 20 → 35, 27 | 14, 12 → 12, 13 |
+| Every item's completeness (pure, local) | – → 18, 16 | – | – → 50, 42 |
+
+**Reading them.**
+- **The third of step 1 is the machine, not code merged since slice 44.** The tag `slice-44`'s own code, run today, is
+  as slow as `dev` was in step 1: at KB's size on Postgres 313 to 326 ms (slice 44's own figure: 244), at four times 1,106
+  to 1,129 ms (slice 44's: 890; `dev` in step 1: 1,134). The same code measured slower by a quarter to a third, so the
+  difference lies in the laptop (memory and its state), and slices 46 and 47 added nothing measurable to the catalog.
+- **Slice 45's own cost** is within the run-to-run spread on Postgres at KB's size (the branch even ran faster) and about
+  +6 % (some 70 ms) at four times; on the local adapter, where the read costs least, it shows: +16 % at four times (about
+  100 ms) and +19 % at KB's size (about 35 ms), of which completeness itself is 16 to 18 ms and 42 to 50 ms (every item,
+  pure). A plain search changes within the spread. The drawer's few milliseconds more at four times on Postgres (about
+  10 ms) are within its own spread at KB's size.
+- **The 1 s bar** (S45-06, judged on `dev`'s preview at KB's size): every filtered search here is 270 to 310 ms at KB's
+  size, about 700 ms of margin. **At four times KB's size the filtered searches are over 1 s on this laptop, slice 44's
+  code as much as this branch's**: that is reported, not optimised here (step 1's § 7 lists what a `fix/` branch would
+  cut first: the round trips and the per-request rebuilding of each workspace's index).
+- The figures for slice 45 are the measuring spec's to confirm on the preview after the merge
+  (`e2e/slice-29/S45-measure.spec.ts`, MEASURE=1, the demo accounts).
