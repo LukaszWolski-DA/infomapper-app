@@ -65,10 +65,21 @@ export const QUICK_PICKS: readonly { readonly label: string; readonly columns: r
   { label: "Requirements → sources", columns: ["req", "attr", "col"] },
 ];
 
-/** Show's ticks (S41-02, correction 3): data types, statuses, classifications; "Only rows with a gap" is apart. */
-export const SHOW_KEYS = ["types", "status", "classes"] as const;
+/**
+ * Show's ticks (S41-02, correction 3): data types, statuses, classifications; "Only rows with a gap" is apart. Slice 45
+ * (S45-04, Q-C a): the catalog's tags and the effective owner and steward, each per ticked column, off by default.
+ */
+export const SHOW_KEYS = ["types", "status", "classes", "tags", "people"] as const;
 export type ShowKey = (typeof SHOW_KEYS)[number];
-export const SHOW_LABELS: Readonly<Record<ShowKey, string>> = { types: "Data types", status: "Statuses", classes: "Classifications" };
+export const SHOW_LABELS: Readonly<Record<ShowKey, string>> = { types: "Data types", status: "Statuses", classes: "Classifications", tags: "Tags", people: "Owner and steward" };
+
+/** Slice 45: the columns whose items have Responsibility (a concept and a relationship have none, R5 a). */
+export const PEOPLE_COLUMNS: ReadonlySet<ColumnKey> = new Set(["system", "table", "col", "map", "entity", "attr", "dim", "req", "relEnt"]);
+/** Slice 45: the columns whose items may have a catalog entry (every item column). */
+export const TAG_COLUMNS: ReadonlySet<ColumnKey> = new Set(["system", "table", "col", "map", "concept", "entity", "attr", "dim", "req", "rel", "relEnt"]);
+
+/** "Owner: {name} · Steward: {name}", the parts set; empty when neither is. */
+export const peopleText = (owner: string | null, steward: string | null): string => [owner ? `Owner: ${owner}` : "", steward ? `Steward: ${steward}` : ""].filter(Boolean).join(" · ");
 export const GAPS_LABEL = "Only rows with a gap";
 /** Its tooltip (Łukasz, step 2's deviation 7). */
 export const GAPS_TITLE = "A missing source table, column, mapping, entity or attribute.";
@@ -139,6 +150,8 @@ export interface TableWorkspace {
   readonly requirements: RequirementIndex;
   readonly target: (item: CatalogItem) => LineageTarget | null;
   readonly ref: (node: LineageNode) => CatalogRef | null;
+  /** Slice 45 (S45-04): a cell's item with its tags and people, as the catalog builds it (absent: none shown). */
+  readonly item?: (ref: CatalogRef) => Pick<CatalogItem, "tags" | "people"> | undefined;
 }
 
 export type TableStart = { readonly kind: "scope" } | { readonly kind: "items"; readonly items: readonly CatalogItem[] };
@@ -171,6 +184,10 @@ export interface CellDetails {
   readonly rule?: string;
   readonly kind?: string;
   readonly cardinality?: string;
+  /** Slice 45: the item's tags ("#A, #B"), its effective owner and steward. */
+  readonly tags?: string;
+  readonly owner?: string;
+  readonly steward?: string;
 }
 
 export interface TableCell {
@@ -192,6 +209,10 @@ export interface TableCell {
   readonly dq?: true;
   /** The classifications or the attribute's marks, with Classifications ticked. */
   readonly marks?: readonly string[];
+  /** Slice 45: the item's tags, with Tags ticked. */
+  readonly tags?: readonly string[];
+  /** Slice 45: "Owner: … · Steward: …", with Owner and steward ticked. */
+  readonly people?: string;
   readonly details?: CellDetails;
 }
 
@@ -447,13 +468,28 @@ function workspaceRows(w: TableWorkspace, input: TableInput, columns: readonly C
     }
   };
 
+  /** Slice 45 (S45-04): a cell's item's tags and people, on the screen with their tick, in the exports' details always. */
+  const withCatalog = (k: ColumnKey, c: TableCell): TableCell => {
+    const it = c.ref && w.item?.(c.ref);
+    if (!it) return c;
+    const tags = TAG_COLUMNS.has(k) ? (it.tags ?? []) : [];
+    const people = PEOPLE_COLUMNS.has(k) ? it.people : undefined;
+    const text = people ? peopleText(people.owner, people.steward) : "";
+    return {
+      ...c,
+      ...(show.has("tags") && tags.length ? { tags } : {}),
+      ...(show.has("people") && text ? { people: text } : {}),
+      details: { ...c.details, tags: tags.map((t) => `#${t}`).join(", "), owner: people?.owner ?? "", steward: people?.steward ?? "" },
+    };
+  };
+
   const seen = new Set<string>();
   const rows: TableRow[] = [];
   const push = (p: PathParts) => {
     // step 6 (ui:check by eye): an empty cell of a column that makes no gap (a requirement, a concept, a relationship…)
     // is no gap either: drawn blank, empty in the exports, never "–"
     const cells = columns.map((k) => {
-      const c = cellOf(k, p);
+      const c = withCatalog(k, cellOf(k, p));
       return !c.text && !c.na && !GAP_COLUMNS.has(k) ? { ...c, na: true as const } : c;
     });
     if (cells.every((c) => !c.text)) return;

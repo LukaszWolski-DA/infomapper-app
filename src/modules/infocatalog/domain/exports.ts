@@ -7,10 +7,11 @@
 import { codeSpan, escapeLineStart, escapeText, exportFileName, frontMatter, tableLines } from "@/domain/markdown/markdown";
 import { csvText } from "./csv";
 import type { CatalogDetails } from "@/domain/catalog/details";
-import { COLUMN_LABELS, type ColumnKey, type ShowKey, type TableRows } from "./lineage-table";
+import { COLUMN_LABELS, PEOPLE_COLUMNS, TAG_COLUMNS, type ColumnKey, type ShowKey, type TableRows } from "./lineage-table";
 import type { ImpactView, LineageView } from "./lineage-view";
 import { BOX_TEXTS, type CatalogBoxView } from "./entry-view";
 import { RESP_TEXTS, type ResponsibilityView, type RoleView } from "./responsibility-view";
+import { COMPLETENESS_TEXTS, filledText, type Completeness } from "./completeness";
 
 export const GENERATOR = "InfoMapper (InfoCatalog)";
 export const NO_DEFINITION = "_No definition in the model yet._";
@@ -62,6 +63,8 @@ export interface ItemExportInput {
   readonly catalog: CatalogBoxView;
   /** Slice 44 (S44-05): who answers for it; null or absent for a kind without ("## Responsibility" left out). */
   readonly responsibility?: ResponsibilityView | null;
+  /** Slice 45 (S45-05): the five kinds' checks; null or absent for another kind ("## Completeness" left out). */
+  readonly completeness?: Completeness | null;
 }
 
 const DEFINITION_TITLES = ["Definition", "Description"];
@@ -100,8 +103,12 @@ export function itemMarkdown(x: ItemExportInput): ExportFile {
   }
   if (x.responsibility) blocks.push("## Responsibility", responsibilityLines(x.responsibility));
   blocks.push("## Catalog", ...catalogBlocks(x.catalog, x.timeText));
+  if (x.completeness) blocks.push(`## ${COMPLETENESS_TEXTS.title}`, `${filledText(x.completeness)}.`, completenessLines(x.completeness));
   return markdownFile(join(blocks), x.name);
 }
+
+/** Slice 45 (S45-05, Q-D a): a task list, "- [x] {check}" or "- [ ] {check} ({where it is filled})". */
+const completenessLines = (c: Completeness): string => c.checks.map((x) => `- [${x.met ? "x" : " "}] ${escapeText(x.label)}${x.met ? "" : ` (${escapeText(x.fix)})`}`).join("\n");
 
 /** Slice 44 (S44-05): "- **Owner:** {text} ({where})" and "- **Data steward:** …", "Not set" when empty. */
 function responsibilityLines(r: ResponsibilityView): string {
@@ -146,6 +153,11 @@ export interface ResultRow {
   readonly details: string;
   readonly definition: string;
   readonly classifications: string;
+  /** Slice 45 (S45-04): the item's own tags, "#A, #B"; empty without. */
+  readonly tags: string;
+  /** Slice 45 (S45-04): the effective owner and steward (own or inherited); empty when not set or for a kind without. */
+  readonly owner: string;
+  readonly steward: string;
 }
 
 export interface ResultsExportInput {
@@ -161,8 +173,8 @@ export interface ResultsExportInput {
   readonly generated: string;
 }
 
-const RESULT_HEADER = ["Kind", "Item", "Workspace", "Details", "Definition", "Classifications"];
-const resultValues = (r: ResultRow) => [r.kind, r.item, r.workspace, r.details, r.definition, r.classifications];
+export const RESULT_HEADER = ["Kind", "Item", "Workspace", "Details", "Definition", "Classifications", "Tags", "Owner", "Data steward"];
+const resultValues = (r: ResultRow) => [r.kind, r.item, r.workspace, r.details, r.definition, r.classifications, r.tags, r.owner, r.steward];
 const resultsName = (x: ResultsExportInput) => `infocatalog-${x.q.trim() || (x.kind === "All" ? "results" : x.kind)}`;
 
 export function resultsMarkdown(x: ResultsExportInput): ExportFile {
@@ -206,7 +218,7 @@ export interface TableExportInput {
   readonly generated: string;
 }
 
-type DetailKey = "type" | "status" | "classes" | "rule" | "kind" | "cardinality";
+type DetailKey = "type" | "status" | "classes" | "rule" | "kind" | "cardinality" | "tags" | "owner" | "steward";
 
 /** Show's details as columns of their own after their column (correction 3: an attribute's marks, a column's classifications). */
 function exportColumns(columns: readonly ColumnKey[], show: readonly ShowKey[]): { label: string; at: number; detail?: DetailKey }[] {
@@ -223,6 +235,12 @@ function exportColumns(columns: readonly ColumnKey[], show: readonly ShowKey[]):
     if (on.has("classes") && (c === "table" || c === "col")) add(`${label} classifications`, "classes");
     if (on.has("classes") && c === "attr") add("Attribute marks", "classes");
     if (c === "rel") add("Cardinality", "cardinality");
+    // slice 45 (S45-04): the exports carry what Show shows, per ticked column
+    if (on.has("tags") && TAG_COLUMNS.has(c)) add(`${label} tags`, "tags");
+    if (on.has("people") && PEOPLE_COLUMNS.has(c)) {
+      add(`${label} owner`, "owner");
+      add(`${label} steward`, "steward");
+    }
   });
   return out;
 }

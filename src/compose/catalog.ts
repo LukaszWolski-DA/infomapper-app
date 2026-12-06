@@ -46,6 +46,7 @@ import { eventWorkspaceOf, type CatalogEditorsList, type CatalogEditorsSettings,
 import { peopleList } from "@/modules/infocatalog/domain/people";
 import { responsibilityIndex } from "@/modules/infocatalog/domain/responsibility";
 import { responsibilityView, type ResponsibilityView } from "@/modules/infocatalog/domain/responsibility-view";
+import { COMPLETENESS_KINDS, completenessIndex, type Completeness } from "@/modules/infocatalog/domain/completeness";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
 import { getDataStore, type DataStore } from "@/data";
@@ -188,6 +189,7 @@ function filtersOver(
   state: CatalogState,
   panel: boolean,
   lineageOf: (snapshot: WorkspaceSnapshot<ModuleTable>) => CatalogLineage,
+  completenessOf?: (snapshot: WorkspaceSnapshot<ModuleTable>) => (item: CatalogItem) => Completeness | null,
 ) {
   const values = new Map<string, FacetValue[]>();
   const layers = new Map<string, ItemLayers>();
@@ -196,7 +198,9 @@ function filtersOver(
   for (const [snapshot, items] of perWorkspace) {
     const lineage = lineageOf(snapshot);
     const input = { index: lineage.index, lookup: lineage.requirements.lookup, target: lineage.target };
-    for (const [k, v] of workspaceFacetValues(snapshot, items, input)) values.set(k, v);
+    // slice 45 (S45-02): every item's completeness in scope, only while the facets are computed (step 1's P2.2)
+    const completeness = completenessOf?.(snapshot) ?? completenessFor(snapshot, lineage);
+    for (const [k, v] of workspaceFacetValues(snapshot, items, input, completeness)) values.set(k, v);
     if (wantLayers) for (const [k, v] of workspaceItemLayers(snapshot, items, input, options)) layers.set(k, v);
   }
   const conditions = keptConditions(state.conditions, options);
@@ -230,10 +234,19 @@ export async function catalogSearchView(
   if (!read) return null;
   const perWorkspace = read.snapshots.map((s) => [s, workspaceCatalogItems(s)] as const);
   const index = catalogIndex(perWorkspace.flatMap(([, items]) => items), tabs, read.snapshots.map((s) => s.workspace.id));
+  // slice 45 (step 1's P2.2): each workspace's lineage and completeness built once, only where they are asked
+  const lineages = new Map<Uuid, CatalogLineage>();
+  const lineageOf = (s: WorkspaceSnapshot<ModuleTable>) => lineages.get(s.workspace.id) ?? (lineages.set(s.workspace.id, catalogLineage(s)), lineages.get(s.workspace.id)!);
+  const completenesses = new Map<Uuid, (item: CatalogItem) => Completeness | null>();
+  const completenessOf = (s: WorkspaceSnapshot<ModuleTable>) =>
+    completenesses.get(s.workspace.id) ?? (completenesses.set(s.workspace.id, completenessFor(s, lineageOf(s))), completenesses.get(s.workspace.id)!);
+  const snapshots = new Map(read.snapshots.map((s) => [s.workspace.id, s]));
+  // the results' "{met}/{total} filled" (S45-01): for the page's results of the five kinds only
+  const rowCompleteness = (item: CatalogItem) => (COMPLETENESS_KINDS.has(item.kind) && snapshots.has(item.workspaceId) ? completenessOf(snapshots.get(item.workspaceId)!)(item) : null);
   // slice 40 (§ 7): the facets and the conditions only while the filters are open or one is set; an unfiltered search
   // does nothing more
-  if (!panel && !state.filters.length && !state.conditions.length) return catalogView(state, searchCatalog(index, state.q, state.kind), tabs, scope);
-  const { facets, conditions, holds, options } = filtersOver(perWorkspace, index, state, panel, (snapshot) => catalogLineage(snapshot));
+  if (!panel && !state.filters.length && !state.conditions.length) return catalogView(state, searchCatalog(index, state.q, state.kind), tabs, scope, undefined, rowCompleteness);
+  const { facets, conditions, holds, options } = filtersOver(perWorkspace, index, state, panel, lineageOf, completenessOf);
   const kept: CatalogState = { ...state, filters: facets.filters, conditions: conditions.map(conditionToken) };
   const workspace = state.scope ? scope.find((w) => w.id === state.scope)?.name ?? null : null;
   const query = queryLine({
@@ -250,8 +263,14 @@ export async function catalogSearchView(
     conditions: conditions.map((c) => ({ token: conditionToken(c), has: c.has, layer: c.layer, field: c.field, values: c.values, label: conditionLabel(c, options) })),
     conditionOptions: panel ? Object.fromEntries([...options.keys()].map((k) => [k, conditionOptionsFor(k.split(".")[0] as ConditionLayer, k.split(".")[1]!, options)])) : null,
     query,
-  });
+  }, rowCompleteness);
 }
+
+/** Slice 45 (S45-01): one workspace's completeness over its lineage and entries. */
+const completenessFor = (snapshot: WorkspaceSnapshot<ModuleTable>, lineage: CatalogLineage) => completenessIndex(snapshot, { index: lineage.index, lookup: lineage.requirements.lookup }, entriesOf(snapshot));
+
+/** A workspace's catalog entries, as the catalog's read holds them (slice 42). */
+const entriesOf = (snapshot: WorkspaceSnapshot<ModuleTable>): readonly CatalogEntry[] => ((snapshot.modules as Record<string, readonly unknown[]>).catalog_entry ?? []) as readonly CatalogEntry[];
 
 /** One read of a state's scope (slice 39's search, slice 41's table and exports): the organization, the tabs, the items. */
 async function scopeRead(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: readonly CatalogOrganization[], asked: CatalogState) {
@@ -314,9 +333,11 @@ async function tableOf(userId: Uuid, unlocked: ReadonlySet<Uuid>, readable: read
     table: { ...state.table, start: startItem ? state.table.start : state.table.start === RESULTS_START ? RESULTS_START : SCOPE_START, relatedTo: relatedTo ? state.table.relatedTo : null },
   };
   const t = lineageTableRows({
-    workspaces: read.snapshots.map((snapshot) => {
+    workspaces: perWorkspace.map(([snapshot, items]) => {
       const l = lineageOf(snapshot);
-      return { snapshot, index: l.index, requirements: l.requirements, target: l.target, ref: l.ref };
+      // slice 45 (S45-04): a cell's item with its tags and people (Show's ticks and the exports' details)
+      const byRef = new Map(items.map((i) => [`${i.kind}:${i.id}`, i]));
+      return { snapshot, index: l.index, requirements: l.requirements, target: l.target, ref: l.ref, item: (r: CatalogRef) => byRef.get(`${r.kind}:${r.id}`) };
     }),
     start,
     columns: kept.table.columns,
@@ -428,6 +449,10 @@ export async function catalogResultsExport(userId: Uuid, unlocked: ReadonlySet<U
       details: i.path,
       definition: (i.definition ?? "").replace(/\s*\n\s*/g, " "),
       classifications: [...(classes.get(i.id) ?? []), ...(i.marks.some((m) => m.t === "pii") && !classes.has(i.id) ? ["Personal data"] : [])].join(", "),
+      // slice 45 (S45-04): the item's tags and its effective owner and steward
+      tags: (i.tags ?? []).map((t) => `#${t}`).join(", "),
+      owner: i.people?.owner ?? "",
+      steward: i.people?.steward ?? "",
     })),
   };
   return format === "csv" ? resultsCsv(input) : resultsMarkdown(input);
@@ -498,6 +523,8 @@ export async function catalogItemView(userId: Uuid, unlocked: ReadonlySet<Uuid>,
     homeTab: item.open && "tab" in item.open ? item.open.tab : null,
     catalog: catalogBoxOf(snapshot, item, itemLineage, { writable: workspace.writable, organization: organization.name, nameOf: (id) => names.get(id) }),
     responsibility: responsibilityOf(snapshot, item, [...items.values()], itemLineage, workspace.writable),
+    // slice 45 (S45-01): the five kinds' checks, from the lineage the drawer built anyway
+    completeness: completenessFor(snapshot, itemLineage)(item),
   };
 }
 
@@ -580,6 +607,7 @@ export async function catalogItemExport(userId: Uuid, unlocked: ReadonlySet<Uuid
     timeText: timeIn(when.offset),
     catalog: item.catalog,
     responsibility: item.responsibility,
+    completeness: item.completeness,
   });
 }
 

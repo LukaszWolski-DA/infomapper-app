@@ -361,3 +361,19 @@ hints less "or a proposal" (P1.1), a retired column met (P1.4), completeness not
 where shown (P2.2), the section last after Responsibility and the meter first among the marks (P3.1, P3.2), the facets'
 order and tokens, "#" in Tag's words (P4.1 to P4.3), the condition without "where" (P4.4), the results' columns Tags,
 Owner, Data steward, empty when none (P5.1).
+
+## Łukasz's answers to step 1 (6 December 2026)
+
+- **Q-A:** (a) the import's comment, the modeller's note or the catalog entry's description.
+- **Q-B:** (a) a Data quality rule anywhere in the attribute's requirement scope, the same answer as slice 40's condition.
+- **Q-C:** (a) a "Show" tick "Owner and steward", off by default.
+- **Q-D:** (a) the task list, `- [x]` / `- [ ] … (hint)`.
+- Every other proposal accepted as written: completeness only where it is shown (the first 200 results, every item in
+  scope only while the filters are open, the drawer and Markdown), the section last after Responsibility, the
+  prototype's labels with the PRD's hints without "or a proposal", a retired column as used, an entity without attributes
+  as fed, the meter first among the marks (orange or green, a title with what is missing), the facets' order,
+  `tag = #Core` and the address tokens, the condition without "where", the export's columns after Classifications, no
+  demo step, slice 40's stricter "fed".
+- **The bench:** Łukasz closes other programs before the A/B; slice 44's tag against the branch in one sitting, reporting
+  how much of the third comes from the machine and how much from code merged since slice 44. If the code itself got
+  slower, it is reported and not optimised here (its own `fix/` branch).

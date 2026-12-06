@@ -33,6 +33,8 @@ import { BOX_TEXTS } from "../domain/entry-view";
 import { CatalogBoxBody, EntryDialog, type EntryActions } from "./entry-box";
 import { RESP_TEXTS } from "../domain/responsibility-view";
 import { ResponsibilityBody } from "./responsibility-box";
+import { COMPLETENESS_TEXTS } from "../domain/completeness";
+import { CompletenessBody, CompletenessChip } from "./completeness-box";
 
 export const OPEN_AS_TABLE = "Open as a table";
 
@@ -162,8 +164,10 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
         </span>{" "}
         · <span data-testid="text-drawer-source">{FROM_INFOMAPPER}</span>
       </div>
-      {item.marks.length > 0 && (
+      {(item.marks.length > 0 || item.completeness) && (
         <div data-testid="text-drawer-marks" className="mt-2 flex flex-wrap gap-1">
+          {/* slice 45 (S45-01): the meter first among the marks */}
+          {item.completeness && <CompletenessChip c={item.completeness} />}
           {item.marks.map((m) => (
             <span key={m.text} className={chipVariants({ tone: m.tone === "pii" ? "pii" : "neutral" })}>
               {m.text}
@@ -319,6 +323,13 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
         {item.responsibility && (
           <Section title={RESP_TEXTS.title} note={item.responsibility.kind === "mapping" ? RESP_TEXTS.mappingNote : RESP_TEXTS.note} testId="section-drawer-responsibility">
             <ResponsibilityBody key={item.ref} view={item.responsibility} onEdit={entry && item.catalog.kind === "entry" ? () => setEditing({ ref: item.ref, people: true }) : undefined} onOpen={onOpen} />
+          </Section>
+        )}
+
+        {/* slice 45 (S45-01): what is filled, last, after Responsibility */}
+        {item.completeness && (
+          <Section title={COMPLETENESS_TEXTS.title} note={COMPLETENESS_TEXTS.note} testId="section-drawer-completeness">
+            <CompletenessBody c={item.completeness} />
           </Section>
         )}
       </div>

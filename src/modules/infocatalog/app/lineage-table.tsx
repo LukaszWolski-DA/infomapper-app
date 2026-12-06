@@ -259,6 +259,17 @@ function Cell({ cell, column, cellRef: ref, current, onOpen }: { cell: TableCell
           ))}
         </span>
       )}
+      {/* slice 45 (S45-04): Show's Tags and Owner and steward */}
+      {cell.tg && cell.tg.length > 0 && (
+        <span data-testid="text-lineage-tags" className="mt-0.5 block text-[11.5px] text-im-ink-3 [overflow-wrap:anywhere]">
+          {cell.tg.map((t) => `#${t}`).join(" ")}
+        </span>
+      )}
+      {cell.pp && (
+        <span data-testid="text-lineage-people" className="mt-0.5 block text-[11.5px] text-im-ink-3 [overflow-wrap:anywhere]">
+          {cell.pp}
+        </span>
+      )}
     </>
   );
   return (
