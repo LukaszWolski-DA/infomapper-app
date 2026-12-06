@@ -41,8 +41,13 @@ function startServer(n: number): ChildProcess {
 }
 let exited: { code: number | null; log: string } | null = null;
 
+/**
+ * Removes the build folders. A server stopped by force may still be finishing a write into its folder for a moment
+ * (fix/e2e-s0-10-remove-dist: `ENOTEMPTY` on `.next-e2e-restart-2/dev` in the full run 47630625740): Node's own retries
+ * cover it (`ENOTEMPTY`, `EBUSY`, `EPERM`), up to about 3 s.
+ */
 const removeDists = () => {
-  for (const d of DISTS) rmSync(d, { recursive: true, force: true });
+  for (const d of DISTS) rmSync(d, { recursive: true, force: true, maxRetries: 15, retryDelay: 200 });
 };
 
 /** Stops the server: its process tree, and whatever still listens on the port (npx can leave next running). */
