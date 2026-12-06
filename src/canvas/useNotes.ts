@@ -123,6 +123,11 @@ export function useNotes(o: Options) {
   const { canNote, versions, pending, enqueue, enqueueGroup, select, selectMade, undo, writes } = o;
   const [saved, setNotes] = useState<NoteData[]>(() => [...o.initialNotes]);
   const [draft, setDraft] = useState<NoteData | null>(null);
+  /**
+   * Which new note the draft is (fix/note-from-toolbox-lost): every new note shares the id `DRAFT_NOTE`, so a note's
+   * save answering after the next new note was started must not clear that one's draft, editor and selection.
+   */
+  const draftSeq = useRef(0);
   const [editing, setEditing] = useState<Uuid | null>(null);
   const [heights, setHeights] = useState<ReadonlyMap<Uuid, number>>(() => new Map());
   const [dragging, setDragging] = useState(false);
@@ -294,6 +299,7 @@ export function useNotes(o: Options) {
         if (!rect) return;
         place = { ...pinOffset(rect), pinCardId: pin.pin_canvas_item_id, pinFrameId: pin.pin_frame_id, frameId: null, anchor: null };
       }
+      draftSeq.current++;
       setDraft({
         id: DRAFT_NOTE,
         version: 0,
@@ -359,6 +365,7 @@ export function useNotes(o: Options) {
           return;
         }
         setDraft({ ...d, text });
+        const mine = draftSeq.current;
         void (async () => {
           let result: WriteResult<{ note: NoteData }>;
           try {
@@ -369,18 +376,21 @@ export function useNotes(o: Options) {
           } catch {
             result = FAILED;
           }
-          setDraft(null);
+          // a newer new note started while this save was on its way keeps its draft, its editor and its selection
+          // (fix/note-from-toolbox-lost: they share the id, and this answer wiped the next note's text)
+          const current = draftSeq.current === mine;
+          if (current) setDraft(null);
           // the draft note's selection only: one made while the save was on its way stays (fix/late-selection-canvas)
           const draftSelected = { t: "note" as const, id: DRAFT_NOTE };
           if (!result.ok) {
-            selectMade(draftSelected, null);
+            if (current) selectMade(draftSelected, null);
             toast(result.message, "refusal");
             return;
           }
           const note = result.value.note;
           versions.current.set(note.id, note.version);
           setNotes((ns) => [...ns, note]);
-          selectMade(draftSelected, { t: "note", id: note.id });
+          if (current) selectMade(draftSelected, { t: "note", id: note.id });
           undo()?.noteSaved();
         })();
         return;
