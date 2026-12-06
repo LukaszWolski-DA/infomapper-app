@@ -147,6 +147,14 @@ const NO_IMPORTS: ChangesImport[] = [];
 /** How far the grid layer reaches past the pane: the largest grid step (Lines at the highest zoom). Also in canvas.css. */
 const GRID_BLEED = 32 * MAX_ZOOM;
 
+/**
+ * Whether the page's address still holds its arrival's query (slice 47, S47-06's race): a page drawn again for Back or
+ * Forward gets the query it was first opened with from Next.js's cached tree, while its address has lost it; acting on
+ * it again selected and rewrote the address in the middle of the traversal, and Next.js then loaded the page anew, so
+ * the place Back brings was lost. An arrival acts only while its query is in the address.
+ */
+const arrivalInAddress = () => typeof window !== "undefined" && window.location.search.length > 1;
+
 export interface CardChange {
   canvasItemId: string;
   expectedVersion: number;
@@ -1086,7 +1094,7 @@ export function ModelCanvas({
   // A card asked for on arrival (“On canvases”): selected and in view, once the view is set.
   const focused = useRef(false);
   useEffect(() => {
-    if (!ready || !focusCardId || focused.current || arrivalShow) return;
+    if (!ready || !focusCardId || focused.current || arrivalShow || !arrivalInAddress()) return;
     focused.current = true;
     if (rf.getNode(focusCardId)) {
       select({ t: "card", id: focusCardId });
@@ -1096,14 +1104,14 @@ export function ModelCanvas({
   }, [ready, focusCardId, rf, select, centerOn, arrivalShow]);
   const focusedLabel = useRef(false);
   useEffect(() => {
-    if (!ready || !focusLabelId || focusedLabel.current) return;
+    if (!ready || !focusLabelId || focusedLabel.current || !arrivalInAddress()) return;
     focusedLabel.current = true;
     select({ t: "label", id: focusLabelId });
     window.history.replaceState(null, "", window.location.pathname);
   }, [ready, focusLabelId, select]);
   const focusedRequirement = useRef(false);
   useEffect(() => {
-    if (!ready || !focusRequirementId || focusedRequirement.current || arrivalShow) return;
+    if (!ready || !focusRequirementId || focusedRequirement.current || arrivalShow || !arrivalInAddress()) return;
     focusedRequirement.current = true;
     select({ t: "req", id: focusRequirementId });
     // slice 39 (S39-05): from InfoCatalog, a requirement with a card on this canvas is centred on it, as a card asked for
@@ -1115,7 +1123,7 @@ export function ModelCanvas({
 
   const focusedSelection = useRef(false);
   useEffect(() => {
-    if (!ready || !focusSelection || focusedSelection.current || arrivalShow) return;
+    if (!ready || !focusSelection || focusedSelection.current || arrivalShow || !arrivalInAddress()) return;
     focusedSelection.current = true;
     select(focusSelection);
     const cardId =
@@ -1923,7 +1931,7 @@ export function ModelCanvas({
   // A note asked for on arrival (the project home): selected and in view, at 100 % (prototype data-hnote).
   const focusedNote = useRef(false);
   useEffect(() => {
-    if (!ready || !focusNoteId || focusedNote.current) return;
+    if (!ready || !focusNoteId || focusedNote.current || !arrivalInAddress()) return;
     focusedNote.current = true;
     if (noteList.some((n) => n.id === focusNoteId)) {
       select({ t: "note", id: focusNoteId });
@@ -2238,7 +2246,7 @@ export function ModelCanvas({
   // an arrival (slice 47, A1): shown by the same function; with nothing of it here, its panel
   const shownArrival = useRef(false);
   useEffect(() => {
-    if (!ready || !arrivalShow || shownArrival.current) return;
+    if (!ready || !arrivalShow || shownArrival.current || !arrivalInAddress()) return;
     shownArrival.current = true;
     if (!show(arrivalShow) && arrivalFallback) select(arrivalFallback);
     window.history.replaceState(null, "", window.location.pathname);

@@ -23,7 +23,6 @@ export interface SelectionHolder {
 export function selectionHolder(onChange: (sel: Selection) => void, initial: Selection = null): SelectionHolder {
   let current = initial;
   const select = (sel: Selection) => {
-    if (typeof window !== "undefined") (window as unknown as { __imLog: (s: string) => void }).__imLog?.(`${Math.round(performance.now())} select ${JSON.stringify(sel)?.slice(0, 70)} ${(new Error().stack ?? "").replace(/\s+/g, " ").slice(20, 260)}`); // DIAG
     current = sel;
     onChange(sel);
   };

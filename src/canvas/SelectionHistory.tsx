@@ -58,6 +58,9 @@ export function SelectionHistory({
   const search = useSearchParams();
   const [pagePath] = useState(pathname);
   // a selection asked for by the address the page was opened with: it belongs to the page's own entry
+  // (a page drawn again for Back gets its first query from Next.js's cache, but its arrival no longer selects: the
+  // canvas acts on an arrival only while the address holds it, slice 47; the address is read in effects, never here,
+  // since during a navigation's render it is still the previous page's)
   const arrival = useRef(ARRIVAL.some((k) => search.has(k)));
   // the selection a traversal is applying: not recorded again
   const applying = useRef(false);
@@ -74,7 +77,7 @@ export function SelectionHistory({
   // an arrival whose object is gone (slice 20, answer 9): said as a history place that no longer exists, once
   const said = useRef(false);
   useEffect(() => {
-    if (!arrivalGone || said.current) return;
+    if (!arrivalGone || said.current || window.location.search.length <= 1) return;
     said.current = true;
     latest.current.toast(arrivalGone.t === "ext" ? arrivalGone.text : GONE[arrivalGone.t]);
     window.history.replaceState(null, "", window.location.pathname);
@@ -151,7 +154,6 @@ export function SelectionHistory({
   // applying a place: the entry's own, or nothing for the page's entry; a jump's entry brings its view back
   const apply = useRef((place: Place | null) => {
     const { ui, toast, labelIds } = latest.current;
-    (window as unknown as { __imLog: (s: string) => void }).__imLog?.(`${Math.round(performance.now())} apply ${JSON.stringify(place)?.slice(0, 90)}`); // DIAG
     const target: Selection = place?.sel as Selection ?? null;
     if (!same(ui.selection, target)) applying.current = true;
     if (!target) {
@@ -196,7 +198,6 @@ export function SelectionHistory({
   // canvas finish its own effects first.
   useEffect(() => {
     const key = navigationApi()?.currentEntry?.key;
-    (window as unknown as { __imLog: (s: string) => void }).__imLog?.(`${Math.round(performance.now())} mount ${canvasId.slice(-6)} key=${key?.slice(0, 8)} trav=${traversal.key?.slice(0, 8)} ready=${canvasReady.get()}`); // DIAG
     if (!key || traversal.key !== key) return;
     let frame = 0;
     const run = () => {
