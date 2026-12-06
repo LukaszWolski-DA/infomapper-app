@@ -490,3 +490,21 @@ slice 44 runs, then the two branch runs.
   cut first: the round trips and the per-request rebuilding of each workspace's index).
 - The figures for slice 45 are the measuring spec's to confirm on the preview after the merge
   (`e2e/slice-29/S45-measure.spec.ts`, MEASURE=1, the demo accounts).
+
+### Checks
+
+- `npm run lint`, `npm run typecheck`, `npm test` (3,021 passed, 18 skipped): pass. CI on the PR (`check`, `migrations`,
+  `smoke`): pass.
+- Slice 45's specs and the changed earlier specs locally: 35 passed (two of S45-04's failed on their first run by the
+  spec's own mistakes, a search that did not return `email` and `show=status` being the default; fixed in the spec).
+- `npm run ui:check -- --label slice-45` (the meter, the section, the results' mark, the two facets, the condition,
+  Show, with the earlier catalog drawer, filter and condition screens; 1,280, 1,440 and 1,920 px light and dark, 390 px
+  light; 140 views): no overlap, spill, crowding, past the edge, cut text or wider page; the small targets are all the
+  shared check box with its spacing, as on slices 40 and 44's screens.
+- **The full run:** [run 47663662797](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/47663662797) on
+  `f095871`, which holds `dev`'s head (`bc96efd`): **1,151 passed, 0 failed, 0 flaky, 16 skipped**, no expected failures;
+  wall clock 18 minutes. Parts' times (s) and heap peaks (MB): 1: 606 / 1,248; 2: 705 / 1,228; 3: 874 / 1,201;
+  4: 522 / 1,560; 5: 572 / 1,396; 6: 531 / 1,545; 7: 592 / 1,370; 8: 514 / 1,440; 9: 416 / 1,916; 10: 641 / 1,338;
+  11: 291 / 1,467; 12: 703 / 1,484. **Part 9's peak (1,916 MB) is near the 2 GB line** of the recut rule; slice 45 is in
+  part 12, so this is reported for a `chore/` recut, not changed here.
+- A later commit with Markdown in `docs/` only keeps this run valid (`git diff --stat f095871..HEAD`).
