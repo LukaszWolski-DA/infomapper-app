@@ -16,6 +16,14 @@
 // save check is skipped, said in a warning and in a test annotation ("page not answering: save check skipped after
 // {n} s"), and its requests no longer count. The fixture also records the test's pages' crashes, page errors and console
 // errors, attached to a failed test as "page-events", which tells a renderer crash from a hang.
+//
+// A skipped page is then asked to pause (fix/e2e-freeze-stack): Debugger.pause through the DevTools session the fixture
+// opened on each of the test's pages when it appeared, with the Debugger enabled then (Chromium refuses a pause while the
+// Debugger is off, and an enable sent to a page already looping waits behind the loop). It waits at most
+// `PAUSE_TIMEOUT_MS`. A page whose script runs pauses at once: its stack (function, file, line, column per frame) is
+// attached as "page-stack". A page that does not pause is not running script: it is stuck outside it (style or layout of
+// the page, or the browser), annotated "no pause: script not running". Off under MEASURE=1, so no timing runs with the
+// Debugger on.
 
 import { test as base, type BrowserContext, type Page, type Request, type TestInfo } from "@playwright/test";
 import { beginCanvasWatch, finishCanvasWatch, watchCanvasScrolls, watchNewContexts } from "./canvas-scroll-watch";
@@ -25,6 +33,31 @@ export const SETTLE_TIMEOUT_MS = 10_000;
 
 /** After a page's save check was skipped, how long the other pages may still be asked. */
 const SKIP_GRACE_MS = 1_000;
+
+/** How long a skipped page may take to pause (a page stuck outside script never does). */
+export const PAUSE_TIMEOUT_MS = 5_000;
+
+type Session = Awaited<ReturnType<BrowserContext["newCDPSession"]>>;
+/** Each watched page's DevTools session, opened when the page appeared, with the Debugger enabled. */
+const debuggers = new WeakMap<Page, Promise<Session | null>>();
+
+/** Enables the Debugger on a context's pages, popups included, as each appears (not under MEASURE=1). */
+export function watchDebugger(context: BrowserContext): void {
+  if (process.env.MEASURE) return;
+  const watch = (page: Page) => {
+    if (debuggers.has(page)) return;
+    debuggers.set(
+      page,
+      (async () => {
+        const session = await context.newCDPSession(page);
+        await session.send("Debugger.enable");
+        return session;
+      })().catch(() => null),
+    );
+  };
+  for (const page of context.pages()) watch(page);
+  context.on("page", watch);
+}
 
 /** The POST requests of a context still waiting for their answer. */
 const posts = new WeakMap<BrowserContext, Set<Request>>();
@@ -157,7 +190,9 @@ export const notAnsweringText = (afterMs: number) => `page not answering: save c
  */
 export async function settleAfterTest(context: BrowserContext, testInfo: TestInfo, timeout = SETTLE_TIMEOUT_MS): Promise<void> {
   const name = testInfo.titlePath.join(" › ");
+  let skipped: readonly SkippedPage[] = [];
   const settled = await settleSaves(context, timeout, (pages) => {
+    skipped = pages;
     for (const { page, afterMs } of pages) {
       const text = notAnsweringText(afterMs);
       console.warn(`[settle] ${name}: ${text} (${safeUrl(page)})`);
@@ -165,6 +200,52 @@ export async function settleAfterTest(context: BrowserContext, testInfo: TestInf
     }
   });
   if (!settled) console.warn(`[settle] ${name}: a save was still on its way after ${timeout} ms`);
+  for (const { page } of skipped) {
+    const stack = await pausedStack(page);
+    if (stack) {
+      console.warn(`[settle] ${name}: paused, stack attached as page-stack (${safeUrl(page)})`);
+      await testInfo.attach("page-stack", { body: `${safeUrl(page)}\n${stack}`, contentType: "text/plain" });
+    } else {
+      console.warn(`[settle] ${name}: ${NO_PAUSE_TEXT} (${safeUrl(page)})`);
+      testInfo.annotations.push({ type: "settle", description: NO_PAUSE_TEXT });
+    }
+  }
+}
+
+/** The annotation of a skipped page that did not pause within `PAUSE_TIMEOUT_MS`. */
+export const NO_PAUSE_TEXT = "no pause: script not running";
+
+/**
+ * Asks a watched page to pause its script (`watchDebugger`) and answers its stack, one frame a line ("function
+ * file:line:column"), or null when no pause came within `timeoutMs` or the page has no session.
+ */
+export async function pausedStack(page: Page, timeoutMs = PAUSE_TIMEOUT_MS): Promise<string | null> {
+  if (page.isClosed()) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((done) => (timer = setTimeout(() => done(null), timeoutMs)));
+  const asked = (async () => {
+    const session = await debuggers.get(page);
+    if (!session) return null;
+    const paused = new Promise<string>((done) =>
+      session!.once("Debugger.paused", (e) =>
+        done(
+          e.callFrames
+            .map((f) => `${f.functionName || "(anonymous)"} ${f.url || "(evaluated)"}:${f.location.lineNumber + 1}:${(f.location.columnNumber ?? 0) + 1}`)
+            .join("\n"),
+        ),
+      ),
+    );
+    void session.send("Debugger.pause").catch(() => {});
+    const stack = await paused;
+    // let the page run on (its test is over; its context closes next)
+    void session.send("Debugger.resume").catch(() => {});
+    return stack;
+  })().catch(() => null);
+  try {
+    return await Promise.race([asked, late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function safeUrl(page: Page): string {
@@ -219,6 +300,7 @@ export const test = base.extend<{ settledSaves: void }>({
       watchNewContexts(browser);
       await watchCanvasScrolls(context);
       const events = recordPageEvents(context);
+      watchDebugger(context);
       await use();
       await settleAfterTest(context, testInfo);
       if (testInfo.status !== testInfo.expectedStatus && events.lines.some((l) => !l.endsWith(" closed")))

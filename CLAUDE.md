@@ -1252,7 +1252,11 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
 - e2e tests import `test`/`expect` from `e2e/slice-XX/fixtures.ts` (fresh seed per test); shared steps are in
   `helpers.ts`. **A fixture that reseeds extends `e2e/settle.ts`** (fix/write-after-reseed), never `@playwright/test`
   directly: after each test it waits until no save is on its way (`window.__imSavesOnTheWay`, open POSTs), so a late
-  write never lands in the next test's data. One file per acceptance criterion, named after its id (`S0-04.spec.ts`, `S1A-07.spec.ts`). Slice 1a's
+  write never lands in the next test's data. A page that does not answer is asked for the wait's time left only, then
+  skipped with a warning and the annotation "page not answering: save check skipped after {n} s"; the fixture records
+  the pages' crashes, page errors and console errors (`page-events`, attached to a failed test) and, with the Debugger
+  enabled on each page from its start (not under `MEASURE=1`), pauses a skipped page for its stack (`page-stack`) or
+  annotates "no pause: script not running" (fix/e2e-s41-05-popup, fix/e2e-freeze-stack). One file per acceptance criterion, named after its id (`S0-04.spec.ts`, `S1A-07.spec.ts`). Slice 1a's
   helpers read the model from the e2e data file (`loadModel`) and open a canvas at a given view (`openCanvas`).
   Slice 1b's add a real-mouse drag (`dragTo`), the toolbox (`toolboxAt`), an empty spot (`emptySpot`) and test data
   made through the domain (`asLukasz`, `asUser`); its measurement steps are in `e2e/slice-01b/measure.ts`. Slice 2a's add
