@@ -22,11 +22,14 @@
 // Debugger is off, and an enable sent to a page already looping waits behind the loop). It waits at most
 // `PAUSE_TIMEOUT_MS`. A page whose script runs pauses at once: its stack (function, file, line, column per frame) is
 // attached as "page-stack". A page that does not pause is not running script: it is stuck outside it (style or layout of
-// the page, or the browser), annotated "no pause: script not running". Off under MEASURE=1, so no timing runs with the
-// Debugger on.
+// the page, or the browser), annotated "no pause: script not running". The trap is scoped (e2e/pause-trap.ts): by default
+// only InfoCatalog's spec folders (slice-39 to slice-45), where both freezes happened, and the self-check; E2E_PAUSE_TRAP=all
+// turns it on for every test, and MEASURE=1 off, so no timing runs with the Debugger on. A skipped page outside the trap
+// gets only the "not answering" annotation.
 
 import { test as base, type BrowserContext, type Page, type Request, type TestInfo } from "@playwright/test";
 import { beginCanvasWatch, finishCanvasWatch, watchCanvasScrolls, watchNewContexts } from "./canvas-scroll-watch";
+import { pauseTrapOn } from "./pause-trap";
 
 /** How long the wait may take before the test goes on anyway, with a warning (a save held on purpose and never let go). */
 export const SETTLE_TIMEOUT_MS = 10_000;
@@ -41,9 +44,8 @@ type Session = Awaited<ReturnType<BrowserContext["newCDPSession"]>>;
 /** Each watched page's DevTools session, opened when the page appeared, with the Debugger enabled. */
 const debuggers = new WeakMap<Page, Promise<Session | null>>();
 
-/** Enables the Debugger on a context's pages, popups included, as each appears (not under MEASURE=1). */
+/** Enables the Debugger on a context's pages, popups included, as each appears (the fixture calls it where `pauseTrapOn`). */
 export function watchDebugger(context: BrowserContext): void {
-  if (process.env.MEASURE) return;
   const watch = (page: Page) => {
     if (debuggers.has(page)) return;
     debuggers.set(
@@ -201,6 +203,7 @@ export async function settleAfterTest(context: BrowserContext, testInfo: TestInf
   });
   if (!settled) console.warn(`[settle] ${name}: a save was still on its way after ${timeout} ms`);
   for (const { page } of skipped) {
+    if (!debuggers.has(page)) continue; // outside the pause trap
     const stack = await pausedStack(page);
     if (stack) {
       console.warn(`[settle] ${name}: paused, stack attached as page-stack (${safeUrl(page)})`);
@@ -300,7 +303,7 @@ export const test = base.extend<{ settledSaves: void }>({
       watchNewContexts(browser);
       await watchCanvasScrolls(context);
       const events = recordPageEvents(context);
-      watchDebugger(context);
+      if (pauseTrapOn(testInfo.file)) watchDebugger(context);
       await use();
       await settleAfterTest(context, testInfo);
       if (testInfo.status !== testInfo.expectedStatus && events.lines.some((l) => !l.endsWith(" closed")))

@@ -7,6 +7,8 @@ import { NO_PAUSE_TEXT, notAnsweringText, recordPageEvents, settleAfterTest, tes
 // with a warning and an annotation; and the fixture records crashes and console errors for a failed test's report.
 // A page frozen on purpose by an endless loop (no timing luck). fix/e2e-freeze-stack: a skipped page is asked to pause, and
 // its stack is attached as "page-stack"; a page that does not pause is annotated "no pause: script not running".
+// The trap is on for this file by default (e2e/pause-trap.ts); a context the fixture did not watch stands for a spec
+// outside it.
 
 /**
  * Keeps the page's main thread busy until the page is closed. Not awaited: the page runs the calls it is sent in order, so
@@ -62,6 +64,22 @@ test("a page that does not answer and runs no script (an alert left open): 'no p
   }
   expect(Date.now() - started).toBeLessThan(2_000 + 1_000 + 5_000 + 1_000);
   expect(testInfo.annotations.filter((a) => a.type === "settle").map((a) => a.description)).toEqual([notAnsweringText(2_000), NO_PAUSE_TEXT]);
+  expect(testInfo.attachments.filter((a) => a.name === "page-stack")).toEqual([]);
+});
+
+test("a page outside the pause trap that does not answer: only the 'not answering' annotation, no pause asked", async ({ browser }, testInfo) => {
+  // a context the fixture never watched, as in a spec outside InfoCatalog's folders (e2e/pause-trap.ts)
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  freeze(page);
+  const started = Date.now();
+  try {
+    await settleAfterTest(context, testInfo, 2_000);
+  } finally {
+    await context.close();
+  }
+  expect(Date.now() - started).toBeLessThan(2_000 + 1_000 + 1_000); // no 5 s pause wait
+  expect(testInfo.annotations.filter((a) => a.type === "settle").map((a) => a.description)).toEqual([notAnsweringText(2_000)]);
   expect(testInfo.attachments.filter((a) => a.name === "page-stack")).toEqual([]);
 });
 

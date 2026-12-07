@@ -918,6 +918,9 @@ top bar does not scroll" (`e2e/slice-06a/S6A-10.spec.ts`), an expected failure o
   Everything you create or change in the model gets this label." S6A-10 lost its `test.fail` and its 1,201 px skip.
   Test: S16-08.
 
+### Rare page freeze in CI (e2e only; fix/e2e-freeze-stack)
+Twice a test page stopped answering in GitHub's runners as InfoCatalog's item drawer opened (S41-05 in run 47695684224; S41-01 after a reload with item= in run 47707442713): no crash, no console or page errors. Not reproduced in about 15 loaded passes since. Cause unknown; not seen in use. The settle wait bounds such a test to about 10 s more, and in the InfoCatalog specs a pause trap attaches the page's stack, or 'no pause: script not running', if it recurs.
+
 ## End-to-end tests (slice 1a, step 6)
 
 ### The full e2e run in GitHub Actions (chore CI e2e, 6 November 2026)
