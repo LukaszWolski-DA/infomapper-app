@@ -819,7 +819,7 @@ export function useFrames(o: Options) {
       // a collapsed frame: its block (slice 2c); else room for the label above it (prototype: 30 px)
       const [b] = boxes([f]);
       const r = shapeOf(b!);
-      showBounds(rf, storeApi.getState(), f.collapsed ? r : { x: r.x, y: r.y - 30, width: r.width, height: r.height + 30 }, 0.08);
+      showBounds(rf, storeApi, f.collapsed ? r : { x: r.x, y: r.y - 30, width: r.width, height: r.height + 30 }, 0.08);
     },
     [rf, storeApi, boxes],
   );

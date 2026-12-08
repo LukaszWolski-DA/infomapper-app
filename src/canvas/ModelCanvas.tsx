@@ -128,6 +128,7 @@ import { createValueStore } from "./value-store";
 import { bundleLines, mapGeom, type Bundle } from "./line-geometry";
 import { Overview, type MiniNote } from "./Overview";
 import { showBounds } from "./show-bounds";
+import { animateView, dropViewTarget, intendedView, jumpView, viewTarget } from "./view-target";
 import NoteLayer, { type ShownNote } from "./NoteLayer";
 import { grownVersions, mergeFresh } from "./fresh";
 import { cardCheck, ChecksCtx, sameCheck } from "./checks";
@@ -529,20 +530,19 @@ export function ModelCanvas({
    */
   /** What this canvas stored last: React Flow's late call after the app's own change finds it unchanged and stores nothing. */
   const lastStored = useRef<{ x: number; y: number; zoom: number; left: number } | null>(null);
-  /** Until when the app's own animated view change (the fit) runs; its target is stored already. */
-  const animatingUntil = useRef(0);
   const storeView = useCallback(
     (view?: Viewport, left?: number, onlyIfChanged = false) => {
       const root = rootRef.current;
       if (!root?.isConnected) return;
-      const [x, y, zoom] = view ? [view.x, view.y, view.zoom] : storeApi.getState().transform;
+      // the view shown, or the one the app's animation is moving to (fix/s47-04-zoom)
+      const { x, y, zoom } = view ?? intendedView(storeApi);
       const next = { x, y, zoom, left: left ?? Math.round(root.getBoundingClientRect().left) };
       const last = lastStored.current;
       // before the first view is set there is nothing of this canvas's to store (React Flow's default view)
       if (onlyIfChanged && !last) return;
       // during the app's own animation the view shown is on its way to the target stored at its start: React Flow's late
       // call of an earlier change landing then would store a view half-way (S16-09)
-      if (onlyIfChanged && performance.now() < animatingUntil.current) return;
+      if (onlyIfChanged && viewTarget(storeApi)) return;
       // the view only: a window that changes the left edge alone (crossing 1,000 px) is no move of the view
       if (onlyIfChanged && last && Math.abs(last.x - x) < 0.01 && Math.abs(last.y - y) < 0.01 && Math.abs(last.zoom - zoom) < 1e-6) return;
       lastStored.current = next;
@@ -554,26 +554,25 @@ export function ModelCanvas({
   /** A view the app sets to show something (slice 47): animated as the fit, stored at once (slice 16, item 6). */
   const setView = useCallback(
     (view: Viewport) => {
-      animatingUntil.current = performance.now() + 250;
-      void rf.setViewport(view, { duration: 250 });
+      animateView(rf, storeApi, view);
       storeView(view);
     },
-    [rf, storeView],
+    [rf, storeApi, storeView],
   );
 
   const fit = useCallback(() => {
     const { width: w, height: h } = storeApi.getState();
     const view = fitView(w, h);
-    animatingUntil.current = performance.now() + 250;
-    void rf.setViewport(view, { duration: 250 });
+    animateView(rf, storeApi, view);
     storeView(view);
   }, [rf, storeApi, fitView, storeView]);
   /** No duration: React Flow sets the transform at once, so it reaches the screen with the panel's change (slice 5a). */
   const shiftView = useCallback(
     (dx: number) => {
-      const [x, y, zoom] = storeApi.getState().transform;
+      // from the view the app is moving to: a panel switched during a show's animation moves its end, not a view half-way
+      const { x, y, zoom } = intendedView(storeApi);
       if (!dx) return;
-      void rf.setViewport({ x: x + dx, y, zoom });
+      jumpView(rf, storeApi, { x: x + dx, y, zoom });
       // called in the panel's event, before its new width reaches the layout: the canvas's left edge moves by −dx
       // (hidden: 264 → 0 with dx 264; resized: from the old width to the new one)
       const left = rootRef.current ? Math.round(rootRef.current.getBoundingClientRect().left) - dx : undefined;
@@ -586,6 +585,9 @@ export function ModelCanvas({
   // change's end: the view shown now is stored instead, with the left edge of now, unless it is what the app's own
   // change already stored (slice 16, item 6): that late call is no new move
   const onMoveEnd = useCallback(() => storeView(undefined, undefined, true), [storeView]);
+  // a pan, a wheel or a pinch by the person (React Flow passes its event; the app's own changes have none): the app's
+  // target is no longer where the view goes (fix/s47-04-zoom)
+  const onMoveStart = useCallback((e: MouseEvent | TouchEvent | null) => e && dropViewTarget(storeApi), [storeApi]);
   // a move less than 150 ms before the page is left (a link, a reload, a closed tab) is stored before it goes: on
   // `pagehide`, and when the canvas unmounts (a layout effect's cleanup runs while its root is still in the document)
   useLayoutEffect(() => {
@@ -1049,11 +1051,13 @@ export function ModelCanvas({
   // ---- placing and removing cards (left and right panel) ----
   /** The part of the board the user sees, in canvas coordinates. */
   const viewRect = useCallback((): Rect => {
-    const { width: w, height: h, transform: [tx, ty, z] } = storeApi.getState();
+    // the view the app is moving to while its animation runs (fix/s47-04-zoom): placements go where the person will look
+    const { width: w, height: h } = storeApi.getState();
+    const { x: tx, y: ty, zoom: z } = intendedView(storeApi);
     return { x: -tx / z, y: -ty / z, w: w / z, h: h / z };
   }, [storeApi]);
   /** Where placements put new cards: the view below the canvas toolbar's room (slice 38, F10). */
-  const placeRect = useCallback((): Rect => belowToolbar(viewRect(), storeApi.getState().transform[2]), [viewRect, storeApi]);
+  const placeRect = useCallback((): Rect => belowToolbar(viewRect(), intendedView(storeApi).zoom), [viewRect, storeApi]);
 
   /** What a new card must not cover: the cards drawn, the blocks of collapsed frames (slice 2c, item 9) and the notes. */
   const occupied = useCallback(
@@ -1072,10 +1076,11 @@ export function ModelCanvas({
   /** Moves the view so a box is in the middle (prototype centerOn); of a tall card the top part shows. */
   const centerOnRect = useCallback(
     (r: Rect) => {
-      const { width: w, height: h, transform: [, , z] } = storeApi.getState();
+      const { width: w, height: h } = storeApi.getState();
+      const z = intendedView(storeApi).zoom;
       const x = w / 2 - (r.x + r.w / 2) * z;
       const y = h / 2 - (r.y + Math.min(r.h, (h / z) * 0.8) / 2) * z;
-      void rf.setViewport({ x, y, zoom: z }, { duration: 250 });
+      animateView(rf, storeApi, { x, y, zoom: z });
     },
     [rf, storeApi],
   );
@@ -1434,7 +1439,7 @@ export function ModelCanvas({
         const all = [a, ...placed];
         const x0 = Math.min(...all.map((r) => r.x)), y0 = Math.min(...all.map((r) => r.y));
         const x1 = Math.max(...all.map((r) => r.x + r.w)), y1 = Math.max(...all.map((r) => r.y + r.h));
-        showBounds(rf, storeApi.getState(), { x: x0 - 40, y: y0 - 40, width: x1 - x0 + 80, height: y1 - y0 + 80 });
+        showBounds(rf, storeApi, { x: x0 - 40, y: y0 - 40, width: x1 - x0 + 80, height: y1 - y0 + 80 });
       }
       const n = missing.length;
       const what = isEntity(missing[0]!.target) ? `entit${n === 1 ? "y" : "ies"}` : `source table${n === 1 ? "" : "s"}`;
@@ -1744,7 +1749,7 @@ export function ModelCanvas({
         const all = anchor ? [anchor, ...placed] : placed;
         const x0 = Math.min(...all.map((r) => r.x)), y0 = Math.min(...all.map((r) => r.y));
         const x1 = Math.max(...all.map((r) => r.x + r.w)), y1 = Math.max(...all.map((r) => r.y + r.h));
-        showBounds(rf, storeApi.getState(), { x: x0 - 40, y: y0 - 40, width: x1 - x0 + 80, height: y1 - y0 + 80 });
+        showBounds(rf, storeApi, { x: x0 - 40, y: y0 - 40, width: x1 - x0 + 80, height: y1 - y0 + 80 });
       }
       const n = ids.length;
       toast(`Placed ${n} requirement card${n === 1 ? "" : "s"} on this canvas.`);
@@ -1757,7 +1762,7 @@ export function ModelCanvas({
       const n = reqNodeOf(requirementId);
       if (!n) return;
       select({ t: "req", id: requirementId });
-      showBounds(rf, storeApi.getState(), { x: n.position.x - 200, y: n.position.y - 150, width: 630, height: 400 });
+      showBounds(rf, storeApi, { x: n.position.x - 200, y: n.position.y - 150, width: 630, height: 400 });
     },
     [reqNodeOf, select, rf, storeApi],
   );
@@ -1908,7 +1913,7 @@ export function ModelCanvas({
     // there is no second commit and no visible jump (slice 6a, item 13)
     const left = Math.round(rootRef.current?.getBoundingClientRect().left ?? 0);
     const view = saved ? { x: saved.x + (saved.left === undefined ? 0 : saved.left - left), y: saved.y, zoom: saved.zoom } : fitView(width, height);
-    void rf.setViewport(view);
+    jumpView(rf, storeApi, view);
     // stored at once with this left edge (slice 16, item 6): no window change in the next 150 ms can pair it with another
     storeView(view);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the view can only be set once the pane has a size
@@ -1937,7 +1942,7 @@ export function ModelCanvas({
       select({ t: "note", id: focusNoteId });
       const r = noteBoxesRef.current.find((b) => b.id === focusNoteId)?.rect;
       const { width: w, height: h } = storeApi.getState();
-      if (r) void rf.setViewport({ x: w / 2 - (r.x + r.w / 2), y: h / 2 - (r.y + r.h / 2), zoom: 1 });
+      if (r) jumpView(rf, storeApi, { x: w / 2 - (r.x + r.w / 2), y: h / 2 - (r.y + r.h / 2), zoom: 1 });
     }
     window.history.replaceState(null, "", window.location.pathname);
   }, [ready, focusNoteId, noteList, select, rf, storeApi]);
@@ -2227,9 +2232,12 @@ export function ModelCanvas({
         }
       }
       if (!box || !sel) return false;
-      const { width, height, transform } = storeApi.getState();
-      const view = showViewport(box, { width, height }, transform[2], { topPart });
-      if (options?.jump) jumpRecorder.current?.jump(sel, { x: transform[0], y: transform[1], zoom: transform[2] }, view);
+      // the view the app is moving to while an earlier show or fit animates (fix/s47-04-zoom): its zoom is kept, and Back
+      // returns to it, never to a view half-way
+      const { width, height } = storeApi.getState();
+      const from = intendedView(storeApi);
+      const view = showViewport(box, { width, height }, from.zoom, { topPart });
+      if (options?.jump) jumpRecorder.current?.jump(sel, from, view);
       select(sel);
       setView(view);
       if (flashRowId) flashRowNow(flashRowId);
@@ -2239,8 +2247,7 @@ export function ModelCanvas({
     [fadeData, rf, frameRectsNow, openRow, reqNodeOf, requirementIndex, storeApi, select, setView, flashRowNow, ui],
   );
   const leaveForJump = useCallback(() => {
-    const [x, y, zoom] = storeApi.getState().transform;
-    jumpRecorder.current?.leave({ x, y, zoom });
+    jumpRecorder.current?.leave(intendedView(storeApi));
   }, [storeApi]);
 
   // an arrival (slice 47, A1): shown by the same function; with nothing of it here, its panel
@@ -2757,6 +2764,7 @@ export function ModelCanvas({
           panActivationKeyCode="Space"
           minZoom={MIN_ZOOM}
           maxZoom={MAX_ZOOM}
+          onMoveStart={onMoveStart}
           onMoveEnd={onMoveEnd}
           attributionPosition="bottom-left"
           aria-label="Model canvas"
