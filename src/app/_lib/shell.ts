@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { getDataStore, isPostgresMode } from "@/data";
+import { getDataStore, isExampleWorkspace, isPostgresMode } from "@/data";
 import type { Uuid } from "@/domain/ids";
 import { can, checkCreateWorkspace, isArchived, isGuest, opensCatalog } from "@/domain/permissions";
 import type { AppUser, Workspace, WorkspaceMember, WorkspaceRole } from "@/domain/types";
@@ -102,7 +102,9 @@ export async function loadShellFor(user: AppUser, where: Where, unlocked: Readon
     store.projects.list(workspace.id),
     store.organizations.listLicences(workspace.organization_id),
   ]);
-  const organization = organizations.find((o) => o.id === workspace.organization_id);
+  // slice 48 (step 2b): the help's example's organization is on nobody's list, so it is read by its id
+  const example = isExampleWorkspace(workspace.id);
+  const organization = example ? await store.organizations.get(workspace.organization_id) : organizations.find((o) => o.id === workspace.organization_id);
   if (!organization) notFound();
 
   const workspacesHere = myWorkspaces.filter((w) => w.organization_id === organization.id);
@@ -164,7 +166,8 @@ export async function loadShellFor(user: AppUser, where: Where, unlocked: Readon
     server: isPostgresMode() ? { kind: "online", name: process.env.INFOMAPPER_SERVER_NAME?.trim() || null } : { kind: "local" },
     workspaces: workspacesHere.map((w, i) => ({ id: w.id, name: w.name, archived: isArchived(w), role: roles[i]!.role })),
     role: member.role,
-    guest: isGuest(workspace, user.id, myOrgMemberships),
+    // the example's Reader is no guest: the example is everyone's (H5.1)
+    guest: !example && isGuest(workspace, user.id, myOrgMemberships),
     standing: standingOf(member.role, archived),
     project,
     projects: projectRows,
