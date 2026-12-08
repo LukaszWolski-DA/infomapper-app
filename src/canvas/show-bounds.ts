@@ -4,18 +4,23 @@
 
 import type { ReactFlowInstance, ReactFlowState } from "@xyflow/react";
 import { boundsViewport, TOOLBAR_TOP_ROOM } from "./geometry";
+import { animateView } from "./view-target";
+
+/** React Flow's store: its size and zoom limits, and the key of the view the animation moves to (fix/s47-04-zoom). */
+type BoundsStore = { getState(): Pick<ReactFlowState, "width" | "height" | "minZoom" | "maxZoom" | "transform"> };
 
 export function showBounds(
   rf: Pick<ReactFlowInstance, "setViewport">,
-  state: Pick<ReactFlowState, "width" | "height" | "minZoom" | "maxZoom">,
+  store: BoundsStore,
   b: { x: number; y: number; width: number; height: number },
   padding = 0,
 ): void {
+  const state = store.getState();
   const view = boundsViewport({ x: b.x, y: b.y, w: b.width, h: b.height }, { width: state.width, height: state.height }, {
     padding,
     top: TOOLBAR_TOP_ROOM,
     minZoom: state.minZoom,
     maxZoom: state.maxZoom,
   });
-  void rf.setViewport(view, { duration: 250 });
+  animateView(rf, store, view);
 }

@@ -16,12 +16,13 @@
 // Slice 4b-2 (I): requirement cards as violet rounded rectangles, above the notes.
 
 import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Panel, useReactFlow, useStore, type Node } from "@xyflow/react";
+import { Panel, useReactFlow, useStore, useStoreApi, type Node } from "@xyflow/react";
 import { blockNodeId, type BlockNodeT } from "./BlockNode";
 import { isCardNode, type CardNodeT } from "./CardNode";
 import { isReqNode } from "./RequirementCardNode";
 import { CanvasUiCtx } from "./context";
 import { cardHeight, cardWidth, type Rect } from "./geometry";
+import { animateView, jumpView } from "./view-target";
 import type { CanvasLines } from "./line-data";
 import type { NoteColor } from "@/domain/types";
 import { NO_CONCEPT_COLOR } from "@/domain/model/concept-colors";
@@ -47,6 +48,7 @@ const sameNotes = (a: readonly MiniNote[], b: readonly MiniNote[]) =>
 export function Overview({ lines, notes = NO_NOTES, notesDragging = false }: { lines: CanvasLines; notes?: readonly MiniNote[]; notesDragging?: boolean }) {
   const ui = useContext(CanvasUiCtx);
   const rf = useReactFlow();
+  const storeApi = useStoreApi();
   const current = useStore((s) => s.nodes) as Node[];
   const dragging = current.some((n) => n.dragging);
   /** The cards as they were before the drag that is going on, if any. */
@@ -122,8 +124,12 @@ export function Overview({ lines, notes = NO_NOTES, notesDragging = false }: { l
     pt.y = e.clientY;
     return pt.matrixTransform(svg.getScreenCTM()!.inverse());
   };
-  const moveTo = (p: { x: number; y: number }, off: { x: number; y: number }, duration = 0) =>
-    void rf.setViewport({ x: -(p.x - off.x) * zoom, y: -(p.y - off.y) * zoom, zoom }, { duration });
+  // a click animates to its view, which is the target from then on; a drag moves at once (fix/s47-04-zoom)
+  const moveTo = (p: { x: number; y: number }, off: { x: number; y: number }, duration = 0) => {
+    const view = { x: -(p.x - off.x) * zoom, y: -(p.y - off.y) * zoom, zoom };
+    if (duration) animateView(rf, storeApi, view, duration);
+    else jumpView(rf, storeApi, view);
+  };
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     e.preventDefault();

@@ -21,6 +21,7 @@ import type { ColumnDrop, RowDrag, RowDragFrom, RowDrop, RowDropTarget } from ".
 import { currentFade, requestFade, type FadeRequest } from "./fade";
 import { cardWidth, edgePush, LOD_ZOOM, rowEnd, type Pt } from "./geometry";
 import { createValueStore, useValue, type ValueStore } from "./value-store";
+import { dropViewTarget } from "./view-target";
 
 /** How far the mouse must move before a press on a row becomes a drag (prototype: 5 px). */
 const DRAG_START = 5;
@@ -118,6 +119,8 @@ export function useColumnDrag(
       if (!p?.dragging || !box) return;
       const push = edgePush(last.current, box);
       if (!push.x && !push.y) return;
+      // the person's drag moves the view: from the view they see, the app's target dropped (fix/s47-04-zoom)
+      dropViewTarget(storeApi);
       const { x, y, zoom } = rf.getViewport();
       void rf.setViewport({ x: x + push.x, y: y + push.y, zoom });
       follow(p);

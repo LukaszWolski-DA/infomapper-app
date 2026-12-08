@@ -9,9 +9,10 @@
 // do not reach the canvas: its shortcuts, Undo and Back skip text fields.
 
 import { useContext, useEffect, useRef, useState } from "react";
-import { useReactFlow, useStore } from "@xyflow/react";
+import { useReactFlow, useStore, useStoreApi } from "@xyflow/react";
 import { CanvasUiCtx } from "./context";
 import { typedZoom, zoomAround } from "./geometry";
+import { dropViewTarget } from "./view-target";
 import { QUIET_FIELD } from "@/ui/components/input";
 import { cn } from "@/ui/lib/utils";
 import { toolButtonVariants } from "@/ui/components/tool-button";
@@ -22,11 +23,14 @@ const svg = "size-4 fill-none stroke-current stroke-[1.5] [stroke-linecap:round]
 export function ZoomControls() {
   const ui = useContext(CanvasUiCtx);
   const rf = useReactFlow();
+  const storeApi = useStoreApi();
   const zoom = useStore((s) => s.transform[2]);
   const width = useStore((s) => s.width);
   const height = useStore((s) => s.height);
 
+  // the person's zoom: around the view they see, the app's target dropped (fix/s47-04-zoom)
   const zoomBy = (factor: number) => {
+    dropViewTarget(storeApi);
     const v = zoomAround(rf.getViewport(), factor, { width, height });
     void rf.setViewport(v);
   };

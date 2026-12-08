@@ -17,13 +17,14 @@
 // The page does the writes and draws the toolbox (CanvasHost); this file only reads gestures.
 
 import { memo, useCallback, useContext, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { EdgeLabelRenderer, useReactFlow, useStore } from "@xyflow/react";
+import { EdgeLabelRenderer, useReactFlow, useStore, useStoreApi } from "@xyflow/react";
 import { useToast } from "@/ui/components/toast";
 import { keepsBrowserMenu } from "@/ui/browser-menu";
 import type { CardNodeT } from "./CardNode";
 import { CanvasUiCtx, type ToolboxTarget } from "./context";
 import { cardKey, frameKey, noteKey, reqKey } from "./selection";
 import { cardWidth, HEAD_H, type Pt } from "./geometry";
+import { dropViewTarget } from "./view-target";
 
 /** A right-click that moved more than this is a pan, not a toolbox. */
 const CLICK_SLOP = 5;
@@ -42,6 +43,7 @@ export function useCanvasModes(editable: boolean) {
   const ui = useContext(CanvasUiCtx);
   const { mode, setMode, select } = ui;
   const rf = useReactFlow();
+  const storeApi = useStoreApi();
   const toast = useToast();
   const [cursor, setCursor] = useState<Pt | null>(null);
   /** The right button's press on the canvas, and whether it has come up since (slice 16, item 4). */
@@ -172,7 +174,9 @@ export function useCanvasModes(editable: boolean) {
       e.preventDefault();
       e.stopPropagation();
       if (mode.kind === "hand") {
-        // Before the cards and the pane see it: nothing is dragged or selected.
+        // Before the cards and the pane see it: nothing is dragged or selected. The person takes the view they see: the
+        // app's target is dropped (fix/s47-04-zoom).
+        dropViewTarget(storeApi);
         const { x, y, zoom } = rf.getViewport();
         handPan.current = { sx: e.clientX, sy: e.clientY, x, y, zoom };
         setPanning(true);
@@ -190,7 +194,7 @@ export function useCanvasModes(editable: boolean) {
         if (to) ui.host()?.relate(mode.fromCardId, to);
       }
     },
-    [mode, editable, rf, setMode, ui],
+    [mode, editable, rf, storeApi, setMode, ui],
   );
 
   /** A card that is part of a selection of several. */

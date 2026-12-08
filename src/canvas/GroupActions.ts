@@ -536,7 +536,7 @@ export function useGroupActions(o: Options) {
         const all = [...entities.map(rectOf), ...boxes];
         const x0 = Math.min(...all.map((r) => r.x)), y0 = Math.min(...all.map((r) => r.y));
         const x1 = Math.max(...all.map((r) => r.x + r.w)), y1 = Math.max(...all.map((r) => r.y + r.h));
-        showBounds(rf, storeApi.getState(), { x: x0 - 40, y: y0 - 40, width: x1 - x0 + 80, height: y1 - y0 + 80 });
+        showBounds(rf, storeApi, { x: x0 - 40, y: y0 - 40, width: x1 - x0 + 80, height: y1 - y0 + 80 });
       }
       const n = placed.length;
       toast(`Added ${n} source table${n === 1 ? "" : "s"} next to the selection.`);
