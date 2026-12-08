@@ -721,7 +721,13 @@ list up to date in each sub-slice):
   the address** (`arrivalInAddress`, `ModelCanvas.tsx`): a page Next.js draws again for Back gets the query it was first
   opened with from its cache; acting on it again reloaded the page and lost Back's place. `SelectionHistory` applies a
   place from another page once this canvas is ready (read when it applies, a frame later) and records a place only while
-  the address is its own page's; **a later arrival effect** takes the same guard. **A later selectable kind** gets its case in
+  the address is its own page's; **a later arrival effect** takes the same guard. **The view the app is moving to**
+  (fix/s47-04-zoom, D-98 unchanged): `src/canvas/view-target.ts` keeps one target per canvas while the app's own 250 ms
+  animation runs (`animateView`; `jumpView` sets a view at once; `dropViewTarget` on the person's pan, wheel, pinch, Hand
+  tool, a row drag's edge push and the zoom controls); `show`, the jump's view for Back, `storeView`, `viewRect`,
+  `placeRect`, `centerOnRect` and `shiftView` read `intendedView`. **A later reader that decides from the view** reads
+  `intendedView`; **a later view change by the app** goes through `animateView` or `jumpView`, a person's move calls `dropViewTarget` first
+  (`docs/prd/fix-s47-04-zoom.md`). **A later selectable kind** gets its case in
   `show`, `showAnchors` and `showQuery`; **a later list that names another object** places or shows it through
   `useOtherEnd`.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
