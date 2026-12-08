@@ -1,0 +1,105 @@
+// The help's example "Example – Bike rental" (slice 48, step 2a; AC-5, H5.4, H5.10): the committed file is what the
+// seed builds now, and the seed holds what the PRD and Łukasz's answers ask (8 December 2026).
+
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { buildExampleDb, EXAMPLE_DB_FILE, exampleDbText } from "@/compose/example-seed";
+import { EXAMPLE_IDS, EXAMPLE_PEOPLE } from "@/data/example/ids";
+import { lastContentEditor } from "@/domain/model/mapping-rules";
+
+const db = buildExampleDb();
+const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
+const { alex, sam } = EXAMPLE_PEOPLE;
+
+describe("the example's seed", () => {
+  it("is the committed file (run npm run example:build after changing the seed)", () => {
+    const committed = readFileSync(path.resolve(EXAMPLE_DB_FILE), "utf8").replace(/\r\n/g, "\n");
+    expect(committed).toBe(exampleDbText(db));
+  });
+
+  it("builds the same rows every time (fixed ids and times)", () => {
+    expect(exampleDbText(buildExampleDb())).toBe(exampleDbText(db));
+  });
+
+  it("has unique ids in UUID v7's layout", () => {
+    const ids = Object.values(db).flatMap((rows) => (Array.isArray(rows) ? rows.flatMap((r: { id?: string }) => (r.id ? [r.id] : [])) : []));
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+
+  it("is one workspace of its own organization: four-eyes on, InfoCube on with its licence, Data Vault 2.0 mode off", () => {
+    expect(db.organization.map((o) => [o.id, o.name])).toEqual([[EXAMPLE_IDS.organization, "Example"]]);
+    expect(db.workspace).toHaveLength(1);
+    const [w] = db.workspace;
+    expect(w).toMatchObject({ id: EXAMPLE_IDS.workspace, name: "Example – Bike rental", four_eyes: true, infocube: true, infodoc: false, dv2_mode: false, catalog_shown: false, archived_at: null, doc_language: "en" });
+    expect(db.organization_licence.map((l) => l.module)).toEqual(["infocube"]);
+  });
+
+  it("has the two made-up people on example.com: Alex Modeller a Modeler, Sam Reviewer a Reviewer; no viewer", () => {
+    expect(db.app_user.map((u) => [u.display_name, u.email])).toEqual([
+      ["Alex Modeller", "alex.modeller@example.com"],
+      ["Sam Reviewer", "sam.reviewer@example.com"],
+    ]);
+    expect(db.workspace_member.map((m) => [m.user_id, m.role])).toEqual([
+      [alex.id, "modeler"],
+      [sam.id, "reviewer"],
+    ]);
+  });
+
+  it("holds the core model: 2 systems, 6 tables, 5 logical entities, the Rental star of 5, 3 requirements, 2 source keys", () => {
+    const entities = live(db.entity);
+    expect(live(db.source_system).map((s) => s.name)).toEqual(["BOOKING", "FLEET"]);
+    expect(live(db.source_table).map((t) => t.name)).toEqual(["CUSTOMER", "STATION", "RENTAL", "CODE", "BIKE", "BIKE_MODEL"]);
+    expect(entities.filter((e) => e.model_level === "logical").map((e) => e.name)).toEqual(["Customer", "Station", "Bike Model", "Bike", "Rental"]);
+    expect(entities.filter((e) => e.model_level === "dimensional").map((e) => e.name)).toEqual(["Fact Rental", "Dim Customer", "Dim Bike", "Dim Station", "Dim Date"]);
+    expect(live(db.concept).map((c) => c.name)).toEqual(["Customer", "Rental", "Fleet", "Stations"]);
+    expect(live(db.requirement).map((r) => `${r.key} ${r.kind}`)).toEqual(["BR-1 need", "BR-2 data", "BR-3 dq_rule"]);
+    expect(live(db.source_relationship).map((r) => r.name)).toEqual(["FK_RENTAL_CUSTOMER", "FK_RENTAL_START_STATION"]);
+    expect(db.cube_entity.map((c) => [c.role, c.fact_type ?? c.history])).toEqual([
+      ["fact", "transaction"],
+      ["dimension", "history"],
+      ["dimension", "overwrite"],
+      ["dimension", "overwrite"],
+      ["dimension", "keep"],
+    ]);
+  });
+
+  it("has the four Learn projects with their canvases in tab order", () => {
+    const canvasName = new Map(db.canvas.map((c) => [c.id, c.name]));
+    const projects = db.project.map((p) => [p.name, db.project_canvas.filter((l) => l.project_id === p.id).sort((a, b) => a.sort_order - b.sort_order).map((l) => canvasName.get(l.canvas_id))]);
+    expect(projects).toEqual([
+      ["Learn: A Getting started", ["Overview: logical model"]],
+      ["Learn: C The logical model", ["Topic: Keys and copies", "Topic: Calculated attribute"]],
+      ["Learn: D Mappings", ["Topic: Direct copy", "Topic: Transformation", "Topic: Several inputs"]],
+      ["Learn: G InfoCube", ["Topic: Fact and grain", "Topic: Measures", "Topic: History (SCD)", "Topic: Role-playing dimensions", "Topic: Unknown member"]],
+    ]);
+    // every canvas in exactly one project, every card's canvas a canvas of the example
+    expect(new Set(db.project_canvas.map((l) => l.canvas_id)).size).toBe(db.canvas.length);
+    expect(db.canvas_item.every((i) => canvasName.has(i.canvas_id))).toBe(true);
+  });
+
+  it("lays every canvas out in one row (H3.1)", () => {
+    for (const c of db.canvas) {
+      const ys = new Set(db.canvas_item.filter((i) => i.canvas_id === c.id && !i.requirement_id).map((i) => i.y));
+      expect(ys.size, c.name).toBe(1);
+    }
+  });
+
+  it("has every approved mapping written by Alex and approved by Sam, never its author (four-eyes, H5.10)", () => {
+    const approved = [...live(db.mapping), ...live(db.cube_mapping)].filter((m) => m.status === "approved");
+    expect(approved.length).toBeGreaterThan(0);
+    for (const m of approved) {
+      expect(m.created_by).toBe(alex.id);
+      expect(m.approved_by).toBe(sam.id);
+      expect(lastContentEditor(m, db.change_event)).toBe(alex.id);
+    }
+    for (const m of [...live(db.mapping), ...live(db.cube_mapping)].filter((x) => x.status !== "approved")) expect(m.approved_by).toBeNull();
+  });
+
+  it("uses made-up data only: every person on example.com, nothing of the demo's organizations", () => {
+    const text = JSON.stringify(db);
+    expect(db.app_user.every((u) => u.email.endsWith("@example.com"))).toBe(true);
+    for (const word of ["Retail", "InfoMate", "Kanton"]) expect(text).not.toContain(word);
+  });
+});

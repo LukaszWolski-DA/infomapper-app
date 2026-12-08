@@ -365,3 +365,75 @@ Steps 2c and 3a do not depend on each other and could swap; 4a needs 3a (the pop
 - The prototype shows "Prototype: grant/end licence" and "Reset the prototype's demo data": no equivalent (PRD).
 - `ideas.md` note 14 asked for the help "never a modal over the work"; H1–H5 replaced that with the overlay over the
   whole app and the example in its own window. Noted for D-100.
+
+## Łukasz's answers, 8 December 2026
+
+Step 1 accepted. The answers to the twelve questions:
+
+1. **"Copied from":** yes, the "?" after "Copied from", and the Keys topic's text corrected as in Q7's table.
+2. **Unknown member:** yes, the "?" right after the toggle.
+3. **The refusal:** (a). No refusal text of the example's own: the bar's "Example · the same for everyone · read-only"
+   mark and the app's existing reader refusal ("As a reader you cannot …").
+4. **The approver:** (a). A read-only line "Approved by {person} · {date}" in both mapping panels (logical and
+   InfoCube), in every workspace.
+5. **The author:** yes, "Alex Modeller" (`alex.modeller@example.com`, Modeler) authors the example's mappings; Sam
+   Reviewer approves them.
+6. **The greyed InfoCatalog tile:** (a). Dropped from Help 1; D-91 unchanged; the "?" on the licensed tile stays.
+7. **The texts:** TypeScript records.
+8. **The text corrections:** yes, the seven corrections of Q7's table, as written.
+9. **The gaps:** only a gap named on its topic's page may stay; every other gap the app's checks find in the seed is
+   fixed in the seed. Step 2a reports the exact list first, for Łukasz's approval.
+10. **The help test:** yes, a unit test, a required check on every push. The `CLAUDE.md` paragraph's last sentence
+    becomes "The topics still to come are listed in `docs/help/README.md` with the help slice that brings them."
+11. **Where Help shows:** only InfoMapper's top bar and the landing tile in Help 1.
+12. **The split:** yes, 2a, 2b, 2c, 3a, 3b, 4a, 4b, 5.
+
+## Step 2a: the seed and its gaps
+
+**What was built.** The example is built in three parts, each under its layer's rules (AD-19, AD-33):
+`src/data/example/ids.ts` (the fixed ids, `exampleId(key)` by `seedId`, the two people, the fixed times),
+`src/data/example/seed.ts` (`addExampleModel`: InfoMapper's part), `src/modules/infocube/data/example.ts`
+(`addExampleStar`: InfoCube's part) and `src/compose/example-seed.ts` (`buildExampleDb`, checked by the local adapter's
+rules with `STORE_SCHEMA`). `npm run example:build` (`scripts/example-build.ts`) writes `src/data/example/example-db.json`
+(251 KB); `tests/example-seed.test.ts` fails when the committed file is not what the builder makes, and checks the
+content below. `npx tsx scripts/example-gaps.ts` prints every gap the app's own rules find. Nothing in the app reads the
+file yet (step 2b).
+
+**The seed's counts.** 2 people (Alex Modeller, Modeler; Sam Reviewer, Reviewer; both `@example.com`), the organization
+"Example" with its `infocube` licence, the workspace "Example – Bike rental" (four-eyes on, InfoCube on, Data Vault 2.0
+mode and InfoDocumenter off, English), 4 concepts, 10 entities (5 logical, 5 dimensional), 56 attributes (29 and 27;
+5 foreign key copies; 2 calculated: `Rental.duration_min`, `Fact Rental.price_per_km`), 11 relationships (5 logical,
+6 dimensional with their keys and roles), 2 systems, 6 tables, 33 columns, 11 classification links (BK, PII, TECH),
+2 declared source keys, 28 mappings (26 approved, 2 In review), 18 dimensional mappings (all approved, 2 lookups through
+Bike Model → Bike), 4 measures, Dim Bike's 3 unknown member values, 3 requirements with 5 links, 4 projects, 11 canvases
+with 36 cards, each canvas in one row. Every approved mapping and dimensional mapping is created by Alex and approved by
+Sam (`approved_by`, a fixed time, Sam its last updater); four-eyes' content author (`lastContentEditor`) is Alex. No
+change events (as the demo's seed).
+
+**Differences from the prototype's `bikeModel()`.** Types in the app's words (Integer → integer, Date → date, Decimal
+→ decimal); Bike Model a Dictionary and Rental a Link (built-in stereotype codes); BR-3's kind `dq_rule` (the app's
+name); the requirement card BR-3 on the overview as in the prototype. Foreign keys are not nullable, as the prototype's
+`isNullable` says. Nothing else changed.
+
+**Corrections to step 1.** Q10 (2) was wrong: BR-1 links the entity Rental, and an entity is covered when one of its
+attributes is (D-31), so BR-1 is covered. Q10 (4): InfoCube's "under" check does not fire (see G4). There are no type
+conflicts and no model consistency lines.
+
+### The gaps the app's rules find, with a proposal each (for Łukasz's approval)
+
+| # | Gap (where the app shows it) | Named on a topic's page? | Proposal |
+| --- | --- | --- | --- |
+| G1 | Model check "Dimensions without an unknown member": Dim Date, used by Fact Rental (the project home, the status bar, the cards' "!", Fact Rental's and Dim Date's panels) | Yes: Unknown member's example, "Dim Date has none: every rental has dates." | **Keep** (deliberate). |
+| G2 | `CUSTOMER.PHONE → Customer.phone` In review (the mapping's line and status, the row's dot) | **No.** The PRD names it as a deliberate gap, but no topic's text mentions it. | **Keep and name it** on Four-eyes approval's page, its example becoming: "Four-eyes is on in the example: its mappings are approved by Sam Reviewer, not by their author. CUSTOMER.PHONE → Customer.phone is still In review: Sam has not approved it yet." Or approve it in the seed. |
+| G3 | `RENTAL.STATUS_CD → Rental.status` In review | Yes: Transformation's example names the mapping, and its steps say "Keep it In review until the rule is agreed". | **Keep** (deliberate). |
+| G4 | The PRD's deliberate model check "Rental.duration_min … input not covered" **does not occur**: both of `duration_min`'s inputs are mapped and approved, so InfoCube's "under" check (an approved dimensional mapping with an input not covered) finds nothing. "Show on canvas and model checks"' example promises it. | (the text names a gap that is not there) | **Change the topic's text**, not the seed: "The example's overview has one model check on purpose: Dim Date has no unknown member, and Fact Rental uses it." (G1, already deliberate). The other way, `RENTAL.END_TS → end_time` In review, would add a third mapping not approved. |
+| G5 | Dim Customer.`home_district` not fed (its row's dot, the coverage of "Topic: History (SCD)" and "Topic: Several inputs") | No. History (SCD)'s example relies on it ("home_district changes add a version"), but nothing in the example carries a district for a customer. | **Fix in the seed:** a column `CUSTOMER.HOME_DISTRICT nvarchar(40)`, an attribute `Customer.home_district` (string) with an approved direct copy, and Dim Customer.`home_district` fed from it by an approved direct copy. Still 6 tables. |
+| G6 | Not fed: the dimensions' surrogate keys (Dim Customer.`customer_key`, Dim Bike.`bike_key`, Dim Station.`station_key`, Dim Date.`date_key`) and Dim Date's `calendar_date`, `year`, `month` (row dots and the coverage of the InfoCube canvases) | No. They have no logical source: the warehouse makes them (the demo's star has the same). | **Keep and name them** in one sentence on InfoCube's page, its example becoming: "…Every organization sees it here, licence or not. The dimensions' surrogate keys and Dim Date's calendar have no feed: the warehouse makes them, so they show as not fed." |
+| G7 | Source columns no mapping reads: `CODE.CATEGORY`, `CODE.CODE`, `CODE.LABEL` (the code table STATUS_CD's rule reads in words), `CUSTOMER.REFERRED_BY`, `CUSTOMER.CREATED_BY` (the source cards' empty dots) | CODE: yes, Transformation's example names "the generic CODE table". REFERRED_BY and CREATED_BY: no. | **CODE: keep** (Help 2's "A combined mapping at the logical level" can make them inputs). **REFERRED_BY and CREATED_BY: fix in the seed** by marking them Not needed (`not_needed`, slice 7b), the app's own way of saying a column is left out on purpose. |
+| G8 | Not reported by the app, but a contradiction: `RENTAL.START_TS` and `END_TS` (`datetime`) are direct copies into `start_time` and `end_time` (`date`). Direct copy's first "Common mistake" is exactly that ("A direct copy that changes the type (a datetime into a Date) … make it a Transformation"); the app's type check accepts it. | Contradicts Direct copy's page. | **Fix in the seed:** `Rental.start_time` and `end_time` of type `datetime` (a rental starts at a time, not a day); the direct copies then fit, and Fact Rental's date keys keep their transformation. |
+
+Nothing else: no type conflicts, no model consistency lines in any project, all three requirements covered (BR-1 1 of 1,
+BR-2 3 of 3, BR-3 1 of 1), no facts' hints, no copied keys or relationships without them, no lost originals, no unknown
+member value that does not fit. With the proposals, the deliberate gaps are G1, G2, G3, G6 and CODE's columns, each named
+on its topic's page; step 3a writes the three text changes (G2, G4, G6) into the topics, and the help test (step 5) checks
+that the app's gaps over the seed are exactly the named ones.

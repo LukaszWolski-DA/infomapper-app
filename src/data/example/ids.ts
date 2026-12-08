@@ -1,0 +1,35 @@
+// The help's example "Example – Bike rental" (slice 48, H5.1, H5.4): its fixed ids. The example belongs to no
+// organization of anyone's: it is a seed in the repository, built by `buildExampleDb` (`src/compose/example-seed.ts`) and
+// committed as `example-db.json` beside this file. Every id is derived from a readable key, so a key names the same row
+// in every build (AD-10: UUID v7 layout, made in the application).
+
+import { seedId } from "../local/seed-model";
+
+/** The namespace every example id is derived from (never a workspace of the database). */
+export const EXAMPLE_NAMESPACE = "help-example-bike-rental";
+
+/** A fixed id for a row of the example, from its readable key (`entity:rental`, `mapping:customer.EMAIL>customer.email`). */
+export const exampleId = (key: string): string => seedId(EXAMPLE_NAMESPACE, key);
+
+/** When the example's rows were written, and when its approved mappings were approved: fixed, so every build is the same. */
+export const EXAMPLE_AT = "2026-12-08T09:00:00.000Z";
+export const EXAMPLE_APPROVED_AT = "2026-12-08T10:00:00.000Z";
+
+/** The example's two made-up people (round H5.10; Łukasz's answer 5): Alex writes the model, Sam approves it. */
+export const EXAMPLE_PEOPLE = {
+  alex: { id: exampleId("user:alex"), email: "alex.modeller@example.com", display_name: "Alex Modeller" },
+  sam: { id: exampleId("user:sam"), email: "sam.reviewer@example.com", display_name: "Sam Reviewer" },
+} as const;
+
+/** The example's projects (H5.7: one "Learn: …" project per chapter) and canvases, by key. */
+export const EXAMPLE_PROJECTS = ["a", "c", "d", "g"] as const;
+export type ExampleProject = (typeof EXAMPLE_PROJECTS)[number];
+export const EXAMPLE_CANVASES = ["overview", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown"] as const;
+export type ExampleCanvas = (typeof EXAMPLE_CANVASES)[number];
+
+export const EXAMPLE_IDS = {
+  organization: exampleId("organization"),
+  workspace: exampleId("workspace"),
+  project: (key: ExampleProject) => exampleId(`project:${key}`),
+  canvas: (key: ExampleCanvas) => exampleId(`canvas:${key}`),
+} as const;

@@ -30,7 +30,8 @@
     "pg:kb": "tsx scripts/pg-kb.ts",
     "pg:backup": "tsx scripts/pg-kb.ts --backup",
     "pg:restore": "tsx scripts/pg-kb.ts --restore",
-    "pg:licence": "tsx scripts/pg-licence.ts"
+    "pg:licence": "tsx scripts/pg-licence.ts",
+    "example:build": "tsx scripts/example-build.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
