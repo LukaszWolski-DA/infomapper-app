@@ -1,0 +1,367 @@
+# Slice 48 – Help 1: step 1, the PRD against the code
+
+Step 1 of `docs/prd/slice-48-help-1.md` (8 December 2026). No application code. Branch `slice/48-help-1` from `dev`
+(`2513320`). Checked against `dev`'s code, `docs/decisions.md` and the earlier acceptance docs; the prototype is
+`docs/prd/slice-48-prototype.html` (iteration 13b: `bikeModel()` at line 12964, `HELP` at 13119, `SOON` 13233, `TERMS`
+13235, the help CSS 2168–2235, `DOC.helpFigure` 11393). Nothing was opened on KB; the facts below are read from the code
+and the demo's seed builders only.
+
+## 0. The files and the basics
+
+| Item | Result |
+| --- | --- |
+| `slice-48-help-1.md` | `cmp` with Downloads: equal. SHA-256 `248741889998084ec1eb98f76f10f8eb0ac8b5482cb67ab73a16bbff2676bbcb`: as given. |
+| `infomapper-infocatalog-prototype.html` → `docs/prd/slice-48-prototype.html` | `cmp`: equal. SHA-256 `e71396aefa1aae7a6eeb9fe627728ee804dc77bbd8a4625cfc6db40705c7bc6b`: as given. |
+| Slice number | 48 is free (`docs/prd/` has no other `slice-48-*`; slice 47 is the last merged). Confirmed. |
+| Decision ids | D-99 (slice 45) and AD-45 (slice 44) are the last used: **D-100, D-101, AD-46 are free**, as section 8 proposes. |
+| Topic counts | `HELP.TOPICS`: 6 guides + 10 terms + 6 modules = **22**. `SOON`: 8+11+5+6+9+11+7+2+8+6+2 = **75**. Chapters A–L: **12** (B, E, F, K have no active topic). All as the PRD says. |
+| Migration | **None.** The example is never stored (Q1's proposal keeps it out of every table); no column, table or local file format changes. |
+| Path | **Full** (confirmed). No data model change, but the proposal changes shared infrastructure: the store the app reads through (a router in front of both adapters), the proxy's preference cookies, the shell's access check (`workspaceAccess`, `loadShellFor`) and the panels' shared `Field`/`Fold`/`Flag`. That step runs a full e2e run ("Test runs"' exception). |
+
+## Q1. The example's place
+
+**Facts.**
+
+- Every page reads through `getDataStore()` (`src/data/index.ts:20`): the local adapter or Postgres, nothing else. There is
+  no in-memory store: the local adapter reads a file (`createLocalDataStore`, `src/data/local/store.ts:63`) and refuses to
+  run in production or on Postgres (`assertNotProduction`, `src/data/local/file.ts:40`, called at `store.ts:64`).
+- Access is one check: `workspaceAccess` (`src/app/_lib/shell.ts:74–85`) needs a `workspace_member` row for the person and
+  the workspace's organization unlocked in the session; `loadShellFor` (`shell.ts:87–185`) then needs the organization
+  among `organizations.listForUser` (`shell.ts:103`, else `notFound()`). The thumbnail route shares `workspaceAccess`.
+- Writes: `runCommand` → domain command → `checkPermission` (`src/domain/permissions.ts:121–138`). A reader is refused
+  every model write with **"As a reader you cannot edit the model."** (`permissions.ts:134`, `ACTION_TEXT`).
+- **"You can only read this workspace." is not a refusal in the app**: it is the reader's line in the role indicator
+  (`ROLE_CAN.reader`, `src/app/_lib/roles.ts:13`). The workspace home's banner for a reader says "You are a reader here:
+  read-only." (`src/app/w/[workspaceId]/page.tsx:166–172`). The PRD's assumption is wrong in its wording (S48-04).
+- A reader's panels draw no edit controls (`p.editable` false throughout); a reader still changes a canvas's layer and
+  kinds in the browser only (`look.tsx`, slice 16) and the view (localStorage per canvas id).
+- Every row has `created_by`/`updated_by` pointing to `app_user` (`src/domain/types.ts:29–31`), and four-eyes reads the
+  last content editor from `change_event` (`contentAuthors`, `mapping-panel.tsx:299`; InfoCube's
+  `infocube/app/mapping-panel.tsx:169`). So the example needs its people as users and its history as change events.
+
+**Proposal (no migration, nothing stored).**
+
+1. **The seed** builds the example as rows of the local file's shape (`DevDb`: organization "Example", its licence
+   `infocube`, the workspace "Example – Bike rental", its members, model, sources, canvases, projects, requirements,
+   InfoCube's rows, the change events behind the statuses), with **deterministic UUID v7 ids** (AD-10 holds; the help's
+   topics name objects by a stable key, resolved to an id through the seed). It reuses the demo's builders where they fit
+   (`src/data/local/seed-model.ts`, `seed-requirements.ts`, InfoCube's star builder through `src/compose/seed.ts`).
+   Because InfoCube's rows are a module's, the builder lives in the composition root (`src/compose/example-seed.ts`), and
+   its output is committed as `src/data/example/example-db.json`, which the data layer reads; a unit test fails when the
+   committed file differs from what the builder makes now (`npm run example:build` writes it). This keeps `src/data`
+   free of modules (AD-33) and makes "every deployment shows its current version" (H5.4) literal.
+2. **A read-only example store** over that file: the local adapter's read code, split from its file I/O, over an
+   in-memory `DevDb` (a refactor of `createLocalDataStore` into "rows" and "file"; the rows part may run in production,
+   the file part keeps `assertNotProduction`). Every `apply` for the example's workspace is refused (a second guard after
+   the reader's role); `undoHistory` is empty.
+3. **A router in `getDataStore`** (both modes): a call for the example's workspace id, organization id or one of its made-up
+   users goes to the example store; everything else to the adapter as today. `organizations.listForUser` and
+   `workspaces.listForUser` never include it ("on nobody's workspace list", H5.1). `workspaces.getMember(example, anyone)`
+   answers a synthetic **Reader** row for the signed-in person; `listMembers` answers the made-up people only (it has no
+   user argument: the People tab shows "People (2)", see question 5).
+4. **The shell:** `workspaceAccess` treats the example's organization as unlocked; `loadShellFor` takes the example's
+   organization from the router instead of `listForUser`; `isGuest` false; `opensCatalog` false. In the example window the
+   organization and workspace switchers show the example only (no way from there into the person's work: H5.2), and the
+   bar carries "Example · the same for everyone · read-only".
+5. **Refusal text:** see question 3 below. Readers get no edit controls anyway; the role refusal and the store's guard
+   cover anything that reaches the server.
+
+Cost: the local adapter's split and the router are shared infrastructure (full run in that step). The rest is new code.
+
+## Q2. The window
+
+**Facts.**
+
+- A canvas opens on an object from its address since slice 47: `?map=`, `?row=`, `?entity=`, `?rel=`, `?ext={kind}:{id}`
+  (a dimensional mapping is an `ext` kind), `?card=entity:|source:`, `?req=`, all shown by the one show function
+  (`arrivalShowOf`, `src/app/w/[workspaceId]/p/[projectId]/c/[canvasId]/page.tsx:410–432`; D-98). Every topic's object
+  (`sel` in the prototype: a mapping, a dimensional mapping, an attribute, an entity, a relationship) has an arrival.
+- A named reused popup with a blocked-window toast exists already: InfoCatalog's details window
+  (`src/modules/infocatalog/app/catalog-page.tsx:406–438`, `WINDOW_FEATURES` and `WINDOW_TEXTS.blocked` in
+  `infocatalog/domain/window.ts:36, 164`).
+- **What a page of the example would change in the person's own state today:**
+  - the proxy writes `infomapper_last_workspace` and `infomapper_last_projects` on every `/w/…` page load
+    (`src/proxy.ts:86–97`): the person's next sign-in or `/` would land in the example. **Must be excepted.**
+  - the side panels' cookie is per person, not per workspace (`im-panels.{userId}`, `src/ui/side-panels-cookie.ts:29`,
+    written by `side-panels.tsx:69`): resizing a panel in the example window changes the person's layout on their next
+    page. Proposal: the example window does not write it.
+  - folds open or shut (`infomapper:sections-open`, `src/app/_panels/fields.tsx:818`, localStorage): shared; harmless,
+    left as is (say so in known limitations).
+  - per canvas or project keys (`infomapper:view:{canvas}`, `infomapper:last-canvas:{project}`): the example's own ids,
+    harmless.
+  - undo history: per workspace and person; the example's is empty. Selection and Back: per window. Untouched.
+  - `window.open` copies the opener's `sessionStorage` into the new window (Chromium). The history places are keyed by
+    navigation entry, so harmless; InfoCatalog's way back (`im-catalog-return`) would be copied too, but it shows only
+    with `from=catalog` in the address. Checked in step 2's specs.
+
+**Proposal.** `window.open("/w/{example}/p/{project}/c/{canvas}?{arrival}", "infomapper-example", "popup=yes,width=1400,height=900")`
+(the prototype's), the topic's canvas and arrival from its front matter; the overview's address for guides and modules
+and for "Open the example"; the same name reuses the window; a `null` answer gives the PRD's toast ("The browser blocked
+the new window. Allow pop-ups for this page, then try again."). Nothing navigates in the person's window.
+
+## Q3. Sam Reviewer and four-eyes
+
+**Facts.**
+
+- A mapping row has `approved_by` and `approved_at` (`mapping`, `cube_mapping`: `src/modules/infocube/domain/types.ts:122–123`);
+  the demo's seed sets them (`src/data/local/seed-model.ts:357`).
+- **InfoMapper shows the approver nowhere.** Neither mapping panel, nor the Changes view (which is about source changes,
+  slice 7b), nor the requirement panel names who approved. Only InfoCatalog's drawer shows "Approved by" for a mapping
+  (`src/domain/catalog/details.ts:264`), and the example is not in the catalog until Help 5. The PRD's assumption fails:
+  AC-5's "one approved mapping's approver" cannot be seen in the app as it is.
+- Four-eyes needs the content author in `change_event`; the panels only use it to warn the author
+  (`FOUR_EYES_MESSAGE`).
+
+**Proposal.** The seed writes, for every mapping and dimensional mapping, a create (and rule) event by a made-up
+**modeller** and the approval event by **Sam Reviewer** (`approved_by` Sam, `approved_at` a fixed date). Both people are
+users of the example store only (example.com addresses), members of the example (Modeler, Reviewer); they never exist in
+any adapter. For AC-5 to be checkable in the app, **a decision is needed** (question 4): either a read-only line
+"Approved by {person} · {date}" under Status in both mapping panels (a new, small UI piece, for every workspace, part of
+D-100), or AC-5 checks the approver by the automated test only.
+
+## Q4. The help page
+
+**Facts.** The app has no overlay over the whole page today besides dialogs and the drawer; Esc is taken by the canvas
+(deselect), by fields (put the stored value back, D-66) and by dialogs. History places (D-38) are pushed for selections
+only; a traversal is handled in `history-nav.tsx`.
+
+**Proposal.** **An overlay, not a route** (the prototype's way, and the only way to keep the canvas, its view and the
+selection exactly as they were: a route change would unmount the canvas). A client component mounted once in `AppShell`
+(and on the landing page, for the InfoCatalog tile's "See example →"), its state in a small store; the topic content read
+on demand through a server action (texts small; figures per topic, Q6), so nothing of the help is in the canvas's
+bundle. Opening it is **not a history place**: no entry is pushed; a browser traversal while it is open closes it
+(`navigate` event, as `history-nav.tsx` already listens). Esc and "← Back to work" close it; Esc is caught while the help
+or a popover is open, in the capture phase, so it never reaches the canvas (else Esc would deselect: AC-1 and AC-3 fail).
+The app behind gets `inert` while the help shows, so Tab stays in the help. Nothing
+written, no `reportSave`.
+
+Where the buttons are: **Help** in the top bar after the save pair, before the account (`src/app/_components/top-bar.tsx`;
+it takes room the top bar's steps measure: `ui:check` at 1,280 px and 390 px, a step "Help" icon-only below 1,000 px as
+the prototype's `hide-s hide-m`); **Help and examples** and **Open the example** in the workspace menu after "Workspace
+home" (`top-bar.tsx:250` and `:430`). InfoDocumenter's own bar and InfoCatalog's platform bar get no Help in Help 1
+(question 11).
+
+## Q5. The texts
+
+**Facts.**
+
+- **The app has no Markdown renderer.** Slice 34 writes Markdown from InfoDocumenter's content tree
+  (`src/modules/infodocumenter/domain/markdown.ts`) and slice 41 from InfoCatalog's items (`src/domain/markdown/markdown.ts`);
+  nothing turns Markdown into HTML, and there is no parser among the dependencies (`mermaid-v*` are dev dependencies
+  for tests only). The PRD's "reuse slice 34's Markdown rendering" does not exist.
+- Reading `.md` files at run time needs `fs` on the server and Vercel's file tracing (`next.config.ts`'s
+  `outputFileTracingIncludes`, as `supabase-ca.crt`); importing them needs a Turbopack loader rule.
+
+**Proposal: the topics as TypeScript records**, one file per chapter under `src/domain/help/topics/` (pure, InfoMapper's
+domain), each topic `{ id, chapter, kind, title, short, problem, how[], example, mistakes[], open: { canvas, select } }`
+with the 22 texts taken word for word from prototype 13b except the corrections listed under Q7, and `HELP_SOON` with the
+75 greyed titles and their "Help n". Reasons: no parser, no loader, no file tracing; the compiler checks the "front
+matter"; the help test reads them directly; plain text only (the texts have no formatting beyond lists and bold names),
+rendered by React like every other text (escaped). **If Łukasz prefers Markdown files** (easier to read on GitHub): a
+small pure parser for the fixed subset (headings, paragraphs, ordered and unordered lists, `**bold**`) with its tests,
+the files read on the server with file tracing; about one more step's worth of work.
+
+## Q6. The figures
+
+**Facts.**
+
+- The engine is InfoMapper's domain since slice 27: `figureDrawing(input, spec)` (`src/domain/document/figure.ts:194`) is
+  pure over a `WorkspaceSnapshot` (`workspaceSnapshotOf`, `src/domain/model/workspace-model.ts`), never a store. A seed's
+  rows give a snapshot as a stored workspace does. **The PRD's assumption holds.**
+- InfoCube's part of a figure (roles, row feeds, module lines) is `cubeFigureContributions`, joined in the composition root
+  (`documentStateFor`, `src/compose/documents.ts`): the help's figure is made in `src/compose/`.
+- A figure's text is set in IBM Plex, which `next/font` serves under hashed family names: an inline SVG would fall back to
+  another face. InfoDocumenter's pages make one blob per figure with IBM Plex's unmodified files embedded
+  (`src/modules/infodocumenter/ui/figure-images.ts`, `app/figure-fonts.ts`, D-82). The help reuses that through compose.
+- The licence plays no part in the engine; the help draws for everyone (H5.6).
+
+**Proposal.** The figure per term topic from the example's snapshot, spec "as on the canvas", the whole canvas, landscape,
+colour, the canvas's own row of cards (H3.1: the seed's canvases are laid out in one row, the prototype's x positions).
+Drawn once per server process and topic (a memo: the seed changes only with a deployment), sent with the topic's
+answer, made into an image in the browser by the same code as the document page. The figures' caption is the canvas's
+name without "Topic: " (the prototype's). A test compares each figure's cards with its canvas's items (AC-5: "the help
+figures match the example's canvases").
+
+## Q7. The "?" places: every label checked
+
+**Term labels (`TERMS`).** Exact text in the app, where, and for whom:
+
+| Prototype label | In the app | Where | Readers | Verdict |
+| --- | --- | --- | --- | --- |
+| How the value is carried | `Field label` | `src/app/_panels/mapping-panel.tsx:429`; InfoCube `src/modules/infocube/app/mapping-panel.tsx:256` | yes | ✓ both panels |
+| Reads from the logical model | `Fold title` | InfoCube `mapping-panel.tsx:210` | yes | ✓ |
+| Calculated from | `Fold title` | `src/app/_panels/calculation-section.tsx:123` (not calculated), `:141` (calculated) | only when calculated or used (`:119–121`) | ✓ |
+| Flags | `Field label` | `src/app/_panels/attribute-panel.tsx:247` | yes | ✓ |
+| **Copy of** | **not in the app** | the app shows the note "Copied from {original}" with "Stop following" (`attribute-panel.tsx:183–202`) and "Follows {original}." under the type (`:240–244`) | yes | ✗ topic "keys" must name "Copied from" |
+| Fact type | `Field label` | `src/modules/infocube/app/sections.tsx:184` | yes | ✓ |
+| Grain | `Field label` | `sections.tsx:233` | yes | ✓ |
+| Measure | `Fold title` | `sections.tsx:570` (a fact's attribute) | yes | ✓ (not the fact's "Measures" field, `:246`) |
+| Additivity | `Field label` | `sections.tsx:595` | yes | ✓ |
+| History | `Field label` | `sections.tsx:379` | yes | ✓ |
+| Role of … | `Field label` from `roleLabel` | `src/app/_panels/relationship-panel.tsx:34`: "Role of {entity}", but on a relationship to itself "Role at the right end" / "Role at the top end" | yes | ✓ dynamic; the self case gets no "?" (proposal) |
+| **Unknown member** | **not a label**: the toggle `Flag` "Unknown member" | `sections.tsx:469–471` (`UNKNOWN_TEXTS.flag`, `unknown-member.ts:53`) | yes | the "?" after the toggle (the prototype does the same) |
+
+Every label is the same in every role: the panels render their fields for readers and reviewers disabled or read-only.
+The roles' "Role of {name}" also appears as an `aria-label` on the People tab (`people.tsx:43`); the proposed "?" is
+explicit per field, so it never matches that.
+
+**Module and feature places (section 2's table).**
+
+| Place | In the app | Verdict |
+| --- | --- | --- |
+| Data Vault 2.0 mode | check box label under "Methodology" (`src/app/w/[workspaceId]/_components/settings-form.tsx:170–175`) | ✓ |
+| InfoCube | the box's heading `h4` "InfoCube" (`src/modules/infocube/app/infocube-box.tsx:47–49`); its check box "Use InfoCube in this workspace" | ✓ the heading |
+| InfoDocumenter | the box's heading (`src/modules/infodocumenter/app/settings-box.tsx:47`) | ✓ |
+| Four-eyes approval | check box label under "Process" (`settings-form.tsx:178–185`) | ✓ |
+| The Baselines tab | "Baselines ({n})", a `Link` with `role="tab"` (`src/app/w/[workspaceId]/page.tsx:180`) | ✓ the "?" after the tab, never inside the link |
+| The InfoCatalog tile | `CatalogLanding`'s tile (`src/modules/infocatalog/app/landing.tsx:48`, `CATALOG_TILE`) | ✓ (Q8 for the greyed one) |
+
+**How the "?" is attached** (so a renamed label is caught). Never by searching the page's text (the prototype's
+`decorate` and `MutationObserver`). Instead a `help` prop on the shared pieces: `Field` (`src/app/_panels/fields.tsx:47`),
+`Fold` (`:843`, the "?" **beside** its header button: a button inside the disclosure button is invalid), `Flag`, and the
+settings' label, the tab row and the tile. `help` names a key of the registry `HELP_PLACES` (`src/domain/help/places.ts`:
+the key, the label's exact text or pattern, the topics). The component renders the "?" only when its own `label` matches
+the registry's text for that key; the help test checks it statically (Q9). The popover is one for the page, as the
+picker (`src/ui/pick-popover.tsx`): opened next to its button, Esc or a click elsewhere closes it, writes nothing.
+
+**Topic texts that do not match the app** (each corrected for Łukasz's approval; the rest are word for word):
+
+| Topic | Prototype text | The app | Proposed text |
+| --- | --- | --- | --- |
+| keys, how 2 | "Copy of shows its original" | the note "Copied from" | "A foreign key is a copy of the other entity's key: Copied from names its original, and the copy follows the original's type." |
+| unknown, how 3 | "A lookup's If not found value" | InfoCube's lookup field "When no match" (`infocube/app/mapping-panel.tsx:376`) | "A lookup's When no match value should match the unknown member's text." |
+| m_infocube, m_infodoc, how 1 | "An organization's owner or admin turns it on" | the workspace's Owner or Admin (`workspace.edit_settings`, `permissions.ts:47`); the check box "Use InfoCube in this workspace" | "A workspace's owner or admin turns it on in the workspace's Settings, under InfoCube (InfoDocumenter). It needs the organization's licence." |
+| m_infocube, how 2 | "Create a dimension or a fact from an entity, or from scratch" | only a dimension is made from a logical entity ("Create dimension from this…", slice 15c) | "Create a fact or a dimension from the Cube tab, or a dimension from a logical entity with Create dimension from this…, then map its attributes from the logical model." |
+| m_dv2, how 2 | "Entity panels then show the hub, link and satellite hints." | the reading is on **source table** panels (slice 7c, D-57; `settings-form.tsx:11`) | "Source table panels then show their Data Vault reading." |
+| m_infocatalog, how 3 | "…catalog entry and notes; send a proposal to the modeller." | no notes and no proposals (InfoCatalog 3, D-99's "Not in this slice") | "Open an item for its definition, lineage, impact, catalog entry, owner and steward." |
+| a_orgs, how 2 | tabs "Overview, Baselines, People, Metadata conventions, Settings and, with InfoDocumenter on, Documentation" | the order is Overview, Documentation, Baselines, People, Metadata conventions, Settings (`page.tsx:176–184`) | "…its tabs: Overview, Documentation (with InfoDocumenter on), Baselines, People, Metadata conventions and Settings." |
+| a_show | names "Show on canvas" (PRD: the prototype lacks it) | ✓ already in 13b's text | no change |
+
+`SOON` lists "Proposals from InfoCatalog to InfoMapper" under J (Help 5): a feature that does not exist yet. It may stay
+greyed, but Help 5 then waits for that feature; noted.
+
+## Q8. The InfoCatalog tile without its licence
+
+**Facts.** **Without the licence nobody sees the landing.** `/` shows the landing zone only to a person who reads some
+organization's catalog (`src/app/page.tsx:25–36`, `catalogReadableFor`; `opensCatalog`, `permissions.ts:248–257`: the
+licence, a member, unlocked); everyone else is redirected to their workspace as before slice 39 (D-91). The landing
+shows one catalog tile for a readable organization (`landing.tsx:21`, `LandingProps.catalog`); there is no greyed tile
+and no state in which one could show. The prototype's landing always renders and greys the tile (`pf-off`, prototype line
+11584); the app never followed that (D-91, S39-01).
+
+**Proposal.** Question 6: (a) **drop the greyed tile from Help 1** (the "?" on the licensed tile stays; no change to
+D-91; the recommended way), or (b) show the landing to everyone with the greyed tile ("{organization} has no InfoCatalog
+licence.", "Open InfoCatalog" disabled): a change to D-91 and to sign-in's landing for every unlicensed organization,
+with slice 39's specs and the smoke set's `signIn` affected (S48-07 would list them). With (b), the automated test uses
+a test organization made in the fixture (the plain seed grants no `infocatalog`, C5).
+
+## Q9. The help test and the Definition of Done
+
+**Facts.** Unit tests (`npm test`) run in CI's required `check` on every push; the full run is e2e only. The repository
+already has AST guards over `.tsx` files (`tests/control-style-guard.test.ts`, `tests/lib/control-style.ts`).
+
+**Proposal.**
+
+- **The help test is a unit test** (`tests/help.test.ts`), so it runs on every push and is a required check; the PRD's
+  "part of the full run" is stronger this way. It checks: (1) every `help="…"` prop in `src/**/*.tsx` (AST) sits on a
+  label whose literal (or `roleLabel` call) equals its registry entry's text, and every registry entry is used once at
+  least; (2) every topic's label words appear in its texts (each registry entry lists the topics that must name it);
+  (3) every topic's "Open in example" canvas and object exist in the seed, and the object is on that canvas; (4) every
+  active topic has its texts by kind; every greyed title has its "Help n"; ids unique; 22 + 75; (5) the committed seed
+  equals the builder's output; (6) the seed's content (AC-5): four projects, 6 tables, 5 entities, the star, 3
+  requirements, every approved mapping approved by Sam and created by someone else, and the app's own model checks and
+  gaps over the seed equal the deliberate ones (Q10's risk).
+- The e2e specs (`e2e/slice-48/`, one per criterion) check the "?" in the panels, the page, the window and the read-only
+  example in the browser.
+- **The throwaway proof:** a branch `throwaway/s48-help-test` from the slice's last commit, "How the value is carried"
+  renamed in `mapping-panel.tsx`, pushed; CI's `check` fails on the help test; the run's link in the closing report; the
+  branch deleted, never merged.
+- **The `CLAUDE.md` paragraph:** under "How we work", after "Done means:", as its own bullet with the agreed text. Its
+  last sentence ("Until Help 1 is merged, …") becomes: "The topics still to come are listed in `docs/help/README.md`
+  with the help slice that brings them."
+- **The help backlog:** the 75 greyed titles live in code (`HELP_SOON`, what the page shows and the test checks);
+  `docs/help/README.md` says how help is written (the registry, the topics, the seed, the test), lists the chapters with
+  their topics, active and coming (generated from the code by `npm run help:list`, checked by the test to be current), and
+  carries the backlog of terms the coverage map named but `SOON` does not.
+
+## Q10. Risks, the full run and the split
+
+- **e2e parts:** `e2e/slice-48/` joins the last part (from `slice-41`, `e2e/parts.ts:37`) by the recut rule. The example
+  store is one small in-memory file per server process: no heap concern. The help's popovers and page add no element to
+  the canvas (the "?" in panels only), so no measuring sitting (When to measure: no change to how the canvas is drawn).
+- **Earlier specs likely touched:** the top bar's room (Help button): slice 38's toolbar and top bar specs and `ui:check`;
+  the panels' fields (a "?" button more in a `Field`'s label row): specs that count buttons or read a label's text
+  (`getByLabel` matches the whole label, slice 15b's note: the "?" must sit outside the `<label>` element or have its own
+  name only); the workspace menu (a spec that counts its items). Listed per step.
+- **"Exactly two deliberate gaps" is not what the prototype's seed gives under the app's rules.** Read against the
+  app's checks: (1) `RENTAL.STATUS_CD → Rental.status` is In review too (the topic "Transformation" keeps it so on
+  purpose), a third mapping not approved; (2) BR-1 links the entity Rental, so its scope holds every attribute of Rental,
+  `status` (In review) among them: BR-1 is not covered while `status` is not approved; (3) Fact Rental relates to Dim Date
+  whose unknown member is off (the topic "Unknown member" says so on purpose): InfoCube's check "Dimensions without an
+  unknown member" (`nounk`, `src/modules/infocube/domain/checks.ts:54–57, 141–170`) lists it; (4) InfoCube's "under"
+  check (`checks.ts:128–133`) lists an approved dimensional mapping whose input is not covered by D-31's rule: whether
+  `Rental.duration_min` (calculated from two approved mappings) is "not covered" under the app's rule needs the app's
+  own computation; (5) unfed dimensional attributes (Dim Date's four, Dim Customer.home_district, the dimensions' keys)
+  and the fact's hints. Step 2a computes the app's checks and coverage over the seed and reports them; question 9 decides
+  what a "gap" is and which of these stay.
+- **People:** three made-up people, not two: the mappings need an author other than Sam (question 5).
+
+### The build split (section 5 corrected, smaller steps)
+
+| Step | Content | Criteria | Full run |
+| --- | --- | --- | --- |
+| **2a. The seed** | The builder in `src/compose/example-seed.ts` from prototype 13b's `bikeModel()` (deterministic ids, three people, change events, approvals), the committed `example-db.json`, its tests; a report of the app's own checks, coverage and gaps over it for question 9. No UI. Draft PR opened. | AC-5 (data) | no |
+| **2b. The example's place** | The local adapter's split (rows / file), the read-only example store, the router in `getDataStore`, access and shell (unlocked, not on lists, synthetic Reader, switchers limited), the proxy's and the panels' cookies excepted, the bar's mark, the refusal; e2e by opening the example's address directly. | AC-4 (place, read-only, not on lists), AC-5 | **yes** (shared infrastructure) |
+| **2c. The window** | "Open the example" in the workspace menu, the named window, arrivals per topic, blocked pop-ups; the person's window untouched (specs over two pages). | AC-4 | no |
+| **3a. The help page** | The topics as data (with the corrections), the registry, the overlay (chapters, greyed topics, sections by kind, Back to work, Esc, traversal), Help in the top bar, "Help and examples" in the workspace menu, "Open in example" and "Open the example" from the page. No figures. | AC-3 (without figures) | no |
+| **3b. The figures** | The help's figure through compose (snapshot of the seed, InfoCube's contributions, the fonts' blob), memo per process, the figure test. | AC-3, AC-5 (figures) | no |
+| **4a. The terms' "?"** | The "?" component and the popover; `help` on `Field`, `Fold`, `Flag`; the twelve places of Q7 in both mapping panels, the attribute panel, InfoCube's sections and the relationship panel; Esc never reaching the canvas. | AC-1 | no |
+| **4b. The modules' "?"** | Settings (four), the Baselines tab, the landing's tile (and the greyed tile if question 6 says (b)). | AC-2 | no (yes with 6 b) |
+| **5. Help goes with development and closing** | The help test (AST, registry, seed, topics), the throwaway proof, `CLAUDE.md`, `docs/help/README.md`, `ui:check` (the help page, the popovers, the example's bar, 1,280–1,920 px light and dark, 390 px), lint, typecheck, `npm test`, the full run; docs and decisions quoted in full; manual acceptance steps. | AC-6, S48-07 | **yes** |
+
+Steps 2c and 3a do not depend on each other and could swap; 4a needs 3a (the popover's "See example →" opens the page).
+
+## Questions for Łukasz
+
+1. **"Copy of"** does not exist: the app says "Copied from {original}" in a note. Put the "?" after "Copied from" and
+   correct the topic's text as in Q7? (Recommended.)
+2. **"Unknown member"** is a toggle, not a label: the "?" right after the toggle? (Recommended; the prototype does that.)
+3. **The refusal's words.** The app has no refusal "You can only read this workspace." (it is the role indicator's
+   line). (a) Readers see no edit controls; anything that reaches the server gets the role refusal "As a reader you
+   cannot …", and the bar says "Example · the same for everyone · read-only" (recommended, no new text); or (b) a
+   refusal of its own for the example: "The example is read-only: nothing here can be changed."
+4. **The approver.** InfoMapper shows no approver anywhere. (a) A read-only line "Approved by {person} · {date}" under
+   Status in both mapping panels, in every workspace (new, small; part of D-100); or (b) the approver checked by the
+   automated test only and AC-5's manual step dropped. (a) recommended: AC-5 and the four-eyes topic can then be seen.
+5. **A third made-up person,** the mappings' author: "Alex Modeller" (`alex.modeller@example.com`, Modeler)? The People
+   tab of the example would show Alex and Sam ("People (2)"); the viewer's own Reader role shows in the role indicator.
+6. **The greyed InfoCatalog tile** cannot show today (no landing without the licence, D-91). (a) Drop it from Help 1
+   (recommended) or (b) show the landing to everyone with the greyed tile (changes D-91 and sign-in's landing)?
+7. **The texts' format:** TypeScript records (recommended) or Markdown files with a small parser?
+8. **The topic corrections** in Q7's table (Copied from, When no match, a workspace's owner or admin, InfoCube's create,
+   Data Vault on source tables, InfoCatalog without notes and proposals, the tabs' order): accepted as written?
+9. **"Exactly two deliberate gaps":** the prototype's seed gives more under the app's rules (Q10). Which may stay:
+   STATUS_CD In review (the Transformation topic wants it), Dim Date without an unknown member (the Unknown member topic
+   wants it), BR-1 not covered while `status` is In review, unfed dimensional attributes? Proposal: count as "gaps" the
+   mappings not approved and the model check lines; keep STATUS_CD In review and Dim Date's choice as named, deliberate
+   ones (so four, each named by its topic), and feed or remove the unfed dimensional attributes; step 2a reports the
+   exact list for your choice.
+10. **The help test as a unit test** (every push, a required check) instead of a part of the full run? (Recommended.)
+11. **Where Help shows:** the top bar of InfoMapper's pages (`AppShell`) and the landing's tile only; not in
+    InfoDocumenter's editor bar or InfoCatalog's pages in Help 1? (Recommended.)
+12. **The split** in the table above (2a, 2b, 2c, 3a, 3b, 4a, 4b, 5): accepted?
+
+## Differences between the prototype and the app this slice touches
+
+- The prototype decorates labels by their text and keeps it on by a `MutationObserver`; the app attaches the "?" by a
+  prop with a registry (Q7), so a renamed label fails a test instead of silently losing its "?".
+- The prototype builds the example in the browser in every window from `bikeModel()` and swaps it in; the app serves it
+  from a read-only store on the server (Q1).
+- The prototype's "Open in example" inside the example's window changes the topic in place (`showTopic`); the app
+  navigates the example window to the topic's address (the same named window), which gives the same result.
+- The prototype's landing renders for everyone and greys the tile; the app's landing exists only for catalog readers
+  (D-91) (Q8).
+- The prototype's labels "Copy of", "If not found" and its Unknown member label are not the app's (Q7).
+- The prototype shows "Prototype: grant/end licence" and "Reset the prototype's demo data": no equivalent (PRD).
+- `ideas.md` note 14 asked for the help "never a modal over the work"; H1–H5 replaced that with the overlay over the
+  whole app and the example in its own window. Noted for D-100.
