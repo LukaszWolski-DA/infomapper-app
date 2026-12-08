@@ -22,7 +22,7 @@ const ALEX = EXAMPLE_PEOPLE.alex.id;
 const SAM = EXAMPLE_PEOPLE.sam.id;
 const WS = EXAMPLE_IDS.workspace;
 
-type Flags = string; // "PK", "FK", "PII", "BK", "TECH", combined with spaces
+type Flags = string; // "PK", "FK", "PII", "BK", "TECH", and "NN" (a column marked Not needed), combined with spaces
 const has = (flags: Flags | undefined, flag: string) => (flags ?? "").split(" ").includes(flag);
 
 /** A row's standard columns, written by Alex (or `by`). */
@@ -54,13 +54,13 @@ const ENTITIES: [key: string, concept: string, name: string, stereotype: Builtin
 
 /** The prototype's attributes, its types in the app's words (Integer → integer, Date → date, …). */
 const ATTRIBUTES: Record<string, [name: string, type: LogicalType, flags?: Flags][]> = {
-  customer: [["customer_id", "integer", "PK"], ["customer_number", "string"], ["first_name", "string", "PII"], ["last_name", "string", "PII"], ["email", "string", "PII"], ["phone", "string", "PII"], ["created_at", "date"]],
+  customer: [["customer_id", "integer", "PK"], ["customer_number", "string"], ["first_name", "string", "PII"], ["last_name", "string", "PII"], ["email", "string", "PII"], ["phone", "string", "PII"], ["home_district", "string"], ["created_at", "date"]],
   station: [["station_id", "integer", "PK"], ["station_code", "string"], ["station_name", "string"], ["district", "string"]],
   bikemodel: [["model_code", "string", "PK"], ["model_name", "string"], ["bike_type", "string"]],
   bike: [["serial_number", "string", "PK"], ["model_code", "string", "FK"], ["purchase_date", "date"]],
   rental: [
     ["rental_id", "integer", "PK"], ["rental_number", "string"], ["customer_id", "integer", "FK"], ["serial_number", "string", "FK"], ["start_station_id", "integer", "FK"], ["end_station_id", "integer", "FK"],
-    ["start_time", "date"], ["end_time", "date"], ["duration_min", "integer"], ["price", "decimal"], ["distance_km", "decimal"], ["status", "string"],
+    ["start_time", "datetime"], ["end_time", "datetime"], ["duration_min", "integer"], ["price", "decimal"], ["distance_km", "decimal"], ["status", "string"],
   ],
 };
 
@@ -85,7 +85,7 @@ const CALCULATIONS: [attribute: string, rule: string, inputs: string[]][] = [["r
 const TABLES: [key: string, system: string, database: string, schema: string, name: string, rows: number, columns: [string, string, Flags?][]][] = [
   ["customer", "BOOKING", "booking", "dbo", "CUSTOMER", 48210, [
     ["CUST_ID", "int", "PK"], ["CUST_NO", "varchar(12)", "BK"], ["FIRST_NAME", "nvarchar(50)", "PII"], ["LAST_NAME", "nvarchar(50)", "PII"],
-    ["EMAIL", "varchar(120)", "PII"], ["PHONE", "varchar(20)", "PII"], ["REFERRED_BY", "int", "FK"], ["CREATED_BY", "varchar(30)", "TECH"], ["CREATED_AT", "datetime", "TECH"],
+    ["EMAIL", "varchar(120)", "PII"], ["PHONE", "varchar(20)", "PII"], ["HOME_DISTRICT", "nvarchar(40)"], ["REFERRED_BY", "int", "FK NN"], ["CREATED_BY", "varchar(30)", "TECH NN"], ["CREATED_AT", "datetime", "TECH"],
   ]],
   ["station", "BOOKING", "booking", "dbo", "STATION", 64, [["STATION_ID", "int", "PK"], ["STATION_CD", "varchar(6)", "BK"], ["STATION_NAME", "nvarchar(60)"], ["DISTRICT", "nvarchar(40)"]]],
   ["rental", "BOOKING", "booking", "dbo", "RENTAL", 912400, [
@@ -111,6 +111,7 @@ const MAPPINGS: [table: string, column: string, entity: string, attribute: strin
   ["customer", "LAST_NAME", "customer", "last_name"],
   ["customer", "EMAIL", "customer", "email"],
   ["customer", "PHONE", "customer", "phone", "review"],
+  ["customer", "HOME_DISTRICT", "customer", "home_district"],
   ["customer", "CREATED_AT", "customer", "created_at", "approved", "CAST(CREATED_AT AS date)"],
   ["station", "STATION_ID", "station", "station_id"],
   ["station", "STATION_CD", "station", "station_code"],
@@ -313,7 +314,8 @@ export function addExampleModel(db: DevDb): void {
         note_text: null,
         missing_since: null,
         retired_since: null,
-        not_needed: false,
+        // step 2a, G7: left out on purpose; Help 2 ("A relationship to itself") maps REFERRED_BY and clears its mark
+        not_needed: has(flags, "NN"),
       });
       for (const code of ["BK", "PII", "TECH"] as const satisfies readonly ClassificationCode[]) {
         if (has(flags, code)) addSeedClassificationLink(db, WS, ALEX, AT, code, { columnId: id(`column:${key}.${c.name}`) });

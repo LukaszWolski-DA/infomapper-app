@@ -437,3 +437,20 @@ BR-2 3 of 3, BR-3 1 of 1), no facts' hints, no copied keys or relationships with
 member value that does not fit. With the proposals, the deliberate gaps are G1, G2, G3, G6 and CODE's columns, each named
 on its topic's page; step 3a writes the three text changes (G2, G4, G6) into the topics, and the help test (step 5) checks
 that the app's gaps over the seed are exactly the named ones.
+
+### Łukasz's approval of the gap list, 8 December 2026
+
+G1 to G8 approved as proposed, with two additions:
+
+- **G4:** the topic "Show on canvas and model checks" names G1 (Dim Date without an unknown member), and its "Open in
+  example" opens the canvas "Topic: Role-playing dimensions" (where Dim Date's card is, so the check shows there), not
+  the overview. (Step 3a: the topic's text and its target.)
+- **G7:** `CUSTOMER.REFERRED_BY` is marked Not needed now; Help 2's topic "A relationship to itself" maps it and removes
+  that mark. **Help backlog** (moves to `docs/help/README.md` in step 5): Help 2, "A relationship to itself": map
+  `CUSTOMER.REFERRED_BY` (to a self-relationship of Customer) and clear its Not needed mark in the seed.
+
+Applied in the seed (step 2a's second commit): G5 (`CUSTOMER.HOME_DISTRICT nvarchar(40)` → `Customer.home_district` →
+Dim Customer.`home_district`, both direct copies, approved by Sam), G7 (`REFERRED_BY` and `CREATED_BY` Not needed) and G8
+(`Rental.start_time` and `end_time` of type `datetime`). The text changes of G2, G4 and G6 go into the topics in step 3a.
+`tests/example-seed.test.ts` checks that the app's gaps over the seed are exactly the deliberate ones: G1, G2, G3, G6 and
+G7's three CODE columns (`exampleGaps`, `src/compose/example-gaps.ts`, shared with `scripts/example-gaps.ts`).

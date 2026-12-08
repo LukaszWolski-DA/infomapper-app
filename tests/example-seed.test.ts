@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { exampleGaps } from "@/compose/example-gaps";
 import { buildExampleDb, EXAMPLE_DB_FILE, exampleDbText } from "@/compose/example-seed";
 import { EXAMPLE_IDS, EXAMPLE_PEOPLE } from "@/data/example/ids";
 import { lastContentEditor } from "@/domain/model/mapping-rules";
@@ -101,5 +102,31 @@ describe("the example's seed", () => {
     const text = JSON.stringify(db);
     expect(db.app_user.every((u) => u.email.endsWith("@example.com"))).toBe(true);
     for (const word of ["Retail", "InfoMate", "Kanton"]) expect(text).not.toContain(word);
+  });
+
+  it("has the approved fixes: HOME_DISTRICT fed through to Dim Customer, two columns Not needed, a rental's times datetime (G5, G7, G8)", () => {
+    const col = (table: string, name: string) => db.source_column.find((c) => c.name === name && db.source_table.find((t) => t.id === c.source_table_id)?.name === table)!;
+    const attr = (entity: string, name: string) => db.attribute.find((a) => a.name === name && db.entity.find((e) => e.id === a.entity_id)?.name === entity)!;
+    expect(col("CUSTOMER", "HOME_DISTRICT")).toMatchObject({ data_type: "nvarchar", type_length: 40 });
+    expect(db.mapping.find((m) => m.attribute_id === attr("Customer", "home_district").id)).toMatchObject({ kind: "direct", status: "approved" });
+    expect(db.cube_mapping.find((m) => m.attribute_id === attr("Dim Customer", "home_district").id)).toMatchObject({ kind: "direct", status: "approved" });
+    expect(db.source_column.filter((c) => c.not_needed).map((c) => c.name)).toEqual(["REFERRED_BY", "CREATED_BY"]);
+    expect([attr("Rental", "start_time").data_type, attr("Rental", "end_time").data_type]).toEqual(["datetime", "datetime"]);
+  });
+
+  it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6, G7's CODE columns; Łukasz, 8 December 2026)", () => {
+    expect(exampleGaps(db)).toEqual({
+      // G1: Unknown member; "Show on canvas and model checks"
+      checks: ["Dimensions without an unknown member: Dim Date — used by Fact Rental"],
+      consistency: [],
+      requirements: [],
+      // G2: Four-eyes approval; G3: Transformation
+      notApproved: ["CUSTOMER.PHONE → Customer.phone: review", "RENTAL.STATUS_CD → Rental.status: review"],
+      // G6: InfoCube (the surrogate keys and Dim Date's calendar, made by the warehouse)
+      notFed: ["Dim Bike.bike_key", "Dim Customer.customer_key", "Dim Date.calendar_date", "Dim Date.date_key", "Dim Date.month", "Dim Date.year", "Dim Station.station_key"],
+      // G7: Transformation (the generic CODE table)
+      unreadColumns: ["CODE.CATEGORY", "CODE.CODE", "CODE.LABEL"],
+      coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1"],
+    });
   });
 });

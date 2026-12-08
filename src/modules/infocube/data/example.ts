@@ -72,6 +72,7 @@ const UNKNOWN_VALUES: [attribute: string, value: string][] = [
 const MAPPINGS: [target: string, inputs: string[], kind: CubeMappingKind, rule: string | null, lookup?: { via: string; unknown: string }][] = [
   ["customer.customer_number", ["customer.customer_number"], "direct", null],
   ["customer.full_name", ["customer.first_name", "customer.last_name"], "transform", "first_name + ' ' + last_name"],
+  ["customer.home_district", ["customer.home_district"], "direct", null],
   ["bike.serial_number", ["bike.serial_number"], "direct", null],
   ["bike.model_name", ["bikemodel.model_name"], "lookup", null, { via: "model-bike", unknown: "Unknown model" }],
   ["bike.bike_type", ["bikemodel.bike_type"], "lookup", null, { via: "model-bike", unknown: "Unknown" }],
