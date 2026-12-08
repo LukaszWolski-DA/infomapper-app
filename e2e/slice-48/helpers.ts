@@ -3,7 +3,7 @@
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import seed from "../../src/data/example/example-db.json";
 import { E2E_DB } from "../config";
 
@@ -20,6 +20,24 @@ export const EXAMPLE = {
     return seed.mapping.find((m) => m.attribute_id === a.id)!;
   },
 };
+
+/** The example's dimensional mapping into `{entity}.{attribute}` (InfoCube's). */
+export const cubeMappingInto = (entity: string, attribute: string) => {
+  const e = seed.entity.find((x) => x.name === entity)!;
+  const a = seed.attribute.find((x) => x.entity_id === e.id && x.name === attribute)!;
+  return seed.cube_mapping.find((m) => m.attribute_id === a.id)!;
+};
+
+/** The example's overview, where "Open the example" goes. */
+export const EXAMPLE_OVERVIEW = () => exampleCanvasUrl("Learn: A Getting started", "Overview: logical model");
+
+/** Opens the example window from the workspace menu and answers it once its page shows the example's mark. */
+export async function openExampleFromMenu(page: Page): Promise<Page> {
+  await page.getByTestId("switcher-workspace").click();
+  const [popup] = await Promise.all([page.waitForEvent("popup"), page.getByTestId("menu-item-open-example").click()]);
+  await expect(popup.getByTestId("path-workspace")).toHaveText("Example – Bike rental");
+  return popup;
+}
 
 /** A canvas of the example: its project and canvas by name. */
 export const exampleCanvasUrl = (project: string, canvas: string, query = "") =>

@@ -34,6 +34,7 @@ import { Actions, Field, fieldKey, Fold, parkedAway, GroupedSelect, Kind, Li, Li
 import { entityEnds, ShowOnCanvas, tableEnds, useOtherEnd } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
+import { ApprovedBy } from "./approved-by";
 import { RequirementsSection } from "./requirements-section";
 import { ItemLabels } from "./item-labels";
 import { usePanels } from "./panels-context";
@@ -473,6 +474,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
           testId="seg-mapping-status"
           onChange={(status: MappingStatus) => void saveRow(m, (v) => setMappingStatusAction(p.workspaceId, { ...ref(v), status }))}
         />
+        <ApprovedBy mapping={m} people={p.people} />
       </Field>
       {/* why an import or a source change sent it back to review (slice 7a, item 37; 7b, F9; D-51); cleared by any change of status or content */}
       {m.status === "review" && m.review_reason && (

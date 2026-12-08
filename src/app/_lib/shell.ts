@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { getDataStore, isExampleWorkspace, isPostgresMode } from "@/data";
+import { EXAMPLE_IDS, getDataStore, isExampleWorkspace, isPostgresMode } from "@/data";
 import type { Uuid } from "@/domain/ids";
 import { can, checkCreateWorkspace, isArchived, isGuest, opensCatalog } from "@/domain/permissions";
 import type { AppUser, Workspace, WorkspaceMember, WorkspaceRole } from "@/domain/types";
@@ -10,6 +10,7 @@ import { goneByMe } from "./gone-project";
 import { missingCanvasWay } from "./missing-canvas";
 import { nextCanvasFor } from "./next-canvas";
 import { LAST_PROJECTS_COOKIE, parseLastProjects } from "./preferences";
+import { canvasHref } from "./paths";
 import { standingOf, type Standing } from "./roles";
 import { getSession } from "./session";
 
@@ -46,6 +47,13 @@ export interface ShellData {
    * owners and admins, while a module's section is shown); empty: no menu item.
    */
   organizationSettings: string[];
+  /**
+   * Slice 48 (step 2c): this page is the help's example (its window): the bar's mark, the path without menus, no side
+   * panels' cookie written.
+   */
+  example: boolean;
+  /** Slice 48 (step 2c): the example's overview, which "Open the example" opens in its window; null in the example. */
+  exampleHref: string | null;
 }
 
 interface Where {
@@ -178,6 +186,8 @@ export async function loadShellFor(user: AppUser, where: Where, unlocked: Readon
     canCreateProject: can({ workspace, member }, "project.create"),
     allApps: opensCatalog(organization.id, { userId: user.id, unlocked, memberships: myOrgMemberships, licences }),
     organizationSettings: shownSettings(myOrgMemberships.find((m) => m.organization_id === organization.id)?.role ?? null, licences),
+    example,
+    exampleHref: example ? null : canvasHref(EXAMPLE_IDS.workspace, EXAMPLE_IDS.project("a"), EXAMPLE_IDS.canvas("overview")),
   };
 }
 

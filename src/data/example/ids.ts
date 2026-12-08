@@ -4,6 +4,7 @@
 // in every build (AD-10: UUID v7 layout, made in the application).
 
 import { seedId } from "../local/seed-model";
+import { EXAMPLE_WORKSPACE_ID } from "./workspace-id";
 
 /** The namespace every example id is derived from (never a workspace of the database). */
 export const EXAMPLE_NAMESPACE = "help-example-bike-rental";
@@ -29,7 +30,7 @@ export type ExampleCanvas = (typeof EXAMPLE_CANVASES)[number];
 
 export const EXAMPLE_IDS = {
   organization: exampleId("organization"),
-  workspace: exampleId("workspace"),
+  workspace: EXAMPLE_WORKSPACE_ID,
   project: (key: ExampleProject) => exampleId(`project:${key}`),
   canvas: (key: ExampleCanvas) => exampleId(`canvas:${key}`),
 } as const;

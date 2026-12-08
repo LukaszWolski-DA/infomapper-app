@@ -43,6 +43,9 @@ import { inputVariants } from "@/ui/components/input";
 import { MENU_CONTENT, MENU_ITEM, MENU_LABEL, MENU_SEPARATOR } from "@/ui/components/menu";
 import { toolButtonVariants } from "@/ui/components/tool-button";
 import { iconButtonVariants } from "@/ui/components/icon-button";
+import { chipVariants } from "@/ui/components/chip";
+import { useToast } from "@/ui/components/toast";
+import { EXAMPLE_WINDOW_TEXTS, openExampleWindow } from "@/ui/example-window";
 
 /**
  * `savePair`: the save indicator and the server badge (slice 30), before the details panel's button, else before the
@@ -62,11 +65,18 @@ export function TopBar({ shell, tools, panelToggles = false, savePair = true }: 
       {/* slice 39 (S39-01, C6): back to the landing zone, while the person reads this organization's InfoCatalog; on the
           phone too. A fixed 28 px: the switchers give the room, down to their minimums */}
       {shell.allApps && <AllApps />}
-      <OrganizationSwitcher shell={shell} />
+      {/* slice 48 (step 2c): in the help's example window the path has no menus, so nothing leads to the person's work; the mark from
+          1,202 px (the window opens 1,400 px wide), giving way first */}
+      {shell.example ? <PathName testId="path-organization">{shell.organization.name}</PathName> : <OrganizationSwitcher shell={shell} />}
       <PathSep />
-      <WorkspaceSwitcher shell={shell} />
+      {shell.example ? <PathName testId="path-workspace">{shell.workspace.name}</PathName> : <WorkspaceSwitcher shell={shell} />}
       <PathSep />
       <ProjectSwitcher shell={shell} />
+      {shell.example && (
+        <span data-testid="mark-example" title={EXAMPLE_WINDOW_TEXTS.markTitle} className={cn(chipVariants({ tone: "sel" }), "ml-1 block min-w-[72px] shrink-[20] truncate leading-[22px] max-[1201px]:hidden")}>
+          {EXAMPLE_WINDOW_TEXTS.mark}
+        </span>
+      )}
       <div className="flex-1" />
       {/* the switchers' names shorten first, so nothing is cut off from 800 to 2,560 px; what is still missing comes out of
           the working context's label down to its 40 px (slice 16, item 5; slice 38): the tools' tiny shrink weight lets the
@@ -99,6 +109,26 @@ export function AllApps() {
 }
 
 const PathSep = () => <span className="-mx-0.5 text-im-ink-3 max-[1001px]:hidden">/</span>;
+
+/** A name in the path without a menu (slice 48: the help's example window), as wide as a switcher's. */
+function PathName({ testId, children }: { testId: string; children: string }) {
+  return (
+    <span data-testid={testId} title={children} className="min-w-[56px] max-w-[280px] flex-initial truncate px-2 text-sm font-medium max-[1501px]:max-w-[240px] max-[1501px]:px-1.5 max-[1001px]:min-w-[44px]">
+      {children}
+    </span>
+  );
+}
+
+/** "Open the example" (slice 48, step 2c): the help's example in its own window, never in this one. */
+function OpenExampleItem({ href }: { href: string }) {
+  const toast = useToast();
+  return (
+    <DropdownMenuItem className={itemClass} data-testid="menu-item-open-example" onSelect={() => openExampleWindow(href, toast)}>
+      <span className="min-w-0 flex-1 truncate">{EXAMPLE_WINDOW_TEXTS.openExample}</span>
+      <kbd className="text-[10.5px] font-normal text-im-ink-3">{EXAMPLE_WINDOW_TEXTS.newWindow}</kbd>
+    </DropdownMenuItem>
+  );
+}
 
 /** A switcher: its name cut with an ellipsis when long; the full name starts its title (slice 38). */
 function SwitcherButton({ testId, title, children }: { testId: string; title: string; children: ReactNode }) {
@@ -248,6 +278,7 @@ function WorkspaceSwitcher({ shell }: { shell: ShellData }) {
         ))}
         <DropdownMenuSeparator className={MENU_SEPARATOR} />
         <MenuLink href={workspaceHref(shell.workspace.id)}>Workspace home</MenuLink>
+        {shell.exampleHref && <OpenExampleItem href={shell.exampleHref} />}
         {shell.canCreateWorkspace && (
           <NewWorkspaceField organizationId={shell.organization.id} />
         )}

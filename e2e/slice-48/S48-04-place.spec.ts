@@ -14,8 +14,8 @@ for (const person of PEOPLE) {
     test("opens the example by its address, read-only, with InfoCube on", async ({ page }) => {
       await signInAs(page, person);
       await page.goto(exampleCanvasUrl("Learn: A Getting started", "Overview: logical model", `?entity=${EXAMPLE.entity("Customer")}`));
-      await expect(page.getByTestId("switcher-organization")).toContainText("Example");
-      await expect(page.getByTestId("switcher-workspace")).toContainText("Example – Bike rental");
+      await expect(page.getByTestId("path-organization")).toHaveText("Example");
+      await expect(page.getByTestId("path-workspace")).toHaveText("Example – Bike rental");
       await expect(page.getByTestId("indicator-user-role")).toHaveText("Reader");
       const name = page.getByTestId("input-entity-name");
       await expect(name).toHaveValue("Customer");
@@ -31,15 +31,11 @@ for (const person of PEOPLE) {
 
     test("finds the example on no list", async ({ page }) => {
       await signInAs(page, person);
+      // in the example the path has no menus (step 2c): nothing leads from it to the person's work
       await page.goto(`/w/${EXAMPLE.workspace}`);
-      await page.getByTestId("switcher-organization").click();
-      const organizations = page.getByTestId("menu-item-organization");
-      await expect(organizations.first()).toBeVisible();
-      await expect(organizations.filter({ hasText: "Example" })).toHaveCount(0);
-      await page.keyboard.press("Escape");
-      await page.getByTestId("switcher-workspace").click();
-      await expect(page.getByTestId("menu-item-workspace")).toHaveCount(0);
-      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("path-workspace")).toHaveText("Example – Bike rental");
+      await expect(page.getByTestId("switcher-organization")).toHaveCount(0);
+      await expect(page.getByTestId("switcher-workspace")).toHaveCount(0);
       // from the person's own work: the example is in no menu of theirs
       await page.goto("/");
       await expect(page).not.toHaveURL(new RegExp(EXAMPLE.workspace));

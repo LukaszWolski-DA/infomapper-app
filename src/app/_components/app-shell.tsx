@@ -80,7 +80,7 @@ export async function AppShell({
   }
   const panels = parseSidePanelsCookie((await cookies()).get(sidePanelsCookieName(shell.user.id))?.value);
   return (
-    <SidePanelsProvider userId={shell.user.id} initial={panels} openRight={!!project.openDetails}>
+    <SidePanelsProvider userId={shell.user.id} initial={panels} openRight={!!project.openDetails} remember={!shell.example}>
     <div className="flex h-dvh min-h-0 flex-col bg-im-surface text-im-ink">
       <TopBar shell={shell} tools={project.tools} panelToggles />
       <SidePanelsGrid

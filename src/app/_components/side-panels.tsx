@@ -76,9 +76,12 @@ export function SidePanelsProvider({
   userId,
   initial,
   openRight = false,
+  remember = true,
   children,
 }: {
   userId: string;
+  /** Slice 48 (step 2c): false in the help's example window, which never changes the person's layout (its cookie). */
+  remember?: boolean;
   /** The layout as the browser's cookie had it when the page was made. */
   initial: SidePanelsState;
   /** The page was opened to show something's details (`?card=`, `?label=`, `?req=`, `?note=`; Q4). */
@@ -97,9 +100,9 @@ export function SidePanelsProvider({
     (next: SidePanelsState) => {
       stateRef.current = next;
       setState(next);
-      writeCookie(cookie, next);
+      if (remember) writeCookie(cookie, next);
     },
-    [cookie],
+    [cookie, remember],
   );
 
   // Arriving to see something's details: the panel opened on the server stays open (remembered); on a narrow screen
@@ -108,7 +111,7 @@ export function SidePanelsProvider({
     if (!openRight) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the screen's width is known only in the browser
     if (isNarrow()) setOverlay("right");
-    else if (!initial.right) writeCookie(cookie, stateRef.current);
+    else if (!initial.right && remember) writeCookie(cookie, stateRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
 
