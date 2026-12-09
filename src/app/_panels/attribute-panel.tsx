@@ -37,6 +37,7 @@ import { ChecksBox } from "./checks-box";
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { linkChipVariants } from "@/ui/components/chip";
 import { Select } from "@/ui/components/select";
+import { HelpTerm } from "@/ui/help-term";
 
 export const STATUS_LABEL = { draft: "Draft", review: "In review", approved: "Approved" } as const;
 
@@ -184,13 +185,15 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
         <Note testId="note-copied-from">
           {original ? (
             <>
-              Copied from{" "}
+              Copied from<HelpTerm term="copiedFrom" label="Copied from" className="ml-0.5" />{" "}
               <button type="button" className="font-mono text-xs text-im-logical underline-offset-2 hover:underline" onClick={() => p.goAttribute(original.id)} data-testid="link-copied-from">
                 {attributeLabel(ix, original.id)}
               </button>
             </>
           ) : (
-            <>Copied from {lost ? `${lost.entityName}.${lost.name}` : "an attribute"}, which was deleted.</>
+            <>
+              Copied from<HelpTerm term="copiedFrom" label="Copied from" className="ml-0.5" /> {lost ? `${lost.entityName}.${lost.name}` : "an attribute"}, which was deleted.
+            </>
           )}
           {p.editable && (
             <div className="mt-2">
@@ -244,7 +247,7 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
         )}
       </Field>
 
-      <Field label="Flags">
+      <Field label="Flags" help="flags">
         <div className="flex flex-wrap gap-1.5" data-testid="flags-attribute">
           {FLAGS.map(([key, column, label]) =>
             key === "isPii" ? (

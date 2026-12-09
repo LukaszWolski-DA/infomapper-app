@@ -208,7 +208,7 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
         </Note>
       )}
 
-      <Fold title="Reads from the logical model" count={inputs.length}>
+      <Fold title="Reads from the logical model" count={inputs.length} help="readsFrom">
       <List testId="list-cube-inputs">
         {inputs.map((i) => (
           <div key={i.id} className="flex items-center gap-1.5 rounded-md px-2 py-1" data-testid="cube-input">
@@ -254,7 +254,7 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
           ))}
         </Select>
       </Field>
-      <Field label="How the value is carried">
+      <Field label="How the value is carried" help="carried">
         <Seg value={kind.value} options={KINDS} onChange={kind.choose} disabled={!p.editable} testId="seg-cube-kind" />
       </Field>
       {kind.value === "lookup" ? (

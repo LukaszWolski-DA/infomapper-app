@@ -427,7 +427,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
         )}
       </Fold>
 
-      <Field label="How the value is carried">
+      <Field label="How the value is carried" help="carried">
         <Seg value={kind} options={KINDS} onChange={chooseKind} disabled={!p.editable} testId="seg-mapping-kind" />
       </Field>
       <Field label="Transformation rule" htmlFor="f-rule">

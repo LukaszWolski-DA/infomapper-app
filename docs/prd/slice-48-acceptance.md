@@ -542,3 +542,44 @@ the SVG holding its canvas's cards' names and IBM Plex; in the example window; a
 page working; 401 without a session, 404 for a topic without a figure; and the screenshot below (`SCREENS=<folder>`).
 
 ![Role-playing dimensions with its figure, as Marek Lis, 1,280 px](slice-48-screens/s48-help-roles-figure.png)
+
+## Step 4a: the "?" next to a term
+
+**The registry** is `HELP_TERMS` (`src/domain/help/terms.ts`): per key the label as the panel shows it (or its start,
+for "Role of …"), the topics it explains and the files that draw it. A panel piece names its key (`help` on the panels'
+`Field` and `Fold`; `HelpTerm` beside the Unknown member toggle and in the "Copied from" note) and draws the "?" only
+while its own label reads as registered (`termMatches`), so a renamed label loses its "?" rather than explaining
+something else. `tests/help-terms.test.ts` checks that every key's topics exist and are terms, the matching, and that
+each named file holds the key; step 5's help test builds on it.
+
+**The "?"** (`src/ui/help-term.tsx`) is a 24 px icon button (D-89's target) with the prototype's question-mark circle,
+`title` "What is {titles}? Example and help page", `aria-label` "Help: {titles}". Its pop-over is a Radix pop-over in the
+menus' look (`MENU_CONTENT`, 300 px): per topic its title (with the InfoCube chip for an InfoCube topic), its one-sentence
+definition (`short`) and "See example →", which closes the pop-over and opens the topic's help page. Esc closes it and is
+stopped there (a capture listener on `window`, as the help page's), so the canvas never sees it and keeps its selection;
+a click elsewhere closes it. It writes nothing. The same in every role and in the example (its panels are read-only, the
+"?" is not).
+
+**The labels against the PRD's list** (`slice-48-help-1.md`, "The "?" next to a term"):
+
+| PRD | In the app | Why |
+| --- | --- | --- |
+| How the value is carried | the same, in both mapping panels (logical and InfoCube): Direct copy and Transformation | – |
+| Reads from the logical model | the same, the InfoCube mapping panel's fold | the "?" beside the fold's header (at its right end, after the count): a button inside the disclosure button would be invalid HTML |
+| Calculated from | the same, both forms of the fold (an attribute that is not calculated and one that is) | as above |
+| Flags | the same | – |
+| **Copy of** | **Copied from**, in the copy's note ("Copied from {original}" and "Copied from …, which was deleted") | the app's wording (Q7, Łukasz's answer 1); not a label but the note's first words, the "?" right after them |
+| Fact type, Grain, Additivity, History | the same | – |
+| Measure | the fold "Measure" on a fact's attribute | not the fact's "Measures" field, nor the toggle "Measure" inside the fold (Q7) |
+| Role of … | "Role of {entity}", both ends of a relationship | a relationship to itself labels its ends "Role at the right end" / "Role at the top end": no "?" there (Q7's proposal) |
+| **Unknown member** | the toggle's own text; the "?" right after the toggle | Łukasz's answer 2. The "?" stands after the toggle's group (`flag-cube-unknown`), not inside it, so the group holds the toggle alone (slice 22's helper reads its button by name) |
+
+**The look against the prototype.** The prototype's "?" is a 16 px circle; the app's is the same circle in a 24 px
+target (D-89, S37). The pop-over is the app's menu look (radius, hairline, `shadow-pop`), the prototype's layout.
+
+**Tests.** `tests/help-terms.test.ts` (above). `e2e/slice-48/S48-01.spec.ts`: as Łukasz, Kasia Zielińska and Marek Lis
+every term topic's place in the example shows the "?" of each registered label there (all twelve keys between them, two
+"Role of" on a relationship), the Unknown member pop-over's title, definition and "See example →" opening its page, the
+data file unchanged; a mapping's "?" with both topics, Esc closing it with the mapping still selected and no help page,
+a click elsewhere closing it, then Ctrl+Z undoing the alias written before; "Copied from" on Bike.model_code and the
+Unknown member "?" right after its toggle, on its line. Slice 10c's and slice 22's specs pass unchanged.
