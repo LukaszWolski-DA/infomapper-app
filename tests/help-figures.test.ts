@@ -1,0 +1,51 @@
+// Slice 48, step 3b (AC-5, H2.3, H3.1, H5.6): every term topic's figure is drawn by the documents' figure engine from the
+// example's seed, from the canvas its "Open in example" opens, with the same cards; the guides and modules have none.
+
+import { describe, expect, it } from "vitest";
+import { FIGURE_TOPICS, exampleSnapshot, hasHelpFigure, helpFigure, helpFigureDrawing } from "@/compose/help-figures";
+import { helpPlace } from "@/data/example/places";
+import { HELP_TOPICS } from "@/domain/help/topics";
+
+const canvasOfPlace = (href: string) => /\/c\/([^/?]+)/.exec(href)![1]!;
+
+describe("the help's figures", () => {
+  it("are the ten term topics', and no guide's or module's", () => {
+    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(10);
+    for (const t of HELP_TOPICS) expect(hasHelpFigure(t.id)).toBe(t.kind === "term");
+  });
+
+  it("are drawn from the canvas 'Open in example' opens, with that canvas's cards (AC-5)", async () => {
+    const snapshot = await exampleSnapshot();
+    for (const topic of FIGURE_TOPICS) {
+      const canvasId = canvasOfPlace(helpPlace(topic).href);
+      const drawing = helpFigureDrawing(snapshot, topic);
+      expect(drawing.kind, topic.id).toBe("drawn");
+      if (drawing.kind !== "drawn") continue;
+      const items = snapshot.canvasItems.filter((i) => i.canvas_id === canvasId && i.deleted_at === null);
+      expect(items.length, topic.id).toBeGreaterThan(0);
+      expect(drawing.content.cards.map((c) => c.id).sort(), topic.id).toEqual(items.map((i) => i.id).sort());
+      // each card under its object's name, on the canvas's own row: one row, left to right (H3.1), so a landscape figure
+      const names = new Map([...snapshot.model.entities, ...snapshot.model.sourceTables].map((x) => [x.id, x.name]));
+      const leftToRight = [...items].sort((a, b) => a.x - b.x);
+      expect(drawing.content.cards.map((c) => c.name), topic.id).toEqual(leftToRight.map((i) => names.get((i.entity_id ?? i.source_table_id)!)));
+      expect(new Set(items.map((i) => i.y)).size, topic.id).toBe(1);
+      expect(drawing.box.w, topic.id).toBeGreaterThan(drawing.box.h);
+    }
+  });
+
+  it("are answered with the SVG, its faces and the canvas's name as the caption, drawn once per process", async () => {
+    const roles = FIGURE_TOPICS.find((t) => t.id === "roles")!;
+    const figure = await helpFigure(roles.id);
+    expect(figure.drawn).toBe(true);
+    if (!figure.drawn) return;
+    expect(figure.caption).toBe("Role-playing dimensions");
+    expect(figure.svg.startsWith("<svg")).toBe(true);
+    expect(figure.faces).toContain("sans-400");
+    expect(helpFigure(roles.id)).toBe(helpFigure(roles.id));
+  });
+
+  it("answer 'not drawn' for a topic without a figure", async () => {
+    expect(await helpFigure("a_orgs")).toEqual({ drawn: false });
+    expect(await helpFigure("nothing")).toEqual({ drawn: false });
+  });
+});

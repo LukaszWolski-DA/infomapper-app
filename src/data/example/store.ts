@@ -1,0 +1,59 @@
+// The help's example as a read-only store (slice 48, step 2b; H5.1, H5.4, H5.5): the committed seed
+// (`example-db.json`, built by `npm run example:build`) read by the local adapter's reads (`localReads`), in every mode,
+// Postgres included. Nothing of it is ever written: `apply` refuses every write set, as the reader the person is, and the
+// undo history is always empty. Every signed-in person is the example's Reader (`getMember`); the example is on nobody's
+// list (`listForUser` answers nothing). `withExample` (`./router.ts`) puts it in front of the adapter.
+
+import { checkPermission } from "@/domain/permissions";
+import { emptyHistory, stateOfHistory } from "@/domain/model/undo-history";
+import type { Uuid } from "@/domain/ids";
+import type { Workspace, WorkspaceMember } from "@/domain/types";
+import type { DataStore } from "../ports";
+import { localReads } from "../local/reads";
+import { upgradeRows, type DevDb, type LocalSchema } from "../local/schema";
+import { EXAMPLE_AT, EXAMPLE_IDS, EXAMPLE_PEOPLE } from "./ids";
+import seed from "./example-db.json";
+
+/** The example's people by id (the made-up ones; the viewer is no row of it). */
+export const EXAMPLE_USER_IDS: ReadonlySet<Uuid> = new Set(Object.values(EXAMPLE_PEOPLE).map((p) => p.id));
+
+export const isExampleWorkspace = (workspaceId: Uuid | null | undefined): boolean => workspaceId === EXAMPLE_IDS.workspace;
+export const isExampleOrganization = (organizationId: Uuid | null | undefined): boolean => organizationId === EXAMPLE_IDS.organization;
+
+/** The person's membership of the example: a Reader, whoever is signed in (H5.5). Never stored. */
+export const exampleReader = (userId: Uuid): WorkspaceMember => ({
+  workspace_id: EXAMPLE_IDS.workspace,
+  user_id: userId,
+  role: "reader",
+  added_by: EXAMPLE_PEOPLE.alex.id,
+  created_at: EXAMPLE_AT,
+});
+
+/** The refusal of a write to the example: the reader's, by the app's own rule (Łukasz's answer 3: no text of its own). */
+export function exampleWriteRefusal(workspace: Workspace) {
+  return checkPermission({ workspace, member: exampleReader(EXAMPLE_PEOPLE.alex.id) }, "model.edit")!;
+}
+
+const stores = new WeakMap<LocalSchema, DataStore>();
+
+/** The example's store for the tables `schema` knows, made once per schema and process. */
+export function exampleStore(schema: LocalSchema): DataStore {
+  const made = stores.get(schema);
+  if (made) return made;
+  const db: Readonly<DevDb> = upgradeRows(seed as unknown as DevDb, schema);
+  const reads = localReads(async () => db, schema, async () => null);
+  const workspace = db.workspace.find((w) => isExampleWorkspace(w.id))!;
+  const store: DataStore = {
+    ...reads,
+    organizations: { ...reads.organizations, listForUser: async () => [] },
+    workspaces: {
+      ...reads.workspaces,
+      listForUser: async () => [],
+      getMember: async (workspaceId, userId) => (isExampleWorkspace(workspaceId) ? exampleReader(userId) : null),
+    },
+    undoHistory: { state: async () => stateOfHistory(emptyHistory), next: async () => null, drop: async () => undefined },
+    apply: async () => ({ ok: false, error: exampleWriteRefusal(workspace) }),
+  };
+  stores.set(schema, store);
+  return store;
+}

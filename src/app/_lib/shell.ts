@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { getDataStore, isPostgresMode } from "@/data";
+import { EXAMPLE_IDS, getDataStore, helpPlaces, isExampleWorkspace, isPostgresMode, type HelpPlace } from "@/data";
 import type { Uuid } from "@/domain/ids";
 import { can, checkCreateWorkspace, isArchived, isGuest, opensCatalog } from "@/domain/permissions";
 import type { AppUser, Workspace, WorkspaceMember, WorkspaceRole } from "@/domain/types";
@@ -10,6 +10,7 @@ import { goneByMe } from "./gone-project";
 import { missingCanvasWay } from "./missing-canvas";
 import { nextCanvasFor } from "./next-canvas";
 import { LAST_PROJECTS_COOKIE, parseLastProjects } from "./preferences";
+import { canvasHref } from "./paths";
 import { standingOf, type Standing } from "./roles";
 import { getSession } from "./session";
 
@@ -46,6 +47,15 @@ export interface ShellData {
    * owners and admins, while a module's section is shown); empty: no menu item.
    */
   organizationSettings: string[];
+  /**
+   * Slice 48 (step 2c): this page is the help's example (its window): the bar's mark, the path without menus, no side
+   * panels' cookie written.
+   */
+  example: boolean;
+  /** Slice 48 (step 2c): the example's overview, which "Open the example" opens in its window; null in the example. */
+  exampleHref: string | null;
+  /** Slice 48 (step 3a): each help topic's place in the example ("Open in example"), by the topic's id. */
+  helpPlaces: Readonly<Record<string, HelpPlace>>;
 }
 
 interface Where {
@@ -102,7 +112,9 @@ export async function loadShellFor(user: AppUser, where: Where, unlocked: Readon
     store.projects.list(workspace.id),
     store.organizations.listLicences(workspace.organization_id),
   ]);
-  const organization = organizations.find((o) => o.id === workspace.organization_id);
+  // slice 48 (step 2b): the help's example's organization is on nobody's list, so it is read by its id
+  const example = isExampleWorkspace(workspace.id);
+  const organization = example ? await store.organizations.get(workspace.organization_id) : organizations.find((o) => o.id === workspace.organization_id);
   if (!organization) notFound();
 
   const workspacesHere = myWorkspaces.filter((w) => w.organization_id === organization.id);
@@ -164,7 +176,8 @@ export async function loadShellFor(user: AppUser, where: Where, unlocked: Readon
     server: isPostgresMode() ? { kind: "online", name: process.env.INFOMAPPER_SERVER_NAME?.trim() || null } : { kind: "local" },
     workspaces: workspacesHere.map((w, i) => ({ id: w.id, name: w.name, archived: isArchived(w), role: roles[i]!.role })),
     role: member.role,
-    guest: isGuest(workspace, user.id, myOrgMemberships),
+    // the example's Reader is no guest: the example is everyone's (H5.1)
+    guest: !example && isGuest(workspace, user.id, myOrgMemberships),
     standing: standingOf(member.role, archived),
     project,
     projects: projectRows,
@@ -175,6 +188,9 @@ export async function loadShellFor(user: AppUser, where: Where, unlocked: Readon
     canCreateProject: can({ workspace, member }, "project.create"),
     allApps: opensCatalog(organization.id, { userId: user.id, unlocked, memberships: myOrgMemberships, licences }),
     organizationSettings: shownSettings(myOrgMemberships.find((m) => m.organization_id === organization.id)?.role ?? null, licences),
+    example,
+    exampleHref: example ? null : canvasHref(EXAMPLE_IDS.workspace, EXAMPLE_IDS.project("a"), EXAMPLE_IDS.canvas("overview")),
+    helpPlaces: helpPlaces(),
   };
 }
 

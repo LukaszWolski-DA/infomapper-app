@@ -187,6 +187,13 @@ middle below the toolbar at its zoom from 70 %, else 100 % (fitted at up to it w
 flashed; not on the open canvas, the canvas that shows most of it opens; a row's icon in "Comes from", "Feeds" and
 InfoCube's feed lists and the mapping panels' trace pills place the other end beside the selected card or show it; every
 jump is a history place whose entry carries its view, so Back returns to the view before it. No migration.
+Slice 48 (D-100, D-101, AD-46) is Help 1: the help page over the whole app ("Help" in the top bar, "Help and examples" in
+the workspace menu; chapters A–L, 22 topics active as guides, terms and modules, the other 75 greyed with the help slice
+that brings them), a "?" next to twelve panel terms and six modules or features with a popover and "See example →", and
+the bike rental example: one read-only workspace "Example – Bike rental", the same for everyone, defined in the
+repository as a seed, opened in a window of its own by "Open in example" on the topic's canvas and object; a term topic
+shows that canvas as a figure drawn once per build; the mapping panels say "Approved by {person} · {date}". Help goes
+with development: a slice updates its help in the same pull request, checked by the help test. No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -222,6 +229,14 @@ If these disagree, stop and ask. Do not resolve a conflict silently.
   `main` except `dev`, in a release (The slice cycle, 8). A hotfix path into `main` comes with production (slice D).
 - **Done means:** the PRD’s acceptance tests pass, `npm run lint`, `npm run typecheck` and `npm test` pass, the full
   run (Testing, "Test runs") passes, and you have described anything you assumed.
+- Help goes with development (Definition of Done)
+  A slice that changes what a user sees or does updates the help in the same pull request:
+  - a new feature or term: its help topic, its "?" and its place in the example's seed;
+  - a changed feature, label or behaviour: the topics that describe it, their "?" labels and the example;
+  - a removed feature: its topics, its "?" and its part of the example.
+  The help test must pass: every label carrying a "?" exists in the app, every "Open in example" object exists in the seed.
+  A fix or chore updates the help only when it changes a label or a behaviour a topic describes.
+  The topics still to come are listed in docs/help/README.md with the help slice that brings them.
 - **When unsure, ask.** A question costs less than a wrong guess.
 
 ### The slice cycle (Łukasz, 9 November 2026)
@@ -730,6 +745,37 @@ list up to date in each sub-slice):
   (`docs/prd/fix-s47-04-zoom.md`). **A later selectable kind** gets its case in
   `show`, `showAnchors` and `showQuery`; **a later list that names another object** places or shows it through
   `useOtherEnd`.
+- **Help and the example** (slice 48, D-100, D-101, AD-46; `docs/help/README.md` says how to write help):
+  - **The topics** are TypeScript records, `src/domain/help/topics.ts` (`HELP_TOPICS`: id, chapter, kind `guide`, `term`
+    or `module`, the texts by kind, `open`: the example's canvas and, for a term, its object by seed key; `HELP_SOON`: the
+    75 still to come by chapter with their help slice; `HELP_CHAPTERS`), plain text.
+  - **The "?"**: one registry, `src/domain/help/terms.ts` (`HELP_TERMS` and `HELP_MODULES`, joined in `HELP_LABELS`: a
+    label, a prefix or not, its topics, the files that draw it); `HelpTerm` (`src/ui/help-term.tsx`, the popover, Esc in
+    the capture phase so it never reaches the canvas), `Field`'s and `Fold`'s `help` prop. A piece draws the "?" only
+    while its label reads as registered (`termMatches`). **A later "?"** adds its key there with its `where` and draws it
+    through `help` or `HelpTerm`.
+  - **The example** is a seed: built by `src/compose/example-seed.ts` (InfoMapper's part `src/data/example/seed.ts`,
+    InfoCube's `src/modules/infocube/data/example.ts`, fixed ids `src/data/example/ids.ts`), committed as
+    `src/data/example/example-db.json` by `npm run example:build`; `npx tsx scripts/example-gaps.ts` prints the gaps the
+    app's own rules find in it. It is served read-only in every mode by `src/data/example/store.ts` (the local adapter's
+    reads, `src/data/local/reads.ts`, over the file in memory; every write refused, the undo history empty, everyone its
+    Reader) through the router in front of either adapter (`withExample`, `src/data/example/router.ts`, in
+    `getDataStore`): its workspace, organization and two made-up people go to the example; the lists across workspaces
+    never include it. The session always unlocks its organization and never stores it (`session.ts`); the proxy never
+    makes it the last workspace (`EXAMPLE_WORKSPACE_ID`); its window never writes the side panels' cookie (`remember`).
+    **A later port that reads by workspace** gets its rule in the router's `ROUTES` (`tests/example-store.test.ts`).
+  - **The page and the window:** `src/app/_components/help-page.tsx` (over the app, never a route; its state and Esc and
+    Back in `src/ui/help-store.ts`; `helpHistory.skipKey` keeps the canvas's history out of it), "Open in example" by
+    `helpPlaces` (`src/data/example/places.ts`, slice 47's arrivals) in the window `src/ui/example-window.ts` (one named
+    window, reused; the blocked-window toast).
+  - **The figures:** `src/compose/help-figures.ts` (`figureDrawing` over the example's snapshot, D-82), served by the
+    route `/help/figure/[topic]` (prerendered at build, `dynamicParams = false`; the proxy's resource rule
+    `HELP_FIGURE_PATH`), drawn by `src/app/_components/help-figure.tsx` with IBM Plex embedded.
+  - **The help test** is `tests/help.test.ts` (every "?" read from the source with TypeScript's AST,
+    `tests/lib/help-labels.ts`: a registered key, a label that still reads as registered, in a file the registry names),
+    `tests/help-topics.test.ts` (the texts, the 75 still to come, every "Open in example" object in the seed and on its
+    canvas) and `tests/example-seed.test.ts` (the committed seed is the builder's; its content; exactly the deliberate
+    gaps). A changed seed is rebuilt with `npm run example:build` in the same commit.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).
@@ -943,7 +989,7 @@ local adapter no pool is made.
     `smoke`. The E2E workflow's jobs are named `e2e-plan`, `e2e-part`, `e2e-report` and `e2e-check`, so that none shares
     a name with a required check (a skipped job counts as passed). The full run stays a rule of this file, not a
     required check.
-  - **The full run is the workflow "E2E" (`.github/workflows/e2e.yml`) on the commit the report names:** its thirteen parts
+  - **The full run is the workflow "E2E" (`.github/workflows/e2e.yml`) on the commit the report names:** its nineteen parts
     (`e2e/parts.ts`) side by side on GitHub's Linux runners, each with its own fresh dev server, no retries; one job
     merges their reports. Start it by hand (`gh workflow run e2e.yml --ref <branch>`, or "Run workflow" on the Actions
     page) or with the label `full-e2e` on the pull request (it tests the branch's head commit). A push starts none; a
@@ -1116,6 +1162,7 @@ npm run reset-dev-data   # replace .data/dev-db.json with fresh demo data
 npm run demo             # the demo data with the Sales star in .data/demo-db.json (seeded if missing; -- --reset), on http://127.0.0.1:3001 beside npm run dev; never touches .data/dev-db.json
 npx tsx scripts/licence.ts grant "<organization name>" infocube|infodoc [--file <db>]   # slice 15a (infodoc: slice 25): a module's licence in a local file (development only)
 npm run seed:large       # add the workspace "Performance test" (the spike's 100 cards, labels and notes; slice 4b-2: a second canvas with 12 requirement cards) to .data/dev-db.json; works on a file with module rows (the seed's star); on Łukasz's test model only on his command, after a backup (INFOMAPPER_DEV_DB points it elsewhere)
+npm run example:build    # slice 48: rebuild the help's example seed src/data/example/example-db.json (commit it with the seed's change; npx tsx scripts/example-gaps.ts prints its gaps)
 npm run dev              # local app on http://localhost:3000; sign in at /sign-in by picking a test user
 npm run dev:pg           # slice 29, environment 2: the dev server on infomapper-dev (.env.postgres.local), Supabase Auth
 npm run pg:check         # one parameterized query through the transaction pooler, full TLS (-- --migration: the session pooler)
@@ -1144,7 +1191,7 @@ npm run lint             # ESLint, including the layer rules (eslint-plugin-boun
 npm run typecheck        # next typegen && tsc --noEmit
 npm test                 # Vitest: src/**/*.test.ts and tests/
 npm run e2e              # Playwright: e2e/; own dev server on port 3200, .data/e2e-db.json reseeded before every test
-npm run e2e -- --part 2   # one of the full run's thirteen parts (e2e/parts.ts); `npm run e2e -- <files>` is one run as before
+npm run e2e -- --part 2   # one of the full run's nineteen parts (e2e/parts.ts); `npm run e2e -- <files>` is one run as before
 npm run e2e -- --list    # each part's files, as CI runs them (--part <n>: one part); starts no server
 gh workflow run e2e.yml --ref <branch>                                          # the full run in GitHub Actions (or the label full-e2e on the pull request)
 gh workflow run e2e.yml --ref <branch> -f files="e2e/slice-06a/S6A-07.spec.ts" -f rounds=3   # a single-file check: 3 jobs side by side, each with a fresh server
@@ -1673,6 +1720,12 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   toolbar (`offCentre`). An arrival is shown by the same function as the button: a spec that needs the button's own
   effect first moves the view (the fit) after the arrival.
 
+  Slice 48's fixtures reseed slice 0's plain seed: the example is no row of the e2e file but the committed seed, served
+  beside it. Its helpers name the example's objects (`EXAMPLE`, `exampleCanvasUrl`, `EXAMPLE_OVERVIEW`,
+  `cubeMappingInto`), open it from the workspace menu (`openExampleFromMenu`, the window as a popup page), hash the e2e
+  file to show that nothing was written (`fileHash`) and send a server action straight (`sendAction`, the example's
+  refusals). A licensed tile's sign-in lands on the apps' page: use slice 39's `signInTo` there, not `signInAs`.
+
   The undo history lives in the server's memory and is empty again after each reseed.
 - In development the canvas counts its commits in `window.__imCanvasCommits` (slice 2c): `S2C-12.spec.ts` checks that
   nothing re-renders a canvas with collapsed frames while it is idle or panned and zoomed, `S3A-14-idle.spec.ts` the same
@@ -1751,15 +1804,20 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   and total objects, paint, layerize; as `S6A-09-hand.spec.ts` does) rather than unprepared medians to the screen, whose
   run-to-run spread (up to 12 ms in slice 6a) is larger than what is measured.
 - Never run `npm run e2e` while your own dev server runs: stop it first.
-- **The full run in thirteen parts** (chore e2e reliability, P2 B; seven since chore CI e2e; eight since chore e2e eight
+- **The full run in nineteen parts** (chore e2e reliability, P2 B; seven since chore CI e2e; eight since chore e2e eight
   parts; recut by chore recut e2e parts; nine since chore ninth e2e part; ten since chore e2e recut,
   `docs/prd/chore-e2e-recut.md`; eleven since chore e2e parts recut, `docs/prd/chore-e2e-parts-recut.md`; recut after
   slice 39 by chore e2e recut parts, `docs/prd/chore-e2e-recut-parts.md`; recut after slice 40 by chore e2e part 11
   heap, the same doc's "After slice 40"; twelve since chore e2e part 12, `docs/prd/chore-e2e-part-12.md`; recut after
   slice 47 by chore recut e2e parts 47, `docs/prd/chore-e2e-recut-parts-47.md`; thirteen since chore e2e part 9 heap after
-  slice 45, `docs/prd/chore-e2e-part-9-heap.md`): `npm run e2e`
-  (`scripts/e2e.ts`) runs the folders in thirteen parts (`e2e/parts.ts`, `PART_STARTS`: from `slice-02a`, `slice-03b`,
-  `slice-06a`, `slice-07c`, `slice-10a`, `slice-12b`, `slice-16`, `slice-22`, `slice-25`, `slice-27`, `slice-36`, `slice-41`;
+  slice 45, `docs/prd/chore-e2e-part-9-heap.md`; sixteen since slice 48's step 3a, parts 5, 7 and 13 cut in two at
+  `slice-09`, `slice-15a` and `slice-45` after peaks of 1,717 to 1,879 MB, and seventeen since its step 4b, the last part cut at `slice-47` after it grew to
+  1,699 MB with slice 48's own specs, and nineteen since its step 5, parts 7 and 10 cut at `slice-11` and `slice-19` after
+  two runs in a row above 1,700 MB, `docs/prd/slice-48-acceptance.md`): `npm run e2e`
+  (`scripts/e2e.ts`) runs the folders in nineteen parts (`e2e/parts.ts`, `PART_STARTS`: from `slice-02a`, `slice-03b`,
+  `slice-06a`, `slice-07c`, `slice-09`, `slice-10a`, `slice-11`, `slice-12b`, `slice-15a`, `slice-16`, `slice-19`, `slice-22`,
+  `slice-25`, `slice-27`,
+  `slice-36`, `slice-41`, `slice-45`, `slice-47`;
   `tests/e2e-parts.test.ts`),
   each with its own fresh dev server, one
   after another locally and side by side in CI, and merges their blob reports into one result (`playwright-report/`);
@@ -1768,7 +1826,9 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   grows about 6 MB a test, and on 8 GB RAM a heap of 2 GB or more under paging timed out sign-ins; Next.js restarts the
   server at 80 % of its heap limit (half the RAM: 3,255 MB on the laptop, 6,431 MB on GitHub's 16 GB runner). In chore
   CI e2e's runs each part peaked at about 0.9 to 1.4 GB and took 5 to 11 minutes on the runner. When a part's heap
-  (`E2E_MEMORY_LOG=1`; the summary in CI) comes near 2 GB, move the cuts or add a part. The local full run refuses to
+  (`E2E_MEMORY_LOG=1`; the summary in CI) comes near 2 GB, move the cuts or add a part. **Heap rules** (Łukasz and Claude,
+  slice 48): a part whose peak passes 1,900 MB in a full run is cut at once; a part above 1,700 MB in two full runs in a
+  row is cut in two where its heap grows most (the folders' growth in its memory log), in folder order. The local full run refuses to
   start while port 3200 is in use. **Recut rule** (Łukasz, 9 November 2026): a new slice's folder joins the last part;
   when the last part is the longest by more than about a minute on the median of the last three full runs (the tests'
   times in each part's memory log), recut `PART_STARTS` in folder order.

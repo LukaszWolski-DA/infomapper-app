@@ -1,0 +1,128 @@
+// S48-01 (step 4a; AC-1): the "?" next to a term. In every panel that shows a registered label (logical and InfoCube),
+// for every role, in the example too: a click shows each linked topic's title, its one-sentence definition and "See
+// example →", which opens that topic's help page; Esc or a click elsewhere closes it, Esc reaches nothing else; it writes
+// nothing (the selection and Undo stay as they were).
+
+import { readFileSync } from "node:fs";
+import { canvasUrl, RETAIL } from "../slice-01a/helpers";
+import { signInAs } from "../slice-00/helpers";
+import { seedId } from "../../src/data/local/seed-model";
+import { helpPlace } from "../../src/data/example/places";
+import { HELP_TERMS, type HelpTermKey } from "../../src/domain/help/terms";
+import { helpTopic } from "../../src/domain/help/topics";
+import { E2E_DB } from "../config";
+import { test, expect, type Page } from "./fixtures";
+import { fileHash } from "./helpers";
+
+const term = (page: Page, key: HelpTermKey) => page.getByTestId("panel-inspector").locator(`[data-testid="button-help-term"][data-term="${key}"]`);
+const popover = (page: Page) => page.getByTestId("popover-help-term");
+const shownTerms = (page: Page) =>
+  page.getByTestId("panel-inspector").locator('[data-testid="button-help-term"]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.term));
+
+/** Each term topic's place in the example and the "?" its panel shows there. */
+const PLACES: readonly [topic: string, terms: readonly HelpTermKey[]][] = [
+  ["direct", ["carried"]],
+  ["transform", ["carried"]],
+  ["inputs", ["readsFrom", "carried"]],
+  ["calc", ["flags", "calculatedFrom"]],
+  ["keys", ["copiedFrom", "flags"]],
+  ["fact", ["factType", "grain"]],
+  ["measures", ["flags", "measure", "additivity"]],
+  ["scd", ["history", "unknownMember"]],
+  ["roles", ["roleOf", "roleOf"]],
+  ["unknown", ["history", "unknownMember"]],
+];
+
+const CUSTOMER = seedId(RETAIL, "entity:customer");
+const storedAlias = () => (JSON.parse(readFileSync(E2E_DB, "utf8")) as { entity: { id: string; alias: string | null }[] }).entity.find((e) => e.id === CUSTOMER)!.alias;
+
+for (const person of ["Łukasz", "Kasia Zielińska", "Marek Lis"] as const) {
+  test(`S48-01: the "?" next to every registered label of the example's panels, as ${person}`, async ({ page }) => {
+    await signInAs(page, person);
+    const before = fileHash();
+    for (const [topic, terms] of PLACES) {
+      await page.goto(helpPlace(helpTopic(topic)).href);
+      await expect(term(page, terms[0]!).first()).toBeVisible();
+      const shown = await shownTerms(page);
+      for (const t of terms) expect(shown, topic).toContain(t);
+      expect(shown.filter((t) => t === "roleOf").length, topic).toBe(terms.filter((t) => t === "roleOf").length);
+    }
+    // the last place's "?": its topics' titles, definitions and See example →
+    await term(page, "unknownMember").click();
+    const topics = popover(page).getByTestId("help-term-topic");
+    await expect(topics).toHaveCount(1);
+    await expect(topics).toContainText("Unknown member");
+    await expect(topics).toContainText(helpTopic("unknown").short);
+    await popover(page).getByTestId("button-help-term-see").click();
+    await expect(popover(page)).toHaveCount(0);
+    await expect(page.getByTestId("help-page")).toHaveAttribute("data-topic", "unknown");
+    expect(fileHash()).toBe(before);
+  });
+}
+
+test('S48-01: a mapping\'s "?" lists both its topics; Esc closes it and nothing else; Ctrl+Z still undoes the change before', async ({ page }) => {
+  await signInAs(page, "Łukasz");
+  await page.goto(`${canvasUrl()}?entity=${CUSTOMER}`);
+  const alias = page.getByTestId("input-entity-alias");
+  await alias.fill("Klient");
+  await alias.press("Tab");
+  await expect.poll(storedAlias).toBe("Klient");
+
+  // a mapping of the plain seed, selected through the Sources' arrival
+  const db = JSON.parse(readFileSync(E2E_DB, "utf8")) as { mapping: { id: string; workspace_id: string; deleted_at: string | null }[] };
+  const mapping = db.mapping.find((m) => m.workspace_id === RETAIL && !m.deleted_at)!;
+  await page.goto(`${canvasUrl()}?map=${mapping.id}`);
+  await expect(page.getByTestId("panel-inspector")).toContainText("How the value is carried");
+  const before = fileHash();
+  await term(page, "carried").click();
+  await expect(popover(page).getByTestId("help-term-topic")).toHaveText([
+    `Direct copy${helpTopic("direct").short}${"See example →"}`,
+    `Transformation${helpTopic("transform").short}${"See example →"}`,
+  ]);
+  await expect(term(page, "carried")).toHaveAttribute("title", "What is Direct copy / Transformation? Example and help page");
+  await page.keyboard.press("Escape");
+  await expect(popover(page)).toHaveCount(0);
+  // Esc reached nothing else: the mapping is still selected, the help is not open
+  await expect(page.getByTestId("panel-inspector")).toContainText("How the value is carried");
+  await expect(page.getByTestId("help-page")).toHaveCount(0);
+
+  // a click elsewhere closes it too
+  await term(page, "carried").click();
+  await expect(popover(page)).toBeVisible();
+  await page.getByTestId("panel-inspector").getByText("How the value is carried").click();
+  await expect(popover(page)).toHaveCount(0);
+  expect(fileHash()).toBe(before);
+
+  // Undo takes back the alias written before the "?" was opened
+  await page.keyboard.press("Control+z");
+  await expect.poll(storedAlias).toBeNull();
+});
+
+test('S48-01: "Copied from" on a foreign key\'s copy and the Unknown member toggle\'s "?" open their topics', async ({ page }) => {
+  await signInAs(page, "Marek Lis");
+  await page.goto(helpPlace(helpTopic("keys")).href);
+  const note = page.getByTestId("note-copied-from");
+  await expect(note).toContainText("Copied from Bike Model.model_code");
+  await note.locator('[data-term="copiedFrom"]').click();
+  await expect(popover(page).getByTestId("help-term-topic")).toHaveAttribute("data-topic", "keys");
+  await popover(page).getByTestId("button-help-term-see").click();
+  await expect(page.getByTestId("help-page")).toHaveAttribute("data-topic", "keys");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("help-page")).toHaveCount(0);
+
+  await page.goto(helpPlace(helpTopic("scd")).href);
+  const toggle = page.getByTestId("flag-cube-unknown");
+  await expect(term(page, "unknownMember")).toBeVisible();
+  // right after the toggle: the toggle's group, then the "?", on one line
+  const next = await toggle.evaluate((el) => (el.nextElementSibling as HTMLElement | null)?.dataset.term);
+  expect(next).toBe("unknownMember");
+  const [a, b] = await Promise.all([toggle.getByRole("button").boundingBox(), term(page, "unknownMember").boundingBox()]);
+  expect(Math.abs(a!.y + a!.height / 2 - (b!.y + b!.height / 2))).toBeLessThan(2);
+  expect(b!.x).toBeGreaterThan(a!.x + a!.width);
+});
+
+test("S48-01: the registry's labels as the panels draw them", async () => {
+  // a sanity check of the spec's places against the registry: every key is shown at some place
+  const keys = new Set(PLACES.flatMap(([, t]) => t));
+  expect([...keys].sort()).toEqual((Object.keys(HELP_TERMS) as HelpTermKey[]).sort());
+});

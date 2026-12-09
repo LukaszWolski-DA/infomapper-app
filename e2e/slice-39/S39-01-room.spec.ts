@@ -1,7 +1,8 @@
 // S39-01's room (slice 39, step 4, C6): with InfoMate's InfoCatalog licence the top bar holds "All apps" (28 px, before
 // the organization switcher), and S6A-10's and S38-02's widths still hold: from 2,560 to 800 px nothing reaches past the
 // bar or under another control and nothing scrolls, every switcher keeps its 56 px (44 px up to 1,000 px), and at 1,280
-// and 1,440 px with long names a cut name keeps at least 180 px of its text; the working context's label at least 40 px.
+// and 1,440 px with long names a cut name keeps at least 180 px of its text (140 px at 1,280 px since slice 48's Help
+// button); the working context's label at least 40 px.
 // The same views as those specs (Customer & orders, both panels, the working context on). The widths are printed.
 
 import { readDb, writeDb } from "../../src/data/local/file";
@@ -90,7 +91,11 @@ test("S39-01: with All apps long names are not cut to a few letters at 1,280 and
     table[width] = { names: s.names, label: s.label, scroll: s.scroll };
     expect(s.scroll, `${width}: the bar scrolls`).toBe(0);
     expect(s.label, `${width}: the label`).toBeGreaterThanOrEqual(40);
-    if (width <= 1440) for (const id of SWITCHERS) if (s.names[id]!.cut) expect(s.names[id]!.name, `${width}: ${id}`).toBeGreaterThanOrEqual(180);
+    // slice 48 (step 3a; Łukasz, 9 December 2026): the top bar's Help button (28 px and its gap from 1,500 px down) takes
+    // 38 px, so at 1,280 px with All apps a cut name keeps at least 140 px (145 px measured: about 20 characters of a long
+    // name still show); at 1,440 px 180 px as before
+    const minimum = width === 1280 ? 140 : 180;
+    if (width <= 1440) for (const id of SWITCHERS) if (s.names[id]!.cut) expect(s.names[id]!.name, `${width}: ${id}`).toBeGreaterThanOrEqual(minimum);
   }
   console.log(`S39-01 room (S38-02's widths): ${JSON.stringify(table)}`);
 });

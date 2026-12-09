@@ -1,4 +1,4 @@
-// The full e2e run in thirteen parts (chore e2e reliability, P2 B; four since slice 14b; seven since chore CI e2e; eight
+// The full e2e run in nineteen parts (chore e2e reliability, P2 B; four since slice 14b; seven since chore CI e2e; eight
 // since chore e2e eight parts, cut in folder order by the median folder times of five full runs in GitHub Actions on
 // slices 17 to 20; recut by chore recut e2e parts on the median folder times of the three full runs on slice 26 and
 // PR 59, with slice-07b and slice-07c, the heaviest folders on the server's heap, in one part of their own folders and
@@ -17,12 +17,19 @@
 // retained heap growth and spikes of the full runs 47587199671, 47578569258, 47566290928 and 47539148942, every part's
 // expected peak at most about 1.4 GB and the longest part about 12 minutes, the last part with room for the next slice,
 // `docs/prd/chore-e2e-recut-parts-47.md`; thirteen since chore e2e part 9 heap after slice 45, `slice-25` and `slice-26`
-// (InfoDocumenter's Paged.js layouts, the run's largest spikes) in a part of their own, `docs/prd/chore-e2e-part-9-heap.md`): each part runs with its own fresh dev server, so the server's heap, which grows about 6 MB per
+// (InfoDocumenter's Paged.js layouts, the run's largest spikes) in a part of their own, `docs/prd/chore-e2e-part-9-heap.md`; sixteen since slice 48's step 3a (Łukasz's
+// instruction, 9 December 2026), parts 5, 7 and 13 each cut in two at `slice-09`, `slice-15a` and `slice-45` on the
+// folders' heap in the full runs 48170590877 and 48242412000 (those parts peaked at 1,717 to 1,879 MB), so that no part is
+// expected above about 1,700 MB with slice 48's later steps in the last part; seventeen since slice 48's step 4b, the
+// last part (`slice-45` to `slice-48`, peaks 1,246, 1,547 and 1,699 MB with slice 48's own specs) cut at `slice-47`,
+// `docs/prd/slice-48-acceptance.md`; nineteen since slice 48's step 5, parts 7 and 10 (above 1,700 MB in two full runs in a
+// row: 1,827 and 1,828 MB, 1,703 and 1,737 MB) cut at `slice-11` and at `slice-19`, where part 10's heap grew most in
+// run 48283049341, `docs/prd/slice-48-acceptance.md`): each part runs with its own fresh dev server, so the server's heap, which grows about 6 MB per
 // test, never comes near Next.js's restart threshold, and in GitHub Actions the parts run side by side
 // (`.github/workflows/e2e.yml` reads this list). A part is a run of folders in Playwright's order (alphabetical), from
 // its first folder up to the next part's first; a folder added later falls into the part before it, a new slice into
 // the last one. Recut in folder order when the last part is the longest by more than about a minute on the median of
-// the last three full runs (CLAUDE.md, "The full run in thirteen parts").
+// the last three full runs (CLAUDE.md, "The full run in nineteen parts").
 
 import { readdirSync } from "node:fs";
 import path from "node:path";
@@ -33,8 +40,8 @@ import path from "node:path";
  */
 export const POSTGRES_ONLY_FOLDERS: readonly string[] = ["slice-29"];
 
-/** The first folder of parts 2 to 13. */
-export const PART_STARTS = ["slice-02a", "slice-03b", "slice-06a", "slice-07c", "slice-10a", "slice-12b", "slice-16", "slice-22", "slice-25", "slice-27", "slice-36", "slice-41"] as const;
+/** The first folder of parts 2 to 19. */
+export const PART_STARTS = ["slice-02a", "slice-03b", "slice-06a", "slice-07c", "slice-09", "slice-10a", "slice-11", "slice-12b", "slice-15a", "slice-16", "slice-19", "slice-22", "slice-25", "slice-27", "slice-36", "slice-41", "slice-45", "slice-47"] as const;
 export const PART_COUNT = PART_STARTS.length + 1;
 
 /** The folders under `e2e/` that part `part` (1-based) runs. */

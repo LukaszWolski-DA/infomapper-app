@@ -7,6 +7,7 @@ import type { ProjectView } from "../_lib/project-view";
 import type { ShellData } from "../_lib/shell";
 import { Breadcrumbs, type Trail } from "./breadcrumbs";
 import { SidePanelsGrid, SidePanelsProvider } from "./side-panels";
+import { HelpPage } from "./help-page";
 import { TopBar } from "./top-bar";
 
 interface ProjectFrame {
@@ -57,12 +58,15 @@ export async function AppShell({
   savePair?: boolean;
   children: ReactNode;
 }) {
+  // slice 48 (step 3a): the help over the whole page, opened from the top bar or the workspace menu
+  const help = <HelpPage places={shell.helpPlaces} example={shell.example} />;
   if (!project) {
     return (
       <div className="flex h-dvh min-h-0 flex-col bg-im-surface text-im-ink">
         <TopBar shell={shell} tools={tools} savePair={savePair} />
         <Breadcrumbs shell={shell} trail={trail} />
         <main className="min-h-0 flex-1 overflow-auto">{children}</main>
+        {help}
       </div>
     );
   }
@@ -75,12 +79,13 @@ export async function AppShell({
           <Breadcrumbs shell={shell}>{project.viewState}</Breadcrumbs>
           <main className="relative min-h-0 flex-1 overflow-auto">{children}</main>
         </LookFrame>
+        {help}
       </div>
     );
   }
   const panels = parseSidePanelsCookie((await cookies()).get(sidePanelsCookieName(shell.user.id))?.value);
   return (
-    <SidePanelsProvider userId={shell.user.id} initial={panels} openRight={!!project.openDetails}>
+    <SidePanelsProvider userId={shell.user.id} initial={panels} openRight={!!project.openDetails} remember={!shell.example}>
     <div className="flex h-dvh min-h-0 flex-col bg-im-surface text-im-ink">
       <TopBar shell={shell} tools={project.tools} panelToggles />
       <SidePanelsGrid
@@ -98,6 +103,7 @@ export async function AppShell({
         </LookFrame>
       </SidePanelsGrid>
       {project.status}
+      {help}
     </div>
     </SidePanelsProvider>
   );

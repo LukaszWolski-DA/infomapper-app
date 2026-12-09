@@ -27,9 +27,12 @@ export function Field({
   htmlFor,
   testId,
   className,
+  aside,
   children,
 }: {
   label?: string
+  /** Slice 48: drawn right after the label, on its line (the help's "?"); the label's own look is unchanged. */
+  aside?: ReactNode
   hint?: string
   error?: string
   htmlFor?: string
@@ -43,11 +46,19 @@ export function Field({
   const ids: FieldIds = { id, labelId: label ? `${id}-label` : undefined, hintId: hint || error ? `${id}-hint` : undefined }
   return (
     <div className={className} data-testid={testId}>
-      {label && (
-        <label id={ids.labelId} htmlFor={id} className={FIELD_LABEL}>
-          {label}
-        </label>
-      )}
+      {label &&
+        (aside ? (
+          <div className="mb-1 flex items-center gap-0.5">
+            <label id={ids.labelId} htmlFor={id} className={FIELD_LABEL.replace("mb-1 ", "")}>
+              {label}
+            </label>
+            {aside}
+          </div>
+        ) : (
+          <label id={ids.labelId} htmlFor={id} className={FIELD_LABEL}>
+            {label}
+          </label>
+        ))}
       {typeof children === "function" ? children(ids) : children}
       {error ? (
         <div id={ids.hintId} className={FIELD_ERROR}>

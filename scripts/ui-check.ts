@@ -26,6 +26,7 @@ import { chromium, type Browser, type BrowserContext, type Page } from "@playwri
 import { addNewestDemoData } from "../src/compose/seed";
 import { resetDevData } from "../src/data/local/dev-data";
 import { SEED_IDS } from "../src/data/local/seed";
+import { helpPlaces } from "../src/data/example/places";
 import { uuidv7 } from "../src/domain/ids";
 import { DICTIONARY_DEFAULTS, OVERVIEW_DEFAULTS, READINESS_DEFAULTS } from "../src/modules/infodocumenter/domain/sections";
 import type { DevDb } from "../src/data/local/schema";
@@ -236,6 +237,18 @@ interface Screen {
   readonly minWidth?: number;
 }
 
+/** Slice 48: the help's example's places (its overview, a term's object), the same in every deployment. */
+const EXAMPLE_PLACES = helpPlaces();
+
+/** Slice 48: a click once React has hydrated the button (a click before is lost). */
+async function hydratedClick(page: Page, selector: string): Promise<void> {
+  await page.waitForFunction((sel) => {
+    const b = document.querySelector(sel);
+    return !!b && Object.keys(b).some((k) => k.startsWith("__reactProps$"));
+  }, selector);
+  await page.locator(selector).first().click();
+}
+
 function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[]): Screen[] {
   const w = `/w/${ids.ws}`;
   const canvas = `${w}/p/${ids.project}/c/${ids.canvas}`;
@@ -281,6 +294,49 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     // slice 47: "Show on canvas" in the column's and the relationship's panels, and disabled for a column on no canvas
     { id: "canvas-column", path: `${canvas}?row=${ids.crmColumn}`, ready: NODE },
     { id: "canvas-relationship", path: `${canvas}?rel=${ids.relationship}`, ready: NODE },
+    // slice 48, step 5: the help page (a guide, a term with its figure), the "?" pop-overs (a term, a module) and the
+    // example's own window (its bar, its overview, a term's object selected)
+    {
+      id: "help-page",
+      path: w,
+      ready: '[data-testid="page-workspace-home"]',
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help"]');
+        await page.getByTestId("help-page").waitFor();
+      },
+    },
+    {
+      id: "help-term",
+      path: canvas,
+      ready: NODE,
+      minWidth: 762,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help"]');
+        await page.locator('[data-testid="help-topic"][data-topic="direct"]').click();
+        await page.locator('[data-testid="help-figure"][data-state="drawn"]').waitFor();
+      },
+    },
+    {
+      id: "help-popover-term",
+      path: `${canvas}?map=${ids.mapping}`,
+      ready: NODE,
+      minWidth: 1001,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help-term"][data-term="carried"]');
+        await page.getByTestId("popover-help-term").waitFor();
+      },
+    },
+    {
+      id: "help-popover-module",
+      path: `${w}?tab=settings`,
+      ready: '[data-testid="page-workspace-home"]',
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help-term"][data-term="infoCube"]');
+        await page.getByTestId("popover-help-term").waitFor();
+      },
+    },
+    { id: "example-overview", path: EXAMPLE_PLACES.a_orgs!.href, ready: NODE },
+    { id: "example-term", path: EXAMPLE_PLACES.direct!.href, ready: NODE },
     ...(ids.nowhereColumn ? [{ id: "canvas-column-nowhere", path: `${canvas}?row=${ids.nowhereColumn}`, ready: NODE }] : []),
     ...(ids.note ? [{ id: "canvas-note", path: `${canvas}?note=${ids.note}`, ready: NODE }] : []),
     // slice 46 (B4): an attribute's armed delete, its text wrapping in the details panel

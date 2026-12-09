@@ -5,7 +5,10 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { HelpPage } from "@/app/_components/help-page";
 import { PlatformBar, type PlatformUser } from "@/app/_components/platform-bar";
+import type { HelpPlace } from "@/data/example/places";
+import { HelpTerm } from "@/ui/help-term";
 import { buttonVariants } from "@/ui/components/button";
 import { cn } from "@/ui/lib/utils";
 import { Greeting } from "./greeting";
@@ -16,9 +19,11 @@ export interface LandingProps {
   firstName: string;
   mapper: { workspaces: number; last: string | null };
   catalog: { organization: string; organizationId: string; items: number; workspaces: number };
+  /** Slice 48 (step 4b): each help topic's place in the example, for the help page the tile's "?" opens. */
+  helpPlaces: Readonly<Record<string, HelpPlace>>;
 }
 
-export function CatalogLanding({ user, firstName, mapper, catalog }: LandingProps) {
+export function CatalogLanding({ user, firstName, mapper, catalog, helpPlaces }: LandingProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-im-surface">
       <PlatformBar title={LANDING_TITLE} user={user} />
@@ -54,9 +59,11 @@ export function CatalogLanding({ user, firstName, mapper, catalog }: LandingProp
             href={`/catalog?org=${catalog.organizationId}`}
             button={CATALOG_TILE.button}
             buttonTestId="button-open-infocatalog"
+            help="infoCatalog"
           />
         </div>
       </main>
+      <HelpPage places={helpPlaces} example={false} />
     </div>
   );
 }
@@ -74,6 +81,8 @@ function Tile(p: {
   href: string;
   button: string;
   buttonTestId: string;
+  /** Slice 48 (step 4b): the help's "?" after the tile's name. */
+  help?: "infoCatalog";
 }) {
   return (
     <section data-testid={p.testId} className="flex flex-col gap-3 rounded-lg border border-im-line bg-im-surface p-[22px]">
@@ -83,6 +92,7 @@ function Tile(p: {
           <h2 className="m-0 text-[17px] font-semibold">
             {p.name}
             {p.isNew && <span className="ml-1.5 rounded-sm bg-im-map-soft px-1.5 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-[.04em] text-im-map">New</span>}
+            {p.help && <HelpTerm term={p.help} label={p.name} className="ml-1" />}
           </h2>
           <div className="text-xs text-im-ink-3">{p.tag}</div>
         </div>

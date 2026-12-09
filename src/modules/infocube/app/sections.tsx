@@ -28,6 +28,7 @@ import { DIM_KIND_NAMES, FACT_TYPE_NAMES, type CubePageRows } from "../domain/vi
 import { addKeyAction, linkKeyAction, setMeasureAction, setUnknownValueAction, updateCubeEntityAction, updateMeasureAction } from "./actions";
 import { Select } from "@/ui/components/select";
 import { linkChipVariants } from "@/ui/components/chip";
+import { HelpTerm } from "@/ui/help-term";
 
 export const ADDITIVITY_LABEL = { additive: "Additive", semi: "Semi-additive", non: "Non-additive" } as const;
 export const ADDITIVITY_MARK = { additive: "Σ", semi: "Σ~", non: "∅Σ" } as const;
@@ -181,7 +182,7 @@ function FactSection({ entity, row, cube }: { entity: Entity; row: CubeEntity; c
   return (
     <Fold title="Fact" testId="section-cube-fact">
       <div className="rounded-lg border border-im-line px-3 pb-3 pt-0.5">
-        <Field label="Fact type">
+        <Field label="Fact type" help="factType">
           <Seg key={fieldKey(row.id, "fact_type")} value={type.value} options={FACT_TYPE_OPTIONS} disabled={!p.editable} onChange={(v) => type.choose(v)} testId="seg-cube-fact-type" />
           <p className={sentenceClass} data-testid="text-cube-fact-type">
             <b className="font-semibold">{FACT_TYPE_NAMES[type.value]}.</b> {FACT_TYPE_SENTENCE[type.value]}
@@ -230,7 +231,7 @@ function FactSection({ entity, row, cube }: { entity: Entity; row: CubeEntity; c
             </div>
           </Field>
         )}
-        <Field label="Grain" htmlFor="f-grain">
+        <Field label="Grain" htmlFor="f-grain" help="grain">
           <TextField
             key={fieldKey(row.id, "grain")}
             version={row.version}
@@ -376,7 +377,7 @@ function DimensionSection({ entity, row, cube }: { entity: Entity; row: CubeEnti
             </div>
           </Field>
         )}
-        <Field label="History">
+        <Field label="History" help="history">
           <Seg key={fieldKey(row.id, "scd")} value={choice.value} options={HISTORY_OPTIONS} columns={2} disabled={!p.editable} onChange={chooseHistory} testId="seg-cube-scd" />
           <p className={sentenceClass} data-testid="text-cube-scd">
             {HISTORY_SENTENCE[choice.value]} {SCD_TECHNICAL}
@@ -467,8 +468,12 @@ function UnknownMember({
 
   return (
     <div className="mt-3" data-testid="field-cube-unknown">
-      <div className="flex flex-wrap gap-1.5" data-testid="flag-cube-unknown">
-        <Flag on={flag.value} label={UNKNOWN_TEXTS.flag} disabled={!p.editable} onToggle={() => flag.choose(!flag.value)} />
+      {/* slice 48 (Łukasz's answer 2): the "?" right after the toggle, beside its group (the group holds the toggle alone) */}
+      <div className="flex items-center gap-0.5">
+        <div className="flex flex-wrap gap-1.5" data-testid="flag-cube-unknown">
+          <Flag on={flag.value} label={UNKNOWN_TEXTS.flag} disabled={!p.editable} onToggle={() => flag.choose(!flag.value)} />
+        </div>
+        <HelpTerm term="unknownMember" label={UNKNOWN_TEXTS.flag} />
       </div>
       <p className={sentenceClass} data-testid="text-cube-unknown">
         {flag.value ? UNKNOWN_TEXTS.on : UNKNOWN_TEXTS.off}
@@ -567,7 +572,7 @@ function FactAttributeSection({ a, cube }: { a: Attribute; cube: CubeIndex }) {
           )}
         </Field>
       )}
-      <Fold title="Measure" testId="section-cube-measure">
+      <Fold title="Measure" testId="section-cube-measure" help="measure">
         <div className="rounded-lg border border-im-line px-3 py-2.5">
           <div className="flex flex-wrap gap-1.5" data-testid="flag-cube-measure">
             <Flag on={!!m} label="Measure" disabled={!p.editable} onToggle={() => void toggle()} />
@@ -592,7 +597,7 @@ function MeasureFields({ a, m }: { a: Attribute; m: CubeMeasure }) {
   const additivity = useChoice(m.additivity, (v) => save({ additivity: v }), m.version);
   return (
     <>
-      <Field label="Additivity">
+      <Field label="Additivity" help="additivity">
         <Seg key={fieldKey(m.id, "additivity")} value={additivity.value} options={ADDITIVITY_OPTIONS} disabled={!p.editable} onChange={(v) => additivity.choose(v)} testId="seg-cube-additivity" />
       </Field>
       {m.additivity === "semi" && (

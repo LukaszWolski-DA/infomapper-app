@@ -1,4 +1,6 @@
 import { TimingRecord } from "@/app/_lib/timing";
+import { Fragment } from "react";
+import { HelpTerm } from "@/ui/help-term";
 import { dataVaultUses, indexOf } from "@/domain/model/classifications";
 import { stereotypeUses } from "@/domain/model/stereotypes";
 import Link from "next/link";
@@ -183,19 +185,22 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
                 ["settings", "Settings"],
               ] as const
             ).map(([key, label]) => (
-              <Link
-                key={key}
-                // the tab is not a place of its own (slice 6b, prototype): it replaces the entry, Back leaves the page
-                replace
-                role="tab"
-                aria-selected={tab === key}
-                data-testid={`tab-${key}`}
-                href={workspaceHref(workspace.id, key === "overview" ? undefined : key)}
-                // slice 37 (step 5): the shared tabs, at their natural width (F8)
-                className={tabVariants()}
-              >
-                {label}
-              </Link>
+              <Fragment key={key}>
+                <Link
+                  // the tab is not a place of its own (slice 6b, prototype): it replaces the entry, Back leaves the page
+                  replace
+                  role="tab"
+                  aria-selected={tab === key}
+                  data-testid={`tab-${key}`}
+                  href={workspaceHref(workspace.id, key === "overview" ? undefined : key)}
+                  // slice 37 (step 5): the shared tabs, at their natural width (F8)
+                  className={tabVariants()}
+                >
+                  {label}
+                </Link>
+                {/* slice 48 (step 4b): the help's "?" right after the Baselines tab, outside its link */}
+                {key === "baselines" && <HelpTerm term="baselines" label={label} className="-ml-2 self-center" />}
+              </Fragment>
             ))}
           </div>
 

@@ -21,6 +21,8 @@ import { useToast } from "@/ui/components/toast";
 import { choiceLanded, choiceSettled, choiceShown, FieldDraft, storedBy, versionBy, type Chosen, type SaveAnswer } from "@/ui/field-draft";
 import { dropDraft, isGone, keepDraft, markGone, takeDraft, unmarkGone, updateDraft } from "@/ui/field-drafts";
 import { guard, release } from "@/ui/leave-guard";
+import { HelpTerm } from "@/ui/help-term";
+import type { HelpTermKey } from "@/domain/help/terms";
 
 /** A panel's kind line; `action` (slice 47: "Show on canvas") stands at its right end, the line's text shrinking first. */
 export const Kind = ({ children, action }: { children: ReactNode; action?: ReactNode }) =>
@@ -44,9 +46,9 @@ export const Section = ({ children }: { children: ReactNode }) => (
 export const Hint = ({ children }: { children: ReactNode }) => <p className="mt-1 text-im-ink-2">{children}</p>;
 
 /** Slice 37 (F10): the shared field (src/ui/components/field.tsx), its label 12/16 500 in `ink-2`, 12 px above the last. */
-export function Field({ label, children, htmlFor }: { label: string; children: ReactNode; htmlFor?: string }) {
+export function Field({ label, children, htmlFor, help }: { label: string; children: ReactNode; htmlFor?: string; help?: HelpTermKey }) {
   return (
-    <UiField label={label} htmlFor={htmlFor} className="mt-3">
+    <UiField label={label} htmlFor={htmlFor} className="mt-3" aside={help && <HelpTerm term={help} label={label} />}>
       {children}
     </UiField>
   );
@@ -840,8 +842,10 @@ function writeSet(name: string, set: Set<string>) {
  * may start shut (`startShut`: shut until opened by hand, which is remembered) and keep its state under a prefix
  * (`storeKey`), so another page's titles never share it.
  */
-export function Fold({ title, count, children, testId, openOn, flash, sectionRef, startShut = false, storeKey = "" }: {
+export function Fold({ title, count, children, testId, openOn, flash, sectionRef, startShut = false, storeKey = "", help }: {
   title: string;
+  /** Slice 48: the help's "?" beside the header (a button inside the disclosure button would be invalid). */
+  help?: HelpTermKey;
   count?: number;
   children: ReactNode;
   testId?: string;
@@ -882,7 +886,7 @@ export function Fold({ title, count, children, testId, openOn, flash, sectionRef
   };
   return (
     <section data-testid={testId} ref={sectionRef} data-flash={flash || undefined} className={flash ? "rounded bg-im-warn-soft transition-colors duration-300" : "transition-colors duration-300"}>
-      <h3 className="-ml-1 mb-2 mt-5 text-xs font-semibold text-im-ink-2">
+      <h3 className={cn("-ml-1 mb-2 mt-5 text-xs font-semibold text-im-ink-2", help && "flex items-center gap-0.5")}>
         <button
           type="button"
           aria-expanded={!shut}
@@ -895,6 +899,7 @@ export function Fold({ title, count, children, testId, openOn, flash, sectionRef
           <span className="min-w-0 flex-1 truncate">{title}</span>
           {count !== undefined && count > 0 && <span className="text-[11.5px] font-normal text-im-ink-3">{count}</span>}
         </button>
+        {help && <HelpTerm term={help} label={title} />}
       </h3>
       <div hidden={shut}>{children}</div>
     </section>

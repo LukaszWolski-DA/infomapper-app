@@ -81,7 +81,7 @@ export function RelationshipPanel({ relationship: r }: { relationship: Relations
         />
       </Field>
       {/* a role per end (slice 15b, RP-A): on any relationship, InfoMapper's; InfoCube reads the dimension's */}
-      <Field label={roleLabel(self, "from", from)} htmlFor="f-rfr">
+      <Field label={roleLabel(self, "from", from)} htmlFor="f-rfr" help="roleOf">
         <TextField
           key={fieldKey(r.id, "fromRole")}
           version={r.version}
@@ -94,7 +94,7 @@ export function RelationshipPanel({ relationship: r }: { relationship: Relations
           testId="input-relationship-from-role"
         />
       </Field>
-      <Field label={roleLabel(self, "to", to)} htmlFor="f-rtr">
+      <Field label={roleLabel(self, "to", to)} htmlFor="f-rtr" help="roleOf">
         <TextField
           key={fieldKey(r.id, "toRole")}
           version={r.version}

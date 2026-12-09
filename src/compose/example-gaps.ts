@@ -1,0 +1,95 @@
+// The gaps the app's own rules find in the help's example (slice 48, step 2a; Łukasz's rule of 8 December 2026: only a
+// gap named on its topic's page may stay). One reading of the example's rows, by the rules the pages use: the model
+// checks of the project home with the whole workspace in scope (D-75, with InfoCube's), each project's model consistency
+// (slice 7b), the requirements' coverage (D-31 at both levels, D-70), mappings and dimensional mappings not approved,
+// logical attributes not mapped and dimensional attributes not fed (through calculations, D-73), and source columns no
+// mapping reads and nobody marked Not needed. `tests/example-seed.test.ts` checks them against the deliberate ones;
+// `scripts/example-gaps.ts` prints them. Pure: reads the rows it is given.
+
+import { EXAMPLE_IDS } from "@/data/example/ids";
+import { lineOf, modelChecks, type CheckInput } from "@/domain/model/checks";
+import { countsAsMapped, derivationIndex } from "@/domain/model/derivations";
+import { buildRequirementIndex } from "@/domain/model/requirement-index";
+import { lookupModel, requirementCoverage } from "@/domain/model/requirements";
+import { workspaceModelOf, type StoredRows } from "@/domain/model/workspace-model";
+import { modelConsistency } from "@/domain/source-changes/consistency";
+import { cubeIndex } from "@/modules/infocube/domain/keys";
+import { cubeRequirementFeeds, mappingIndex } from "@/modules/infocube/domain/mappings";
+import { cubePageRows } from "@/modules/infocube/domain/view";
+import { cubeModuleChecks } from "./checks";
+import type { ComposedDb } from "./tables";
+
+export interface ExampleGaps {
+  /** Model check lines: "{group title}: {name} — {detail}". */
+  checks: string[];
+  /** Model consistency lines: "{project}: {group title}: {name} ({meta})". */
+  consistency: string[];
+  /** Requirements not covered: "{key}: {item} {why}". */
+  requirements: string[];
+  /** "{inputs} → {Entity.attribute}: {status}", logical first, then dimensional. */
+  notApproved: string[];
+  /** Attributes not mapped (logical) or not fed (dimensional): "{Entity.attribute}". */
+  notFed: string[];
+  /** Source columns no mapping reads and nobody marked Not needed: "{TABLE.COLUMN}". */
+  unreadColumns: string[];
+  /** Each requirement's coverage, for the report: "{key}: {covered} of {total}". */
+  coverage: string[];
+}
+
+export function exampleGaps(db: ComposedDb): ExampleGaps {
+  const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
+  const model = workspaceModelOf(db as unknown as StoredRows, EXAMPLE_IDS.workspace);
+  const rows = cubePageRows(live(db.cube_entity), live(db.cube_measure), live(db.cube_key), live(db.cube_mapping), live(db.cube_mapping_input), live(db.cube_attribute));
+  const feeds = cubeRequirementFeeds(mappingIndex({ entities: model.entities, attributes: model.attributes, cubeMappings: rows.cubeMappings as never, cubeMappingInputs: rows.cubeMappingInputs as never }), model.attributes);
+  const lookup = lookupModel(model, feeds);
+  const cube = cubeIndex({ entities: model.entities, attributes: model.attributes, relationships: model.relationships, cubeEntities: rows.cubeEntities as never, cubeMeasures: rows.cubeMeasures as never, cubeKeys: rows.cubeKeys as never });
+
+  const entityName = new Map(model.entities.map((e) => [e.id, e.name]));
+  const attribute = new Map(model.attributes.map((a) => [a.id, a]));
+  const label = (id: string) => `${entityName.get(attribute.get(id)?.entity_id ?? "") ?? "?"}.${attribute.get(id)?.name ?? "?"}`;
+  const column = new Map(model.sourceColumns.map((c) => [c.id, c]));
+  const tableName = new Map(model.sourceTables.map((t) => [t.id, t.name]));
+  const columnLabel = (id: string) => `${tableName.get(column.get(id)?.source_table_id ?? "") ?? "?"}.${column.get(id)?.name ?? "?"}`;
+
+  const input: CheckInput = { model, lookup, scope: null };
+  const checks = modelChecks(input, cubeModuleChecks(!!db.workspace[0]?.infocube, rows, input, cube)).groups.flatMap((g) =>
+    g.items.map((item) => {
+      const line = lineOf(item);
+      return `${g.title}: ${line.name}${line.detail ? ` — ${line.detail}` : ""}`;
+    }),
+  );
+
+  const index = buildRequirementIndex(db.requirement, db.requirement_link, model, feeds);
+  const consistency = live(db.project).flatMap((p) => {
+    const canvasIds = db.project_canvas.filter((l) => l.project_id === p.id).sort((a, b) => a.sort_order - b.sort_order).map((l) => l.canvas_id);
+    const items = live(db.canvas_item).filter((i) => canvasIds.includes(i.canvas_id));
+    return modelConsistency(model, items, canvasIds, index, [], []).groups.flatMap((g) => g.lines.map((l) => `${p.name}: ${g.title}: ${l.name} (${l.meta})`));
+  });
+
+  const requirements: string[] = [];
+  const coverage: string[] = [];
+  for (const r of live(db.requirement)) {
+    const c = requirementCoverage(r.id, db.requirement_link, model, feeds);
+    coverage.push(`${r.key}: ${c.covered.length} of ${c.total}`);
+    requirements.push(
+      ...c.notApproved.map((id) => `${r.key}: ${label(id)} mapped, not approved`),
+      ...c.notMapped.map((id) => `${r.key}: ${label(id)} not mapped`),
+      ...c.entityGaps.map((id) => `${r.key}: ${entityName.get(id)} has no covered attribute`),
+    );
+  }
+
+  const notApproved = [
+    ...model.mappings.filter((m) => m.status !== "approved").map((m) => `${model.mappingInputs.filter((i) => i.mapping_id === m.id).map((i) => columnLabel(i.source_column_id)).join(" + ")} → ${label(m.attribute_id)}: ${m.status}`),
+    ...live(db.cube_mapping).filter((m) => m.status !== "approved").map((m) => `${live(db.cube_mapping_input).filter((i) => i.mapping_id === m.id).map((i) => label(i.attribute_id)).join(" + ")} → ${label(m.attribute_id)}: ${m.status}`),
+  ];
+
+  const mapped = new Set(model.mappings.map((m) => m.attribute_id));
+  const fed = new Set(live(db.cube_mapping).map((m) => m.attribute_id));
+  const counts = countsAsMapped(derivationIndex(model.attributes, model.attributeInputs), (id) => mapped.has(id) || fed.has(id));
+  const notFed = model.attributes.filter((a) => !counts(a.id)).map((a) => label(a.id)).sort();
+
+  const read = new Set(model.mappingInputs.map((i) => i.source_column_id));
+  const unreadColumns = model.sourceColumns.filter((c) => !read.has(c.id) && !c.not_needed).map((c) => columnLabel(c.id)).sort();
+
+  return { checks, consistency, requirements, notApproved, notFed, unreadColumns, coverage };
+}

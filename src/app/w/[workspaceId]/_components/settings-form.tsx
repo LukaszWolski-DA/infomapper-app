@@ -27,6 +27,8 @@ import { useToast } from "@/ui/components/toast";
 import { cn } from "@/ui/lib/utils";
 import { inputVariants, textareaVariants } from "@/ui/components/input";
 import { Select } from "@/ui/components/select";
+import { HelpTerm } from "@/ui/help-term";
+
 
 export interface SettingsValues {
   workspaceId: string;
@@ -171,19 +173,26 @@ export function SettingsForm({
         <p className="m-0 mb-2.5 text-[12.5px] text-im-ink-2" data-testid="text-methodology">
           {DATA_VAULT_MODE_TEXT}
         </p>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" data-testid="checkbox-dv2" checked={dv2.value} disabled={dis} onChange={(e) => dv2.choose(e.currentTarget.checked)} /> Data Vault 2.0 mode
-        </label>
+        {/* slice 48 (step 4b): the "?" after the check box's label, outside it */}
+        <div className="flex items-center gap-0.5">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" data-testid="checkbox-dv2" checked={dv2.value} disabled={dis} onChange={(e) => dv2.choose(e.currentTarget.checked)} /> Data Vault 2.0 mode
+          </label>
+          <HelpTerm term="dataVault" label="Data Vault 2.0 mode" />
+        </div>
         {modules}
         <h4 className="m-0 mb-1 mt-4 text-[13.5px] font-semibold">Process</h4>
         <p className="m-0 mb-2.5 text-[12.5px] text-im-ink-2">
           Four-eyes: the author of a change to a mapping or requirement cannot approve it. Every approval is logged
           either way (AD-06).
         </p>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" data-testid="checkbox-four-eyes" checked={fourEyes.value} disabled={dis} onChange={(e) => fourEyes.choose(e.currentTarget.checked)} />{" "}
-          Four-eyes approval
-        </label>
+        <div className="flex items-center gap-0.5">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" data-testid="checkbox-four-eyes" checked={fourEyes.value} disabled={dis} onChange={(e) => fourEyes.choose(e.currentTarget.checked)} />{" "}
+            Four-eyes approval
+          </label>
+          <HelpTerm term="fourEyes" label="Four-eyes approval" />
+        </div>
       </div>
 
       <div className="rounded-lg bg-im-surface px-4 py-3.5 shadow-[0_0_0_1px_var(--im-line)]" data-testid="box-model-conventions">

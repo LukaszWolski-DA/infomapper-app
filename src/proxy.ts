@@ -22,6 +22,7 @@ import { DEV_SESSION_COOKIE } from "@/app/_lib/dev-session";
 import { isSupabaseAuthCookie, supabaseConfig } from "@/app/_lib/supabase-config";
 import { isLocalHost, isMeasurementBuild } from "@/data/local/measure-mode";
 import { isPostgresMode } from "@/data/mode";
+import { EXAMPLE_WORKSPACE_ID } from "@/data/example/workspace-id";
 import {
   idsFromPath,
   LAST_PROJECTS_COOKIE,
@@ -43,12 +44,15 @@ const THUMBNAIL_PATH = /^\/w\/[^/]+\/thumbnail\/[^/]+$/;
 /** Slice 41: InfoCatalog's export, a file the page fetches (AD-32's rule for a resource, as a thumbnail). */
 const EXPORT_PATH = /^\/catalog\/export$/;
 
+/** Slice 48: a help topic's figure, a file the help page fetches (the same rule). */
+const HELP_FIGURE_PATH = /^\/help\/figure\/[^/]+$/;
+
 export async function proxy(request: NextRequest) {
   if (isMeasurementBuild() && !isLocalHost(request.headers.get("host"))) return new NextResponse("Not found", { status: 404 });
   const { pathname } = request.nextUrl;
   if (pathname === "/sign-in" || LINK_PATH.test(pathname)) return NextResponse.next();
   // a resource the page fetches: 401 without a session, never the sign-in page; no preference cookies
-  const thumbnail = THUMBNAIL_PATH.test(pathname) || EXPORT_PATH.test(pathname);
+  const thumbnail = THUMBNAIL_PATH.test(pathname) || EXPORT_PATH.test(pathname) || HELP_FIGURE_PATH.test(pathname);
   if (isPostgresMode()) return postgresProxy(request, thumbnail);
   if (!request.cookies.has(DEV_SESSION_COOKIE)) return thumbnail ? new NextResponse(null, { status: 401 }) : NextResponse.redirect(new URL("/sign-in", request.url));
   return withPreferences(request, NextResponse.next(), thumbnail);
@@ -86,6 +90,8 @@ async function postgresProxy(request: NextRequest, thumbnail: boolean): Promise<
 function withPreferences(request: NextRequest, response: NextResponse, thumbnail: boolean): NextResponse {
   if (thumbnail || request.method !== "GET" || request.headers.has("next-action")) return response;
   const { workspaceId, projectId } = idsFromPath(request.nextUrl.pathname);
+  // slice 48 (step 2c): the help's example is never the person's last workspace or project; its window leaves them alone
+  if (workspaceId === EXAMPLE_WORKSPACE_ID) return response;
   if (workspaceId && request.cookies.get(LAST_WORKSPACE_COOKIE)?.value !== workspaceId) {
     response.cookies.set(LAST_WORKSPACE_COOKIE, workspaceId, preferenceCookieOptions);
   }

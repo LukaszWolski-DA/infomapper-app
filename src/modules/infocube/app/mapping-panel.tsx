@@ -42,6 +42,7 @@ import { addCubeMappingInputAction, removeCubeMappingInputAction, retargetCubeMa
 import { useCubeMappingDelete, useMappingIndex } from "./canvas-ext";
 import { ruleFocus } from "./rule-focus";
 import { ChecksBox } from "@/app/_panels/checks-box";
+import { ApprovedBy } from "@/app/_panels/approved-by";
 import { entityEnds, ShowOnCanvas, useOtherEnd } from "@/app/_panels/show-on-canvas";
 import { CHECK_MAPPING_KIND } from "../domain/checks";
 import { iconButtonVariants } from "@/ui/components/icon-button";
@@ -207,7 +208,7 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
         </Note>
       )}
 
-      <Fold title="Reads from the logical model" count={inputs.length}>
+      <Fold title="Reads from the logical model" count={inputs.length} help="readsFrom">
       <List testId="list-cube-inputs">
         {inputs.map((i) => (
           <div key={i.id} className="flex items-center gap-1.5 rounded-md px-2 py-1" data-testid="cube-input">
@@ -253,7 +254,7 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
           ))}
         </Select>
       </Field>
-      <Field label="How the value is carried">
+      <Field label="How the value is carried" help="carried">
         <Seg value={kind.value} options={KINDS} onChange={kind.choose} disabled={!p.editable} testId="seg-cube-kind" />
       </Field>
       {kind.value === "lookup" ? (
@@ -277,6 +278,8 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
       )}
       <Field label="Status">
         <Seg value={status.value} options={STATUSES} onChange={status.choose} disabled={!p.canSetStatus} testId="seg-cube-status" />
+        {/* slice 48 (step 2c): InfoMapper's line, as in its own mapping panel */}
+        <ApprovedBy mapping={m} people={p.people} />
       </Field>
       {fourEyesBlocks && <Note warn testId="note-four-eyes">{FOUR_EYES_MESSAGE}</Note>}
       <Field label="Note" htmlFor="f-cnote">

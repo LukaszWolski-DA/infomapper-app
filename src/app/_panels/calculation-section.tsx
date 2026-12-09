@@ -120,7 +120,7 @@ export function CalculationSection({ attribute: a }: { attribute: Attribute }) {
     // readers and reviewers: only when other attributes are calculated from it (P7)
     if (!p.editable && !users.length) return null;
     return (
-      <Fold title="Calculated from" testId="fold-calculation">
+      <Fold title="Calculated from" testId="fold-calculation" help="calculatedFrom">
         {p.editable && <Hint>Not calculated. Mark it when its value is computed from other attributes of {entity?.name ?? "its entity"}.</Hint>}
         {p.editable && (
           <Actions>
@@ -138,7 +138,7 @@ export function CalculationSection({ attribute: a }: { attribute: Attribute }) {
   const viaOwn = inputs.some((f) => index.isCalculated(f));
   const alsoDirect = direct(a.id);
   return (
-    <Fold title="Calculated from" count={inputs.length} testId="fold-calculation">
+    <Fold title="Calculated from" count={inputs.length} testId="fold-calculation" help="calculatedFrom">
       {inputs.length > 0 && (
         <List testId="list-calculation-inputs">
           {inputs.map((f) => (
