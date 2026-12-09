@@ -781,3 +781,9 @@ heap peak MB): 1 11.2 / 1,501; 2 8.1 / **1,533**; 3 13.7 / 1,446; 4 11.4 / 1,422
 1,460; 8 2.6 / 884; 9 8.1 / 1,373; 10 5.3 / 1,292; 11 4.8 / 1,362; 12 5.2 / 932; 13 3.4 / 1,294; 14 4.8 / 1,426; 15
 11.3 / 1,449; 16 6.4 / 1,464; 17 5.5 / 1,226; 18 2.3 / 949; 19 7.4 / 1,344; no server restart; every part under the
 heap rule's 1,700 MB.
+
+### Łukasz's decision on step 2a (9 December 2026)
+
+Step 2a is accepted.
+- Search (Łukasz): a list's search matches only the options' own names, never a group's name. A query containing a dot searches within a group: the part before the dot matches the group's name, the part after it the option's name. Examples in "Add an input…": "cust" lists only columns whose own name contains "cust"; "customers." lists every column of the table customers; "customers.em" lists the columns of customers whose name contains "em". Without a match: "No match".
+- Technical (Claude's decisions): S36-01: make it reliably fast with the new list (choose through the helper's keyboard path where it can, or split it); raise its budget only if that is not enough, and say which you did. S7B-16-changes (measuring only): run it once on the demo in this step and report its numbers against its earlier ones.
