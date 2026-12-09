@@ -322,7 +322,7 @@ function MoveForm({ change, rows, onMove, onCancel, pending }: { change: SourceC
           value={target}
           onValueChange={setTarget}
           data-testid="select-move-target"
-          options={groups.map((g) => ({ label: `${g.table.schema_name}.${g.table.name}`, options: g.columns.map((c) => ({ value: c.id, label: `${c.name} · ${c.type}` })) }))}
+          options={groups.map((g) => ({ label: `${g.table.schema_name}.${g.table.name}`, options: g.columns.map((c) => ({ value: c.id, label: c.name, detail: c.type })) }))}
         />
       </label>
       {plan && !plan.ok && (

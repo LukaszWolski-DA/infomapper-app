@@ -35,6 +35,12 @@ describe("the drop-down's options (S49-01)", () => {
     expect(filterOptions(ITEMS, "nowhere.no")).toEqual([]);
   });
 
+  it("a column's type is shown, never searched (Łukasz, 9 December 2026)", () => {
+    const cols: SelectItems = [{ label: "CRM / customers", options: [{ value: "a", label: "cust_id", detail: "int" }, { value: "b", label: "points", detail: "integer" }] }];
+    expect(filterOptions(cols, "int").map((x) => x.option.value)).toEqual(["b"]);
+    expect(filterOptions(cols, "customers.cu").map((x) => x.option.value)).toEqual(["a"]);
+  });
+
   it("a dot in a list without groups is part of the name", () => {
     const flat: SelectItems = [{ value: "a", label: "v1.2" }, { value: "b", label: "v12" }];
     expect(filterOptions(flat, "1.2").map((x) => x.option.value)).toEqual(["a"]);

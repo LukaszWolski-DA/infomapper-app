@@ -708,8 +708,8 @@ export const TypeDot = ({ ok }: { ok: boolean }) => <span className={`size-2.5 f
 export const Actions = ({ children }: { children: ReactNode }) => <div className="mt-5 flex flex-wrap gap-2">{children}</div>;
 
 /** Columns or attributes grouped by their table or entity, as the shared drop-down's groups (slice 49: was `GroupedSelect`). */
-export const columnGroups = (groups: readonly { label: string; columns: readonly { id: string; label: string }[] }[]): SelectGroup[] =>
-  groups.map((g) => ({ label: g.label, options: g.columns.map((c) => ({ value: c.id, label: c.label })) }));
+export const columnGroups = (groups: readonly { label: string; columns: readonly { id: string; label: string; detail?: string }[] }[]): SelectGroup[] =>
+  groups.map((g) => ({ label: g.label, options: g.columns.map((c) => ({ value: c.id, label: c.label, detail: c.detail })) }));
 
 /**
  * A delete button that asks for a second click (slice 1b keeps it for an attribute with mappings and a table with

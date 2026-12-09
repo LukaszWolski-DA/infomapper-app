@@ -21,7 +21,7 @@ test("S7B-10: every action on a change undoes in one step, the change open again
   // move: the input, the rule and the target's change come back
   const c = card(page, "column_left", "dbo.customers.created_ts");
   await c.getByTestId("change-action-move").click();
-  await chooseOption(c.getByTestId("select-move-target"), { label: "created_on · datetime2(7)" });
+  await chooseOption(c.getByTestId("select-move-target"), { label: "created_on" });
   await c.getByTestId("button-move").click();
   await expectToast(page, /^Mappings moved to/);
   await undo(page);

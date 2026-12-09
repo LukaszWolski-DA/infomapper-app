@@ -75,7 +75,7 @@ export function attributeGroups(index: MappingIndex, p: Pick<PanelContext, "ix" 
       columns: index
         .attributesOf(e.id)
         .filter((a) => !except.has(a.id))
-        .map((a: Attribute) => ({ id: a.id, label: `${a.name}  ${typeWord(a)}` })),
+        .map((a: Attribute) => ({ id: a.id, label: a.name, detail: typeWord(a) })),
     }))
     .filter((g) => g.columns.length);
 }

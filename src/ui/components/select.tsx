@@ -37,6 +37,8 @@ export const SELECT_TEXTS = {
 export interface SelectOption {
   readonly value: string
   readonly label: string
+  /** Slice 49 (Łukasz, 9 December 2026): shown after the label in grey and never searched, e.g. a column's type. */
+  readonly detail?: string
   /** One line under the label (slice 49 step 2b: stereotypes, roles, data types). */
   readonly description?: string
   /** A colour square before the label (concepts). */
@@ -206,7 +208,10 @@ function Select({ value, onValueChange, options, placeholder, disabled, id, clas
             {!chosen && <span className="col-start-1 row-start-1 truncate">{placeholder ?? ""}</span>}
           </span>
         ) : (
-          <span className="min-w-0 flex-1 truncate">{chosen ? chosen.label : (placeholder ?? "")}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {chosen ? chosen.label : (placeholder ?? "")}
+            {chosen?.detail && <span className="ml-2 text-im-ink-3">{chosen.detail}</span>}
+          </span>
         )}
         {CHEVRON}
       </Popover.Trigger>
@@ -431,7 +436,10 @@ function SelectList({
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className={cn("block truncate leading-5", sel && "font-medium")}>{mark(option.label)}</span>
+                  <span className={cn("block truncate leading-5", sel && "font-medium")}>
+                    {mark(option.label)}
+                    {option.detail && <span className="ml-2 font-normal text-im-ink-3">{option.detail}</span>}
+                  </span>
                   {option.description && <span className="block text-small text-im-ink-3">{option.description}</span>}
                 </span>
               </li>
