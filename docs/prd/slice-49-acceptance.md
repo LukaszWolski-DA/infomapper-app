@@ -888,3 +888,73 @@ with its changes, traced, to the screen, median / p95 ms, one sitting each; slic
 Step 2b is accepted.
 - Search in column lists (Łukasz): match the column's name only. The type stays visible after the name in grey and is never matched; "int" no longer lists integer columns. The dot rule stays: "customers.em" matches the group's name before the dot and the column's name after it.
 - Technical (Claude's decisions): build the column-name search above first, as a small commit. Measure S7B-16-changes again on the final code of step 3 (with the catcher's last listener) and report the table as before.
+
+## 16. Step 3: the details panels (9 December 2026)
+
+**First, the column lists' search** (Łukasz's decision above, commit `2a3b7a0`): an option may carry a `detail`, shown
+after its label in grey and never searched; the column and attribute lists (`columnOptions`, `attributeOptions`,
+InfoCube's `attributeGroups`, a change's move targets) give the name as the label and the type as the detail. "int"
+lists no integer column; "customers.em" still works. S7B-05 and S7B-10 choose by the name now.
+
+**What changed (S49-02)**
+- **One density** (`src/ui/components/density.tsx`: `PanelDensity`, `PageDensity`, `useDensity`): the details panel
+  (the inspector's body) draws at "panel": the panels' `TextField` and `TextArea`, the shared `Select` and the type's
+  parameter fields at 28 px with 12.5 px text (`textareaVariants` got the `sm` size), `Segmented` across the panel's
+  width. A dialog is a page again (`DialogContent` wraps its content in `PageDensity`: React's context passes portals).
+  InfoDocumenter's editor and every page stay as they were.
+- **The title** (B5): `Kind` takes `title` and `mono`, drawn as `PANEL_TITLE` (15 px, 600, `ink`, test id
+  `panel-title`) under the kind line, from the stored name: entity, attribute, frame, label, requirement ("{key}
+  {name}"), relationship ("{from} and {to}", was 16 px), source table and column (mono, were a separate `h2`), source
+  system; selection, bundle and "Nothing selected" keep their own `h2` at 15 px; both mapping panels keep their two
+  pills; a note has none. The kind lines' words are unchanged (the PRD's example "Entity · Object" would be new
+  wording; not built).
+- **Sections:** in a panel `Fold` and `Section` are 13 px semibold `ink` with a hairline above; a fold's count is a
+  `Chip` (`fold-count`). Elsewhere (the editor's folds) as before.
+- **Hints:** `Hint` is 12 px `ink-3`; the stereotype's description stands under both fields at the panel's width; the
+  frame's "Stands for" line is a hint.
+- **No text under 12 px in the panels:** 33 places in 16 files (`text-[10px]` to `text-[11.5px]` → `text-small`),
+  `ROW_PHYSICAL`, the kind line, and the `text-label` token 12 px (T1: menus' heads, the picker's, the help page). Left
+  alone: the attribute row's drag grip `⋮⋮` (a glyph, aria-hidden).
+- **Specs:** S20-04 (the checks box after the kind line *and* the title, slice 20's order otherwise kept).
+
+**Screens** (`.data/ui-check/slice-49-panels/`, before and after on the demo at 1,440 px, light: `pair-entity.png`,
+`pair-attribute.png`, `pair-frame.png`, `pair-relationship.png`, `pair-mapping.png`, `pair-source-table.png`).
+
+**ui:check** (`slice-49-step3`, every canvas and star screen, the delete and rich-text dialogs, 1,280 / 1,440 / 1,920
+px, light and dark): 0 overlaps, 0 spills, 0 words run together, 0 past the edge, 0 cut text; the small targets are all
+spaced (WCAG 2.5.8's exception), none reported.
+
+**S7B-16-changes on step 3's code** (with the catcher's listener; to the screen, median / p95 ms):
+
+| View | Switch | Slice 7b | Step 2b final | Step 3 |
+| --- | --- | --- | --- | --- |
+| 100 % | Changes on | 41.4 / 102.9 | 36.2 / 74.8 | 39.3 / 90.3 |
+| 100 % | Changes off | 23.7 / 32.4 | 24.7 / 28.0 | 22.9 / 41.3 |
+| 100 % | Select: import | 30.5 / 45.7 | 38.4 / 64.8 | 41.4 / 89.3 |
+| 100 % | Select: all open | 37.8 / 55.2 | 42.0 / 50.1 | 47.9 / 59.8 |
+| 100 % | Focus on | 36.2 / 46.4 | 33.7 / 53.2 | 33.1 / 80.1 |
+| 100 % | Focus off | 22.5 / 25.3 | 18.2 / 22.7 | 25.2 / 36.0 |
+| 30 % | Changes on | 74.7 / 133.0 | 66.4 / 84.6 | 73.7 / 106.6 |
+| 30 % | Changes off | 24.0 / 32.5 | 23.1 / 33.3 | 23.9 / 30.4 |
+| 30 % | Select: import | 37.6 / 56.8 | 49.9 / 66.4 | 49.1 / 60.0 |
+| 30 % | Select: all open | 64.6 / 78.3 | 71.3 / 92.7 | 74.1 / 91.9 |
+| 30 % | Focus on | 50.9 / 73.8 | 44.0 / 57.0 | 45.0 / 58.5 |
+| 30 % | Focus off | 18.0 / 22.1 | 19.9 / 27.4 | 19.2 / 33.0 |
+
+Every median under the 100 ms bar; the project home's load (information): response 211.7 ms, shown 403.5 ms.
+
+**Where step 1 was wrong or incomplete**
+1. **Fold and Section are shared with InfoDocumenter's editor** (Q4 said "`fields.tsx`"): the new look applies only at
+   the panel's density, so the editor keeps its layout.
+2. **Dialogs inherit a panel's context** through portals: `DialogContent` resets to page density.
+3. **The checks box's place** (slice 20's S20-04) is now after the title.
+4. **Two fields are not the shared input:** the Labels box (34 px, chips inside) and the rich-text Definition's preview
+   keep their heights; making them 28 px would change how they work, not only their size.
+
+**Full run** https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48423316188 on `054b8eb`: **1,196 passed, 0
+failed, 0 flaky, 17 skipped**. Parts (minutes, heap peak MB): 1 10.0 / 1,467; 2 11.9 / 1,231; 3 10.6 / **1,882**; 4 8.9
+/ 1,649; 5 5.6 / 1,390; 6 2.3 / 823; 7 6.4 / 1,478; 8 2.8 / 955; 9 5.3 / 1,491; 10 4.9 / 1,190; 11 5.2 / 1,332; 12 3.6 /
+1,203; 13 3.7 / 1,166; 14 6.0 / 1,332; 15 8.7 / 1,684; 16 8.0 / 1,280; 17 6.0 / 1,287; 18 3.2 / 980; 19 6.7 / 1,181; no
+server restart. **Part 3 above 1,700 MB once** (the run before, 48419671692 on `ebb3fee`, the same code but S20-04:
+1,456 MB; step 2a's: 1,446 MB): under 1,900 MB, so not cut now (the heap rule: cut after two full runs in a row above
+1,700 MB); the next full run decides. The run before (48419671692) failed only S20-04 (item 3 above).
