@@ -882,3 +882,9 @@ with its changes, traced, to the screen, median / p95 ms, one sitting each; slic
   choice-after-undo, S13-08); S36-01 three times in a row (3 × 3 passed); S28-07, S27-02, S46-06 (9 passed).
 - The Postgres smoke specs (`e2e/slice-29`, three files) run in CI's Schema workflow on push.
 - `npm run lint`, `npm run typecheck`, `npm test` (3,083 tests) pass.
+
+### Łukasz's decision on step 2b (9 December 2026)
+
+Step 2b is accepted.
+- Search in column lists (Łukasz): match the column's name only. The type stays visible after the name in grey and is never matched; "int" no longer lists integer columns. The dot rule stays: "customers.em" matches the group's name before the dot and the column's name after it.
+- Technical (Claude's decisions): build the column-name search above first, as a small commit. Measure S7B-16-changes again on the final code of step 3 (with the catcher's last listener) and report the table as before.
