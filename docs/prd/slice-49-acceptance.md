@@ -760,7 +760,7 @@ Technical (Claude's decisions):
 
 **Where step 1 was wrong or incomplete**
 1. **The specs' reads.** Step 1 counted 105 `selectOption` calls, 29 value checks and 53 option reads. Changed: 107
-   `selectOption` calls (105 in specs, 2 in `scripts/ui-check.ts`), 32 value checks and 5 value reads (`inputValue`), 30
+   `selectOption` calls (105 in specs, 2 in `scripts/ui-check.ts`), 32 value checks and 5 value reads (`inputValue`), 40
    option reads in 20 files (the 53 included `option-…` test ids of other lists, InfoCatalog's `<datalist>` and the
    fixtures' `{ option: true }`), and **seven reads of the native select through the DOM that the greps missed**
    (`HTMLSelectElement`, `selectedOptions`, `.options`: `e2e/slice-01a/helpers.ts` `pickOption`, `slice-36/helpers.ts`
@@ -773,7 +773,7 @@ Technical (Claude's decisions):
    step.
 4. **S36-01** took 52 s of its 60 s budget locally (each choice now opens a list); it passed in the full run.
 
-**Checks:** `npm run lint`, `npm run typecheck`, `npm test` (3,086 tests) pass. Full run
+**Checks:** `npm run lint`, `npm run typecheck`, `npm test` (3,081 tests) pass. Full run
 https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48372008926 on `9e8490d`: attempt 1, part 14 never ran
 its tests (the runner failed to install Playwright's browsers, apt exit 100); the failed jobs were rerun in the same run
 (attempt 2, part 14 and the report). Merged report: **1,195 passed, 0 failed, 0 flaky, 17 skipped**. Parts (minutes,
