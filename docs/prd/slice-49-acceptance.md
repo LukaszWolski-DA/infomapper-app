@@ -732,3 +732,52 @@ Business (Łukasz, all as recommended):
 Technical (Claude's decisions):
 - T1, T2, T3, T4, T6: as you proposed.
 - T5: build the small Firefox fallback for the growing definition field (no known limitation).
+
+## 14. Step 2a: the drop-down (9 December 2026)
+
+**What changed**
+- `src/ui/components/select.tsx`: the shared `Select` is a `<button role="combobox">` and a Radix pop-over list box, as
+  Q1 proposed: the chosen option ticked, groups, search from 10 options (`SEARCH_FROM`), the keyboard, no key reaching
+  the canvas while it is open (the window, capture phase), a click outside only closing it (Radix's modal pop-over). The
+  trigger carries `data-value` and `data-label`; each option `data-value`, `data-label` and `data-group`. Props:
+  `value`, `onValueChange`, `options` (options or groups; `description`, `dot`, `disabled`, `title`), `placeholder`,
+  `size`, `fit`. The pure rules (`flatOptions`, `filterOptions`, `typedMatch`, `stepEnabled`) have unit tests
+  (`select.test.ts`).
+- The 46 sites move to it with the same behaviour; `GroupedSelect` is gone (its five fields pass `columnGroups(…)`).
+  No segments, no descriptions and no concept dots yet (step 2b). The look of the closed field is unchanged: the old
+  native select matched `:read-only` as the button does, so both draw the panel's background.
+- **`fit`** (not in step 1): an inline drop-down (the Changes bar, the import review's rename, InfoCatalog's bar and
+  lineage table, the editor's bar, the top bar's language, People's roles) keeps the width of its widest option, as the
+  native select did, so the field does not change width with the choice (at most 60 options; above, the chosen one).
+- **The list lies above every layer, dialogs included (`z-[100]`).** Found by S35-04: the Compare and rich-text dialogs
+  are `z-[90]`; at `z-50` the list opened under the dialog's backdrop.
+- The guard (`tests/control-style-guard.test.ts`): no `<select>` in any `.tsx` file of `src`, `src/ui` included, and no
+  `createElement("select")` (T3: no ESLint rule).
+- `scripts/ui-check.ts`: a `<button role="combobox">` counts as a drop-down; its two `selectOption` calls use the helper.
+- `e2e/choose.ts`: `chooseOption`, `expectChosen`, `expectChosenLabel`, `chosenValue`, `optionsOf`, `optionLabels`,
+  `optionValues`, `expectOptions`. A picker ("Choose a column…") shows no choice after it acts, so `chooseOption` waits
+  only for the list to close there.
+
+**Where step 1 was wrong or incomplete**
+1. **The specs' reads.** Step 1 counted 105 `selectOption` calls, 29 value checks and 53 option reads. Changed: 107
+   `selectOption` calls (105 in specs, 2 in `scripts/ui-check.ts`), 32 value checks and 5 value reads (`inputValue`), 30
+   option reads in 20 files (the 53 included `option-…` test ids of other lists, InfoCatalog's `<datalist>` and the
+   fixtures' `{ option: true }`), and **seven reads of the native select through the DOM that the greps missed**
+   (`HTMLSelectElement`, `selectedOptions`, `.options`: `e2e/slice-01a/helpers.ts` `pickOption`, `slice-36/helpers.ts`
+   `chosenText` and `optionTexts`, `S25-03`, `S28-07`, and the MEASURE-only `S7B-16-changes`). In all, 74 files under
+   `e2e/` changed (step 1 said about 88 would; the 88 counted files that only name a test id).
+2. **S28-07** counted every button inside a `role="group"` as a segment; the figure size option's group now holds two
+   drop-down buttons. The check leaves out `[data-slot="select"]`.
+3. **S7B-16-changes** (MEASURE only, not in the full run) timed a choice by setting the native select's value; it now
+   opens the list before the time starts and clicks the option, so only the choice is timed as before. Not run in this
+   step.
+4. **S36-01** took 52 s of its 60 s budget locally (each choice now opens a list); it passed in the full run.
+
+**Checks:** `npm run lint`, `npm run typecheck`, `npm test` (3,086 tests) pass. Full run
+https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48372008926 on `9e8490d`: attempt 1, part 14 never ran
+its tests (the runner failed to install Playwright's browsers, apt exit 100); the failed jobs were rerun in the same run
+(attempt 2, part 14 and the report). Merged report: **1,195 passed, 0 failed, 0 flaky, 17 skipped**. Parts (minutes,
+heap peak MB): 1 11.2 / 1,501; 2 8.1 / **1,533**; 3 13.7 / 1,446; 4 11.4 / 1,422; 5 5.2 / 1,382; 6 3.7 / 1,030; 7 5.7 /
+1,460; 8 2.6 / 884; 9 8.1 / 1,373; 10 5.3 / 1,292; 11 4.8 / 1,362; 12 5.2 / 932; 13 3.4 / 1,294; 14 4.8 / 1,426; 15
+11.3 / 1,449; 16 6.4 / 1,464; 17 5.5 / 1,226; 18 2.3 / 949; 19 7.4 / 1,344; no server restart; every part under the
+heap rule's 1,700 MB.
