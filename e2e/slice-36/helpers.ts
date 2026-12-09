@@ -34,12 +34,10 @@ export const optionTexts = (select: Locator): Promise<string[]> => optionLabels(
  * it is lost (the mode is the session's, read after hydration). Then the first layout.
  */
 export async function exactPages(page: Page): Promise<void> {
-  const mode = page.getByTestId("select-preview-mode");
-  await expect(async () => {
-    await chooseOption(mode, "auto");
-    await chooseOption(mode, "exact");
-    expect(await page.evaluate(() => sessionStorage.getItem("infomapper:document-preview"))).toBe("exact");
-  }).toPass({ timeout: 20_000 });
+  // slice 49: the drop-down opens only once the page has hydrated, and `chooseOption` presses until it does, so one
+  // choice is enough (the native select took a choice before hydration and lost it: "auto" and "exact" again and again)
+  await chooseOption(page.getByTestId("select-preview-mode"), "exact");
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("infomapper:document-preview"))).toBe("exact");
   await expect(page.getByTestId("document-pages")).toHaveAttribute("data-shown", "pages", { timeout: 30_000 });
   await laidOut(page);
 }

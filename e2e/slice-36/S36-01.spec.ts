@@ -9,7 +9,9 @@ import {
   changeDb,
   chosenText,
   DEMO_BASELINE,
+  documentFromBaseline,
   expectVersion,
+  formUrl,
   laidOut,
   liveEntity,
   marginContent,
@@ -31,7 +33,9 @@ test.use({ seed: "full" });
 const NOTE = "Tables and diagrams come from the baseline as it was taken. Label canvases are not drawn from a baseline.";
 const HINT = "A baseline gives the same document every time; the live model always shows today.";
 
-test("S36-01: New document from it, the model as it was taken, the footer, the switch at any time", async ({ page }) => {
+// Slice 49 (Łukasz's step 2a answer): one test became two, the switch at any time on its own, so each stays well inside
+// the 60 s budget with the design system's drop-down (each choice opens its list; the editor lays out its pages after it).
+test("S36-01: New document from it, the model as it was taken, the footer", async ({ page }) => {
   await signInAs(page, "Łukasz");
   await openBaselines(page);
   await rowNamed(page, STAGE_1).getByTestId("button-baseline-new-document").click();
@@ -68,10 +72,23 @@ test("S36-01: New document from it, the model as it was taken, the footer, the s
   expect(dictionary).not.toContain("Client");
   await expect(page.getByTestId("button-print")).toBeEnabled();
   await expect(page.getByTestId("button-markdown")).toBeEnabled();
+});
+
+test("S36-01: the switch at any time: the list, the live model, another baseline and back, the draft mark", async ({ page }) => {
+  // a document from the first baseline, made as "New document from it" makes it; the live model renamed afterwards
+  const id = await documentFromBaseline(DEMO_BASELINE.id);
+  const name = `Documentation of “${STAGE_1}”`;
+  const stored = (await storedDocument(name))!;
+  expect(stored.id).toBe(id);
+  await changeDb((db) => {
+    liveEntity(db, "Customer").name = "Client";
+  });
 
   // the list: the live model, then each baseline newest first
   const second = await takeBaseline("Stage 2 sign-off");
-  await page.reload();
+  await signInAs(page, "Łukasz");
+  await page.goto(formUrl(id));
+  await expect(page.getByTestId("page-document-editor")).toBeVisible();
   await exactPages(page);
   const options = await optionTexts(modelState(page));
   expect(options[0]).toBe("Live model (changes as people work)");

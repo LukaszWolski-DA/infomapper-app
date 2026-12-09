@@ -50,10 +50,15 @@ export async function chooseOption(field: Locator, choice: Choice): Promise<void
   const picker = (await field.getAttribute("data-label")) === "";
   // the keyboard's way, as a person who knows it (S36-01, Łukasz's step 2a answer): ↓ opens the list on the active
   // option, the arrows step over disabled ones, Enter chooses; no click waits for the list's place to settle
-  await field.focus();
-  await field.press("ArrowDown");
+  // a press before the page has hydrated opens nothing: press again until the list is there
   const list = selectList(field);
-  await expect(list).toBeVisible();
+  await expect(async () => {
+    if (!(await list.isVisible())) {
+      await field.focus();
+      await field.press("ArrowDown");
+    }
+    await expect(list).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
   await field.page().waitForFunction(() => !!document.activeElement?.closest('[data-testid="select-list"]'));
   const option = optionOf(list, choice);
   const value = await option.getAttribute("data-value");
