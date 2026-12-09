@@ -8,7 +8,7 @@
 import { useState, type FormEvent } from "react";
 import { createInvitationAction, createResetLinkAction, renewInvitationAction, revokeInvitationAction } from "@/app/_actions/people";
 import { useAction } from "@/app/_components/use-action";
-import { ROLE_LABEL } from "@/app/_lib/roles";
+import { ROLE_DESCRIPTION, ROLE_LABEL } from "@/app/_lib/roles";
 import type { InvitationRole } from "@/domain/types";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/ui/components/dialog";
 import { useToast } from "@/ui/components/toast";
@@ -134,7 +134,7 @@ export function InvitePersonBox({ workspaceId, ready, notReadyText }: { workspac
             </span>
           )}
         </label>
-        <Select size="sm" fit data-testid="select-invite-role" disabled={!ready} aria-label="Role" className={inputClass} value={role} onValueChange={(v) => setRole(v as InvitationRole)} options={ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))} />
+        <Select size="sm" fit data-testid="select-invite-role" disabled={!ready} aria-label="Role" className={inputClass} value={role} onValueChange={(v) => setRole(v as InvitationRole)} options={ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r], description: ROLE_DESCRIPTION[r] }))} />
         <button type="submit" data-testid="button-create-invitation" className={primaryClass} disabled={pending || !ready} title={ready ? undefined : notReadyText}>
           Create invitation link
         </button>

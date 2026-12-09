@@ -13,7 +13,7 @@
 
 import { DATA_VAULT_MODE_TEXT, dataVaultOffMessage } from "@/domain/model/classifications";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { CONVENTIONS_TAB, workspaceHref } from "@/app/_lib/paths";
 import { DOC_LANGUAGE_OPTIONS } from "@/ui/doc-languages";
 import type { DocLanguage } from "@/domain/types";
@@ -26,7 +26,7 @@ import { NAME_REQUIRED } from "@/domain/validation";
 import { useToast } from "@/ui/components/toast";
 import { cn } from "@/ui/lib/utils";
 import { inputVariants, textareaVariants } from "@/ui/components/input";
-import { Select } from "@/ui/components/select";
+import { Segmented } from "@/ui/components/segmented";
 import { HelpTerm } from "@/ui/help-term";
 
 
@@ -152,15 +152,18 @@ export function SettingsForm({
           />
           <DraftLine mark={descriptionMark} onUse={descriptionTake} onKeep={descriptionKeep} />
         </Field>
-        <Field label="Documentation language">
-          <Select
-            data-testid="select-workspace-language"
-            value={language.value}
-            disabled={dis}
-            onValueChange={(v) => language.choose(v as DocLanguage)}
-            options={LANGUAGES.map(([value, label]) => ({ value, label }))}
-          />
-        </Field>
+        <GroupField label="Documentation language">
+          {(labelledBy) => (
+            <Segmented
+              testId="seg-workspace-language"
+              labelledBy={labelledBy}
+              value={language.value}
+              disabled={dis}
+              onChange={(v) => language.choose(v)}
+              options={LANGUAGES}
+            />
+          )}
+        </GroupField>
       </div>
 
       <div className="rounded-lg bg-im-surface px-4 py-3.5 shadow-[0_0_0_1px_var(--im-line)]">
@@ -265,6 +268,19 @@ function ConceptColourLine({ workspaceId, concept, editable }: { workspaceId: st
           />
         ))}
       </div>
+    </div>
+  );
+}
+
+/** A field whose control is a group (segments, slice 49): its label names the group, and a click on it chooses nothing. */
+function GroupField({ label, children }: { label: string; children: (labelledBy: string) => React.ReactNode }) {
+  const id = useId();
+  return (
+    <div className="mt-3">
+      <span id={id} className="mb-1 block text-[11.5px] text-im-ink-3">
+        {label}
+      </span>
+      {children(id)}
     </div>
   );
 }

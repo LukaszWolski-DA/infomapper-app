@@ -16,7 +16,7 @@ const ORDER = [
   "badge-sharing",
   "text-pages",
   "select-preview-mode",
-  "select-preview-zoom",
+  "seg-preview-zoom",
   "button-print",
   "button-markdown",
   "group-save",

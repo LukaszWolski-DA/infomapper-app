@@ -123,7 +123,7 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
             disabled={!p.editable}
             data-testid="select-frame-concept"
             onValueChange={(v) => concept.choose(v)}
-            options={[...ix.model.concepts].sort((a, b) => a.sort_order - b.sort_order).map((c) => ({ value: c.id, label: c.name }))}
+            options={[...ix.model.concepts].sort((a, b) => a.sort_order - b.sort_order).map((c) => ({ value: c.id, label: c.name, dot: c.color }))}
           />
         </Field>
       )}

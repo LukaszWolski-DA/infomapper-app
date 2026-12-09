@@ -46,7 +46,7 @@ test("S27-02: Adjusted's rows, line kinds and status marks against As on the can
   expect(asOnCanvas).toContain(">REQ-104</text>");
   await expect(entry.getByTestId("select-figure-rows")).toHaveCount(0);
 
-  const adjusted = await choose(page, () => chooseOption(entry.getByTestId("select-figure-view"), "custom"));
+  const adjusted = await choose(page, () => chooseOption(entry.getByTestId("seg-figure-view"), "custom"));
   expect(await stored()).toMatchObject({ view: "custom" });
   expect(adjusted).not.toContain(">REQ-104</text>");
   await expectChosen(entry.getByTestId("select-figure-rows"), "canvas");
@@ -75,7 +75,7 @@ test("S27-02: Adjusted's rows, line kinds and status marks against As on the can
   expect(await stored()).toMatchObject({ view: "custom", rows: "all", lines: { rel: false, map: false, src: false, cube: true }, status: false });
 
   // back to As on the canvas: the canvas's own rows, lines and marks again
-  const back = await choose(page, () => chooseOption(entry.getByTestId("select-figure-view"), "canvas"));
+  const back = await choose(page, () => chooseOption(entry.getByTestId("seg-figure-view"), "canvas"));
   expect(back).toBe(asOnCanvas);
 });
 

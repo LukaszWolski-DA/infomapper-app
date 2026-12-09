@@ -17,9 +17,9 @@ test("S26-09: a document in German in a Polish workspace", async ({ page }) => {
   const doc = (await storedDocument(SHARED))!;
   await openEditor(page, formUrl(doc.id));
   // the seeded document follows the workspace: Polish, shown as the language in effect
-  await expectChosen(page.getByTestId("select-style-language"), "pl");
+  await expectChosen(page.getByTestId("seg-style-language"), "pl");
   await expect(page.locator('[data-testid="document-host"] h2[id]').first()).toHaveText(/Wprowadzenie$/);
-  await chooseOption(page.getByTestId("select-style-language"), "de");
+  await chooseOption(page.getByTestId("seg-style-language"), "de");
   await expect.poll(async () => (await storedDocument(SHARED))!.style.language).toBe("de");
 
   await savesSettled(page);
@@ -43,7 +43,7 @@ test("S26-09: a recipe stored before slice 26 opens in the workspace's language"
   await signInAs(page, "Łukasz");
   const doc = (await storedDocument(SHARED))!;
   await openEditor(page, formUrl(doc.id));
-  await expectChosen(page.getByTestId("select-style-language"), "pl");
+  await expectChosen(page.getByTestId("seg-style-language"), "pl");
   await page.goto(viewUrl(doc.id));
   await laidOut(page);
   expect(await headings(page)).toEqual(["1Wprowadzenie", "2Słownik danych"]);

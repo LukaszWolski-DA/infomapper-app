@@ -31,8 +31,8 @@ test("S26-07: the dictionary's three layouts and long definitions, chosen in the
   // slice 28 (findings 4, 8): the Layout by its short labels ("Definition as a column", "One block per attribute",
   // "Definition under each row" before)
   await page.getByTestId("seg-dict-layout").getByRole("button", { name: "Column", exact: true }).click();
-  await expect(page.getByTestId("select-dict-definitionWidth")).toBeVisible();
-  await chooseOption(page.getByTestId("select-dict-definitionWidth"), "50");
+  await expect(page.getByTestId("seg-dict-definitionWidth")).toBeVisible();
+  await chooseOption(page.getByTestId("seg-dict-definitionWidth"), "50");
   await expect.poll(async () => (await storedDocument(SHARED))!.sections[0]!.options.definitionWidth).toBe(50);
   await expect(host.locator("table.dt.fixed col").nth(2)).toHaveAttribute("style", /width: 50%/);
   await expect(host.locator("tr.ddr")).toHaveCount(0);

@@ -15,7 +15,7 @@ import { cn } from "@/ui/lib/utils";
 import { buttonVariants } from "@/ui/components/button";
 import { inputVariants } from "@/ui/components/input";
 import { FIELD_LABEL } from "@/ui/components/field";
-import { Select } from "@/ui/components/select";
+import { Segmented } from "@/ui/components/segmented";
 
 // slice 37 (step 5): the shared field and button
 const input = cn(inputVariants(), "px-2");
@@ -98,10 +98,19 @@ export function NewOrganizationDialog({ onClose }: { onClose: () => void }) {
                 )}
               </label>
             ))}
-            <label className="block">
-              <span className={FIELD_LABEL}>{DOC_LANGUAGE_LABEL}</span>
-              <Select data-testid="select-new-organization-workspaceLanguage" value={form.workspaceLanguage ?? DOC_LANGUAGE_OPTIONS[0]![0]} onValueChange={(v) => setForm({ ...form, workspaceLanguage: v })} options={DOC_LANGUAGE_OPTIONS.map(([value, label]) => ({ value, label }))} />
-            </label>
+            {/* slice 49 (S49-01): a fixed choice of three as segments; a group in a <div>, so a click on its label chooses nothing */}
+            <div className="block">
+              <span id="label-new-organization-language" className={FIELD_LABEL}>
+                {DOC_LANGUAGE_LABEL}
+              </span>
+              <Segmented
+                testId="seg-new-organization-workspaceLanguage"
+                labelledBy="label-new-organization-language"
+                value={form.workspaceLanguage ?? DOC_LANGUAGE_OPTIONS[0]![0]}
+                onChange={(v) => setForm({ ...form, workspaceLanguage: v })}
+                options={DOC_LANGUAGE_OPTIONS}
+              />
+            </div>
             {message && (
               <p role="alert" data-testid="message-start" className="text-im-warn">
                 {message}

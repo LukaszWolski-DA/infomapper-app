@@ -8,13 +8,15 @@ import { BUILTIN_TEXTS } from "../../src/domain/model/classifications";
 import { expect, test } from "./fixtures";
 import { builtinOfWorkspace, conventionsUrl, definitionInput, expectToast, hydrated, openConventions, rowOf, settingsTabUrl, workspaceNamed } from "./helpers";
 
-import { chooseOption, expectChosen, expectOptions } from "../choose";
+import { chooseOption, expectChosen, expectOptions, optionsOf } from "../choose";
 test("S23-05: a Polish workspace from the top bar; changing its language later renames nothing", async ({ page }) => {
   await openConventions(page);
   await page.getByTestId("switcher-workspace").click();
-  await expectChosen(page.getByTestId("select-new-workspace-language"), "en");
-  await expectOptions(page.getByTestId("select-new-workspace-language"), ["English", "Polski", "Deutsch"]);
-  await chooseOption(page.getByTestId("select-new-workspace-language"), "pl");
+  await expectChosen(page.getByTestId("seg-new-workspace-language"), "en");
+  // slice 49 (T2): short segments, the full names as their titles
+  await expectOptions(page.getByTestId("seg-new-workspace-language"), ["EN", "PL", "DE"]);
+  expect((await optionsOf(page.getByTestId("seg-new-workspace-language"))).map((o) => o.title)).toEqual(["English", "Polski", "Deutsch"]);
+  await chooseOption(page.getByTestId("seg-new-workspace-language"), "pl");
   await page.getByTestId("input-new-workspace").fill("Hurtownia");
   await page.getByTestId("input-new-workspace").press("Enter");
   await expectToast(page, "Created the workspace Hurtownia.");
@@ -31,7 +33,7 @@ test("S23-05: a Polish workspace from the top bar; changing its language later r
   // the language changed in the settings: no name or definition changes
   await page.goto(settingsTabUrl(ws.id));
   await hydrated(page);
-  await chooseOption(page.getByTestId("select-workspace-language"), "de");
+  await chooseOption(page.getByTestId("seg-workspace-language"), "de");
   await expectToast(page, "Settings saved.");
   await expect.poll(async () => (await workspaceNamed("Hurtownia"))?.doc_language).toBe("de");
   expect(await builtinOfWorkspace(ws.id, "BK")).toMatchObject({ name: "Klucz biznesowy", definition: BUILTIN_TEXTS.pl.BK.definition, version: 1 });
@@ -40,10 +42,10 @@ test("S23-05: a Polish workspace from the top bar; changing its language later r
 test("S23-05: a German first workspace from the start page's organization form", async ({ page }) => {
   await page.goto("/sign-in");
   const form = page.getByTestId("panel-create-organization");
-  await expectChosen(form.getByTestId("select-create-workspaceLanguage"), "en");
+  await expectChosen(form.getByTestId("seg-create-workspaceLanguage"), "en");
   const values = { organizationName: "Deutsche Org", name: "Jan Test", email: "jan@example.com", password: "correct horse", passwordAgain: "correct horse", workspaceName: "Lager" };
   for (const [key, value] of Object.entries(values)) await page.getByTestId(`input-create-${key}`).fill(value);
-  await chooseOption(form.getByTestId("select-create-workspaceLanguage"), "de");
+  await chooseOption(form.getByTestId("seg-create-workspaceLanguage"), "de");
   await form.getByTestId("button-create-continue").click();
   await form.getByTestId("button-create").click();
   await expectToast(page, "Created Deutsche Org with an empty first workspace.");

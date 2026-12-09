@@ -89,7 +89,7 @@ test.describe("InfoDocumenter", () => {
     expect(await pageColours(page)).toEqual(light);
     expect(await options()).not.toBe(optionsLight);
     // a native control in the editor follows the choice; the pages keep theirs
-    expect(await colorSchemeOf(page, '[data-testid="select-preview-zoom"]')).toBe("dark");
+    expect(await colorSchemeOf(page, '[data-testid="seg-preview-zoom"]')).toBe("dark");
 
     // the print preview (the document page) is laid out light under Dark too
     await page.goto(viewUrl(doc.id));

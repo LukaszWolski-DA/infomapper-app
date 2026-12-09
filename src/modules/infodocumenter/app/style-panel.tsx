@@ -117,15 +117,15 @@ export function StylePanel({
         {(f) => (
         <Choice version={version} stored={style.language ?? workspaceLanguage} save={(v) => save({ language: v })}>
           {(value, pick) => (
-            <Select
-              id={f.id}
-              aria-describedby={f.hintId}
-              data-testid="select-style-language"
+            // slice 49 (S49-01): a fixed choice of three as segments
+            <Seg
+              testId="seg-style-language"
+              labelledBy={f.labelId}
+              describedBy={f.hintId}
               value={value}
               disabled={readOnly}
-              onValueChange={(v) => pick(v as DocLanguage)}
-              className={selectClass}
-              options={(Object.keys(T.languages) as DocLanguage[]).map((l) => ({ value: l, label: T.languages[l] }))}
+              onChange={(v) => pick(v)}
+              options={(Object.keys(T.languages) as DocLanguage[]).map((l) => [l, T.languages[l]] as const)}
             />
           )}
         </Choice>
@@ -192,15 +192,15 @@ export function StylePanel({
         {(f) => (
         <Choice version={version} stored={style.smallestPt} save={(v) => save({ smallestPt: v })}>
           {(value, pick) => (
-            <Select
-              id={f.id}
-              aria-describedby={f.hintId}
-              data-testid="select-style-smallestPt"
+            // slice 49 (S49-01): a fixed choice of four as segments
+            <Seg
+              testId="seg-style-smallestPt"
+              labelledBy={f.labelId}
+              describedBy={f.hintId}
               value={String(value)}
               disabled={readOnly}
-              onValueChange={(v) => pick(Number(v) as DocumentStyle["smallestPt"])}
-              className={selectClass}
-              options={SMALLEST_PT.map((n) => ({ value: String(n), label: `${n} pt` }))}
+              onChange={(v) => pick(Number(v) as DocumentStyle["smallestPt"])}
+              options={SMALLEST_PT.map((n) => [String(n), `${n} pt`] as const)}
             />
           )}
         </Choice>

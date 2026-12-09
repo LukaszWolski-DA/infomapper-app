@@ -58,10 +58,12 @@ test("S28-07: figure selects show their whole choice; every segment group is on 
     await expect(page.locator(`[data-testid="panel-section"][data-section="${type}"]`)).toBeVisible();
     expect(await fitOf(page), type).toEqual({ cut: [], wraps: [] });
   }
-  // Diagrams: view and orientation on one row, the size on its own; the entry has its padding (F6)
+  // Diagrams: since slice 49 the view's two segments, the orientation's drop-down and the size's each on a row of their
+  // own; the entry has its padding (F6)
   await rowOfType(page, "diagrams").click();
   const entry = page.getByTestId("figure-entry").first();
-  await expect(entry.getByTestId("figure-row-view").locator('[data-slot="select"]')).toHaveCount(2);
+  await expect(entry.getByTestId("figure-row-view").getByTestId("seg-figure-view")).toHaveCount(1);
+  await expect(entry.getByTestId("figure-row-orientation").locator('[data-slot="select"]')).toHaveCount(1);
   await expect(entry.getByTestId("figure-row-size").locator('[data-slot="select"]')).toHaveCount(1);
   expect(await entry.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe("8px");
   // the dictionary's Layout and the long texts with their short labels, the full sentence in the hint

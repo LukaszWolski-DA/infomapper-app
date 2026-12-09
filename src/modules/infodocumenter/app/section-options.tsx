@@ -49,7 +49,8 @@ type FieldSpec =
   | { kind: "check"; key: string; label: string }
   | { kind: "checks"; key: string; label?: string; items: Pairs; hint?: string }
   | { kind: "seg"; key: string; label: string; items: Pairs; hints?: Readonly<Record<string, string>> }
-  | { kind: "select"; key: string; label: string; items: readonly (readonly [number, string])[]; hint?: string }
+  /** Slice 49 (S49-01): `segments` draws a fixed choice of two to four as segments; the value saved is the number. */
+  | { kind: "select"; key: string; label: string; items: readonly (readonly [number, string])[]; hint?: string; segments?: true }
   /** Slice 36: a select of ids, "" for null (a changes section's "Compared with"); a stored id not offered shows `gone`. */
   | { kind: "choice"; key: string; label: string; items: Pairs; gone: string; hint?: string }
   | { kind: "text"; key: string; label: string; placeholder: string; hint: string }
@@ -192,7 +193,7 @@ const SPECS: Record<string, Spec> = {
         cards: "One block per attribute: properties on one line, the definition as a paragraph. Reads well for the business.",
       },
     },
-    o.layout === "column" && { kind: "select", key: "definitionWidth", label: "Width of the definition column", items: DEFINITION_WIDTHS.map((w) => [w, `${w} %`] as const) },
+    o.layout === "column" && { kind: "select", key: "definitionWidth", label: "Width of the definition column", items: DEFINITION_WIDTHS.map((w) => [w, `${w} %`] as const), segments: true },
     {
       kind: "select",
       key: "longDefinitions",
@@ -290,7 +291,7 @@ const SPECS: Record<string, Spec> = {
       hint: "The definition check follows ISO/IEC 11179's advice: a definition says what the thing is, in more words than its name.",
     },
     { kind: "check", key: "list", label: "List the open items under the summary" },
-    { kind: "select", key: "max", label: "Items listed per check", items: [5, 10, 25, 100].map((n) => [n, String(n)] as const) },
+    { kind: "select", key: "max", label: "Items listed per check", items: [5, 10, 25, 100].map((n) => [n, String(n)] as const), segments: true },
   ],
   conv: (_o, cx) => [
     { kind: "check", key: "notation", label: "Relationship notation (follows the document's notation)" },
@@ -402,7 +403,18 @@ export function SectionOptions(props: {
               <Field key={`${id}-${i}`} label={f.label} hint={f.hint}>
                 {(ids) => (
                 <Choice version={version} stored={Number(o[f.key])} save={(v) => save({ [f.key]: v })}>
-                  {(value, pick) => (
+                  {(value, pick) =>
+                    f.segments ? (
+                      <Seg
+                        testId={`seg-${type}-${f.key}`}
+                        labelledBy={ids.labelId}
+                        describedBy={ids.hintId}
+                        value={String(value)}
+                        options={f.items.map(([v, l]) => [String(v), l] as const)}
+                        disabled={readOnly}
+                        onChange={(v) => pick(Number(v))}
+                      />
+                    ) : (
                     <Select
                       id={ids.id}
                       aria-describedby={ids.hintId}
@@ -413,7 +425,8 @@ export function SectionOptions(props: {
                       className="px-2"
                       options={f.items.map(([v, l]) => ({ value: String(v), label: l }))}
                     />
-                  )}
+                    )
+                  }
                 </Choice>
                 )}
               </Field>

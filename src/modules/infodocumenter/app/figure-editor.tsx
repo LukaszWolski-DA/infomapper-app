@@ -15,6 +15,7 @@ import { cn } from "@/ui/lib/utils";
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { buttonVariants } from "@/ui/components/button";
 import { Select } from "@/ui/components/select";
+import { Segmented } from "@/ui/components/segmented";
 
 type Answer = ReturnType<ReturnType<typeof useAction>["saveRow"]>;
 
@@ -156,9 +157,21 @@ export function FigureEditor(props: {
             </div>
             {f.on ? (
               <>
-                {/* slice 28 (F2): view and orientation on one row, the size on its own (its longest choice needs the width) */}
+                {/* slice 28 (F2): the size on its own row (its longest choice needs the width); slice 49: the view's two segments
+                    on their own row too, since the orientation beside them no longer shows its whole choice at 340 px */}
                 <div className="mt-1.5 flex gap-1" data-testid="figure-row-view">
-                  {sel("view", FIGURE_TEXTS.views)}
+                  {/* slice 49 (S49-01): View, a fixed choice of two, as segments; Orientation and Rows stay drop-downs (B4) */}
+                  <Segmented
+                    testId="seg-figure-view"
+                    ariaLabel={FIGURE_TEXTS.names.view}
+                    value={f.view}
+                    disabled={readOnly}
+                    onChange={(v) => change(i, { view: v } as Partial<FigureEntry>)}
+                    options={FIGURE_TEXTS.views}
+                    className="flex-none"
+                  />
+                </div>
+                <div className="mt-1 flex gap-1" data-testid="figure-row-orientation">
                   {sel("orientation", FIGURE_TEXTS.orientations)}
                 </div>
                 <div className="mt-1 flex gap-1" data-testid="figure-row-size">

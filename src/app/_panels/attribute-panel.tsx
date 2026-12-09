@@ -20,7 +20,7 @@ import type { UpdateAttributeInput } from "@/domain/commands/attribute";
 import { copiesBelow, copiesStopFollowing } from "@/domain/model/copies";
 import { attributeCopiesImpact } from "@/domain/model/impact";
 import { checkMappingTypes } from "@/domain/model/type-check";
-import { LOGICAL_TYPES, type Attribute, type LogicalType } from "@/domain/types";
+import { LOGICAL_TYPE_DESCRIPTION, LOGICAL_TYPES, type Attribute, type LogicalType } from "@/domain/types";
 import { useToast } from "@/ui/components/toast";
 import { RichTextField } from "@/ui/rich-text/rich-text-field";
 import { Actions, attributeDeleteParts, ConfirmDelete, Field, Flag, columnGroups, Hint, fieldKey, Kind, Li, Note, Fold, LongList, TextField, TypeDot, useChoice, useDraft, DraftLine, type FieldSave } from "./fields";
@@ -216,7 +216,7 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
             className="min-w-[120px] flex-1 basis-[120px]"
             data-testid="select-attribute-type"
             onValueChange={(v) => dataType.choose(v as LogicalType)}
-            options={LOGICAL_TYPES.map((t) => ({ value: t, label: t }))}
+            options={LOGICAL_TYPES.map((t) => ({ value: t, label: t, description: LOGICAL_TYPE_DESCRIPTION[t] }))}
           />
           {a.data_type === "string" && (
             <ParamField key={fieldKey(a.id, "length")} version={a.version} label="Length" value={a.type_length} disabled={!followEditable} onSave={(n) => saveType({ length: n })} testId="input-type-length" />

@@ -31,8 +31,9 @@ test("S0-06: a reviewer gets no way to create projects or edit settings, and the
   await page.keyboard.press("Escape");
 
   await page.getByTestId("tab-settings").click();
-  for (const id of ["input-workspace-name", "input-workspace-client", "input-workspace-description", "select-workspace-language", "checkbox-dv2", "checkbox-four-eyes"]) {
-    await expect(page.getByTestId(id)).toBeDisabled();
+  for (const id of ["input-workspace-name", "input-workspace-client", "input-workspace-description", "seg-workspace-language", "checkbox-dv2", "checkbox-four-eyes"]) {
+    // slice 49: the language is a group of segments, each of them disabled
+    await expect(id.startsWith("seg-") ? page.getByTestId(id).locator("button").first() : page.getByTestId(id)).toBeDisabled();
   }
 
   // Direct calls, bypassing the UI

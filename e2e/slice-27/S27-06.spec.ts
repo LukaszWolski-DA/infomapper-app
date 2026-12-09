@@ -90,7 +90,7 @@ test("S27-06: the smallest names in the style, 5 to 8 pt; a figure whose names f
 
   // the style's choices and its hint
   await page.getByTestId("row-editor-document").click();
-  const select = page.getByTestId("select-style-smallestPt");
+  const select = page.getByTestId("seg-style-smallestPt");
   await expectOptions(select, ["5 pt", "6 pt", "7 pt", "8 pt"]);
   const n = await layouts(page);
   await chooseOption(select, "8");

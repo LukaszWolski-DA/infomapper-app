@@ -483,24 +483,16 @@ export function DocumentEditor(props: EditorProps) {
         <Select
           size="sm"
           aria-label="Preview pages"
-          title={PREVIEW_TEXTS.modeTitle}
           data-testid="select-preview-mode"
           value={mode}
           fit
           onValueChange={(v) => setMode(v as PreviewMode)}
           className={selectClass}
-          options={PREVIEW_TEXTS.modes.map(([value, label]) => ({ value, label }))}
+          // slice 49 (B3): each mode's line from what was the field's title
+          options={PREVIEW_TEXTS.modes.map(([value, label]) => ({ value, label, description: PREVIEW_TEXTS.modeDescriptions[value] }))}
         />
-        <Select
-          size="sm"
-          fit
-          aria-label="Preview zoom"
-          data-testid="select-preview-zoom"
-          value={zoom}
-          onValueChange={(v) => setZoom(v as PreviewZoom)}
-          className={selectClass}
-          options={PREVIEW_TEXTS.zooms.map(([value, label]) => ({ value, label }))}
-        />
+        {/* slice 49 (B3): a fixed choice of three as segments */}
+        <Seg testId="seg-preview-zoom" ariaLabel="Preview zoom" value={zoom} onChange={setZoom} options={PREVIEW_TEXTS.zooms} />
         {/* slice 36 (B3.5, F17): nothing is printed or exported from a baseline that is gone, nor before the source's model came */}
         <button
           type="button"

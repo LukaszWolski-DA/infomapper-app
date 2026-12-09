@@ -72,7 +72,7 @@ export function DeleteConceptDialog({
                     value={moveTo}
                     onValueChange={setMoveTo}
                     data-testid="select-move-to"
-                    options={others.map((o) => ({ value: o.id, label: o.name }))}
+                    options={others.map((o) => ({ value: o.id, label: o.name, dot: o.color }))}
                   />
                 </label>
               </>

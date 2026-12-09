@@ -123,7 +123,7 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
             disabled={!p.editable}
             data-testid="select-entity-stereotype"
             onValueChange={(v) => stereotype.choose(v)}
-            options={stereotypeOptions.map((s) => ({ value: s.code, label: s.name, title: s.definition ?? undefined }))}
+            options={stereotypeOptions.map((s) => ({ value: s.code, label: s.name, description: s.definition ?? undefined }))}
           />
           {stereotypeDefinition && (
             <div className="mt-1 text-[11.5px] leading-[1.35] text-im-ink-3" data-testid="text-entity-stereotype-definition">
@@ -140,7 +140,7 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
             disabled={!p.editable}
             data-testid="select-entity-concept"
             onValueChange={(v) => concept.choose(v)}
-            options={ix.model.concepts.map((c) => ({ value: c.id, label: c.name }))}
+            options={ix.model.concepts.map((c) => ({ value: c.id, label: c.name, dot: c.color }))}
           />
         </Field>
       </div>

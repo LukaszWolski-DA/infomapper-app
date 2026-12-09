@@ -71,7 +71,8 @@ test("S24-03: rename Link and define it: one undo step each; the names change, t
   await expectChosen(select, "link");
   await expectChosenLabel(select, "Association");
   await expectOptions(select, ["Object", "Association", "Dictionary", "Context", "Informative"]);
-  expect((await optionsOf(select)).find((o) => o.value === "link")?.title).toBe(DEFINITION);
+  // slice 49 (S49-01): the definition is the option's line under its name
+  expect((await optionsOf(select)).find((o) => o.value === "link")?.description).toBe(DEFINITION);
   await expect(page.getByTestId("text-entity-stereotype-definition")).toHaveText(DEFINITION);
   // choosing another writes its code and shows its definition
   await chooseOption(select, "context");

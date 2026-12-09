@@ -1,6 +1,6 @@
 // Slice 49 (S49-01, step 2a): the drop-down's pure rules: its options in order, the search, a typed prefix, the steps.
 import { describe, expect, it } from "vitest";
-import { filterOptions, flatOptions, SEARCH_FROM, stepEnabled, typedMatch, type SelectItems } from "./select";
+import { filterOptions, flatOptions, SEARCH_FROM, searchOf, stepEnabled, typedMatch, type SelectItems } from "./select";
 
 const ITEMS: SelectItems = [
   { value: "", label: "None" },
@@ -19,12 +19,27 @@ describe("the drop-down's options (S49-01)", () => {
     ]);
   });
 
-  it("searches the label and the group's label, case and extra spaces ignored", () => {
-    expect(filterOptions(ITEMS, "  CUST ").map((x) => x.option.value)).toEqual(["c1", "c2", "o2"]);
+  it("searches the options' own names only, never a group's name, case and extra spaces ignored (Łukasz, 9 December)", () => {
+    expect(filterOptions(ITEMS, "  CUST ").map((x) => x.option.value)).toEqual(["c1", "o2"]);
     expect(filterOptions(ITEMS, "first name").map((x) => x.option.value)).toEqual(["c2"]);
-    expect(filterOptions(ITEMS, "orders").map((x) => x.option.value)).toEqual(["o1", "o2"]);
+    expect(filterOptions(ITEMS, "orders")).toEqual([]);
     expect(filterOptions(ITEMS, "").length).toBe(5);
     expect(filterOptions(ITEMS, "nothing like it")).toEqual([]);
+  });
+
+  it("a dot searches within a group: the group's name before it, the option's after it", () => {
+    expect(filterOptions(ITEMS, "customers.").map((x) => x.option.value)).toEqual(["c1", "c2"]);
+    expect(filterOptions(ITEMS, "customers.no").map((x) => x.option.value)).toEqual(["c1"]);
+    expect(filterOptions(ITEMS, "ORDERS . cust").map((x) => x.option.value)).toEqual(["o2"]);
+    expect(filterOptions(ITEMS, "dbo.").length).toBe(4);
+    expect(filterOptions(ITEMS, "nowhere.no")).toEqual([]);
+  });
+
+  it("a dot in a list without groups is part of the name", () => {
+    const flat: SelectItems = [{ value: "a", label: "v1.2" }, { value: "b", label: "v12" }];
+    expect(filterOptions(flat, "1.2").map((x) => x.option.value)).toEqual(["a"]);
+    expect(searchOf("a.b", false)).toEqual({ group: null, option: "a.b" });
+    expect(searchOf(" Cust .Em ", true)).toEqual({ group: "cust", option: "em" });
   });
 
   it("a search field from ten options (Łukasz, 8 December 2026)", () => {

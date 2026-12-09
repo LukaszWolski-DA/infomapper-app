@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { DocLanguage } from "@/domain/types";
-import { DOC_LANGUAGE_LABEL, DOC_LANGUAGE_OPTIONS } from "@/ui/doc-languages";
+import { DOC_LANGUAGE_LABEL, DOC_LANGUAGE_OPTIONS, DOC_LANGUAGE_SHORT } from "@/ui/doc-languages";
 import { cn } from "@/ui/lib/utils";
 import {
   DropdownMenu,
@@ -38,7 +38,7 @@ import { OrganizationSettingsDialog } from "./organization-settings";
 import { ORGANIZATION_SETTINGS_TEXTS, SETTINGS_PARAM, SETTINGS_VALUE } from "@/compose/organization-settings";
 import { SavePair } from "./save-indicator";
 import { PanelToggle } from "./side-panels";
-import { Select } from "@/ui/components/select";
+import { Segmented } from "@/ui/components/segmented";
 import { inputVariants } from "@/ui/components/input";
 import { MENU_CONTENT, MENU_ITEM, MENU_LABEL, MENU_SEPARATOR } from "@/ui/components/menu";
 import { toolButtonVariants } from "@/ui/components/tool-button";
@@ -368,19 +368,18 @@ function NewWorkspaceField({ organizationId }: { organizationId: string }) {
         create={(name) => createWorkspaceAction({ organizationId, name, docLanguage: language })}
         success={(name) => `Created the workspace ${name}.`}
       />
-      <Select
-        size="sm"
-        aria-label={DOC_LANGUAGE_LABEL}
-        title={DOC_LANGUAGE_LABEL}
-        data-testid="select-new-workspace-language"
-        value={language}
-        onValueChange={(v) => setLanguage(v as DocLanguage)}
-        // keep the menu's type-ahead and its arrow keys out of the select
-        onKeyDown={(e) => e.stopPropagation()}
-        fit
-        className="mb-0.5 mt-1 w-auto flex-none text-xs"
-        options={DOC_LANGUAGE_OPTIONS.map(([value, label]) => ({ value, label }))}
-      />
+      {/* slice 49 (T2): three short segments, the full name as each one's title; the menu's type-ahead and arrow keys
+          stay out of them */}
+      <div className="mb-0.5 mt-1 flex-none" onKeyDown={(e) => e.stopPropagation()}>
+        <Segmented
+          testId="seg-new-workspace-language"
+          ariaLabel={DOC_LANGUAGE_LABEL}
+          value={language}
+          onChange={setLanguage}
+          options={DOC_LANGUAGE_SHORT}
+          titles={Object.fromEntries(DOC_LANGUAGE_OPTIONS)}
+        />
+      </div>
     </div>
   );
 }

@@ -15,7 +15,7 @@ import { DOC_LANGUAGE_LABEL, DOC_LANGUAGE_OPTIONS } from "@/ui/doc-languages";
 import { cn } from "@/ui/lib/utils";
 import { inputVariants } from "@/ui/components/input";
 import { buttonVariants } from "@/ui/components/button";
-import { Select } from "@/ui/components/select";
+import { Segmented } from "@/ui/components/segmented";
 
 // slice 37 (step 8): the shared field and buttons (32 px), each keeping its padding
 const input = cn(inputVariants(), "px-2");
@@ -270,9 +270,24 @@ export function CreateOrganizationForm() {
             </Field>
           ))}
           {/* slice 23 (F1): the first workspace's documentation language, a deliberate difference from the prototype */}
-          <Field label={DOC_LANGUAGE_LABEL} error={errors.workspaceLanguage}>
-            <Select data-testid="select-create-workspaceLanguage" value={form.workspaceLanguage ?? DOC_LANGUAGE_OPTIONS[0]![0]} onValueChange={(v) => setForm({ ...form, workspaceLanguage: v })} options={DOC_LANGUAGE_OPTIONS.map(([value, label]) => ({ value, label }))} />
-          </Field>
+          {/* slice 49 (S49-01): a fixed choice of three as segments; a group in a <div>, so a click on its label chooses nothing */}
+          <div className="block text-[13px]">
+            <span id="label-create-language" className="mb-1 block text-im-ink-2">
+              {DOC_LANGUAGE_LABEL}
+            </span>
+            <Segmented
+              testId="seg-create-workspaceLanguage"
+              labelledBy="label-create-language"
+              value={form.workspaceLanguage ?? DOC_LANGUAGE_OPTIONS[0]![0]}
+              onChange={(v) => setForm({ ...form, workspaceLanguage: v })}
+              options={DOC_LANGUAGE_OPTIONS}
+            />
+            {errors.workspaceLanguage && (
+              <span role="alert" data-testid="message-field" className="mt-1 block text-im-warn">
+                {errors.workspaceLanguage}
+              </span>
+            )}
+          </div>
           <Message text={message} />
           <button type="submit" data-testid="button-create-continue" className={primary} disabled={pending}>
             Continue

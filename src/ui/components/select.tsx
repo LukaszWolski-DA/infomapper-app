@@ -27,7 +27,7 @@ export const SEARCH_FROM = 10
 /** The words of the list (English, as the rest of InfoMapper's controls). */
 export const SELECT_TEXTS = {
   search: "Search",
-  none: (q: string) => `Nothing matches “${q}”.`,
+  none: "No match",
 } as const
 
 export interface SelectOption {
@@ -61,12 +61,24 @@ export function flatOptions(items: SelectItems): { option: SelectOption; group: 
   return out
 }
 
-/** The options a search shows: every word of the query in the label or the group's label, case and spaces ignored. */
+/**
+ * What a search asks for (Łukasz, 9 December 2026): the options' own names only, never a group's name; in a list with
+ * groups a dot searches within a group, the part before it in the group's name and the part after it in the option's
+ * ("customers." every column of customers, "customers.em" those of them with "em"). Case and extra spaces are ignored.
+ */
+export function searchOf(query: string, grouped: boolean): { group: string | null; option: string } {
+  const q = pickNorm(query)
+  const dot = grouped ? q.indexOf(".") : -1
+  if (dot < 0) return { group: null, option: q }
+  return { group: q.slice(0, dot).trim(), option: q.slice(dot + 1).trim() }
+}
+
+/** The options a search shows (pure, tested). */
 export function filterOptions(items: SelectItems, query: string): { option: SelectOption; group: string }[] {
   const all = flatOptions(items)
-  const q = pickNorm(query)
-  if (!q) return all
-  return all.filter(({ option, group }) => pickNorm(`${option.label} ${group}`).includes(q))
+  const s = searchOf(query, items.some(isGroup))
+  if (!s.option && s.group === null) return all
+  return all.filter(({ option, group }) => (s.group === null || pickNorm(group).includes(s.group)) && pickNorm(option.label).includes(s.option))
 }
 
 /** The option a typed prefix jumps to: the first enabled one whose label starts with it, from the active one on. */
@@ -227,6 +239,8 @@ function SelectList({
   onClose: () => void
 }) {
   const search = flatOptions(items).length >= SEARCH_FROM
+  // a list whose options carry a line under them is wider, so the lines read as one or two lines, not five
+  const described = flatOptions(items).some((x) => x.option.description)
   const [query, setQuery] = React.useState("")
   const shown = React.useMemo(() => filterOptions(items, query), [items, query])
   const firstActive = () => {
@@ -280,7 +294,7 @@ function SelectList({
       if (i >= 0) setActive(i)
     }
   }
-  const q = pickNorm(query)
+  const q = searchOf(query, items.some(isGroup)).option
   const mark = (label: string) => {
     if (!q) return label
     const at = pickNorm(label).indexOf(q)
@@ -306,6 +320,7 @@ function SelectList({
       className={cn(
         MENU_CONTENT,
         "z-[100] flex max-h-[min(340px,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[200px] max-w-[min(480px,calc(100vw-16px))] flex-col",
+        described && "min-w-[280px]",
       )}
       onOpenAutoFocus={(e) => {
         e.preventDefault()
@@ -345,7 +360,7 @@ function SelectList({
         aria-activedescendant={!search && active >= 0 ? optionId(active) : undefined}
         className="min-h-0 flex-auto overflow-auto outline-none"
       >
-        {shown.length === 0 && <li className="px-2 py-2 text-small text-im-ink-3">{SELECT_TEXTS.none(query)}</li>}
+        {shown.length === 0 && <li className="px-2 py-2 text-small text-im-ink-3">{SELECT_TEXTS.none}</li>}
         {shown.map(({ option, group }, i) => {
           const head = group && group !== lastGroup ? group : ""
           if (group) lastGroup = group
@@ -366,6 +381,8 @@ function SelectList({
                 data-value={option.value}
                 data-label={option.label}
                 data-group={group || undefined}
+                data-description={option.description || undefined}
+                data-active={i === active || undefined}
                 data-testid="select-option"
                 title={option.title}
                 className={cn(
