@@ -773,6 +773,8 @@ in eighteen places, the example "Example – Bike rental" read-only in a window 
   member's "?" stands after its toggle.
 - The "?" next to "Data Vault 2.0 mode" and "Four-eyes approval" stands after the check box's label, outside it; the
   Baselines tab's after the tab, outside its link; the InfoCatalog tile's after its name and "New" chip (slice 48, step 4b).
+- The help's article stands in the middle of the room beside the topics, its text at the prototype's 920 px; the
+  prototype puts it at the left and leaves the rest empty (fix/help-article-centred, Łukasz, 9 December 2026).
 - An edit in the example gets the app's reader refusal ("As a reader you cannot …"), not the prototype's "You can only
   read this workspace." (Łukasz's answer 3).
 

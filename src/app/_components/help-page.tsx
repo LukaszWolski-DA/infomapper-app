@@ -138,43 +138,47 @@ function HelpOverlay({ topic, places, example }: { topic: HelpTopic; places: Rea
             </div>
           )}
         </nav>
-        <article ref={article} tabIndex={-1} className="min-w-0 max-w-[920px] flex-1 overflow-auto px-10 pb-16 pt-7 text-[14px] leading-relaxed outline-none max-[761px]:px-4" data-testid="help-article">
-          <div className="text-small text-im-ink-3" data-testid="help-kicker">{kicker}</div>
-          <h1 className="mb-1.5 mt-0.5 text-[26px] font-semibold leading-tight">{topic.title}</h1>
-          <p className="m-0 text-[15.5px] text-im-ink-2" data-testid="help-short">{topic.short}</p>
-          <Section title={problem} testId="help-problem">
-            <p className="m-0">{topic.problem}</p>
-          </Section>
-          <Section title={how} testId="help-how">
-            <ol className="m-0 list-decimal pl-5">
-              {topic.how.map((s) => (
-                <li key={s}>{s}</li>
-              ))}
-            </ol>
-          </Section>
-          <Section title={HELP_TEXTS.inExample} testId="help-example">
-            <p className="m-0">{topic.example}</p>
-            {topic.kind === "term" && <HelpFigure topicId={topic.id} />}
-          </Section>
-          {place && (
-            <div className="mt-3 flex flex-col items-start gap-1.5" data-testid="help-open">
-              <Button variant="primary" onClick={() => open(place)} data-testid="button-help-open-in-example">
-                {HELP_TEXTS.openIn}
-              </Button>
-              <p className="m-0 text-small text-im-ink-3" data-testid="help-open-note">
-                Opens <b>Example – Bike rental</b> {HELP_TEXTS.openNote(place.where)}
-              </p>
-            </div>
-          )}
-          {topic.mistakes?.length ? (
-            <Section title={HELP_TEXTS.mistakes} testId="help-mistakes">
-              <ul className="m-0 list-disc pl-5">
-                {topic.mistakes.map((s) => (
+        <article ref={article} tabIndex={-1} className="min-w-0 flex-1 overflow-auto px-10 pb-16 pt-7 text-[14px] leading-relaxed outline-none max-[761px]:px-4" data-testid="help-article">
+          {/* fix/help-article-centred (Łukasz, 9 December 2026): the text keeps the prototype's 920 px (with the padding)
+              and stands in the middle of the room beside the topics; the article scrolls across the whole room */}
+          <div className="mx-auto max-w-[840px]" data-testid="help-article-body">
+            <div className="text-small text-im-ink-3" data-testid="help-kicker">{kicker}</div>
+            <h1 className="mb-1.5 mt-0.5 text-[26px] font-semibold leading-tight">{topic.title}</h1>
+            <p className="m-0 text-[15.5px] text-im-ink-2" data-testid="help-short">{topic.short}</p>
+            <Section title={problem} testId="help-problem">
+              <p className="m-0">{topic.problem}</p>
+            </Section>
+            <Section title={how} testId="help-how">
+              <ol className="m-0 list-decimal pl-5">
+                {topic.how.map((s) => (
                   <li key={s}>{s}</li>
                 ))}
-              </ul>
+              </ol>
             </Section>
-          ) : null}
+            <Section title={HELP_TEXTS.inExample} testId="help-example">
+              <p className="m-0">{topic.example}</p>
+              {topic.kind === "term" && <HelpFigure topicId={topic.id} />}
+            </Section>
+            {place && (
+              <div className="mt-3 flex flex-col items-start gap-1.5" data-testid="help-open">
+                <Button variant="primary" onClick={() => open(place)} data-testid="button-help-open-in-example">
+                  {HELP_TEXTS.openIn}
+                </Button>
+                <p className="m-0 text-small text-im-ink-3" data-testid="help-open-note">
+                  Opens <b>Example – Bike rental</b> {HELP_TEXTS.openNote(place.where)}
+                </p>
+              </div>
+            )}
+            {topic.mistakes?.length ? (
+              <Section title={HELP_TEXTS.mistakes} testId="help-mistakes">
+                <ul className="m-0 list-disc pl-5">
+                  {topic.mistakes.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+              </Section>
+            ) : null}
+          </div>
         </article>
       </div>
     </div>
