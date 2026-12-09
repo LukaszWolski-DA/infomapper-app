@@ -476,3 +476,27 @@ not retyped), with these eleven texts changed, each as Łukasz accepted it; ever
 
 "Open in example": a term topic's canvas with its object selected and centred (the prototype's `dia` and `sel`); a guide or
 module topic the overview, except "Show on canvas and model checks", which opens "Topic: Role-playing dimensions" (G4).
+
+## Earlier specs changed
+
+| Spec | Change | Reason |
+| --- | --- | --- |
+| `e2e/slice-39/S39-01-room.spec.ts`, "with All apps long names are not cut to a few letters at 1,280 and 1,440 px" | At 1,280 px with "All apps" shown, a cut switcher name keeps at least **140 px** (was 180); 1,440 px keeps 180 | Slice 48's step 3a puts Help in the top bar at every width (28 px and the bar's 10 px gap from 1,500 px down). At 1,280 px the organization switcher then keeps 145 px, about 20 characters of a long name. Łukasz's choice (a), 9 December 2026; the server badge and the bar's layout stay as they are. |
+| `e2e/slice-48/S48-04-place.spec.ts` (this slice's own, step 2b) | Reads the example's plain path (`path-organization`, `path-workspace`) and checks it has no switchers | Step 2c took the switchers' menus out of the example window. |
+
+## The full run's parts: sixteen since step 3a
+
+Łukasz's instruction (9 December 2026): part 13 peaked at 1,879 MB and slice 48's later steps add to it; no part should be
+expected above about 1,700 MB. Parts 5 and 7 had also peaked above that (1,717 and 1,788 MB for part 5, 1,534 and 1,835
+MB for part 7, in the full runs 48170590877 and 48242412000). Cut in folder order (CLAUDE.md's rule), each of the three
+in two where its heap had grown most, by the folders' heap at their first test in those runs' memory logs:
+
+| Was | Now | The heap at the cut (the folder's first test) |
+| --- | --- | --- |
+| part 5: `slice-07c` to `slice-09` | part 5: `slice-07c` to `slice-08`; part 6: `slice-09` | 1,311 and 1,495 MB at `slice-09` |
+| part 7: `slice-12b` to `slice-15d` | part 8: `slice-12b` to `slice-14b`; part 9: `slice-15a` to `slice-15d` | 877 and 1,362 MB at `slice-15a` |
+| part 13: `slice-41` to `slice-48` | part 15: `slice-41` to `slice-44`; part 16: `slice-45` to `slice-48` | 1,142 MB at `slice-45` |
+
+`PART_STARTS` (`e2e/parts.ts`): `slice-02a`, `slice-03b`, `slice-06a`, `slice-07c`, `slice-09`, `slice-10a`, `slice-12b`,
+`slice-15a`, `slice-16`, `slice-22`, `slice-25`, `slice-27`, `slice-36`, `slice-41`, `slice-45`. The workflow reads the
+count from the list; `tests/e2e-parts.test.ts`, `scripts/e2e.ts` and `CLAUDE.md` updated.
