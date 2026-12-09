@@ -374,17 +374,13 @@ function NewWorkspaceField({ organizationId }: { organizationId: string }) {
         title={DOC_LANGUAGE_LABEL}
         data-testid="select-new-workspace-language"
         value={language}
-        onChange={(e) => setLanguage(e.currentTarget.value as DocLanguage)}
+        onValueChange={(v) => setLanguage(v as DocLanguage)}
         // keep the menu's type-ahead and its arrow keys out of the select
         onKeyDown={(e) => e.stopPropagation()}
+        fit
         className="mb-0.5 mt-1 w-auto flex-none text-xs"
-      >
-        {DOC_LANGUAGE_OPTIONS.map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </Select>
+        options={DOC_LANGUAGE_OPTIONS.map(([value, label]) => ({ value, label }))}
+      />
     </div>
   );
 }

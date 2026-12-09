@@ -199,17 +199,14 @@ function FactSection({ entity, row, cube }: { entity: Entity; row: CubeEntity; c
             id="f-base"
             value={baseChoice.value}
             disabled={!p.editable}
-            onChange={(e) => baseChoice.choose(e.target.value)}
+            onValueChange={(v) => baseChoice.choose(v)}
             data-testid="select-cube-base"
-          >
-            <option value="">{NOT_AN_AGGREGATE}</option>
-            {/* a base no longer offered (made meanwhile) still shows as chosen */}
-            {[...(base && !choices.includes(base) ? [base] : []), ...choices].map((id) => (
-              <option key={id} value={id}>
-                {cube.nameOf(id)}
-              </option>
-            ))}
-          </Select>
+            options={[
+              { value: "", label: NOT_AN_AGGREGATE },
+              // a base no longer offered (made meanwhile) still shows as chosen
+              ...[...(base && !choices.includes(base) ? [base] : []), ...choices].map((id) => ({ value: id, label: cube.nameOf(id) })),
+            ]}
+          />
           {base && (
             <p className={sentenceClass} data-testid="text-cube-base">
               It summarises{" "}
@@ -657,15 +654,9 @@ function KeySection({ r, fact, dimension, cube }: { r: Relationship; fact: Uuid;
             value={choice.value}
             disabled={!p.editable}
             data-testid="select-cube-key"
-            onChange={(e) => choice.choose(e.target.value)}
-          >
-            <option value="">None</option>
-            {options.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => choice.choose(v)}
+            options={[{ value: "", label: "None" }, ...options.map((a) => ({ value: a.id, label: a.name }))]}
+          />
         </Field>
         {!key && p.editable && (
           <div className="mt-2">

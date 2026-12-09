@@ -6,6 +6,7 @@
 import { expect, test } from "./fixtures";
 import { catalogUrl, grantCatalogLicence, kindTab, landing, resultRows, scopeSelect, searchFor, SEED_IDS, showInCatalog, signInTo, workspaceWithoutAnna } from "./helpers";
 
+import { optionLabels } from "../choose";
 const OPEN = "Lighthouse programme";
 const ENTITY = "Lighthouse Beacon";
 
@@ -17,7 +18,7 @@ test("S39-02: Anna finds the workspaces she has a role in", async ({ page }) => 
   await signInTo(page, "Anna Nowak");
   await expect(landing(page)).toBeVisible();
   await page.goto(catalogUrl());
-  const options = await scopeSelect(page).locator("option").allTextContents();
+  const options = await optionLabels(scopeSelect(page));
   expect(options).toEqual(["Whole organization (2 workspaces)", "Workspace: Bank X – Risk DWH · Archived", "Workspace: Retail Co – DWH"]);
   await searchFor(page, "customer");
   await expect(resultRows(page).first().getByTestId("text-result-name")).toHaveText("Customer");
@@ -29,7 +30,7 @@ test("S39-02: a member without a role finds a workspace only while its switch is
 
   // off (the default): nowhere
   await page.goto(catalogUrl());
-  expect(await scopeSelect(page).locator("option").allTextContents()).not.toContain(`Workspace: ${OPEN}`);
+  expect(await optionLabels(scopeSelect(page))).not.toContain(`Workspace: ${OPEN}`);
   await searchFor(page, "lighthouse");
   await expect(page.getByTestId("box-catalog-nothing")).toBeVisible();
   await page.goto(catalogUrl({ scope: ws }));
@@ -43,7 +44,7 @@ test("S39-02: a member without a role finds a workspace only while its switch is
   await page.reload();
   await expect(page.getByTestId("tile-infocatalog-count")).toHaveText(/ in 3 workspaces of InfoMate$/);
   await page.goto(catalogUrl());
-  expect(await scopeSelect(page).locator("option").allTextContents()).toContain(`Workspace: ${OPEN}`);
+  expect(await optionLabels(scopeSelect(page))).toContain(`Workspace: ${OPEN}`);
   await searchFor(page, "lighthouse");
   const row = resultRows(page).filter({ hasText: ENTITY }).first();
   await expect(row).toBeVisible();

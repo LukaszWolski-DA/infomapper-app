@@ -7,6 +7,7 @@ import { updateCubeEntity } from "../../src/modules/infocube/domain/commands";
 import { expect, test } from "./fixtures";
 import { baseSelect, cubeEntities, factlessFlag, factTypeSeg, historySeg, kindSeg, openEntity, openStar, periodField, refusalAs, segment, signInAs, typeEntity } from "./helpers";
 
+import { expectChosen } from "../choose";
 for (const who of ["Kasia Zielińska", "Piotr Wiśniewski"] as const) {
   test(`S19-06: ${who} sees the types read only`, async ({ page }) => {
     await signInAs(page, who);
@@ -16,7 +17,7 @@ for (const who of ["Kasia Zielińska", "Piotr Wiśniewski"] as const) {
     for (const b of await factTypeSeg(page).getByRole("button").all()) await expect(b).toBeDisabled();
     await expect(factlessFlag(page)).toBeDisabled();
     await expect(baseSelect(page)).toBeDisabled();
-    await expect(baseSelect(page)).toHaveValue(typeEntity("sales"));
+    await expectChosen(baseSelect(page), typeEntity("sales"));
     await openEntity(page, "Dim Product");
     await expect(segment(historySeg(page), "Snapshot")).toHaveAttribute("aria-pressed", "true");
     for (const b of await historySeg(page).getByRole("button").all()) await expect(b).toBeDisabled();

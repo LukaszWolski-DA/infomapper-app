@@ -28,6 +28,7 @@ import {
   OFF_SENTENCE,
 } from "./helpers";
 
+import { chooseOption } from "../choose";
 test("S22-06: an attribute's delete takes its value in one undo step; a type change keeps the value and moves the check", async ({ page }) => {
   await setValueAs("cust.segment_code", "n/a");
   await setValueAs("cust.city", "2026");
@@ -53,7 +54,7 @@ test("S22-06: an attribute's delete takes its value in one undo step; a type cha
   // city: "2026" fits a String; as a Boolean it does not, and the default shown changes with the type
   await expect(unknownBad(page, "cust.city")).toHaveCount(0);
   await openAttribute(page, "Dim Customer", "city");
-  await page.getByTestId("select-attribute-type").selectOption("boolean");
+  await chooseOption(page.getByTestId("select-attribute-type"), "boolean");
   await expect(boxItems(page).filter({ hasText: "unknown member: “2026” is not a Boolean" })).toHaveCount(1);
   expect(await storedValue("cust.city")).toBe("2026");
   await openEntity(page, "Dim Customer");
@@ -67,7 +68,7 @@ test("S22-06: an attribute's delete takes its value in one undo step; a type cha
   await openStar(page);
   await hydrated(page);
   await openAttribute(page, "Dim Customer", "city");
-  await page.getByTestId("select-attribute-type").selectOption("integer");
+  await chooseOption(page.getByTestId("select-attribute-type"), "integer");
   await expect(boxItems(page).filter({ hasText: "unknown member" })).toHaveCount(0);
   expect(await storedValue("cust.city")).toBe("2026");
   await page.goto(OM_HOME);

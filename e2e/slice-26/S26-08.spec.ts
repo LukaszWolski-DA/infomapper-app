@@ -6,6 +6,7 @@
 import { expect, test, type Page } from "./fixtures";
 import { DEMO_DOCUMENT_NAMES, formUrl, keepOnly, laidOut, openFold, marginContent, openEditor, pagesOf, signInAs, storedDocument, viewUrl } from "./helpers";
 
+import { chooseOption } from "../choose";
 const SHARED = DEMO_DOCUMENT_NAMES.shared;
 const MM = 96 / 25.4;
 
@@ -50,7 +51,7 @@ test("S26-08: a Formal A3 landscape document in black and white, numbered and ba
   await choose(page, "colours", "Black and white", (s) => s.colours === "mono");
   await page.getByTestId("check-style-banded").check();
   await expect.poll(async () => (await styleOf()).banded).toBe(true);
-  await page.getByTestId("select-style-keepRows").selectOption("40");
+  await chooseOption(page.getByTestId("select-style-keepRows"), "40");
   await expect.poll(async () => (await styleOf()).keepRows).toBe(40);
   await page.getByTestId("check-style-watermark").uncheck();
   await expect.poll(async () => (await styleOf()).watermark).toBe(false);

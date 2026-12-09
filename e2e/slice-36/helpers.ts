@@ -12,6 +12,7 @@ import { E2E_DB } from "../config";
 import { composedStore, DEMO_BASELINE, RETAIL, SEED_IDS } from "../slice-35/helpers";
 import { laidOut } from "../slice-25/helpers";
 
+import { chooseOption } from "../choose";
 export { compareDialog, composedStore, deleteDialog, DEMO_BASELINE, expectToast, minute, openBaselines, openCompare, RETAIL, rowNamed, SEED_IDS, signInAs } from "../slice-35/helpers";
 export { docRow, docsUrl, formUrl, laidOut, marginContent, openFold, pagesOf, sectionText, storedDocument, storedDocuments, viewUrl } from "../slice-25/helpers";
 export { openEditor, preview, rowOfType } from "../slice-26/helpers";
@@ -35,8 +36,8 @@ export const optionTexts = (select: Locator): Promise<string[]> => select.evalua
 export async function exactPages(page: Page): Promise<void> {
   const mode = page.getByTestId("select-preview-mode");
   await expect(async () => {
-    await mode.selectOption("auto");
-    await mode.selectOption("exact");
+    await chooseOption(mode, "auto");
+    await chooseOption(mode, "exact");
     expect(await page.evaluate(() => sessionStorage.getItem("infomapper:document-preview"))).toBe("exact");
   }).toPass({ timeout: 20_000 });
   await expect(page.getByTestId("document-pages")).toHaveAttribute("data-shown", "pages", { timeout: 30_000 });

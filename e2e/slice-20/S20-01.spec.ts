@@ -9,6 +9,7 @@ import { expect, type Page, test } from "./fixtures";
 import { expectToast } from "../slice-00/helpers";
 import { canvasUrl, checkLines, groupCounts, hydrated, OM_HOME, openCanvas, openEntity, openStar, rowNamed, signInAs, undoButton, WHOLE_CO } from "./helpers";
 
+import { chooseOption } from "../choose";
 const DEMO: [string, number][] = [
   ["wrong", 1],
   ["dup", 1],
@@ -34,7 +35,7 @@ test("S20-01: the demo's lines, and three changes with their undo", async ({ pag
   await openCanvas(page, canvasUrl(), WHOLE_CO);
   await hydrated(page);
   await clickVisible(rowNamed(page, "Customer", "segment_code"));
-  await page.getByTestId("select-attribute-type").selectOption("integer");
+  await chooseOption(page.getByTestId("select-attribute-type"), "integer");
   await expect(page.getByTestId("panel-attribute")).toHaveAttribute("data-version", "2");
   await home(page);
   expect(await groupCounts(page)).toEqual([["wrong", 1], ["feeds", 1], ...DEMO.slice(1)]);

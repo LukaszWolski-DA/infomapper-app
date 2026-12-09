@@ -15,7 +15,7 @@ import { DISCLOSURE_HEADER } from "@/ui/components/disclosure";
 import { Field as UiField } from "@/ui/components/field";
 import { inputVariants, textareaVariants } from "@/ui/components/input";
 import { Segmented } from "@/ui/components/segmented";
-import { Select } from "@/ui/components/select";
+import type { SelectGroup } from "@/ui/components/select";
 import { cn } from "@/ui/lib/utils";
 import { useToast } from "@/ui/components/toast";
 import { choiceLanded, choiceSettled, choiceShown, FieldDraft, storedBy, versionBy, type Chosen, type SaveAnswer } from "@/ui/field-draft";
@@ -707,37 +707,9 @@ export const TypeDot = ({ ok }: { ok: boolean }) => <span className={`size-2.5 f
 
 export const Actions = ({ children }: { children: ReactNode }) => <div className="mt-5 flex flex-wrap gap-2">{children}</div>;
 
-/** A select with option groups (columns by table). */
-export function GroupedSelect({
-  id,
-  placeholder,
-  groups,
-  onPick,
-  disabled,
-  testId,
-}: {
-  id?: string;
-  placeholder: string;
-  groups: { label: string; columns: { id: string; label: string }[] }[];
-  onPick: (id: string) => void;
-  disabled?: boolean;
-  testId?: string;
-}) {
-  return (
-    <Select id={id} value="" disabled={disabled} data-testid={testId} onChange={(e) => e.target.value && onPick(e.target.value)}>
-      <option value="">{placeholder}</option>
-      {groups.map((g) => (
-        <optgroup key={g.label} label={g.label}>
-          {g.columns.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label}
-            </option>
-          ))}
-        </optgroup>
-      ))}
-    </Select>
-  );
-}
+/** Columns or attributes grouped by their table or entity, as the shared drop-down's groups (slice 49: was `GroupedSelect`). */
+export const columnGroups = (groups: readonly { label: string; columns: readonly { id: string; label: string }[] }[]): SelectGroup[] =>
+  groups.map((g) => ({ label: g.label, options: g.columns.map((c) => ({ value: c.id, label: c.label })) }));
 
 /**
  * A delete button that asks for a second click (slice 1b keeps it for an attribute with mappings and a table with

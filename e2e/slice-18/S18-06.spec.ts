@@ -21,6 +21,7 @@ import {
 } from "./helpers";
 import { seedId } from "../../src/data/local/seed-model";
 
+import { chooseOption, expectChosen, expectChosenLabel } from "../choose";
 const kindButton = (page: Page, label: string) => page.getByTestId("seg-cube-kind").getByRole("button", { name: label, exact: true });
 const statusButton = (page: Page, label: string) => page.getByTestId("seg-cube-status").getByRole("button", { name: label, exact: true });
 
@@ -32,8 +33,8 @@ test("S18-06: the demo's lookup, its fields kept across kinds, the chip L; one r
   await expect(cubeLine(page, country).getByTestId("node-f")).toHaveText("L");
   const panel = await openCubeMapping(page, country);
   await expect(kindButton(page, "Lookup")).toHaveAttribute("aria-pressed", "true");
-  await expect(panel.getByTestId("select-cube-lookup-via")).toHaveValue(locates);
-  await expect(panel.getByTestId("select-cube-lookup-via").locator("option:checked")).toHaveText("Country → Customer Address (locates)");
+  await expectChosen(panel.getByTestId("select-cube-lookup-via"), locates);
+  await expectChosenLabel(panel.getByTestId("select-cube-lookup-via"), "Country → Customer Address (locates)");
   await expect(panel.getByTestId("input-cube-lookup-default")).toHaveValue("Unknown");
   await expect(panel.getByTestId("note-lookup-sentence")).toHaveText(
     "Each Customer Address row finds its Country by country_code and takes country_name; when the code is empty or has no match, the value is “Unknown”.",
@@ -54,7 +55,7 @@ test("S18-06: the demo's lookup, its fields kept across kinds, the chip L; one r
   const skuPanel = await openCubeMapping(page, sku);
   await kindButton(page, "Lookup").click();
   await expect.poll(async () => (await cubeMappingRow(sku))?.lookup_relationship_id).toBe(seedId(RETAIL, "relationship:product>line"));
-  await expect(skuPanel.getByTestId("select-cube-lookup-via").locator("option:checked")).toHaveText("Product → Order Line (is ordered on)");
+  await expectChosenLabel(skuPanel.getByTestId("select-cube-lookup-via"), "Product → Order Line (is ordered on)");
   await expect(skuPanel.getByTestId("input-cube-lookup-default")).toBeFocused();
 
   // Dim Customer.city reads two attributes (test data): Lookup is refused with a toast
@@ -102,7 +103,7 @@ test("S18-06: an approved lookup goes back to review when its relationship or it
   expect((await cubeMappingRow(sku))?.lookup_default).toBe("Unknown");
 
   await approve();
-  await panel.getByTestId("select-cube-lookup-via").selectOption("");
+  await chooseOption(panel.getByTestId("select-cube-lookup-via"), "");
   await expect.poll(async () => (await cubeMappingRow(sku))?.status).toBe("review");
   expect((await cubeMappingRow(sku))?.lookup_relationship_id).toBeNull();
 });

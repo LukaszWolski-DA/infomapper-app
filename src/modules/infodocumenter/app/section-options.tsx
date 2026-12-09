@@ -407,17 +407,12 @@ export function SectionOptions(props: {
                       id={ids.id}
                       aria-describedby={ids.hintId}
                       data-testid={`select-${type}-${f.key}`}
-                      value={value}
+                      value={String(value)}
                       disabled={readOnly}
-                      onChange={(e) => pick(Number(e.currentTarget.value))}
+                      onValueChange={(v) => pick(Number(v))}
                       className="px-2"
-                    >
-                      {f.items.map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </Select>
+                      options={f.items.map(([v, l]) => ({ value: String(v), label: l }))}
+                    />
                   )}
                 </Choice>
                 )}
@@ -435,20 +430,13 @@ export function SectionOptions(props: {
                         data-testid={`select-${type}-${f.key}`}
                         value={value}
                         disabled={readOnly}
-                        onChange={(e) => pick(e.currentTarget.value)}
+                        onValueChange={(v) => pick(v)}
                         className="px-2"
-                      >
-                        {value && !f.items.some(([v]) => v === value) && (
-                          <option value={value} disabled>
-                            {f.gone}
-                          </option>
-                        )}
-                        {f.items.map(([v, l]) => (
-                          <option key={v} value={v}>
-                            {l}
-                          </option>
-                        ))}
-                      </Select>
+                        options={[
+                          ...(value && !f.items.some(([v]) => v === value) ? [{ value, label: f.gone, disabled: true }] : []),
+                          ...f.items.map(([v, l]) => ({ value: v, label: l })),
+                        ]}
+                      />
                     )}
                   </Choice>
                 )}
@@ -551,17 +539,12 @@ export function ModuleOptions(props: {
                       id={ids.id}
                       aria-describedby={ids.hintId}
                       data-testid={`select-${type}-${f.key}`}
-                      value={value}
+                      value={String(value)}
                       disabled={readOnly}
-                      onChange={(e) => pick(Number(e.currentTarget.value))}
+                      onValueChange={(v) => pick(Number(v))}
                       className="px-2"
-                    >
-                      {f.items.map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </Select>
+                      options={f.items.map(([v, l]) => ({ value: String(v), label: l }))}
+                    />
                   )}
                 </Choice>
                 )}
@@ -586,15 +569,10 @@ export function ModuleOptions(props: {
                           data-testid={`select-${type}-${key}`}
                           value={value}
                           disabled={readOnly}
-                          onChange={(e) => pick(e.currentTarget.value)}
+                          onValueChange={(v) => pick(v)}
                           className="min-w-0 px-2"
-                        >
-                          {items.map(([v, l]) => (
-                            <option key={v} value={v}>
-                              {l}
-                            </option>
-                          ))}
-                        </Select>
+                          options={items.map(([v, l]) => ({ value: v, label: l }))}
+                        />
                       )}
                     </Choice>
                   ))}

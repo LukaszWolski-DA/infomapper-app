@@ -12,6 +12,7 @@
 // source's, read-only ("From the source:", P9), as a table's. In Data Vault 2.0 mode the table panel shows its Data Vault
 // reading after its relationships (item 21, AD-08): hints only.
 
+import { Select } from "@/ui/components/select";
 import { useContext, useRef, useState } from "react";
 import { deleteSourceTableAction } from "@/app/_actions/model";
 import { markColumnNeededAction } from "@/app/_actions/source-change";
@@ -22,7 +23,7 @@ import { formatColumnType } from "@/domain/model/type-check";
 import type { SourceColumn, SourceRelationship, SourceTable } from "@/domain/types";
 import { STATUS_LABEL } from "./attribute-panel";
 import { ClassificationsSection, DataVaultReading, SourceNote } from "./classifications";
-import { Actions, Field, Fold, GroupedSelect, Hint, Kind, Li, LongList, TypeDot } from "./fields";
+import { Actions, Field, Fold, columnGroups, Hint, Kind, Li, LongList, TypeDot } from "./fields";
 import { entityEnds, OtherEndButton, ShowOnCanvas, useOtherEnd } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
@@ -390,13 +391,7 @@ export function SourceColumnPanel({ column: c }: { column: SourceColumn }) {
               mapAt.current = { x: r.left, y: r.bottom };
             }}
           >
-            <GroupedSelect
-              id="f-adda"
-              placeholder="Choose an attribute…"
-              groups={attributeOptions(p.ix, p.entitiesHere)}
-              onPick={(attributeId) => p.mapColumn(c.id, attributeId, mapAt.current)}
-              testId="select-map-to-attribute"
-            />
+            <Select value="" id="f-adda" placeholder="Choose an attribute…" options={columnGroups(attributeOptions(p.ix, p.entitiesHere))} onValueChange={(attributeId) => p.mapColumn(c.id, attributeId, mapAt.current)} data-testid="select-map-to-attribute" />
           </div>
         </Field>
       )}

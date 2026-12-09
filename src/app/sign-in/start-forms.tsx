@@ -271,13 +271,7 @@ export function CreateOrganizationForm() {
           ))}
           {/* slice 23 (F1): the first workspace's documentation language, a deliberate difference from the prototype */}
           <Field label={DOC_LANGUAGE_LABEL} error={errors.workspaceLanguage}>
-            <Select data-testid="select-create-workspaceLanguage" value={form.workspaceLanguage} onChange={(e) => setForm({ ...form, workspaceLanguage: e.target.value })}>
-              {DOC_LANGUAGE_OPTIONS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </Select>
+            <Select data-testid="select-create-workspaceLanguage" value={form.workspaceLanguage ?? DOC_LANGUAGE_OPTIONS[0]![0]} onValueChange={(v) => setForm({ ...form, workspaceLanguage: v })} options={DOC_LANGUAGE_OPTIONS.map(([value, label]) => ({ value, label }))} />
           </Field>
           <Message text={message} />
           <button type="submit" data-testid="button-create-continue" className={primary} disabled={pending}>

@@ -3,6 +3,7 @@ import { updateAttribute } from "../../src/domain/commands/attribute";
 import { expect, test, type Page } from "./fixtures";
 import { asLukasz, canvasUrl, card, dragTo, expectToast, ids, loadModel, openCanvas, rowNamed, signInAs } from "./helpers";
 
+import { chooseOption } from "../choose";
 test("S1B-03: dropping order_line.price on the Order Line header creates attribute price (decimal with the column's precision and scale) and a direct mapping", async ({ page }) => {
   const { entity, column } = await ids();
   const line = entity("Order Line"), price = column("order_line", "price");
@@ -33,7 +34,7 @@ test("S1B-03: dropping order_line.price on the Order Line header creates attribu
   // and a string's length
   await setPanelWidth(page, 340);
   await clickVisible(rowNamed(page, "Order Line", "product_id"));
-  await page.getByTestId("select-attribute-type").selectOption("string");
+  await chooseOption(page.getByTestId("select-attribute-type"), "string");
   await expect(page.getByTestId("input-type-length")).toBeVisible();
   for (const width of [340, 280] as const) {
     await setPanelWidth(page, width);

@@ -51,7 +51,7 @@ import {
 } from "@/domain/source-changes/texts";
 import type { SourceChange, Workspace } from "@/domain/types";
 import { useToast } from "@/ui/components/toast";
-import { Hint } from "./fields";
+import { columnGroups, Hint } from "./fields";
 import { impactIndex, plural } from "./import/wizard-model";
 import { usePanel } from "./inspector";
 import { attributeLabel, attributeOptions, mappingsOfColumn } from "./model-index";
@@ -318,17 +318,12 @@ function MoveForm({ change, rows, onMove, onCancel, pending }: { change: SourceC
         <span>
           Move {plural(n, "mapping")} from <span className="font-mono">{from?.name ?? change.object_label}</span> to
         </span>
-        <Select value={target} onChange={(e) => setTarget(e.target.value)} data-testid="select-move-target">
-          {groups.map((g) => (
-            <optgroup key={g.table.id} label={`${g.table.schema_name}.${g.table.name}`}>
-              {g.columns.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} · {c.type}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </Select>
+        <Select
+          value={target}
+          onValueChange={setTarget}
+          data-testid="select-move-target"
+          options={groups.map((g) => ({ label: `${g.table.schema_name}.${g.table.name}`, options: g.columns.map((c) => ({ value: c.id, label: `${c.name} · ${c.type}` })) }))}
+        />
       </label>
       {plan && !plan.ok && (
         <p className="text-im-warn" data-testid="move-refused">
@@ -368,17 +363,7 @@ function MapForm({ change, onMap, onCancel, pending }: { change: SourceChange; o
         <span>
           Map <span className="font-mono">{column?.name ?? change.object_label}</span> to
         </span>
-        <Select value={attribute} onChange={(e) => setAttribute(e.target.value)} data-testid="select-map-attribute">
-          {groups.map((g) => (
-            <optgroup key={g.label} label={g.label}>
-              {g.columns.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.label}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </Select>
+        <Select value={attribute} onValueChange={setAttribute} data-testid="select-map-attribute" options={columnGroups(groups)} />
       </label>
       <span className="text-xs text-im-ink-3">{MAP_HINT}</span>
       <FormButtons label="Map" onGo={() => onMap(attribute)} onCancel={onCancel} disabled={pending || !attribute} testId="button-map" />

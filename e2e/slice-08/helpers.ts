@@ -15,6 +15,7 @@ import { uuidv7 } from "../../src/domain/ids";
 import type { WorkspaceRole } from "../../src/domain/types";
 import { E2E_DB } from "../config";
 
+import { chooseOption } from "../choose";
 export { DEMO_PASSWORD };
 export { expectToast, SEED_IDS, signInAs, signOutViaMenu } from "../slice-00/helpers";
 
@@ -148,7 +149,7 @@ export const personRow = (page: Page, who: string) => page.getByTestId("row-pers
 export async function inviteInBox(page: Page, email: string, role?: Exclude<WorkspaceRole, "owner">): Promise<string> {
   const box = page.getByTestId("box-invite-person");
   await box.getByTestId("input-invite-email").fill(email);
-  if (role) await box.getByTestId("select-invite-role").selectOption(role);
+  if (role) await chooseOption(box.getByTestId("select-invite-role"), role);
   await box.getByTestId("button-create-invitation").click();
   const dialog = page.getByTestId("dialog-link");
   await expect(dialog).toBeVisible();

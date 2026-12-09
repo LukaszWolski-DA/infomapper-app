@@ -118,13 +118,7 @@ export function RequirementPanel({ requirement: r }: { requirement: Requirement 
           <TextField key={fieldKey(rid, "key")} version={r.version} id="f-rqk" value={r.key} mono readOnly={!p.editable} onSave={(key) => save("key", key)} testId="input-req-key" keep={{ key: fieldKey(rid, "key"), field: "ID", object: r.key }} />
         </Field>
         <Field label="Kind" htmlFor="f-rqkind">
-          <Select key={fieldKey(rid, "kind")} id="f-rqkind" value={kind.value} disabled={!p.editable} onChange={(e) => kind.choose(e.target.value as Requirement["kind"])} data-testid="select-req-kind">
-            {REQUIREMENT_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {KIND_NAMES[k]}
-              </option>
-            ))}
-          </Select>
+          <Select key={fieldKey(rid, "kind")} id="f-rqkind" value={kind.value} disabled={!p.editable} onValueChange={(v) => kind.choose(v as Requirement["kind"])} data-testid="select-req-kind" options={REQUIREMENT_KINDS.map((k) => ({ value: k, label: KIND_NAMES[k] }))} />
         </Field>
       </div>
       <Field label="Name" htmlFor="f-rqn">
@@ -185,14 +179,15 @@ export function RequirementPanel({ requirement: r }: { requirement: Requirement 
         </Field>
       </div>
       <Field label="Part of" htmlFor="f-rqp">
-        <Select key={fieldKey(rid, "parent")} id="f-rqp" value={parent.value} disabled={!p.editable} onChange={(e) => parent.choose(e.target.value)} data-testid="select-req-parent">
-          <option value="">None (top level)</option>
-          {parents.map((x) => (
-            <option key={x.id} value={x.id}>
-              {`${x.key}  ${x.name}`}
-            </option>
-          ))}
-        </Select>
+        <Select
+          key={fieldKey(rid, "parent")}
+          id="f-rqp"
+          value={parent.value}
+          disabled={!p.editable}
+          onValueChange={(v) => parent.choose(v)}
+          data-testid="select-req-parent"
+          options={[{ value: "", label: "None (top level)" }, ...parents.map((x) => ({ value: x.id, label: `${x.key}  ${x.name}` }))]}
+        />
       </Field>
       {children.length > 0 && (
         <p className="mt-1.5 text-im-ink-2" data-testid="text-req-children">

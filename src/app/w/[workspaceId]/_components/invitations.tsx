@@ -134,13 +134,7 @@ export function InvitePersonBox({ workspaceId, ready, notReadyText }: { workspac
             </span>
           )}
         </label>
-        <Select size="sm" data-testid="select-invite-role" disabled={!ready} aria-label="Role" className={inputClass} value={role} onChange={(e) => setRole(e.target.value as InvitationRole)}>
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {ROLE_LABEL[r]}
-            </option>
-          ))}
-        </Select>
+        <Select size="sm" fit data-testid="select-invite-role" disabled={!ready} aria-label="Role" className={inputClass} value={role} onValueChange={(v) => setRole(v as InvitationRole)} options={ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))} />
         <button type="submit" data-testid="button-create-invitation" className={primaryClass} disabled={pending || !ready} title={ready ? undefined : notReadyText}>
           Create invitation link
         </button>

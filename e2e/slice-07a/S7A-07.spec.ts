@@ -4,6 +4,7 @@ import { labelItem } from "../slice-03b/helpers";
 import { linkReq } from "../slice-04b2/helpers";
 import { importNow, loadModel, openWizard, RETAIL, reviewFile, reviewRow, sample, store } from "./helpers";
 
+import { chooseOption, expectChosen, expectChosenLabel, optionLabels } from "../choose";
 /** The live label and requirement links on a column. */
 const linksOn = async (columnId: string) => ({
   labels: (await store().labels.listLinks(RETAIL)).filter((k) => k.deleted_at === null && k.source_column_id === columnId).length,
@@ -32,13 +33,13 @@ test("S7A-07: the suggested rename is pre-selected; “renamed to” keeps the c
   await openWizard(page);
   await reviewFile(page, { existing: "CRM" }, "crm.csv", sample("crm_snapshot_2026-10-20.csv"));
   const dobChoice = page.locator('[data-testid="select-rename"][data-key="crmprod|dbo|customers|dob"]');
-  await expect(dobChoice).toHaveValue("date_of_birth");
-  await expect(dobChoice.locator("option:checked")).toHaveText("It was renamed to date_of_birth (suggested: same position and type)");
+  await expectChosen(dobChoice, "date_of_birth");
+  await expectChosenLabel(dobChoice, "It was renamed to date_of_birth (suggested: same position and type)");
   const createdChoice = page.locator('[data-testid="select-rename"][data-key="crmprod|dbo|customers|created_ts"]');
-  await createdChoice.selectOption("created_on");
+  await chooseOption(createdChoice, "created_on");
   await expect(reviewRow(page, "created_on")).toHaveAttribute("data-status", "rename");
   // created_on is paired: dob is no longer offered it
-  await expect(dobChoice.locator("option", { hasText: "created_on" })).toHaveCount(0);
+  expect((await optionLabels(dobChoice)).filter((l) => l.includes("created_on"))).toEqual([]);
   await expect(reviewRow(page, "created_on")).toContainText("its rule now reads CAST(created_on AS date)");
   await importNow(page, /1 changed column|renamed column/);
 
@@ -56,7 +57,7 @@ test("S7A-07: the suggested rename is pre-selected; “renamed to” keeps the c
 test("S7A-07: “It was removed from the source” marks the column missing and adds the new one", async ({ page }) => {
   await openWizard(page);
   await reviewFile(page, { existing: "CRM" }, "crm.csv", sample("crm_snapshot_2026-10-20.csv"));
-  await page.locator('[data-testid="select-rename"][data-key="crmprod|dbo|customers|dob"]').selectOption("");
+  await chooseOption(page.locator('[data-testid="select-rename"][data-key="crmprod|dbo|customers|dob"]'), "");
   await expect(reviewRow(page, "dob")).toHaveAttribute("data-status", "missing");
   await expect(reviewRow(page, "dob")).toContainText("the mapping stays, on a column that is gone");
   await expect(reviewRow(page, "date_of_birth")).toHaveAttribute("data-status", "new");

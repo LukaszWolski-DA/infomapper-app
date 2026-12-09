@@ -117,13 +117,16 @@ export function StylePanel({
         {(f) => (
         <Choice version={version} stored={style.language ?? workspaceLanguage} save={(v) => save({ language: v })}>
           {(value, pick) => (
-            <Select id={f.id} aria-describedby={f.hintId} data-testid="select-style-language" value={value} disabled={readOnly} onChange={(e) => pick(e.currentTarget.value as DocLanguage)} className={selectClass}>
-              {(Object.keys(T.languages) as DocLanguage[]).map((l) => (
-                <option key={l} value={l}>
-                  {T.languages[l]}
-                </option>
-              ))}
-            </Select>
+            <Select
+              id={f.id}
+              aria-describedby={f.hintId}
+              data-testid="select-style-language"
+              value={value}
+              disabled={readOnly}
+              onValueChange={(v) => pick(v as DocLanguage)}
+              className={selectClass}
+              options={(Object.keys(T.languages) as DocLanguage[]).map((l) => ({ value: l, label: T.languages[l] }))}
+            />
           )}
         </Choice>
         )}
@@ -171,13 +174,16 @@ export function StylePanel({
         {(f) => (
         <Choice version={version} stored={style.keepRows} save={(v) => save({ keepRows: v })}>
           {(value, pick) => (
-            <Select id={f.id} aria-describedby={f.hintId} data-testid="select-style-keepRows" value={value} disabled={readOnly} onChange={(e) => pick(Number(e.currentTarget.value) as DocumentStyle["keepRows"])} className={selectClass}>
-              {KEEP_ROWS.map((n) => (
-                <option key={n} value={n}>
-                  {T.keepRowsChoices[n]}
-                </option>
-              ))}
-            </Select>
+            <Select
+              id={f.id}
+              aria-describedby={f.hintId}
+              data-testid="select-style-keepRows"
+              value={String(value)}
+              disabled={readOnly}
+              onValueChange={(v) => pick(Number(v) as DocumentStyle["keepRows"])}
+              className={selectClass}
+              options={KEEP_ROWS.map((n) => ({ value: String(n), label: T.keepRowsChoices[n] ?? String(n) }))}
+            />
           )}
         </Choice>
         )}
@@ -186,13 +192,16 @@ export function StylePanel({
         {(f) => (
         <Choice version={version} stored={style.smallestPt} save={(v) => save({ smallestPt: v })}>
           {(value, pick) => (
-            <Select id={f.id} aria-describedby={f.hintId} data-testid="select-style-smallestPt" value={value} disabled={readOnly} onChange={(e) => pick(Number(e.currentTarget.value) as DocumentStyle["smallestPt"])} className={selectClass}>
-              {SMALLEST_PT.map((n) => (
-                <option key={n} value={n}>
-                  {n} pt
-                </option>
-              ))}
-            </Select>
+            <Select
+              id={f.id}
+              aria-describedby={f.hintId}
+              data-testid="select-style-smallestPt"
+              value={String(value)}
+              disabled={readOnly}
+              onValueChange={(v) => pick(Number(v) as DocumentStyle["smallestPt"])}
+              className={selectClass}
+              options={SMALLEST_PT.map((n) => ({ value: String(n), label: `${n} pt` }))}
+            />
           )}
         </Choice>
         )}

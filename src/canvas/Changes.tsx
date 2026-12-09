@@ -95,19 +95,14 @@ export function ChangesBar({ imports }: { imports: readonly ChangesImport[] }) {
         aria-label="Which changes"
         className="w-auto max-w-[260px]"
         value={view.sel}
-        onChange={(e) => {
-          const i = imports.find((x) => x.id === e.target.value);
+        fit
+        onValueChange={(v) => {
+          const i = imports.find((x) => x.id === v);
           changesOn.set(i ? { sel: i.id, chip: i.chip } : ALL_OPEN);
         }}
         data-testid="select-changes"
-      >
-        <option value="open">All open changes</option>
-        {imports.map((i) => (
-          <option key={i.id} value={i.id}>
-            {i.label}
-          </option>
-        ))}
-      </Select>
+        options={[{ value: "open", label: "All open changes" }, ...imports.map((i) => ({ value: i.id, label: i.label }))]}
+      />
       <span className="text-im-ink-3" data-testid="text-changes-counts">
         {!counts ? "" : counts.tables ? `${plural(counts.tables, "table")}, ${plural(counts.mappings, "mapping")}, ${plural(counts.attributes, "attribute")}` : NOTHING_ON_RECORD}
       </span>

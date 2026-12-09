@@ -9,6 +9,7 @@ import { TYPE_HINTS } from "../../src/modules/infocube/domain/keys";
 import { expect, test } from "./fixtures";
 import { asCube, baseSelect, card, cubeRow, hints, openEntity, openStar, roleOf, signInAs, typeEntity, undoButton } from "./helpers";
 
+import { expectChosen, expectOptions } from "../choose";
 test("S19-03: Aggregate of and Aggregated by; no cycle offered; the base hint; the base's delete and its undo", async ({ page }) => {
   // Dim Order Flags → Fact Orders, as test data through the domain (the dimension is the 1..1 end, D-67)
   await asCube(SEED_USERS.lukasz.id, (ctx, access, s) =>
@@ -23,14 +24,14 @@ test("S19-03: Aggregate of and Aggregated by; no cycle offered; the base hint; t
   await openEntity(page, "Fact Orders");
   await expect(roleOf(page, "Fact Orders")).toHaveText("Fact · Aggregate");
   await expect(roleOf(page, "Fact Orders")).toHaveAttribute("title", "Transaction fact, aggregate of Fact Sales (InfoCube)");
-  await expect(baseSelect(page)).toHaveValue(typeEntity("sales"));
+  await expectChosen(baseSelect(page), typeEntity("sales"));
   await expect(page.getByTestId("text-cube-base")).toHaveText("It summarises Fact Sales at a coarser grain: its dimensions should be Fact Sales's or fewer.");
   await expect(hints(page).filter({ hasText: "its base" })).toHaveText([TYPE_HINTS.base("Dim Order Flags", "Fact Sales")]);
 
   await page.getByTestId("link-cube-base").click();
   await expect(page.getByTestId("input-entity-name")).toHaveValue("Fact Sales");
   await expect(page.getByTestId("item-cube-aggregated-by")).toHaveText([/^Fact Orders\s*One sales order$/]);
-  await expect(baseSelect(page).locator("option")).toHaveText(["Not an aggregate"]);
+  await expectOptions(baseSelect(page), ["Not an aggregate"]);
 
   // the base's delete: the preview names Fact Orders, then Fact Orders has no base; one undo brings both back
   await clickVisible(card(page, "Fact Sales").getByTestId("card-name"));

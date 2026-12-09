@@ -25,6 +25,7 @@ import {
   takeBaseline,
 } from "./helpers";
 
+import { chooseOption } from "../choose";
 test.use({ seed: "full" });
 
 const NOTE = "Tables and diagrams come from the baseline as it was taken. Label canvases are not drawn from a baseline.";
@@ -77,7 +78,7 @@ test("S36-01: New document from it, the model as it was taken, the footer, the s
   expect(options.slice(1).map((o) => o.replace(/ \(.*\)$/, ""))).toEqual(["Baseline “Stage 2 sign-off”", `Baseline “${STAGE_1}”`]);
 
   // switched to the live model: today's model, no note, the live footer
-  await modelState(page).selectOption("live");
+  await chooseOption(modelState(page), "live");
   await expectVersion(page, stored.version + 1);
   await expect.poll(() => sectionText(page, "Requirements and coverage"), { timeout: 30_000 }).toContain("REQ-105");
   await expect(page.getByTestId("note-baseline")).toHaveCount(0);
@@ -85,11 +86,11 @@ test("S36-01: New document from it, the model as it was taken, the footer, the s
   expect(await sectionText(page, "Data dictionary")).toContain("Client");
 
   // to another baseline, then back to the first
-  await modelState(page).selectOption(second);
+  await chooseOption(modelState(page), second);
   await expectVersion(page, stored.version + 2);
   await expect.poll(() => marginContent(page, 1, "bottom-left"), { timeout: 30_000 }).toContain("Baseline “Stage 2 sign-off” of");
   await expect.poll(() => sectionText(page, "Data dictionary")).toContain("Client");
-  await modelState(page).selectOption(DEMO_BASELINE.id);
+  await chooseOption(modelState(page), DEMO_BASELINE.id);
   await expectVersion(page, stored.version + 3);
   await expect.poll(() => sectionText(page, "Requirements and coverage"), { timeout: 30_000 }).not.toContain("REQ-105");
   expect((await storedDocument(name))!).toMatchObject({ source_kind: "baseline", baseline_id: DEMO_BASELINE.id });

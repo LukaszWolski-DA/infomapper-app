@@ -4,6 +4,7 @@
 import { expect, test } from "./fixtures";
 import { act, card, changeOf, column, crmChanges, expectToast, loadChanges, loadModel, openSystem, table, undo } from "./helpers";
 
+import { chooseOption } from "../choose";
 const isOpen = async (kind: Parameters<typeof changeOf>[0], label: string) => (await changeOf(kind, label)).status === "open";
 
 test("S7B-10: every action on a change undoes in one step, the change open again", async ({ page }) => {
@@ -20,7 +21,7 @@ test("S7B-10: every action on a change undoes in one step, the change open again
   // move: the input, the rule and the target's change come back
   const c = card(page, "column_left", "dbo.customers.created_ts");
   await c.getByTestId("change-action-move").click();
-  await c.getByTestId("select-move-target").selectOption({ label: "created_on · datetime2(7)" });
+  await chooseOption(c.getByTestId("select-move-target"), { label: "created_on · datetime2(7)" });
   await c.getByTestId("button-move").click();
   await expectToast(page, /^Mappings moved to/);
   await undo(page);

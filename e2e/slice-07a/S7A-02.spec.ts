@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import { giveFile, next, openWizard, sample } from "./helpers";
 
+import { chooseOption, optionsOf } from "../choose";
 test("S7A-02: the query channel shows each database's catalog query with Copy and its how-to; a pasted SSMS result with NULL cells reads; later ones are disabled", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await openWizard(page);
@@ -8,17 +9,17 @@ test("S7A-02: the query channel shows each database's catalog query with Copy an
   await page.getByTestId("radio-channel-query").check();
   const vendor = page.getByTestId("select-vendor");
   // an <option> is not “disabled” to Playwright's toBeDisabled: its attribute says it
-  await expect(vendor.locator("option", { hasText: "Snowflake (later)" })).toHaveAttribute("disabled", "");
-  await expect(vendor.locator("option", { hasText: "Databricks (later)" })).toHaveAttribute("disabled", "");
+  const later = (await optionsOf(vendor)).filter((o) => o.disabled).map((o) => o.label);
+  expect(later).toEqual(["Snowflake (later)", "Databricks (later)"]);
   // SQL Server: fractional seconds as precision (step 3, question 1)
   await expect(page.getByTestId("text-catalog-query")).toHaveValue(/WHEN t\.name IN \('datetime2','datetimeoffset','time'\) THEN c\.scale END AS precision/);
   await expect(page.getByTestId("query-how")).toHaveText(/^Run it in SSMS or DBeaver/);
   await page.getByTestId("button-copy-query").click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("FROM sys.objects o");
-  await vendor.selectOption("postgres");
+  await chooseOption(vendor, "postgres");
   await expect(page.getByTestId("text-catalog-query")).toHaveValue(/WHEN t\.typname IN \('timestamp', 'timestamptz', 'time', 'timetz'\) AND a\.atttypmod >= 0 THEN a\.atttypmod/);
   await expect(page.getByTestId("query-how")).toContainText("copy ( the query without its semicolon )");
-  await vendor.selectOption("oracle");
+  await chooseOption(vendor, "oracle");
   await expect(page.getByTestId("text-catalog-query")).toHaveValue(/FROM all_tab_columns c/);
   await expect(page.getByTestId("query-how")).toHaveText(/^Put your schemas in the WHERE clause first/);
 

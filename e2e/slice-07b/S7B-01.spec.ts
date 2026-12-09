@@ -7,6 +7,7 @@ import { setMappingStatus } from "../../src/domain/commands/mapping";
 import { expect, test } from "./fixtures";
 import { asPerson, card, crmPartial, imports, importNow, loadChanges, loadModel, openWizard, reviewFile, reviewRow, sample, SEED_IDS, systemNamed } from "./helpers";
 
+import { chooseOption } from "../choose";
 test("S7B-01: a re-import raises each change with its severity, label and detail; the counts are stored; a first import raises none", async ({ page }) => {
   await openWizard(page);
   await reviewFile(page, { existing: "CRM" }, "crm_partial.tsv", crmPartial());
@@ -60,7 +61,7 @@ test("S7B-01: renaming a column an approved mapping's rule names raises “Rule 
   // the changed CRM file, with created_ts renamed to created_on in the review
   await openWizard(page);
   await reviewFile(page, { existing: "CRM" }, "crm_snapshot_2026-10-20.csv", sample("crm_snapshot_2026-10-20.csv"));
-  await page.locator('[data-testid="select-rename"][data-key="crmprod|dbo|customers|created_ts"]').selectOption("created_on");
+  await chooseOption(page.locator('[data-testid="select-rename"][data-key="crmprod|dbo|customers|created_ts"]'), "created_on");
   await expect(reviewRow(page, "created_on")).toContainText("its rule now reads CAST(created_on AS date)");
   await importNow(page, /to resolve/);
 

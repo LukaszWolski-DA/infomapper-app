@@ -6,10 +6,11 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { filterCount, giveFile, importNow, loadModel, next, openWizard, sample, target } from "./helpers";
 
+import { chooseOption } from "../choose";
 async function queryReview(page: Page, system: { existing: string } | { new: string }, vendor: "sqlserver" | "postgres" | "oracle", file: string) {
   await target(page, system);
   await page.getByTestId("radio-channel-query").check();
-  await page.getByTestId("select-vendor").selectOption(vendor);
+  await chooseOption(page.getByTestId("select-vendor"), vendor);
   await giveFile(page, "query-file", file, sample(file));
   await expect(page.getByTestId("import-loaded")).toBeVisible();
   await next(page);

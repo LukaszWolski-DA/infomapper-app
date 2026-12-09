@@ -7,6 +7,7 @@ import { readDb, writeDb } from "../../src/data/local/file";
 import { E2E_DB } from "../config";
 import { catalogUrl, drawer, expectDrawerAt, itemRef, RETAIL, SEED_IDS, showInCatalog } from "../slice-39/helpers";
 
+import { chooseOption } from "../choose";
 export * from "../slice-39/helpers";
 
 export const lineage = (page: Page) => drawer(page).getByTestId("section-drawer-lineage");
@@ -91,9 +92,9 @@ export async function addCondition(page: Page, o: { has: boolean; layer: string;
   const d = conditionDialog(page);
   await expect(d).toBeVisible();
   await d.getByTestId("seg-condition-has").getByRole("button", { name: o.has ? "Has" : "Has no", exact: true }).click();
-  await d.getByTestId("select-condition-layer").selectOption(o.layer);
+  await chooseOption(d.getByTestId("select-condition-layer"), o.layer);
   if (o.field) {
-    await d.getByTestId("select-condition-field").selectOption(o.field);
+    await chooseOption(d.getByTestId("select-condition-field"), o.field);
     for (const v of o.values ?? []) await d.locator(`[data-testid="check-condition-value"][data-value="${v}"]`).check();
   }
   await d.getByTestId("button-condition-save").click();

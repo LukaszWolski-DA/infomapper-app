@@ -8,6 +8,7 @@
 // EXCEPTIONS are files drawn by other rules, each with its reason. TO_CONVERT lists the files not converted yet: steps
 // 3 to 8 empty it, and the test fails when a file in it no longer offends (take it out) or a file outside it offends.
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { offencesIn } from "./lib/control-style";
 
@@ -46,6 +47,21 @@ describe("controls are styled only in src/ui (S37-05)", () => {
   it("every exception is a file that exists", () => {
     const all = new Set(files());
     expect(Object.keys(EXCEPTIONS).filter((f) => !all.has(f))).toEqual([]);
+  });
+});
+
+// Slice 49 (S49-01, AD-47): the drop-down is the design system's list (`Select`, a button and a pop-over list box), so no
+// file renders a native `<select>` any more, `src/ui` included: the browser's own list never comes back.
+describe("no native select anywhere (S49-01, AD-47)", () => {
+  const all = execFileSync("git", ["ls-files", "src/**/*.tsx", "src/**/*.ts"], { encoding: "utf8" }).split("\n").filter(Boolean);
+
+  it("no .tsx file in src, src/ui included, renders a <select>", () => {
+    const found = all.filter((f) => f.endsWith(".tsx")).flatMap((f) => offencesIn(f).filter((o) => o.tag === "select").map((o) => `${f}:${o.line}`));
+    expect(found).toEqual([]);
+  });
+
+  it("no file in src makes one with createElement", () => {
+    expect(all.filter((f) => /createElement\(\s*["'`]select["'`]/.test(readFileSync(f, "utf8")))).toEqual([]);
   });
 });
 

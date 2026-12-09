@@ -6,9 +6,10 @@
 // attribute's "Feeds facts and dimensions" (one row per mapping with its target), after InfoMapper's "Comes from" and
 // only when it feeds something. A row's click selects the mapping; the create is a module command.
 
+import { Select } from "@/ui/components/select";
 import { useContext, useMemo } from "react";
 import { useAction } from "@/app/_components/use-action";
-import { Field, Fold, GroupedSelect, Hint, Li, LongList, TypeDot } from "@/app/_panels/fields";
+import { Field, Fold, columnGroups, Hint, Li, LongList, TypeDot } from "@/app/_panels/fields";
 import { usePanel } from "@/app/_panels/inspector";
 import { entityEnds, OtherEndButton, useOtherEnd } from "@/app/_panels/show-on-canvas";
 import { CanvasUiCtx } from "@/canvas/context";
@@ -100,7 +101,7 @@ function ComesFrom({ a, index }: { a: Attribute; index: MappingIndex }) {
       {rows.length ? <FeedList rows={rows} index={index} testId="list-cube-comes-from" end="inputs" entityId={a.entity_id} /> : <Hint>Not fed yet. Drag a logical attribute onto this row, or pick one below.</Hint>}
       {p.editable && (
         <Field label="Add a logical attribute" htmlFor="f-addla">
-          <GroupedSelect id="f-addla" placeholder="Choose an attribute…" groups={groups} onPick={(id) => void add(id)} testId="select-add-logical-attribute" />
+          <Select value="" id="f-addla" placeholder="Choose an attribute…" options={columnGroups(groups)} onValueChange={(id) => void add(id)} data-testid="select-add-logical-attribute" />
         </Field>
       )}
     </Fold>

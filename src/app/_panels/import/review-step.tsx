@@ -202,19 +202,16 @@ export function ReviewStep({
           <Select
             size="sm"
             value={r.choice}
-            onChange={(e) => set({ renames: new Map(s.renames).set(r.key, e.target.value) })}
+            onValueChange={(v) => set({ renames: new Map(s.renames).set(r.key, v) })}
+            fit
             className="w-auto"
             data-testid="select-rename"
             data-key={r.key}
-          >
-            <option value="">It was removed from the source</option>
-            {r.options.map((o) => (
-              <option key={o} value={o}>
-                It was renamed to {o}
-                {o === r.suggested ? " (suggested: same position and type)" : ""}
-              </option>
-            ))}
-          </Select>
+            options={[
+              { value: "", label: "It was removed from the source" },
+              ...r.options.map((o) => ({ value: o, label: `It was renamed to ${o}${o === r.suggested ? " (suggested: same position and type)" : ""}` })),
+            ]}
+          />
         </label>
         <span className="text-im-ink-3">A rename keeps its mappings, classifications and notes.</span>
       </div>

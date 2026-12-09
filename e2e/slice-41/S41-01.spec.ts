@@ -44,6 +44,7 @@ import { readDb } from "../../src/data/local/file";
 import { LARGE_IDS } from "../../src/data/local/seed-large";
 import { E2E_DB } from "../config";
 
+import { expectChosenLabel } from "../choose";
 test.beforeEach(async () => {
   await grantCatalogLicence();
 });
@@ -56,7 +57,7 @@ test("S41-01: the tab, its start line and the default table: Model → requireme
   await expectTable(page, tableKey());
   await expect(page).toHaveURL(/[?&]tab=lineage(&|$)/);
   await expect(viewTab(page, "lineage")).toHaveAttribute("aria-selected", "true");
-  await expect(startSelect(page).locator("option:checked")).toHaveText("Everything in the scope");
+  await expectChosenLabel(startSelect(page), "Everything in the scope");
   await expect(page.getByTestId("line-table-start")).toContainText("related to");
   await expect(page.getByTestId("button-table-related")).toHaveText(/any entity/);
   // every row is "Retail Co – DWH"'s (Bank X has none): no Workspace column (step 3's deviation 1; the unit test has two)
@@ -83,7 +84,7 @@ test("S41-01: Open as a table from Customer: its kind's layers, This item, every
   await lineage(page).getByTestId("button-lineage-table").click();
   const key = tableKey({ start: ref, cols: "table,col,map,attr,req" });
   await expectTable(page, key);
-  await expect(startSelect(page).locator("option:checked")).toHaveText("This item:");
+  await expectChosenLabel(startSelect(page), "This item:");
   await expect(page.getByTestId("button-table-start-item")).toHaveText("entity Customer");
   // Łukasz, step 3's deviation 1: every row of the item's workspace, so no Workspace column
   expect(await headers(page)).toEqual(["Source table", "Source column", "Mapping", "Attribute", "Requirement or rule"]);
@@ -98,7 +99,7 @@ test("S41-01: Open as a table from Customer: its kind's layers, This item, every
   await page.reload();
   await expectTable(page, key);
   expect(await rowCount(page)).toBe(n);
-  await expect(startSelect(page).locator("option:checked")).toHaveText("This item:");
+  await expectChosenLabel(startSelect(page), "This item:");
   await expect(page.getByTestId("button-table-start-item")).toHaveText("entity Customer");
 });
 
@@ -208,7 +209,7 @@ test("S41-01, note 2: the tab takes the context when it changed: the search's re
   await searchFor(page, "customer");
   await viewTab(page, "lineage").click();
   await expectTable(page, tableKey({ start: "results" }));
-  await expect(startSelect(page).locator("option:checked")).toHaveText(/^Search results: “customer” \(\d+\)$/);
+  await expectChosenLabel(startSelect(page), /^Search results: “customer” \(\d+\)$/);
   // an item in the drawer: This item with its kind's layers
   await viewTab(page, "search").click();
   const row = resultRows(page).and(page.locator('[data-kind="entity"]')).first();
@@ -231,5 +232,5 @@ test("S41-01, note 2: the tab takes the context when it changed: the search's re
   await expect(page.getByTestId("page-catalog")).toHaveAttribute("data-query", "");
   await viewTab(page, "lineage").click();
   await expectTable(page, tableKey({ cols: "table,col,map,entity,attr" }));
-  await expect(startSelect(page).locator("option:checked")).toHaveText("Everything in the scope");
+  await expectChosenLabel(startSelect(page), "Everything in the scope");
 });

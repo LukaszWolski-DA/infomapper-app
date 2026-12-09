@@ -20,6 +20,7 @@ import {
   zoomOf,
 } from "./helpers";
 
+import { chooseOption } from "../choose";
 const conceptOf = async (entityName: string) => {
   const model = await loadModel();
   const e = model.entities.find((x) => x.name === entityName)!;
@@ -40,7 +41,7 @@ test("S2B-03: setting the frame to Concept “Sales” marks Customer as misplac
   await expect(page.getByTestId("panel-frame")).toBeVisible();
   await page.getByTestId("seg-frame-kind").getByRole("button", { name: "Concept" }).click();
   await expect(page.getByTestId("select-frame-concept")).toBeVisible();
-  await page.getByTestId("select-frame-concept").selectOption({ label: "Sales" });
+  await chooseOption(page.getByTestId("select-frame-concept"), { label: "Sales" });
   await expect.poll(async () => (await frameNamed("Area"))?.kind).toBe("concept");
   const sales = (await loadModel()).concepts.find((c) => c.name === "Sales")!;
   await expect.poll(async () => (await frameNamed("Area"))?.concept_id).toBe(sales.id);

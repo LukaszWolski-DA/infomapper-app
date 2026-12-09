@@ -23,6 +23,7 @@ import {
   viewUrl,
 } from "./helpers";
 
+import { chooseOption } from "../choose";
 const DOC = DEMO_DOCUMENT_NAMES.shared;
 
 /** Where a card stands in a figure's SVG: the translate of the card group whose name is `name`. */
@@ -64,12 +65,12 @@ test("S27-01: a canvas and a frame are drawn in the pages and on the quick sheet
   await expect(page.getByTestId("text-figure-summary").first()).toHaveText(/^1 figure · names [\d.]+ pt · (upright|turned on the page)/);
 
   // the quick sheet draws the same figures
-  await page.getByTestId("select-preview-mode").selectOption("quick");
+  await chooseOption(page.getByTestId("select-preview-mode"), "quick");
   await expect(quickFigures(page)).toHaveCount(2);
   const quick = await figureImages(page, "quick");
   expect(quick.map((i) => i.caption)).toEqual(imgs.map((i) => i.caption));
   expect(quick.every((i) => i.src.startsWith("blob:") && i.width > 0)).toBe(true);
-  await page.getByTestId("select-preview-mode").selectOption("auto");
+  await chooseOption(page.getByTestId("select-preview-mode"), "auto");
 
   // a change on the canvas: Customer moved 200 px right, customer_number renamed
   await changeDb((db) => {

@@ -28,6 +28,7 @@ import {
   zoomOf,
 } from "./helpers";
 
+import { chooseOption } from "../choose";
 // The other writes on a row a panel field saves (item 1 c, d, e, g; F1), one case each, named after the action: a
 // panel save of the row, then at once the write. Before slice 10a the write sent the version shown before the panel's
 // save came back. Each case: stored, no false conflict.
@@ -195,7 +196,7 @@ test("S10A-04: delete a concept with “move to” (left panel), after its name,
   await tree.getByTestId("button-concept-menu").click();
   await page.getByRole("menuitem", { name: "Delete concept…" }).click();
   const dialog = page.getByTestId("dialog-delete-concept");
-  await dialog.getByTestId("select-move-to").selectOption({ label: "Sales" });
+  await chooseOption(dialog.getByTestId("select-move-to"), { label: "Sales" });
   await dialog.getByTestId("button-confirm-delete-concept").click();
   await clickVisible((await cardOf(page, "Customer")).getByTestId("card-name"));
   await typeAndLeave(page.getByTestId("input-entity-name"), "Client");

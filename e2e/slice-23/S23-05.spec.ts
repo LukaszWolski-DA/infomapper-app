@@ -8,12 +8,13 @@ import { BUILTIN_TEXTS } from "../../src/domain/model/classifications";
 import { expect, test } from "./fixtures";
 import { builtinOfWorkspace, conventionsUrl, definitionInput, expectToast, hydrated, openConventions, rowOf, settingsTabUrl, workspaceNamed } from "./helpers";
 
+import { chooseOption, expectChosen, expectOptions } from "../choose";
 test("S23-05: a Polish workspace from the top bar; changing its language later renames nothing", async ({ page }) => {
   await openConventions(page);
   await page.getByTestId("switcher-workspace").click();
-  await expect(page.getByTestId("select-new-workspace-language")).toHaveValue("en");
-  await expect(page.getByTestId("select-new-workspace-language").locator("option")).toHaveText(["English", "Polski", "Deutsch"]);
-  await page.getByTestId("select-new-workspace-language").selectOption("pl");
+  await expectChosen(page.getByTestId("select-new-workspace-language"), "en");
+  await expectOptions(page.getByTestId("select-new-workspace-language"), ["English", "Polski", "Deutsch"]);
+  await chooseOption(page.getByTestId("select-new-workspace-language"), "pl");
   await page.getByTestId("input-new-workspace").fill("Hurtownia");
   await page.getByTestId("input-new-workspace").press("Enter");
   await expectToast(page, "Created the workspace Hurtownia.");
@@ -30,7 +31,7 @@ test("S23-05: a Polish workspace from the top bar; changing its language later r
   // the language changed in the settings: no name or definition changes
   await page.goto(settingsTabUrl(ws.id));
   await hydrated(page);
-  await page.getByTestId("select-workspace-language").selectOption("de");
+  await chooseOption(page.getByTestId("select-workspace-language"), "de");
   await expectToast(page, "Settings saved.");
   await expect.poll(async () => (await workspaceNamed("Hurtownia"))?.doc_language).toBe("de");
   expect(await builtinOfWorkspace(ws.id, "BK")).toMatchObject({ name: "Klucz biznesowy", definition: BUILTIN_TEXTS.pl.BK.definition, version: 1 });
@@ -39,10 +40,10 @@ test("S23-05: a Polish workspace from the top bar; changing its language later r
 test("S23-05: a German first workspace from the start page's organization form", async ({ page }) => {
   await page.goto("/sign-in");
   const form = page.getByTestId("panel-create-organization");
-  await expect(form.getByTestId("select-create-workspaceLanguage")).toHaveValue("en");
+  await expectChosen(form.getByTestId("select-create-workspaceLanguage"), "en");
   const values = { organizationName: "Deutsche Org", name: "Jan Test", email: "jan@example.com", password: "correct horse", passwordAgain: "correct horse", workspaceName: "Lager" };
   for (const [key, value] of Object.entries(values)) await page.getByTestId(`input-create-${key}`).fill(value);
-  await form.getByTestId("select-create-workspaceLanguage").selectOption("de");
+  await chooseOption(form.getByTestId("select-create-workspaceLanguage"), "de");
   await form.getByTestId("button-create-continue").click();
   await form.getByTestId("button-create").click();
   await expectToast(page, "Created Deutsche Org with an empty first workspace.");

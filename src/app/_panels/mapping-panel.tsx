@@ -7,6 +7,7 @@
 // sends it back to review (D-51); the server says so and the panel shows it. Slice 1b: “Split into separate
 // mappings” and “Merge mappings” with the attribute's other mappings, which needs a rule (D-49).
 
+import { Select } from "@/ui/components/select";
 import { useContext, useEffect, useRef, useState } from "react";
 import {
   addMappingInputAction,
@@ -30,7 +31,7 @@ import { useToast } from "@/ui/components/toast";
 import { guard, release } from "@/ui/leave-guard";
 import { dropParkedInput, parkedInputOf, parkInput, takeParkedInput } from "@/ui/parked-inputs";
 import { STATUS_LABEL } from "./attribute-panel";
-import { Actions, Field, fieldKey, Fold, parkedAway, GroupedSelect, Kind, Li, List, LongList, Note, Seg, TextArea, TypeDot, useDraft, DraftLine } from "./fields";
+import { Actions, Field, fieldKey, Fold, parkedAway, columnGroups, Kind, Li, List, LongList, Note, Seg, TextArea, TypeDot, useDraft, DraftLine } from "./fields";
 import { entityEnds, ShowOnCanvas, tableEnds, useOtherEnd } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
@@ -417,12 +418,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
         </List>
         {p.editable && !pending && (
           <div className="mt-2">
-            <GroupedSelect
-              placeholder="Add an input…"
-              groups={columnOptions(ix, p.tablesHere, new Set(inputs.map((i) => i.source_column_id)))}
-              onPick={addInput}
-              testId="select-add-input"
-            />
+            <Select value="" placeholder="Add an input…" options={columnGroups(columnOptions(ix, p.tablesHere, new Set(inputs.map((i) => i.source_column_id))))} onValueChange={addInput} data-testid="select-add-input" />
           </div>
         )}
       </Fold>

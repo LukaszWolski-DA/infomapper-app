@@ -23,7 +23,7 @@ import { checkMappingTypes } from "@/domain/model/type-check";
 import { LOGICAL_TYPES, type Attribute, type LogicalType } from "@/domain/types";
 import { useToast } from "@/ui/components/toast";
 import { RichTextField } from "@/ui/rich-text/rich-text-field";
-import { Actions, attributeDeleteParts, ConfirmDelete, Field, Flag, GroupedSelect, Hint, fieldKey, Kind, Li, Note, Fold, LongList, TextField, TypeDot, useChoice, useDraft, DraftLine, type FieldSave } from "./fields";
+import { Actions, attributeDeleteParts, ConfirmDelete, Field, Flag, columnGroups, Hint, fieldKey, Kind, Li, Note, Fold, LongList, TextField, TypeDot, useChoice, useDraft, DraftLine, type FieldSave } from "./fields";
 import { OtherEndButton, ShowOnCanvas, tableEnds, useOtherEnd } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { inputVariants } from "@/ui/components/input";
@@ -215,14 +215,9 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
             disabled={!followEditable}
             className="min-w-[120px] flex-1 basis-[120px]"
             data-testid="select-attribute-type"
-            onChange={(e) => dataType.choose(e.target.value as LogicalType)}
-          >
-            {LOGICAL_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => dataType.choose(v as LogicalType)}
+            options={LOGICAL_TYPES.map((t) => ({ value: t, label: t }))}
+          />
           {a.data_type === "string" && (
             <ParamField key={fieldKey(a.id, "length")} version={a.version} label="Length" value={a.type_length} disabled={!followEditable} onSave={(n) => saveType({ length: n })} testId="input-type-length" />
           )}
@@ -325,13 +320,7 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
         )}
         {p.editable && (
           <Field label="Add a source column" htmlFor="f-addc">
-            <GroupedSelect
-              id="f-addc"
-              placeholder="Choose a column…"
-              groups={columnOptions(ix, p.tablesHere, mappedColumns)}
-              onPick={(id) => void addColumn(id)}
-              testId="select-add-source-column"
-            />
+            <Select value="" id="f-addc" placeholder="Choose a column…" options={columnGroups(columnOptions(ix, p.tablesHere, mappedColumns))} onValueChange={(id) => void addColumn(id)} data-testid="select-add-source-column" />
           </Field>
         )}
       </Fold>

@@ -15,6 +15,7 @@ import { canvasUrl, card, loadModel, openCanvas } from "../slice-01a/helpers";
 import { deleteBaseline } from "../../src/domain/commands/baseline";
 import { archive, asPersonHere, compareRows, createInBox, DEMO_BASELINE, expectToast, minute, openBaselines, openCompare, rowNamed, signInAs, SEED_IDS, storedBaseline } from "./helpers";
 
+import { chooseOption, expectOptions } from "../choose";
 test.use({ seed: "full" });
 
 const STAGE1 = [
@@ -41,15 +42,15 @@ test("S35-04: Compare… with Now and with another baseline, the line, the group
   const tops = await topsOf(dialog);
   // a search input and a select may differ by half a pixel
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(2);
-  await expect(dialog.getByTestId("select-compare-with").locator("option")).toHaveText(["Now (the live model)"]);
-  await expect(dialog.getByTestId("select-compare-kind").locator("option")).toHaveText(["All kinds", "Entity", "Attribute", "Mapping", "Relationship", "Requirement", "Source table", "Source column"]);
+  await expectOptions(dialog.getByTestId("select-compare-with"), ["Now (the live model)"]);
+  await expectOptions(dialog.getByTestId("select-compare-kind"), ["All kinds", "Entity", "Attribute", "Mapping", "Relationship", "Requirement", "Source table", "Source column"]);
   await expect(dialog.getByTestId("input-compare-filter")).toHaveAttribute("placeholder", "A name, e.g. Customer or cust_no");
 
   // the filter in any letter case, the kind, nothing left
   await dialog.getByTestId("input-compare-filter").fill("CUST");
   await expect(dialog.getByTestId("text-compare-line")).toHaveText(`4 changes from “${DEMO_BASELINE.name}” (${at}) to now; 3 shown by the filter.`);
   expect(await compareRows(dialog)).toEqual([STAGE1[0], STAGE1[1], STAGE1[3]]);
-  await dialog.getByTestId("select-compare-kind").selectOption({ label: "Source column" });
+  await chooseOption(dialog.getByTestId("select-compare-kind"), { label: "Source column" });
   expect(await compareRows(dialog)).toEqual([STAGE1[3]]);
   await dialog.getByTestId("input-compare-filter").fill("nothing like this");
   await expect(dialog.getByTestId("text-compare-nothing")).toHaveText("Nothing matches the filter.");
@@ -63,23 +64,23 @@ test("S35-04: Compare… with Now and with another baseline, the line, the group
   const stage2 = minute((await storedBaseline("Stage 2 sign-off"))!.created_at);
   dialog = await openCompare(page, "Stage 2 sign-off");
   await expect(dialog.getByTestId("text-compare-line")).toHaveText(`No changes from “Stage 2 sign-off” (${stage2}) to now.`);
-  await expect(dialog.getByTestId("select-compare-with").locator("option")).toHaveText(["Now (the live model)", `${DEMO_BASELINE.name} (${at})`]);
-  await dialog.getByTestId("select-compare-with").selectOption({ label: `${DEMO_BASELINE.name} (${at})` });
+  await expectOptions(dialog.getByTestId("select-compare-with"), ["Now (the live model)", `${DEMO_BASELINE.name} (${at})`]);
+  await chooseOption(dialog.getByTestId("select-compare-with"), { label: `${DEMO_BASELINE.name} (${at})` });
   await expect(dialog.getByTestId("text-compare-line")).toHaveText(`4 changes from “${DEMO_BASELINE.name}” (${at}) to “Stage 2 sign-off” (${stage2}).`);
   expect(await compareRows(dialog)).toEqual([STAGE1[0], STAGE1[2], STAGE1[1], STAGE1[3]]);
   await dialog.getByTestId("button-close-compare").click();
   dialog = await openCompare(page, DEMO_BASELINE.name);
-  await expect(dialog.getByTestId("select-compare-with").locator("option")).toHaveText(["Now (the live model)", `Stage 2 sign-off (${stage2})`]);
-  await dialog.getByTestId("select-compare-with").selectOption({ label: `Stage 2 sign-off (${stage2})` });
+  await expectOptions(dialog.getByTestId("select-compare-with"), ["Now (the live model)", `Stage 2 sign-off (${stage2})`]);
+  await chooseOption(dialog.getByTestId("select-compare-with"), { label: `Stage 2 sign-off (${stage2})` });
   await expect(dialog.getByTestId("text-compare-line")).toHaveText(`4 changes from “${DEMO_BASELINE.name}” (${at}) to “Stage 2 sign-off” (${stage2}).`);
 
   // gone meanwhile (F17): the next answer says so and the dialog closes
   const s2 = (await storedBaseline("Stage 2 sign-off"))!;
   await asPersonHere(SEED_IDS.userLukasz, (ctx, access) => deleteBaseline(ctx, access, s2, { baselineId: s2.id, expectedVersion: s2.version }));
   // Now still compares; the deleted one, chosen again, is gone
-  await dialog.getByTestId("select-compare-with").selectOption({ label: "Now (the live model)" });
+  await chooseOption(dialog.getByTestId("select-compare-with"), { label: "Now (the live model)" });
   await expect(dialog.getByTestId("text-compare-line")).toHaveText(`4 changes from “${DEMO_BASELINE.name}” (${at}) to now.`);
-  await dialog.getByTestId("select-compare-with").selectOption({ label: `Stage 2 sign-off (${stage2})` });
+  await chooseOption(dialog.getByTestId("select-compare-with"), { label: `Stage 2 sign-off (${stage2})` });
   await expectToast(page, "This baseline no longer exists.");
   await expect(dialog).toHaveCount(0);
   await expect(rowNamed(page, "Stage 2 sign-off")).toHaveCount(0);

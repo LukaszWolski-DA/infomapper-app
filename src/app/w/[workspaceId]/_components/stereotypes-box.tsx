@@ -298,13 +298,7 @@ function RemoveDialog({ s, n, others, pending, onCancel, onRemove }: { s: Stereo
           <label htmlFor="st-move-to" className="text-im-ink-2">
             Stereotype
           </label>
-          <Select id="st-move-to" value={to} onChange={(e) => setTo(e.target.value)} data-testid="select-stereotype-move-to">
-            {others.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </Select>
+          <Select id="st-move-to" value={to} onValueChange={setTo} data-testid="select-stereotype-move-to" options={others.map((o) => ({ value: o.id, label: o.name }))} />
         </div>
         <p className="mt-2 text-[12px] text-im-ink-3">{STEREOTYPE_MOVE_NOTE}</p>
         <DialogFooter className="mt-4">

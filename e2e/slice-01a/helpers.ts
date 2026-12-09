@@ -7,6 +7,7 @@ import { createLocalDataStore } from "../../src/data/local/store";
 import type { WorkspaceModel } from "../../src/domain/types";
 import { E2E_DB } from "../config";
 
+import { chooseOption } from "../choose";
 export { SEED_IDS };
 export { clickVisible } from "../canvas-click";
 export { callActionDirectly, captureActionId, expectToast, newSession, signInAs } from "../slice-00/helpers";
@@ -96,7 +97,7 @@ export async function pickOption(select: Locator, startsWith: string) {
     startsWith,
   );
   expect(value, `option starting with "${startsWith}"`).not.toBe("");
-  await select.selectOption(value);
+  await chooseOption(select, value);
 }
 
 /**

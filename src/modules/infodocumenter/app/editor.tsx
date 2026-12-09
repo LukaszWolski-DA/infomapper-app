@@ -486,22 +486,21 @@ export function DocumentEditor(props: EditorProps) {
           title={PREVIEW_TEXTS.modeTitle}
           data-testid="select-preview-mode"
           value={mode}
-          onChange={(e) => setMode(e.currentTarget.value as PreviewMode)}
+          fit
+          onValueChange={(v) => setMode(v as PreviewMode)}
           className={selectClass}
-        >
-          {PREVIEW_TEXTS.modes.map(([v, label]) => (
-            <option key={v} value={v}>
-              {label}
-            </option>
-          ))}
-        </Select>
-        <Select size="sm" aria-label="Preview zoom" data-testid="select-preview-zoom" value={zoom} onChange={(e) => setZoom(e.currentTarget.value as PreviewZoom)} className={selectClass}>
-          {PREVIEW_TEXTS.zooms.map(([v, label]) => (
-            <option key={v} value={v}>
-              {label}
-            </option>
-          ))}
-        </Select>
+          options={PREVIEW_TEXTS.modes.map(([value, label]) => ({ value, label }))}
+        />
+        <Select
+          size="sm"
+          fit
+          aria-label="Preview zoom"
+          data-testid="select-preview-zoom"
+          value={zoom}
+          onValueChange={(v) => setZoom(v as PreviewZoom)}
+          className={selectClass}
+          options={PREVIEW_TEXTS.zooms.map(([value, label]) => ({ value, label }))}
+        />
         {/* slice 36 (B3.5, F17): nothing is printed or exported from a baseline that is gone, nor before the source's model came */}
         <button
           type="button"
@@ -769,21 +768,14 @@ function ModelState({
           data-testid="select-model-state"
           value={value}
           disabled={disabled}
-          onChange={(e) => choice.choose(e.currentTarget.value)}
+          onValueChange={(v) => choice.choose(v)}
           className="px-2"
-        >
-          {gone && (
-            <option value="" disabled data-testid="option-source-gone">
-              {EDITOR_TEXTS.goneOption}
-            </option>
-          )}
-          <option value="live">{EDITOR_TEXTS.modelState}</option>
-          {baselines.map((b) => (
-            <option key={b.id} value={b.id}>
-              {EDITOR_TEXTS.baselineOption(b.name, minute(b.created_at))}
-            </option>
-          ))}
-        </Select>
+          options={[
+            ...(gone ? [{ value: "", label: EDITOR_TEXTS.goneOption, disabled: true }] : []),
+            { value: "live", label: EDITOR_TEXTS.modelState },
+            ...baselines.map((b) => ({ value: b.id, label: EDITOR_TEXTS.baselineOption(b.name, minute(b.created_at)) })),
+          ]}
+        />
       )}
     </Field>
   );

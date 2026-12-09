@@ -19,6 +19,7 @@ import {
   takeBaseline,
 } from "./helpers";
 
+import { chooseOption } from "../choose";
 test.use({ seed: "full" });
 
 /** The front matter's lines of a Markdown text. */
@@ -66,7 +67,7 @@ test("S36-04: Make a document between two baselines, from the newer one; Markdow
   // opened from the newer row, compared with the older one: the older is still the start
   await rowNamed(page, "Stage 2 sign-off").getByTestId("button-baseline-compare").click();
   const dialog = page.getByTestId("dialog-compare-baseline");
-  await dialog.getByTestId("select-compare-with").selectOption(DEMO_BASELINE.id);
+  await chooseOption(dialog.getByTestId("select-compare-with"), DEMO_BASELINE.id);
   await expect(dialog.getByTestId("text-compare-line")).toBeVisible();
   await dialog.getByTestId("button-compare-make-document").click();
   await page.waitForURL(/\/w\/[^/]+\/d\/[^/?]+$/);

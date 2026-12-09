@@ -122,16 +122,9 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
             value={concept.value}
             disabled={!p.editable}
             data-testid="select-frame-concept"
-            onChange={(e) => concept.choose(e.target.value)}
-          >
-            {[...ix.model.concepts]
-              .sort((a, b) => a.sort_order - b.sort_order)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-          </Select>
+            onValueChange={(v) => concept.choose(v)}
+            options={[...ix.model.concepts].sort((a, b) => a.sort_order - b.sort_order).map((c) => ({ value: c.id, label: c.name }))}
+          />
         </Field>
       )}
       {f.kind === "source_system" && (
@@ -142,14 +135,9 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
             value={system.value}
             disabled={!p.editable}
             data-testid="select-frame-system"
-            onChange={(e) => system.choose(e.target.value)}
-          >
-            {ix.model.sourceSystems.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => system.choose(v)}
+            options={ix.model.sourceSystems.map((s) => ({ value: s.id, label: s.name }))}
+          />
         </Field>
       )}
       {f.kind === "free" && (

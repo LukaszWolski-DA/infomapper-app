@@ -8,6 +8,7 @@ import { counters } from "../slice-04p/helpers";
 import { expect, test } from "./fixtures";
 import { canvasUrl, crmChanges, loadModel, openCanvas, RETAIL, SEED_IDS, signInAs, store } from "./helpers";
 
+import { chooseOption, expectChosen, expectOptions, optionLabels, optionValues } from "../choose";
 const bar = (page: Page) => page.getByTestId("bar-changes");
 const fade = (page: Page) => page.getByTestId("layer-fade");
 const button = (page: Page) => page.getByTestId("button-changes");
@@ -20,7 +21,7 @@ const stored = async () => {
 };
 /** The chip's date: the date in the select's option for that import, as the server wrote it (“Import into CRM, 25 Oct 2026, 09:44, …”). */
 const dateOf = async (page: Page, label: string) => {
-  const text = await page.getByTestId("select-changes").locator("option").filter({ hasText: label }).textContent();
+  const text = (await optionLabels(page.getByTestId("select-changes"))).find((l) => l.includes(label));
   return /^Import into CRM, ([^,]+),/.exec(text ?? "")![1]!;
 };
 
@@ -34,7 +35,7 @@ test("S7B-14: the button, the bar, the select per import, the counts, the fade, 
   await button(page).click();
   await expect(button(page)).toHaveAttribute("aria-pressed", "true");
   await expect(bar(page)).toBeVisible();
-  await expect(page.getByTestId("select-changes")).toHaveValue("open");
+  await expectChosen(page.getByTestId("select-changes"), "open");
   await expect(counts(page)).toHaveText("3 tables, 3 mappings, 3 attributes");
   await expect(fade(page)).toHaveAttribute("data-fade", /^lit:changes:open:/);
   // customers and the Customer entity stay lit; the rest of the canvas fades
@@ -42,10 +43,9 @@ test("S7B-14: the button, the bar, the select per import, the counts, the fade, 
   await expect(chip(page)).toContainText("Changes: all open");
 
   // one import: its changes, open or resolved
-  const options = page.getByTestId("select-changes").locator("option");
-  await expect(options).toHaveText(["All open changes", /^Import into CRM, .*, crm_snapshot_2026-10-20\.csv$/, /^Import into CRM, .*, crm_partial\.tsv$/]);
-  const partial = await options.nth(2).getAttribute("value");
-  await page.getByTestId("select-changes").selectOption(partial!);
+  await expectOptions(page.getByTestId("select-changes"), ["All open changes", /^Import into CRM, .*, crm_snapshot_2026-10-20\.csv$/, /^Import into CRM, .*, crm_partial\.tsv$/]);
+  const partial = (await optionValues(page.getByTestId("select-changes")))[2];
+  await chooseOption(page.getByTestId("select-changes"), partial!);
   await expect(counts(page)).toHaveText("2 tables, 0 mappings, 0 attributes");
   await expect(fade(page)).toHaveAttribute("data-fade", new RegExp(`^lit:changes:${partial}:`));
   await expect(fade(page)).toHaveAttribute("data-lit-cards", "1");
@@ -109,7 +109,7 @@ test("S7B-14: “Show what it touched on the canvas” from the system panel, re
   await entry.getByTestId("button-show-touched").click();
   await expect(bar(page)).toBeVisible();
   const snapshot = (await store().model.listImports(RETAIL)).find((i) => i.source_label === "crm_snapshot_2026-10-20.csv")!;
-  await expect(page.getByTestId("select-changes")).toHaveValue(snapshot.id);
+  await expectChosen(page.getByTestId("select-changes"), snapshot.id);
   await expect(counts(page)).toHaveText("3 tables, 3 mappings, 3 attributes");
   await expect(chip(page)).toContainText(`Changes: import into CRM, ${await dateOf(page, "crm_snapshot_2026-10-20.csv")}`);
 });

@@ -94,29 +94,22 @@ export function LineageTable({ view, organization, busy, drawerItem, current, fi
           data-testid="select-table-start"
           className="w-auto max-w-[min(360px,100%)] font-medium text-im-ink"
           value={startValue}
-          onChange={(e) => {
-            const v = e.currentTarget.value;
-            onTable({ start: v === "item" && itemOption ? itemOption.ref : v === RESULTS_START ? RESULTS_START : SCOPE_START });
-          }}
-        >
-          {/* step 7 (note 1): while the table starts from the item, its name follows the select as a link */}
-          {itemOption && <option value="item">{startValue === "item" && view.startItem ? "This item:" : `This item: ${itemOption.label}`}</option>}
-          <option value={RESULTS_START}>{resultsLabel(view.state.q, view.results)}</option>
-          <option value={SCOPE_START}>{EVERYTHING}</option>
-        </Select>
+          fit
+          onValueChange={(v) => onTable({ start: v === "item" && itemOption ? itemOption.ref : v === RESULTS_START ? RESULTS_START : SCOPE_START })}
+          options={[
+            // step 7 (note 1): while the table starts from the item, its name follows the select as a link
+            ...(itemOption ? [{ value: "item", label: startValue === "item" && view.startItem ? "This item:" : `This item: ${itemOption.label}` }] : []),
+            { value: RESULTS_START, label: resultsLabel(view.state.q, view.results) },
+            { value: SCOPE_START, label: EVERYTHING },
+          ]}
+        />
         {startValue === "item" && view.startItem && (
           <button type="button" data-testid="button-table-start-item" title="Open it in the details" className={cn(TABLE_LINK, "max-w-[min(280px,100%)] truncate")} onClick={() => onStartItem(view.startItem!.ref)}>
             {view.startItem.label}
           </button>
         )}
         <span>in</span>
-        <Select size="sm" aria-label="Scope" data-testid="select-table-scope" className="w-auto max-w-[min(320px,100%)] font-medium text-im-ink" value={view.state.scope ?? ""} onChange={(e) => onScope(e.currentTarget.value || null)}>
-          {scopeOptions(organization).map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
+        <Select size="sm" fit aria-label="Scope" data-testid="select-table-scope" className="w-auto max-w-[min(320px,100%)] font-medium text-im-ink" value={view.state.scope ?? ""} onValueChange={(v) => onScope(v || null)} options={scopeOptions(organization)} />
         <span>related to</span>
         <button type="button" data-testid="button-table-related" aria-haspopup="dialog" className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "max-w-[min(280px,100%)] font-medium")} onClick={pickRelated}>
           <span className="truncate">{view.relatedTo?.label ?? ANY_ENTITY}</span>

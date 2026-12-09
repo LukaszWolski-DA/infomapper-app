@@ -3,6 +3,7 @@ import { callActionDirectly, captureActionId, type SeedUserName } from "../slice
 import { expect, test } from "./fixtures";
 import { addPerson, closeLinkDialog, expectToast, openPeople, personRow, SEED_IDS, signInAs } from "./helpers";
 
+import { chooseOption } from "../choose";
 const DWH = SEED_IDS.wsRetailDwh;
 const ARCHIVED = "This workspace is archived, so it is read-only.";
 const PASSWORD_REFUSAL = "Only the owners and admins of InfoMate can change its password.";
@@ -22,7 +23,7 @@ async function actionIds(page: Page) {
   await expect(page.getByTestId("dialog-link")).toBeVisible();
   await closeLinkDialog(page);
   const role = await captureActionId(page, async () => {
-    await personRow(page, "Ola").getByTestId("select-person-role").selectOption("reader");
+    await chooseOption(personRow(page, "Ola").getByTestId("select-person-role"), "reader");
   });
   await expectToast(page, "Ola is now Reader.");
   await personRow(page, "Ola").getByTestId("button-remove-person").click();

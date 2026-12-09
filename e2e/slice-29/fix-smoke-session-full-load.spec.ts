@@ -10,6 +10,7 @@ import { expect, test } from "@playwright/test";
 import { watchSessionChange } from "../session-full-load";
 import { demoPassword, PEOPLE, signIn, workspaceId } from "./helpers";
 
+import { chooseOption } from "../choose";
 const LOCAL = ["localhost", "127.0.0.1", "::1", "[::1]"];
 const writesHere = (() => {
   const url = process.env.INFOMAPPER_DATABASE_URL;
@@ -44,7 +45,7 @@ test.describe("writes", () => {
     await page.goto(`/w/${ws}?tab=people`);
     const box = page.getByTestId("box-invite-person");
     await box.getByTestId("input-invite-email").fill(EMAIL);
-    await box.getByTestId("select-invite-role").selectOption("reviewer");
+    await chooseOption(box.getByTestId("select-invite-role"), "reviewer");
     await box.getByTestId("button-create-invitation").click();
     const link = await page.getByTestId("dialog-link").getByTestId("text-link").innerText();
     await page.getByTestId("button-link-done").click();

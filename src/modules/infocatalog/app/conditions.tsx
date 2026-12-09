@@ -121,18 +121,13 @@ function ConditionDialog({ view, start, onCancel, onSave }: { view: CatalogView;
               id={id}
               data-testid="select-condition-layer"
               value={layer}
-              onChange={(e) => {
-                setLayer(e.currentTarget.value as ConditionLayer);
+              onValueChange={(v) => {
+                setLayer(v as ConditionLayer);
                 setField("");
                 setValues([]);
               }}
-            >
-              {CONDITION_LAYERS.map((l) => (
-                <option key={l.key} value={l.key}>
-                  {l.label}
-                </option>
-              ))}
-            </Select>
+              options={CONDITION_LAYERS.map((l) => ({ value: l.key, label: l.label }))}
+            />
           )}
         </Field>
         {spec.fields.length > 0 && (
@@ -142,18 +137,12 @@ function ConditionDialog({ view, start, onCancel, onSave }: { view: CatalogView;
                 id={id}
                 data-testid="select-condition-field"
                 value={field}
-                onChange={(e) => {
-                  setField(e.currentTarget.value);
+                onValueChange={(v) => {
+                  setField(v);
                   setValues([]);
                 }}
-              >
-                <option value="">Any {spec.label.toLowerCase()}</option>
-                {spec.fields.map((f) => (
-                  <option key={f.key} value={f.key}>
-                    {f.label} is…
-                  </option>
-                ))}
-              </Select>
+                options={[{ value: "", label: `Any ${spec.label.toLowerCase()}` }, ...spec.fields.map((f) => ({ value: f.key, label: `${f.label} is…` }))]}
+              />
             )}
           </Field>
         )}

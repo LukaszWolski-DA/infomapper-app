@@ -126,20 +126,15 @@ export function FigureEditor(props: {
         const name = figureEditorName(f, sources);
         const sel = <K extends "view" | "size" | "orientation" | "rows">(key: K, items: readonly (readonly [string, string])[]) => (
           <Select
-              size="sm"
+            size="sm"
             data-testid={`select-figure-${key}`}
             aria-label={FIGURE_TEXTS.names[key]}
             className={selectClass}
             value={f[key]}
             disabled={readOnly}
-            onChange={(e) => change(i, { [key]: e.currentTarget.value } as Partial<FigureEntry>)}
-          >
-            {items.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => change(i, { [key]: v } as Partial<FigureEntry>)}
+            options={items.map(([value, label]) => ({ value, label }))}
+          />
         );
         return (
           // slice 28 (F6): each class a whole word of its own; `p-2${…}` was one token for Tailwind's scanner, never generated
@@ -213,13 +208,15 @@ export function FigureEditor(props: {
       {!figures.length && <div className="text-[11.5px] text-im-ink-3">{FIGURE_TEXTS.none}</div>}
       {!readOnly && sources.length > 0 && (
         <div className="mt-2 flex gap-1.5">
-          <Select size="sm" data-testid="select-figure-add" aria-label={FIGURE_TEXTS.add} className={selectClass} value={pick} onChange={(e) => setPick(Number(e.currentTarget.value))}>
-            {sources.map((s, k) => (
-              <option key={`${s.canvasId}|${s.frameId ?? ""}`} value={k}>
-                {s.frameId ? ` › ${s.name}` : s.name}
-              </option>
-            ))}
-          </Select>
+          <Select
+            size="sm"
+            data-testid="select-figure-add"
+            aria-label={FIGURE_TEXTS.add}
+            className={selectClass}
+            value={String(pick)}
+            onValueChange={(v) => setPick(Number(v))}
+            options={sources.map((s, k) => ({ value: String(k), label: s.frameId ? ` › ${s.name}` : s.name }))}
+          />
           <button
             type="button"
             data-testid="button-figure-add"

@@ -24,6 +24,7 @@ import {
   writeOlderCubeRows,
 } from "./helpers";
 
+import { chooseOption, expectChosen } from "../choose";
 test("S19-01: an older file's rows read as before; a write stores the new shape", async ({ page }) => {
   await writeOlderCubeRows();
   await signInAs(page, "Łukasz");
@@ -72,12 +73,12 @@ test("S19-01: every new field survives a save, a reload, undo and redo", async (
 
   // the base, Fact Sales' own aggregate is Fact Orders: clear it on Fact Orders
   await openEntity(page, "Fact Orders");
-  await page.getByTestId("select-cube-base").selectOption("");
+  await chooseOption(page.getByTestId("select-cube-base"), "");
   await expect.poll(async () => (await row("orders"))?.base_fact_entity_id).toBeNull();
   await page.reload();
   await hydrated(page);
   await openEntity(page, "Fact Orders");
-  await expect(page.getByTestId("select-cube-base")).toHaveValue("");
+  await expectChosen(page.getByTestId("select-cube-base"), "");
   await undoButton(page).click();
   await expect.poll(async () => (await row("orders"))?.base_fact_entity_id).toBe(typeEntity("sales"));
   await redoButton(page).click();

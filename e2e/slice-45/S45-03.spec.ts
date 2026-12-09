@@ -23,6 +23,7 @@ import {
   tick,
 } from "./helpers";
 
+import { chooseOption } from "../choose";
 test.beforeEach(async () => {
   await grantCatalogLicence();
 });
@@ -68,7 +69,7 @@ test("S45-03: 'Has catalog entry' keeps the four items with an entry; 'Has no ca
   const cube = (await page.locator('[data-testid="tab-catalog-kind"][data-kind="cube-mappings"]').count()) ? await tabCount(page, "cube-mappings") : 0;
   await filtersButton(page).click();
   await page.getByTestId("button-catalog-add-condition").click();
-  await conditionDialog(page).getByTestId("select-condition-layer").selectOption("entry");
+  await chooseOption(conditionDialog(page).getByTestId("select-condition-layer"), "entry");
   await expect(conditionDialog(page).getByTestId("select-condition-field")).toHaveCount(0);
   await expect(conditionDialog(page)).toContainText("Keeps the items that have a catalog entry, whatever it holds.");
   await page.keyboard.press("Escape");

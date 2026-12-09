@@ -157,14 +157,9 @@ export function SettingsForm({
             data-testid="select-workspace-language"
             value={language.value}
             disabled={dis}
-            onChange={(e) => language.choose(e.currentTarget.value as DocLanguage)}
-          >
-            {LANGUAGES.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => language.choose(v as DocLanguage)}
+            options={LANGUAGES.map(([value, label]) => ({ value, label }))}
+          />
         </Field>
       </div>
 

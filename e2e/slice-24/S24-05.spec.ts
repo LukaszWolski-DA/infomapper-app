@@ -5,6 +5,7 @@
 import { expect, test } from "./fixtures";
 import { addStereotype, expectToast, hydrated, openConventions, setStereotypeAs, storedEntity, storedStereotype, stRow, undoButton } from "./helpers";
 
+import { chooseOption, expectOptions } from "../choose";
 test("S24-05: an unused own one goes at once, and Undo in the toast brings it back", async ({ page }) => {
   await openConventions(page);
   await addStereotype(page, "Event", "event");
@@ -33,7 +34,7 @@ test("S24-05: a used one asks where its entities go; one undo step brings back t
   const dialog = page.getByTestId("dialog-remove-stereotype");
   await expect(dialog.getByRole("heading")).toHaveText("Remove Event?");
   await expect(dialog.getByTestId("remove-stereotype-question")).toHaveText("2 entities have this stereotype. Choose the one they get instead:");
-  await expect(dialog.getByTestId("select-stereotype-move-to").locator("option")).toHaveText(["Object", "Link", "Dictionary", "Context", "Informative"]);
+  await expectOptions(dialog.getByTestId("select-stereotype-move-to"), ["Object", "Link", "Dictionary", "Context", "Informative"]);
   await expect(dialog).toContainText("One undo step brings back the stereotype and every entity's.");
   // Cancel leaves everything
   await dialog.getByTestId("button-cancel-remove-stereotype").click();
@@ -41,7 +42,7 @@ test("S24-05: a used one asks where its entities go; one undo step brings back t
   expect((await storedStereotype("event"))?.deleted_at).toBeNull();
 
   await stRow(page, "event").getByTestId("button-remove-stereotype").click();
-  await dialog.getByTestId("select-stereotype-move-to").selectOption({ label: "Context" });
+  await chooseOption(dialog.getByTestId("select-stereotype-move-to"), { label: "Context" });
   await expect(dialog.getByTestId("button-confirm-remove-stereotype")).toHaveText("Remove and move 2 entities");
   await dialog.getByTestId("button-confirm-remove-stereotype").click();
   await expectToast(page, "Event removed; 2 entities are now Context.");

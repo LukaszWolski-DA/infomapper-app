@@ -13,7 +13,7 @@
 import { useContext, useEffect, useMemo } from "react";
 import { useAction } from "@/app/_components/use-action";
 import { useModules } from "@/app/_components/modules";
-import { Actions, Field, fieldKey, Fold, GroupedSelect, Kind, List, Note, Seg, TextArea, TextField, useChoice } from "@/app/_panels/fields";
+import { Actions, Field, fieldKey, Fold, columnGroups, Kind, List, Note, Seg, TextArea, TextField, useChoice } from "@/app/_panels/fields";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel, type PanelContext } from "@/app/_panels/inspector";
 import { CanvasUiCtx } from "@/canvas/context";
@@ -230,7 +230,7 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
       </List>
       {p.editable && (
         <Field label="Add a logical attribute" htmlFor="f-cfrom">
-          <GroupedSelect id="f-cfrom" placeholder="Choose an attribute…" groups={logical} onPick={(a) => void addInput(a)} testId="select-add-cube-input" />
+          <Select value="" id="f-cfrom" placeholder="Choose an attribute…" options={columnGroups(logical)} onValueChange={(a) => void addInput(a)} data-testid="select-add-cube-input" />
         </Field>
       )}
       </Fold>
@@ -241,18 +241,9 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
           value={retarget.value}
           disabled={!p.editable}
           data-testid="select-cube-target"
-          onChange={(e) => retarget.choose(e.target.value)}
-        >
-          {dimensional.map((g) => (
-            <optgroup key={g.label} label={g.label}>
-              {g.columns.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </Select>
+          onValueChange={(v) => retarget.choose(v)}
+          options={columnGroups(dimensional)}
+        />
       </Field>
       <Field label="How the value is carried" help="carried">
         <Seg value={kind.value} options={KINDS} onChange={kind.choose} disabled={!p.editable} testId="seg-cube-kind" />
@@ -355,15 +346,9 @@ function LookupFields({
           value={gone ? "" : via.value}
           disabled={!p.editable}
           data-testid="select-cube-lookup-via"
-          onChange={(e) => via.choose(e.target.value)}
-        >
-          <option value="">Choose a relationship of {dictionary?.name ?? "?"}…</option>
-          {candidates.map((r) => (
-            <option key={r.id} value={r.id}>
-              {relationshipText(index, r)}
-            </option>
-          ))}
-        </Select>
+          onValueChange={(v) => via.choose(v)}
+          options={[{ value: "", label: `Choose a relationship of ${dictionary?.name ?? "?"}…` }, ...candidates.map((r) => ({ value: r.id, label: relationshipText(index, r) }))]}
+        />
       </Field>
       {/* the one chosen is gone first (F15), and then whether there is another to choose */}
       {gone && (

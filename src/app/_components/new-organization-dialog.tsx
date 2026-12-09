@@ -100,13 +100,7 @@ export function NewOrganizationDialog({ onClose }: { onClose: () => void }) {
             ))}
             <label className="block">
               <span className={FIELD_LABEL}>{DOC_LANGUAGE_LABEL}</span>
-              <Select data-testid="select-new-organization-workspaceLanguage" value={form.workspaceLanguage} onChange={(e) => setForm({ ...form, workspaceLanguage: e.target.value })}>
-                {DOC_LANGUAGE_OPTIONS.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
+              <Select data-testid="select-new-organization-workspaceLanguage" value={form.workspaceLanguage ?? DOC_LANGUAGE_OPTIONS[0]![0]} onValueChange={(v) => setForm({ ...form, workspaceLanguage: v })} options={DOC_LANGUAGE_OPTIONS.map(([value, label]) => ({ value, label }))} />
             </label>
             {message && (
               <p role="alert" data-testid="message-start" className="text-im-warn">

@@ -17,6 +17,7 @@ import { pointOnLine } from "../slice-01b/helpers";
 import { mappingLine } from "../slice-10a/helpers";
 import { expect, test, type Page } from "./fixtures";
 
+import { chooseOption } from "../choose";
 /** Selects a mapping by a click on its line, at its middle. */
 async function openMapping(page: Page, mappingId: string) {
   const at = await pointOnLine(mappingLine(page, mappingId), 0.5);
@@ -42,7 +43,7 @@ test("S46-06: a parked input survives a change of selection, is said, comes back
   await hydrated(page);
   const panel = page.getByTestId("panel-mapping");
   await openMapping(page, mapping.id);
-  await panel.getByTestId("select-add-input").selectOption(consent.id);
+  await chooseOption(panel.getByTestId("select-add-input"), consent.id);
   await expect(panel.getByTestId("mapping-input-pending")).toContainText("consent_flag");
   await expect(panel.getByTestId("note-rule-needed")).toBeVisible();
 

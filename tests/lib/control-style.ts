@@ -2,7 +2,8 @@
 // control tag (`<button>`, `<input>` that is a field, `<select>`, `<textarea>`) and the classes its `className` can
 // hold (a literal, a template, a conditional, a call's arguments, a constant of the same file or one imported from
 // another file under `src/`), and names what styles it on its own:
-// - a native `<select>` (the shared `Select` in `src/ui/components/select.tsx` renders the only one);
+// - a native `<select>` (since slice 49 none at all: the shared `Select` in `src/ui/components/select.tsx` is a button
+//   and a pop-over list box, AD-47);
 // - an edge (`border`, `border-2`, `border-b`, …: a width);
 // - an arbitrary radius (`rounded-[…]`) or an arbitrary height in px (`h-[…px]`, `min-h-[…px]`, `size-[…px]`);
 // - a radius together with a height or size (`rounded-md h-8`, `size-6 rounded`): a button drawn by hand.

@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import { expectToast, loadRequirements, openCanvas, openRequirementsTab, requirementByKey, signInAs, store, RETAIL } from "./helpers";
 
+import { expectChosen } from "../choose";
 test("S4A-02: “New requirement” makes REQ-106 (Data requirement, Draft, Should, name selected), then REQ-107; one undo removes it; a typed REQ-108 makes the next REQ-109; a duplicate key is refused and kept in its field, an empty name goes back", async ({ page }) => {
   await signInAs(page, "Łukasz");
   await openCanvas(page);
@@ -8,7 +9,7 @@ test("S4A-02: “New requirement” makes REQ-106 (Data requirement, Draft, Shou
 
   await page.getByTestId("button-new-requirement").click();
   await expect(page.getByTestId("input-req-key")).toHaveValue("REQ-106");
-  await expect(page.getByTestId("select-req-kind")).toHaveValue("data");
+  await expectChosen(page.getByTestId("select-req-kind"), "data");
   await expect(page.getByTestId("seg-req-status").locator("[aria-pressed=true]")).toHaveText("Draft");
   await expect(page.getByTestId("seg-req-priority").locator("[aria-pressed=true]")).toHaveText("Should");
   const name = page.getByTestId("input-req-name");

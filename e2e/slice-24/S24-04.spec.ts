@@ -18,6 +18,7 @@ import {
   undoButton,
 } from "./helpers";
 
+import { chooseOption, optionLabels } from "../choose";
 test("S24-04: an own stereotype with its proposed code edited by hand, last in the list and in the panel", async ({ page }) => {
   await openConventions(page);
   const name = page.getByTestId("input-new-stereotype");
@@ -46,8 +47,8 @@ test("S24-04: an own stereotype with its proposed code edited by hand, last in t
   await openCanvas(page, canvasUrl(), { x: 0, y: 0, zoom: 0.5 });
   await openEntityFromTree(page, "Customer");
   const select = page.getByTestId("select-entity-stereotype");
-  await expect(select.locator("option").last()).toHaveText("Event");
-  await select.selectOption("business_event");
+  await expect.poll(async () => (await optionLabels(select)).at(-1)).toBe("Event");
+  await chooseOption(select, "business_event");
   await expect.poll(async () => (await storedEntity("Customer")).stereotype).toBe("business_event");
   await expect(page.getByTestId("text-entity-stereotype-definition")).toHaveCount(0);
 });

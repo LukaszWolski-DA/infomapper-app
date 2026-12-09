@@ -122,14 +122,9 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
             value={stereotype.value}
             disabled={!p.editable}
             data-testid="select-entity-stereotype"
-            onChange={(x) => stereotype.choose(x.target.value)}
-          >
-            {stereotypeOptions.map((s) => (
-              <option key={s.code} value={s.code} title={s.definition ?? undefined}>
-                {s.name}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => stereotype.choose(v)}
+            options={stereotypeOptions.map((s) => ({ value: s.code, label: s.name, title: s.definition ?? undefined }))}
+          />
           {stereotypeDefinition && (
             <div className="mt-1 text-[11.5px] leading-[1.35] text-im-ink-3" data-testid="text-entity-stereotype-definition">
               {stereotypeDefinition}
@@ -144,14 +139,9 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
             value={concept.value}
             disabled={!p.editable}
             data-testid="select-entity-concept"
-            onChange={(x) => concept.choose(x.target.value)}
-          >
-            {ix.model.concepts.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => concept.choose(v)}
+            options={ix.model.concepts.map((c) => ({ value: c.id, label: c.name }))}
+          />
         </Field>
       </div>
       <RichTextField

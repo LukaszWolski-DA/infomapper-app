@@ -44,14 +44,10 @@ export function RoleSelect({ workspaceId, userId, name, role, ownerOffered }: { 
       className={inputClass}
       value={role}
       disabled={pending}
-      onChange={(e) => void run(() => changeRoleAction({ workspaceId, userId, role: e.target.value }), (v) => v.toast)}
-    >
-      {roles.map((r) => (
-        <option key={r} value={r}>
-          {ROLE_LABEL[r]}
-        </option>
-      ))}
-    </Select>
+      fit
+      onValueChange={(role) => void run(() => changeRoleAction({ workspaceId, userId, role }), (v) => v.toast)}
+      options={roles.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+    />
   );
 }
 

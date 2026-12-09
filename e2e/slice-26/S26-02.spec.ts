@@ -5,6 +5,7 @@
 import { expect, test, type Page } from "./fixtures";
 import { DEMO_DOCUMENT_NAMES, keepOnly, expectLayouts, formUrl, layouts, openEditor, preview, probeWhileLaying, rowOfType, setThreshold, shown, signInAs, storedDocument, whileLaying } from "./helpers";
 
+import { chooseOption, expectChosen } from "../choose";
 const SHARED = DEMO_DOCUMENT_NAMES.shared;
 
 // the preview's mechanics on a short document: the shared one's Text and dictionary (its other sections off)
@@ -24,7 +25,7 @@ test("S26-02: Auto lays out real pages after a change on the demo, and the old p
   await probeWhileLaying(page);
   await signInAs(page, "Łukasz");
   await openEditor(page, formUrl((await storedDocument(SHARED))!.id));
-  await expect(page.getByTestId("select-preview-mode")).toHaveValue("auto");
+  await expectChosen(page.getByTestId("select-preview-mode"), "auto");
   expect(await layouts(page)).toBe(1);
   await expect(contents(page)).toHaveCount(2);
 
@@ -75,7 +76,7 @@ test("S26-02: Exact always lays out real pages; Quick never does", async ({ page
   await openEditor(page, formUrl((await storedDocument(SHARED))!.id));
 
   // switching the mode lays out nothing again: the pages of the same document are shown
-  await page.getByTestId("select-preview-mode").selectOption("exact");
+  await chooseOption(page.getByTestId("select-preview-mode"), "exact");
   await expect(preview(page)).toHaveAttribute("data-state", "done");
   expect(await layouts(page)).toBe(1);
   await toggleDictionary(page);
@@ -84,7 +85,7 @@ test("S26-02: Exact always lays out real pages; Quick never does", async ({ page
   await toggleDictionary(page);
   await expectLayouts(page, 3);
 
-  await page.getByTestId("select-preview-mode").selectOption("quick");
+  await chooseOption(page.getByTestId("select-preview-mode"), "quick");
   await expect(preview(page)).toHaveAttribute("data-shown", "quick");
   await toggleDictionary(page);
   await expect(page.getByTestId("document-quick").locator(".dsec")).toHaveCount(1);
@@ -93,6 +94,6 @@ test("S26-02: Exact always lays out real pages; Quick never does", async ({ page
   // the quick sheet has no page count; the mode is kept for the session
   await expect(page.getByTestId("text-pages")).toHaveText("");
   await page.reload();
-  await expect(page.getByTestId("select-preview-mode")).toHaveValue("quick");
+  await expectChosen(page.getByTestId("select-preview-mode"), "quick");
   await expect(preview(page)).toHaveAttribute("data-shown", "quick");
 });

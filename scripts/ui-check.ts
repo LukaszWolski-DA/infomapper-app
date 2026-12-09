@@ -32,6 +32,7 @@ import { DICTIONARY_DEFAULTS, OVERVIEW_DEFAULTS, READINESS_DEFAULTS } from "../s
 import type { DevDb } from "../src/data/local/schema";
 import { GROUPS, describe, isCutWithoutEllipsis, kinds, overlaps, pastTheEdge, smallTargets, spilling, crowdedTexts, coversOver, shownText, type Control, type Cover, type KindCount, type TextBox, type TextPart } from "./lib/ui-check-rules";
 
+import { chooseOption } from "../e2e/choose";
 const PORT = 3400;
 const HOST = "127.0.0.1";
 const DATA = path.resolve(".data", "ui-check-db.json");
@@ -622,8 +623,8 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         if (what === "dialog") {
           await page.getByTestId("button-catalog-add-condition").click();
           const d = page.getByTestId("dialog-catalog-condition");
-          await d.getByTestId("select-condition-layer").selectOption("requirement");
-          await d.getByTestId("select-condition-field").selectOption("kind");
+          await chooseOption(d.getByTestId("select-condition-layer"), "requirement");
+          await chooseOption(d.getByTestId("select-condition-field"), "kind");
           await d.locator('[data-testid="check-condition-value"][data-value="dq_rule"]').check();
         }
       },
@@ -973,6 +974,8 @@ const COLLECT = String.raw`(() => {
   const kindOf = (e) => {
     const t = e.tagName.toLowerCase(), type = (e.getAttribute("type") || "text").toLowerCase(), role = e.getAttribute("role");
     if (t === "select") return ["select", "select"];
+    // slice 49 (AD-47): the shared drop-down is a button with the combobox role
+    if (role === "combobox" && t === "button") return ["select", "button[combobox]"];
     if (t === "textarea") return ["field", "textarea"];
     if (t === "input") return type === "checkbox" || type === "radio" ? ["check", "input[" + type + "]"] : type === "button" || type === "submit" ? ["button", "input[" + type + "]"] : ["field", "input[" + type + "]"];
     if (role === "tab") return ["tab", t + "[tab]"];
