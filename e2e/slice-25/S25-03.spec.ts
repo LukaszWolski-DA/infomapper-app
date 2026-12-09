@@ -33,7 +33,7 @@ test("S25-03: each preset makes a private document with its sections, and opens 
   ]);
   await expect(page.getByTestId("editor-section")).toHaveCount(8);
   // slice 36 (F2): Model state is a select of the live model and the baselines; a new document is from the live model
-  await expect.poll(() => page.getByTestId("select-model-state").evaluate((el) => (el as HTMLSelectElement).selectedOptions[0]?.textContent)).toBe("Live model (changes as people work)");
+  await expect.poll(() => page.getByTestId("select-model-state").getAttribute("data-label")).toBe("Live model (changes as people work)");
 
   const s2t = await fromPreset(page, "s2t");
   // InfoCube is off in this seed: no Dimensional model (D1)

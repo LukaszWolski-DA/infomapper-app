@@ -37,17 +37,23 @@ const clickLoop = (page: Page, on: string, off: string, onKey: string, offKey: s
   page.evaluate(
     async ([on, off, onKey, offKey, n, pause]) => {
       const key = () => document.querySelector<HTMLElement>('[data-testid="layer-fade"]')?.dataset.fade ?? null;
+      // slice 49 (AD-47): the select is the shared drop-down; its list is opened before the time starts, so only the
+      // choice is timed, as the native select's change was
+      const option = (what: string) => document.querySelector<HTMLElement>(`[data-testid="select-list"] [role="option"][data-value="${what.slice(7)}"]`);
+      const prepare = async (what: string) => {
+        if (!what.startsWith("select:")) return;
+        document.querySelector<HTMLElement>('[data-testid="select-changes"]')!.click();
+        while (!option(what)) await new Promise((res) => setTimeout(res, 10));
+      };
       const act = (what: string) => {
-        if (what.startsWith("select:")) {
-          const sel = document.querySelector<HTMLSelectElement>('[data-testid="select-changes"]')!;
-          Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(sel, what.slice(7));
-          sel.dispatchEvent(new Event("change", { bubbles: true }));
-        } else document.querySelector<HTMLElement>(what)!.click();
+        if (what.startsWith("select:")) option(what)!.click();
+        else document.querySelector<HTMLElement>(what)!.click();
       };
       const nextFrame = () => new Promise((res) => requestAnimationFrame(() => setTimeout(res, 0)));
       const out: { dir: string; k: number; ms: number }[] = [];
       for (let k = 0; k < n; k++) {
         for (const dir of ["on", "off"] as const) {
+          await prepare(dir === "on" ? on : off);
           const t0 = performance.now();
           act(dir === "on" ? on : off);
           const done = () => (dir === "on" ? !!key()?.startsWith(onKey) : offKey === null ? key() === null : !!key()?.startsWith(offKey));

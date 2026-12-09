@@ -11,6 +11,7 @@
 // every caller's write, undo and rights check stay as they were. The trigger carries `data-value` (the chosen value), so
 // a test reads it without opening the list (`e2e/choose.ts`). While the list is open no key reaches the canvas, a panel
 // or a dialog behind it (the window, capture phase), and a click outside only closes it (Radix's modal pop-over).
+// The list lies above every layer of the app, dialogs included (`z-[100]`; the highest dialog is `z-[90]`).
 // Outside `src/ui` and inside it, a native `<select>` is refused by the guard (tests/control-style-guard.test.ts).
 import * as React from "react"
 import { Popover } from "radix-ui"
@@ -304,7 +305,7 @@ function SelectList({
       data-testid="select-list"
       className={cn(
         MENU_CONTENT,
-        "z-50 flex max-h-[min(340px,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[200px] max-w-[min(480px,calc(100vw-16px))] flex-col",
+        "z-[100] flex max-h-[min(340px,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[200px] max-w-[min(480px,calc(100vw-16px))] flex-col",
       )}
       onOpenAutoFocus={(e) => {
         e.preventDefault()

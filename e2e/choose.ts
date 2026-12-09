@@ -22,8 +22,10 @@ function optionOf(list: Locator, choice: Choice): Locator {
   return opts.nth(choice.index);
 }
 
-/** Opens the drop-down `field` and chooses an option; waits until the list is closed and the field shows the choice. */
+/** Opens the drop-down `field` and chooses an option; waits until the list is closed and the field shows the choice.
+ * A picker ("Choose a column…", "Add an input…") shows no choice: it acts and stays empty, so nothing more is awaited. */
 export async function chooseOption(field: Locator, choice: Choice): Promise<void> {
+  const picker = (await field.getAttribute("data-label")) === "";
   await field.click();
   const list = selectList(field);
   await expect(list).toBeVisible();
@@ -31,7 +33,7 @@ export async function chooseOption(field: Locator, choice: Choice): Promise<void
   const value = await option.getAttribute("data-value");
   await option.click();
   await expect(list).toBeHidden();
-  if (value !== null) await expect(field).toHaveAttribute("data-value", value);
+  if (value !== null && !picker) await expect(field).toHaveAttribute("data-value", value);
 }
 
 /** The field shows this value chosen (a native select's `toHaveValue`). */
