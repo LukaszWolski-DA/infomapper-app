@@ -787,3 +787,98 @@ heap rule's 1,700 MB.
 Step 2a is accepted.
 - Search (Łukasz): a list's search matches only the options' own names, never a group's name. A query containing a dot searches within a group: the part before the dot matches the group's name, the part after it the option's name. Examples in "Add an input…": "cust" lists only columns whose own name contains "cust"; "customers." lists every column of the table customers; "customers.em" lists the columns of customers whose name contains "em". Without a match: "No match".
 - Technical (Claude's decisions): S36-01: make it reliably fast with the new list (choose through the helper's keyboard path where it can, or split it); raise its budget only if that is not enough, and say which you did. S7B-16-changes (measuring only): run it once on the demo in this step and report its numbers against its earlier ones.
+
+## 15. Step 2b: segments, descriptions, dots, the search (9 December 2026)
+
+**What changed**
+- **Segments** (the shared `Segmented`, which now gives each button `data-value`, takes `titles` and `ariaLabel`, and
+  marks its group `data-slot="segmented"`): the documentation language in Settings (`seg-workspace-language`), at the
+  first organization's sign-up (`seg-create-workspaceLanguage`) and in "New organization…"
+  (`seg-new-organization-workspaceLanguage`); the top bar's new workspace's language as EN · PL · DE with the full names
+  as titles (T2, `seg-new-workspace-language`, `DOC_LANGUAGE_SHORT`); the preview's zoom (B3, `seg-preview-zoom`); a
+  figure's View (B4, `seg-figure-view`); the dictionary's "Width of the definition column" and Model readiness's "Items
+  listed per check" (`segments: true` on a numeric `select` option: the value saved is still the number); the
+  document's language (`seg-style-language`) and its smallest names (`seg-style-smallestPt`). A segment group is never
+  inside a `<label>` (a click on the label text would press the first segment): Settings' `GroupField`, the two
+  sign-up forms' `<div>` with `aria-labelledby`.
+- **Drop-downs that stay** (as decided): Database with its two disabled "(later)" items (B2); Preview pages, now with a
+  line per mode from what was its title, and no title any more (B3, `PREVIEW_TEXTS.modeDescriptions`); a figure's
+  Orientation and Rows (B4, the recorded exception).
+- **Descriptions** (one line under the option, `SelectOption.description`; a list with descriptions is at least 280 px
+  wide): the eight data types and the five roles with B1's exact texts (`LOGICAL_TYPE_DESCRIPTION` in
+  `src/domain/types.ts`, `ROLE_DESCRIPTION` in `src/domain/commands/people.ts`), in the attribute panel, People's role
+  and the invitation's role; the stereotypes' definitions from the conventions, in the entity panel and in a
+  stereotype's removal dialog (the entity panel's option `title` became the line); the preview modes.
+- **The concepts' colour dots** in the entity panel's and the frame panel's Concept and in "Delete concept"'s "Move them
+  to", in the list and in the closed field.
+- **The search** (Łukasz, section 14): the options' own names only; in a list with groups a dot searches within a group
+  (`searchOf`, `filterOptions`, unit tests); "No match" when nothing is left. In the column lists an option's name is its
+  label, the column with its type ("cust_id int"), as the list shows it.
+- **The list is no modal pop-over any more** (found by S7B-16-changes, below): Radix's modal pop-over hides and locks
+  everything outside it when it opens and releases it when it closes; on a dense canvas the release restyled the page,
+  about 160 ms of the main thread for one choice. Now a transparent catcher under the list (`select-catcher`,
+  `z-[100]`, the list `z-[101]`) takes a click outside: it closes the list and reaches nothing else, the press stopped at
+  the window in the capture phase, so a dialog around the field stays open (checked on the demo: the Compare dialog stays,
+  a canvas click keeps the mapping selected).
+- **The e2e helpers** work on segments too (`chooseOption`, `expectChosen`, `expectChosenLabel`, `chosenValue`,
+  `optionsOf` with each option's `description`), and `chooseOption` chooses by the keyboard: ↓ opens the list (pressed
+  again until the page has hydrated), the arrows step to the option over disabled ones, Enter chooses.
+- **S36-01** (Claude's decision, as asked): the trace showed the time is the editor's own (navigation, Paged.js laying
+  out after each choice), not the list's, and its `exactPages` helper chose "auto" and "exact" again and again inside a
+  retry because the native select lost a choice made before hydration. `exactPages` now chooses once (the helper waits
+  for hydration), and the first test is split in two: "New document from it, the model as it was taken, the footer"
+  and "the switch at any time" (from a document made through the domain, `documentFromBaseline`). Budget unchanged
+  (60 s). Locally, three runs in a row: 28.3 / 29.2 / 30.4 s and 38.8 / 33.6 / 37.3 s (the single test took 51.7 to
+  56.9 s); in CI the single test took 27.8 s before slice 49 (run 48325981494) and 29.3 s with step 2a's list.
+- **The figure editor's rows:** View's two segments on a row of their own, then Orientation, then Size
+  (`figure-row-orientation`): beside the segments, Orientation no longer showed "As the document" whole at 340 px
+  (S28-07).
+
+**S7B-16-changes** (measuring only, `MEASURE=1 MEASURE_BUILD=production`, the measurement build, "Performance test"
+with its changes, traced, to the screen, median / p95 ms, one sitting each; slice 7b's figures from
+`slice-07b-acceptance.md`):
+
+| View | Switch | Slice 7b | Step 2b, modal list | Step 2b, final |
+| --- | --- | --- | --- | --- |
+| 100 % | Changes on | 41.4 / 102.9 | 36.4 / 79.6 | 36.2 / 74.8 |
+| 100 % | Changes off | 23.7 / 32.4 | 21.9 / 29.2 | 24.7 / 28.0 |
+| 100 % | Select: import | 30.5 / 45.7 | **195.8 / 239.5** | 38.4 / 64.8 |
+| 100 % | Select: all open | 37.8 / 55.2 | **189.1 / 213.6** | 42.0 / 50.1 |
+| 100 % | Focus on | 36.2 / 46.4 | 29.6 / 39.6 | 33.7 / 53.2 |
+| 100 % | Focus off | 22.5 / 25.3 | 17.8 / 23.8 | 18.2 / 22.7 |
+| 30 % | Changes on | 74.7 / 133.0 | 66.2 / 95.9 | 66.4 / 84.6 |
+| 30 % | Changes off | 24.0 / 32.5 | 22.8 / 31.7 | 23.1 / 33.3 |
+| 30 % | Select: import | 37.6 / 56.8 | **121.5 / 168.0** | 49.9 / 66.4 |
+| 30 % | Select: all open | 64.6 / 78.3 | **148.0 / 179.9** | 71.3 / 92.7 |
+| 30 % | Focus on | 50.9 / 73.8 | 40.3 / 52.8 | 44.0 / 57.0 |
+| 30 % | Focus off | 18.0 / 22.1 | 15.9 / 33.6 | 19.9 / 27.4 |
+
+- The spec now opens the list before the time starts and clicks the option (step 2a); the native select's value was set
+  and its `change` sent. So a choice's time includes the list's closing (unmounting it, the focus back on the field).
+- **≤ 100 ms to the screen (slice 7b's bar): met** in every case with the final list (medians); the choices are 8 and 12
+  ms above slice 7b's at 100 %, 12 and 7 ms at 30 % (main thread 34.8 to 42.2 ms). With the modal pop-over they were
+  121 to 196 ms, almost all main thread.
+- The final column was measured before the catcher's window listener was added (one more listener, no other change).
+- The project home's load (information): response 193.8 ms, shown 297.2 ms (median of seven).
+
+**Where step 1 was wrong or incomplete**
+1. **Radix's modal pop-over** (Q1) costs a whole page's restyle on a dense canvas: the list is non-modal with a catcher.
+2. **The figure editor's row** (#38): View as segments does not fit beside Orientation at 340 px; three rows.
+3. **A segment group inside a `<label>`** would be pressed by a click on the label's text: three fields needed a
+   `<div>` with `aria-labelledby` (Settings' `Field`, both sign-up forms).
+4. **S36-01's slowness** was the editor's layouts and a retry of two choices, not the list.
+5. **The keys of a focused drop-down** (found by S19-01 with the keyboard path): the canvas's arrow keys (nudge the
+   selected cards), its Delete, Back and Forward's Alt+← / → and Undo's Ctrl+Z skip a native `<select>` but not a
+   button, so ↓ on a drop-down in a panel moved the selected card ("Undone: Move card"). The three rules
+   (`ModelCanvas.tsx` `isTyping`, `history-nav.tsx` `isTextField`, `undo.tsx` `isTyping`) skip `role="combobox"` too, and
+   the trigger stops the arrows it opens the list with. **Step 1 did not list these rules**; no other reads a `SELECT`.
+
+**Specs run:**
+- All 72 spec files that choose through the helpers or read a field that became segments, before the last two changes:
+  176 passed, 2 failed (S19-01, item 5 above; S36-01's reader test, a page that did not load in a long local run, as
+  S46-06 once in step 2b's first run; it passed the four times after).
+- After the catcher's listener and the keys' rule: S19-01 and S36-01 (5 passed), then the 12 files that press keys
+  after a choice (53 passed: relationship-ends, S1B-03, S3A-13, S7A-09, S7B-14, S10A-04, S35-04, S39-03, S40-03, S45-03,
+  choice-after-undo, S13-08); S36-01 three times in a row (3 × 3 passed); S28-07, S27-02, S46-06 (9 passed).
+- The Postgres smoke specs (`e2e/slice-29`, three files) run in CI's Schema workflow on push.
+- `npm run lint`, `npm run typecheck`, `npm test` (3,083 tests) pass.

@@ -34,8 +34,9 @@ const UndoNowCtx = createContext<(() => void) | null>(null);
 /** One queue for the tab: steps run one after the other, whichever page or toast asked. */
 let queue: Promise<void> = Promise.resolve();
 
+// slice 49 (AD-47): the shared drop-down is a `<button role="combobox">`, its keys its own as a native select's were
 const isTyping = (el: EventTarget | null) =>
-  el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+  el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || el.getAttribute("role") === "combobox");
 
 export function UndoProvider({
   workspaceId,

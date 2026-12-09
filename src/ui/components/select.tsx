@@ -10,8 +10,12 @@
 // jumps (without search). Choosing calls `onValueChange` only when the value changes, as the native `change` did, so
 // every caller's write, undo and rights check stay as they were. The trigger carries `data-value` (the chosen value), so
 // a test reads it without opening the list (`e2e/choose.ts`). While the list is open no key reaches the canvas, a panel
-// or a dialog behind it (the window, capture phase), and a click outside only closes it (Radix's modal pop-over).
-// The list lies above every layer of the app, dialogs included (`z-[100]`; the highest dialog is `z-[90]`).
+// or a dialog behind it (the window, capture phase), and a click outside only closes it: a transparent catcher under the
+// list takes it (step 2b). The pop-over is not Radix's modal one: that hides and locks everything outside it on open and
+// releases it on close, and on a dense canvas releasing it restyled the page, about 160 ms of the main thread for one
+// choice in the Changes bar (S7B-16-changes, 9 December 2026).
+// The list lies above every layer of the app, dialogs included (`z-[101]` over its catcher's `z-[100]`; the highest
+// dialog is `z-[90]`).
 // Outside `src/ui` and inside it, a native `<select>` is refused by the guard (tests/control-style-guard.test.ts).
 import * as React from "react"
 import { Popover } from "radix-ui"
@@ -158,7 +162,7 @@ function Select({ value, onValueChange, options, placeholder, disabled, id, clas
   const { "aria-label": ariaLabel, "aria-labelledby": labelledBy, "aria-describedby": describedBy, ...data } = rest
   const sized = fit && all.length <= FIT_MAX
   return (
-    <Popover.Root open={open} onOpenChange={setOpen} modal>
+    <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         id={triggerId}
         disabled={disabled}
@@ -179,7 +183,9 @@ function Select({ value, onValueChange, options, placeholder, disabled, id, clas
           onKeyDown?.(e)
           if (e.defaultPrevented) return
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            // the arrows open the list and do nothing else (the canvas would nudge its selected cards)
             e.preventDefault()
+            e.stopPropagation()
             setOpen(true)
           }
         }}
@@ -206,6 +212,17 @@ function Select({ value, onValueChange, options, placeholder, disabled, id, clas
       </Popover.Trigger>
       <Popover.Portal>
         {open && (
+          <div>
+            {/* the click outside: it closes the list and reaches nothing under it (as the browser's own list did) */}
+            <div
+              aria-hidden
+              data-testid="select-catcher"
+              // `pointer-events-auto`: under a modal dialog the body takes no pointer events, and the catcher must
+              className="pointer-events-auto fixed inset-0 z-[100]"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => e.stopPropagation()}
+              onContextMenu={(e) => e.preventDefault()}
+            />
           <SelectList
             listId={listId}
             triggerId={triggerId}
@@ -217,6 +234,7 @@ function Select({ value, onValueChange, options, placeholder, disabled, id, clas
             }}
             onClose={() => setOpen(false)}
           />
+          </div>
         )}
       </Popover.Portal>
     </Popover.Root>
@@ -256,6 +274,18 @@ function SelectList({
     if (active < 0) return
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" })
   }, [active])
+  // a press on the catcher closes the list and reaches nothing else: stopped at the window in the capture phase, before
+  // a dialog's own "outside" listener (Radix, on the document) would close the dialog too
+  React.useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest('[data-testid="select-catcher"]')) return
+      e.stopImmediatePropagation()
+      e.preventDefault()
+      onClose()
+    }
+    window.addEventListener("pointerdown", onDown, true)
+    return () => window.removeEventListener("pointerdown", onDown, true)
+  }, [onClose])
   // no key reaches the canvas, a panel or a dialog behind the list while it is open; Esc closes the list only
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -319,7 +349,7 @@ function SelectList({
       data-testid="select-list"
       className={cn(
         MENU_CONTENT,
-        "z-[100] flex max-h-[min(340px,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[200px] max-w-[min(480px,calc(100vw-16px))] flex-col",
+        "z-[101] flex max-h-[min(340px,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] min-w-[200px] max-w-[min(480px,calc(100vw-16px))] flex-col",
         described && "min-w-[280px]",
       )}
       onOpenAutoFocus={(e) => {

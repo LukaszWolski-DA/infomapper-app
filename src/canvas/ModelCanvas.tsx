@@ -327,8 +327,9 @@ function readView(canvasId: string): SavedView | null {
   }
 }
 
+// slice 49 (AD-47): the shared drop-down is a `<button role="combobox">`, its keys its own as a native select's were
 const isTyping = (el: EventTarget | null) =>
-  el instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+  el instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable || el.getAttribute("role") === "combobox");
 
 const FAILED = { ok: false as const, code: "unexpected", message: "Something went wrong. Nothing was saved." };
 const NO_NAMES: CanvasNames & { version: number } = { entity_names: null, attribute_names: null, version: 0 };
