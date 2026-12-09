@@ -62,7 +62,7 @@ const primarySmall = buttonVariants({ variant: "primary", size: "sm" });
 const dangerSmall = buttonVariants({ variant: "danger", size: "sm" });
 const pendClass = "mt-2.5 grid gap-2 rounded-md bg-im-panel px-3 py-2.5";
 const ReqTag = ({ children }: { children: string }) => (
-  <span className="mr-1 rounded bg-im-req-soft px-1.5 text-[11px] font-medium text-im-req-ink" data-testid="change-requirement">
+  <span className="mr-1 rounded bg-im-req-soft px-1.5 text-small font-medium text-im-req-ink" data-testid="change-requirement">
     {children}
   </span>
 );
@@ -232,7 +232,7 @@ function ChangeCard({ change: c, keys }: { change: SourceChange; keys: ReadonlyM
       data-severity={c.severity}
     >
       <header className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span className={`rounded px-1.5 text-[11px] font-medium ${c.severity === "high" ? "bg-im-warn text-im-surface" : "bg-im-hover text-im-ink-2"}`}>
+        <span className={`rounded px-1.5 text-small font-medium ${c.severity === "high" ? "bg-im-warn text-im-surface" : "bg-im-hover text-im-ink-2"}`}>
           {c.severity === "high" ? "High" : "Normal"}
         </span>
         <b className="font-semibold" data-testid="change-title">

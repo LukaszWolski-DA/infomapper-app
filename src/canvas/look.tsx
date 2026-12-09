@@ -159,7 +159,7 @@ export function LookControls({
             aria-pressed={look.background === value}
             data-background={value}
             onClick={() => onChange({ background: value })}
-            className="group flex flex-col items-center gap-[3px] rounded-lg p-0.5 text-[11px] text-im-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-im-logical"
+            className="group flex flex-col items-center gap-[3px] rounded-lg p-0.5 text-small text-im-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-im-logical"
           >
             <span
               data-bg={value}
@@ -216,7 +216,7 @@ export function PageOutlineControls({ outline, onChange }: { outline: PageOutlin
             ])}
             {seg("Smallest names", "group-page-outline-pt", OUTLINE_PT.map((pt) => [String(pt), `${pt} pt`, on.pt === pt, () => set({ pt })] as const))}
           </div>
-          <div className="mt-1.5 text-[11.5px] text-im-ink-3" data-testid="text-page-outline-hint">
+          <div className="mt-1.5 text-small text-im-ink-3" data-testid="text-page-outline-hint">
             Keep the cards inside page 1 and this canvas prints whole, with attribute names at least {on.pt} pt.
           </div>
         </>

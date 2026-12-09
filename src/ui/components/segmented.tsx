@@ -6,6 +6,7 @@
 // columns. The look is the design system's (appendix B's `.im-seg`): the track on `hover`, 28 px with 24 px buttons,
 // the chosen one white with a light shadow.
 import { cn } from "@/ui/lib/utils"
+import { useDensity } from "./density"
 
 export const SEGMENTED_TRACK = "rounded-md bg-im-hover p-0.5 gap-0.5"
 /**
@@ -57,7 +58,9 @@ export function Segmented<V extends string>({
   /** Layout only (margin, width). */
   className?: string
 }) {
-  const layout = columns === 2 ? "grid grid-cols-2" : "inline-flex"
+  // slice 49 (S49-02): in a details panel a segmented control fills the panel's width, its buttons sharing it equally
+  const fill = useDensity() === "panel"
+  const layout = columns === 2 ? "grid grid-cols-2" : fill ? "flex w-full" : "inline-flex"
   return (
     <div className={cn(layout, SEGMENTED_TRACK, className)} role="group" aria-labelledby={labelledBy} aria-label={ariaLabel} aria-describedby={describedBy} data-slot="segmented" data-testid={testId}>
       {options.map(([v, label]) => (

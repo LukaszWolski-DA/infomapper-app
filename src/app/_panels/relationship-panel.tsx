@@ -59,11 +59,10 @@ export function RelationshipPanel({ relationship: r }: { relationship: Relations
 
   return (
     <div data-testid="panel-relationship">
-      <Kind action={<ShowOnCanvas target={{ t: "rel", id: r.id }} />}>Relationship</Kind>
+      <Kind action={<ShowOnCanvas target={{ t: "rel", id: r.id }} />} title={<>{from} and {to}</>}>
+        Relationship
+      </Kind>
       <ChecksBox of={{ t: "relationship", id: r.id }} />
-      <h2 className="text-base font-semibold leading-snug">
-        {from} and {to}
-      </h2>
       <div className="mt-2.5 rounded-md bg-im-hover px-3 py-2.5 text-[12.5px]" data-testid="relationship-sentences">
         <p>{sentences[0]}</p>
         <p className="mt-1">{sentences[1]}</p>

@@ -267,7 +267,7 @@ function FactSection({ entity, row, cube }: { entity: Entity; row: CubeEntity; c
                         the dimension's name and its key stay whole on the first; this row only, the shared row unchanged */}
                     {k.key && noMatch(k) && (
                       <div
-                        className="-mt-1 truncate px-2 pb-1 text-right text-[11.5px] text-im-ink-3"
+                        className="-mt-1 truncate px-2 pb-1 text-right text-small text-im-ink-3"
                         title={UNKNOWN_TEXTS.noMatchTitle(k.key.name, cube.nameOf(k.dimensionId))}
                         data-testid="mark-cube-no-match"
                       >
@@ -489,7 +489,7 @@ function UnknownMember({
                       <span className="truncate" title={a.name}>
                         {a.name}
                       </span>
-                      <span className="text-[11px] text-im-ink-3">
+                      <span className="text-small text-im-ink-3">
                         {typeWord(a)}
                         {a.is_primary_key ? " · PK" : ""}
                       </span>
@@ -511,7 +511,7 @@ function UnknownMember({
                     </div>
                   </div>
                   {bad && (
-                    <p className="mb-0.5 text-[11.5px] text-im-warn" data-testid="text-cube-unknown-bad">
+                    <p className="mb-0.5 text-small text-im-warn" data-testid="text-cube-unknown-bad">
                       {bad}
                     </p>
                   )}

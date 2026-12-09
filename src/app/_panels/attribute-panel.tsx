@@ -138,7 +138,7 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
   const position = siblings.findIndex((x) => x.id === a.id) + 1;
   return (
     <div data-testid="panel-attribute" data-version={a.version}>
-      <Kind action={<ShowOnCanvas target={{ t: "attribute", id: a.id }} />}>
+      <Kind action={<ShowOnCanvas target={{ t: "attribute", id: a.id }} />} title={a.name}>
         Attribute of{" "}
         <button
           type="button"
@@ -231,12 +231,12 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
         {a.data_type === "custom" && (
           <div className="mt-2">
             <TextField key={fieldKey(a.id, "custom")} version={a.version} value={a.custom_type ?? ""} readOnly={!followEditable} onSave={(customType) => saveType({ customType })} testId="input-type-custom" mono />
-            <div className="mt-1 text-[11.5px] text-im-ink-3">The type’s name, e.g. uuid.</div>
+            <div className="mt-1 text-small text-im-ink-3">The type’s name, e.g. uuid.</div>
           </div>
         )}
         {/* the type and Personal data are the original's while it is a copy (slice 10c, item 6) */}
         {follows && (
-          <div className="mt-1.5 text-[11.5px] text-im-ink-3" data-testid="hint-follows">
+          <div className="mt-1.5 text-small text-im-ink-3" data-testid="hint-follows">
             Follows {follows}.
           </div>
         )}
@@ -407,7 +407,7 @@ function ParamField({
       disabled={disabled}
       data-testid={testId}
       // 84 px, not the input's usual full width (which made the type's parameters run out of the panel)
-      className={`${inputVariants().replace("w-full", "w-[84px]")} flex-none`}
+      className={`${inputVariants({ size: "sm" }).replace("w-full", "w-[84px]")} flex-none`}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
         keyDown(e);

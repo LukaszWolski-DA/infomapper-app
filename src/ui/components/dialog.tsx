@@ -1,5 +1,6 @@
 "use client"
 
+import { PageDensity } from "./density"
 import * as React from "react"
 import { cn } from "@/ui/lib/utils"
 import { XIcon } from "lucide-react"
@@ -66,7 +67,8 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
+        {/* slice 49: a dialog is a page's density, also when a details panel opens it */}
+        <PageDensity>{children}</PageDensity>
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"

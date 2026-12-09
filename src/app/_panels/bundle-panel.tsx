@@ -10,7 +10,7 @@ import { CanvasUiCtx } from "@/canvas/context";
 import { multText } from "@/canvas/geometry";
 import type { Bundle, BundleEnd } from "@/canvas/line-geometry";
 import type { Mapping } from "@/domain/types";
-import { Actions, Kind, Li, List, TypeDot } from "./fields";
+import { Actions, Kind, Li, List, PANEL_TITLE, TypeDot } from "./fields";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { attributeLabel, columnLabel, inputsLabel, typeCheckOf } from "./model-index";
@@ -49,11 +49,11 @@ export function BundlePanel({ bundle: b, entityName }: { bundle: Bundle; entityN
     return (
       <div data-testid="panel-bundle">
         <Kind>Bundled relationships</Kind>
-        <h2 className="text-base font-semibold leading-snug">{plural(rels.length, "relationship")}</h2>
+        <h2 className={PANEL_TITLE}>{plural(rels.length, "relationship")}</h2>
         <p className="mt-2">
           Between {endName(b.a, true)} and {endName(b.z, false)}.
         </p>
-        <h3 className="mb-1 mt-4 text-[11.5px] font-semibold uppercase tracking-wide text-im-ink-3">In this bundle</h3>
+        <h3 className="mb-1 mt-4 text-small font-semibold uppercase tracking-wide text-im-ink-3">In this bundle</h3>
         <List testId="list-bundle-relationships">
           {rels.map((r) => (
             <Li key={r.id} onClick={() => ui.select({ t: "rel", id: r.id })} meta={`${multText(r.from_min, r.from_max)} : ${multText(r.to_min, r.to_max)}`} testId="item-bundle-relationship">
@@ -77,7 +77,7 @@ export function BundlePanel({ bundle: b, entityName }: { bundle: Bundle; entityN
   return (
     <div data-testid="panel-bundle">
       <Kind>Bundled mappings</Kind>
-      <h2 className="text-base font-semibold leading-snug">{plural(maps.length, "mapping")}</h2>
+      <h2 className={PANEL_TITLE}>{plural(maps.length, "mapping")}</h2>
       <p className="mt-2">
         From {endName(b.a, true)} to {endName(b.z, false)}.
       </p>
@@ -92,7 +92,7 @@ export function BundlePanel({ bundle: b, entityName }: { bundle: Bundle; entityN
       </p>
       {[...byEntity].map(([entityId, list]) => (
         <div key={entityId}>
-          <h3 className="mb-1 mt-4 text-[11.5px] font-semibold uppercase tracking-wide text-im-ink-3">Into {ix.entity.get(entityId)?.name ?? "?"}</h3>
+          <h3 className="mb-1 mt-4 text-small font-semibold uppercase tracking-wide text-im-ink-3">Into {ix.entity.get(entityId)?.name ?? "?"}</h3>
           <List testId="list-bundle-mappings">
             {list.map((m) => (
               <Li key={m.id} onClick={() => p.goMapping(m.id)} meta={`→ ${ix.attribute.get(m.attribute_id)?.name ?? "?"}`} testId="item-bundle-mapping">

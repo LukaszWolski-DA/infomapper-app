@@ -18,7 +18,7 @@ export function approvedByLine(mapping: { status: string; approved_by: Uuid | nu
 export function ApprovedBy({ mapping, people }: { mapping: Parameters<typeof approvedByLine>[0]; people: Readonly<Record<Uuid, string>> }) {
   const line = approvedByLine(mapping, people);
   return line ? (
-    <p className="mt-1 text-[11.5px] text-im-ink-3" data-testid="text-approved-by">
+    <p className="mt-1 text-small text-im-ink-3" data-testid="text-approved-by">
       {line}
     </p>
   ) : null;

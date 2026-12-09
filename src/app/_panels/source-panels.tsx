@@ -105,7 +105,7 @@ export function SourceTablePanel({ table: t, cardId }: { table: SourceTable; car
 
   return (
     <div data-testid="panel-source-table">
-      <Kind action={<ShowOnCanvas target={{ t: "table", id: t.id }} />}>
+      <Kind action={<ShowOnCanvas target={{ t: "table", id: t.id }} />} title={t.name} mono>
         <span data-testid="source-table-kind">
           {KIND_OF[t.object_type](t)} of{" "}
           {system ? (
@@ -117,7 +117,6 @@ export function SourceTablePanel({ table: t, cardId }: { table: SourceTable; car
           )}
         </span>
       </Kind>
-      <h2 className="font-mono text-[15px] font-semibold leading-tight">{t.name}</h2>
       <p className="mt-1 font-mono text-im-ink-3" data-testid="source-table-path">
         {t.database_name}.{t.schema_name}
       </p>
@@ -298,7 +297,7 @@ export function SourceColumnPanel({ column: c }: { column: SourceColumn }) {
 
   return (
     <div data-testid="panel-source-column">
-      <Kind action={<ShowOnCanvas target={{ t: "column", id: c.id }} />}>
+      <Kind action={<ShowOnCanvas target={{ t: "column", id: c.id }} />} title={c.name} mono>
         Column of{" "}
         <button
           type="button"
@@ -308,7 +307,6 @@ export function SourceColumnPanel({ column: c }: { column: SourceColumn }) {
           {table.name}
         </button>
       </Kind>
-      <h2 className="font-mono text-[15px] font-semibold leading-tight">{c.name}</h2>
       <p className="mt-1 font-mono text-im-ink-3">
         {tablePath(p.ix, table)}.{table.name}
       </p>

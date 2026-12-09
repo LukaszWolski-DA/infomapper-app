@@ -112,7 +112,9 @@ export function RequirementPanel({ requirement: r }: { requirement: Requirement 
 
   return (
     <div data-testid="panel-requirement" data-version={r.version}>
-      <Kind action={<ShowOnCanvas target={{ t: "req", id: r.id }} />}>Requirement</Kind>
+      <Kind action={<ShowOnCanvas target={{ t: "req", id: r.id }} />} title={`${r.key} ${r.name}`}>
+        Requirement
+      </Kind>
       <div className="grid grid-cols-2 gap-2.5">
         <Field label="ID" htmlFor="f-rqk">
           <TextField key={fieldKey(rid, "key")} version={r.version} id="f-rqk" value={r.key} mono readOnly={!p.editable} onSave={(key) => save("key", key)} testId="input-req-key" keep={{ key: fieldKey(rid, "key"), field: "ID", object: r.key }} />
@@ -228,7 +230,7 @@ export function RequirementPanel({ requirement: r }: { requirement: Requirement 
             <button key={g.id} type="button" className="mt-0.5 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-im-hover" onClick={g.go} data-testid="item-req-gap" data-why={g.why}>
               <span className={`size-2.5 flex-none rounded-full ${g.mapped ? "bg-im-warn" : "shadow-[inset_0_0_0_1.5px_var(--im-ink-3)]"}`} />
               <span className="min-w-0 flex-1 truncate">{g.label}</span>
-              <span className="whitespace-nowrap text-[11.5px] text-im-ink-3">{g.why}</span>
+              <span className="whitespace-nowrap text-small text-im-ink-3">{g.why}</span>
             </button>
           ))}
         </List>
@@ -245,7 +247,7 @@ export function RequirementPanel({ requirement: r }: { requirement: Requirement 
                 <button type="button" className={`min-w-0 flex-1 truncate px-2 py-1.5 text-left ${t.mono ? "font-mono text-xs" : ""}`} onClick={t.go}>
                   {t.name}
                 </button>
-                <span className="whitespace-nowrap text-[11.5px] text-im-ink-3">{t.type}</span>
+                <span className="whitespace-nowrap text-small text-im-ink-3">{t.type}</span>
                 {p.editable && (
                   <button type="button" className={cn(iconButtonVariants({ size: "xs" }), "mr-1 flex-none text-im-ink-3 enabled:hover:bg-im-surface enabled:hover:text-im-warn")} aria-label="Unlink" title="Unlink" onClick={() => unlink(k)} data-testid="button-trace-unlink">
                     ×

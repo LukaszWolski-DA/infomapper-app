@@ -144,7 +144,7 @@ export function CubeEntityFeeds({ entity }: { entity: Entity }) {
             <div key={r.conceptId} className="flex items-center gap-2 px-2 py-1.5" title={fedFromTitle(r.entities)} data-testid="item-cube-fed-from-concept" data-concept-id={r.conceptId}>
               <i className="size-2 flex-none rounded-[2px]" style={{ background: concept(r.conceptId)?.color }} aria-hidden />
               <span className="min-w-0 flex-1 truncate">{concept(r.conceptId)?.name}</span>
-              <span className="whitespace-nowrap text-[11.5px] text-im-ink-3">{attributesWord(r.attributes)}</span>
+              <span className="whitespace-nowrap text-small text-im-ink-3">{attributesWord(r.attributes)}</span>
             </div>
           )}
         />

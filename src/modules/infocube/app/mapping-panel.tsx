@@ -188,7 +188,7 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
             const end = inputEnd(i.attribute_id);
             return (
               <button key={i.id} type="button" className={pillClass} onClick={end.run} title={end.title} data-testid="trace-input" data-end={end.kind}>
-                <small className="block text-[10.5px] opacity-80">{a ? index.entity(a.entity_id)?.name : ""}</small>
+                <small className="block text-small opacity-80">{a ? index.entity(a.entity_id)?.name : ""}</small>
                 <b className="block truncate font-medium">{a?.name}</b>
               </button>
             );
@@ -198,7 +198,7 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
           <path d="M2.5 8h11M9.5 4l4 4-4 4" />
         </svg>
         <button type="button" className={`${pillClass} shadow-[inset_0_0_0_1px_var(--im-ink-3)]`} onClick={targetEnd?.run} title={targetEnd?.title} data-testid="trace-target" data-end={targetEnd?.kind}>
-          <small className="block text-[10.5px] opacity-80">{target ? index.entity(target.entity_id)?.name : ""}</small>
+          <small className="block text-small opacity-80">{target ? index.entity(target.entity_id)?.name : ""}</small>
           <b className="block truncate font-medium">{target?.name}</b>
         </button>
       </div>

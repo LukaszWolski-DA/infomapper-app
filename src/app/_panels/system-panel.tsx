@@ -34,8 +34,7 @@ export function SystemPanel({ system: s }: { system: SourceSystem }) {
 
   return (
     <div data-testid="panel-source-system">
-      <Kind>Source system</Kind>
-      <h2 className="text-[15px] font-semibold leading-tight">{s.name}</h2>
+      <Kind title={s.name}>Source system</Kind>
       <p className="mt-1 text-im-ink-2" data-testid="system-counts">
         {plural(tables.length, "table")}, {plural(columns.length, "column")}, {mapped.toLocaleString("en-GB")} mapped
         {missing > 0 && (

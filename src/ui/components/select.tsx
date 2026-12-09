@@ -24,6 +24,7 @@ import { cn } from "@/ui/lib/utils"
 import { FIELD_LOOK } from "./input"
 import { MENU_CONTENT } from "./menu"
 import { pickNorm } from "@/ui/pick"
+import { useDensity } from "./density"
 
 /** A list this long or longer gets a search field (Łukasz, 8 December 2026: "wyszukiwanie w długich listach"). */
 export const SEARCH_FROM = 10
@@ -159,6 +160,9 @@ function Select({ value, onValueChange, options, placeholder, disabled, id, clas
   const triggerId = id ?? `sel-${ownId}`
   const listId = `${triggerId}-list`
   const [open, setOpen] = React.useState(false)
+  // step 3: a details panel draws its drop-downs at 28 px (`sm`) unless the field asks for a size of its own
+  const density = useDensity()
+  const shownSize = size ?? (density === "panel" ? "sm" : "md")
   const all = React.useMemo(() => flatOptions(options), [options])
   const chosen = all.find((x) => x.option.value === value)?.option
   const { "aria-label": ariaLabel, "aria-labelledby": labelledBy, "aria-describedby": describedBy, ...data } = rest
@@ -180,7 +184,7 @@ function Select({ value, onValueChange, options, placeholder, disabled, id, clas
         data-value={value}
         data-label={chosen?.label ?? ""}
         {...data}
-        className={cn(selectVariants({ size }), open && "border-im-logical ring-3 ring-im-logical-soft", className)}
+        className={cn(selectVariants({ size: shownSize }), open && "border-im-logical ring-3 ring-im-logical-soft", className)}
         onKeyDown={(e) => {
           onKeyDown?.(e)
           if (e.defaultPrevented) return

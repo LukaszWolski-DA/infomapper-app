@@ -12,7 +12,7 @@
 import { useContext } from "react";
 import { CanvasUiCtx } from "@/canvas/context";
 import { isCardKey, isFrameKey, isNoteKey, isReqKey, type SelectionKey } from "@/canvas/selection";
-import { Actions, Hint, Kind, Li, List, Section } from "./fields";
+import { Actions, Hint, Kind, Li, List, PANEL_TITLE, Section } from "./fields";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { NoteRow } from "./note-row";
@@ -45,7 +45,7 @@ export function SelectionPanel({ keys }: { keys: readonly SelectionKey[] }) {
   return (
     <div data-testid="panel-selection">
       <Kind>Selection</Kind>
-      <h2 className="text-base font-semibold" data-testid="selection-count">
+      <h2 className={PANEL_TITLE} data-testid="selection-count">
         {keys.length} items selected
       </h2>
       <Hint>

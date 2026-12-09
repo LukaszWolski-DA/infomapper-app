@@ -5,6 +5,7 @@
 // a requirement, or an element whose card is not on this canvas (slice 4a: the go-to links' fallback), a source system
 // (slice 7a, with its changes to resolve since 7b); with nothing selected, an overview of this canvas.
 
+import { PanelDensity } from "@/ui/components/density";
 import { CANVAS_EXTENSIONS } from "@/compose/canvas";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CanvasUiCtx } from "@/canvas/context";
@@ -270,9 +271,12 @@ export function Inspector({ model, cards, tree, ...rest }: InspectorProps) {
 
   return (
     <Ctx.Provider value={panel}>
-      <div className="flex-1 overflow-auto px-4 pb-6 pt-4 text-[13px]" data-testid="inspector-body">
-        {body}
-      </div>
+      {/* slice 49 (S49-02): the details panel's density: fields and drop-downs 28 px, segments across, sections with a hairline */}
+      <PanelDensity>
+        <div className="flex-1 overflow-auto px-4 pb-6 pt-4 text-[13px]" data-testid="inspector-body">
+          {body}
+        </div>
+      </PanelDensity>
       {host.elements}
     </Ctx.Provider>
   );

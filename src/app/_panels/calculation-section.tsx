@@ -146,7 +146,7 @@ export function CalculationSection({ attribute: a }: { attribute: Attribute }) {
               <button type="button" className="min-w-0 flex-1 truncate text-left font-mono text-xs hover:underline" onClick={() => p.goAttribute(f)}>
                 {name(f)}
               </button>
-              <span className="flex-none text-[11.5px] text-im-ink-3" data-testid="calc-input-state">
+              <span className="flex-none text-small text-im-ink-3" data-testid="calc-input-state">
                 {direct(f) ? word : index.isCalculated(f) ? "calculated" : `not ${word}`}
               </span>
               {p.editable && (

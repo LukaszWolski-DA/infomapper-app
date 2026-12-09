@@ -16,7 +16,7 @@ import { CanvasUiCtx } from "@/canvas/context";
 import { frameColor } from "@/canvas/frame-data";
 import { firstLine } from "@/canvas/note-data";
 import { LookControls, PageOutlineControls, useCanvasLook } from "@/canvas/look";
-import { Actions, Fold, Hint, Kind, Li, LongList, TypeDot } from "./fields";
+import { Actions, Fold, Hint, Kind, Li, LongList, PANEL_TITLE, TypeDot } from "./fields";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { checkTarget, useShowJump } from "./show-on-canvas";
@@ -50,7 +50,7 @@ export function OverviewPanel({ entityIds, tableCount, canvasName, canvasCount }
         </div>
       )}
       <Kind>Nothing selected</Kind>
-      <h2 className="text-base font-semibold">Model workspace</h2>
+      <h2 className={PANEL_TITLE}>Model workspace</h2>
       <Hint>
         {ents} entit{ents === 1 ? "y" : "ies"} and {tableCount} source table{tableCount === 1 ? "" : "s"} on <b>{canvasName}</b>. The
         model is shared by {canvasCount} canvas{canvasCount === 1 ? "" : "es"}. Select anything to see and edit its details here.

@@ -22,28 +22,48 @@ import { choiceLanded, choiceSettled, choiceShown, FieldDraft, storedBy, version
 import { dropDraft, isGone, keepDraft, markGone, takeDraft, unmarkGone, updateDraft } from "@/ui/field-drafts";
 import { guard, release } from "@/ui/leave-guard";
 import { HelpTerm } from "@/ui/help-term";
+import { Chip } from "@/ui/components/chip";
+import { useDensity, type Density } from "@/ui/components/density";
 import type { HelpTermKey } from "@/domain/help/terms";
 
-/** A panel's kind line; `action` (slice 47: "Show on canvas") stands at its right end, the line's text shrinking first. */
-export const Kind = ({ children, action }: { children: ReactNode; action?: ReactNode }) =>
-  action ? (
-    <div className="mb-1.5 flex min-w-0 items-center gap-2">
-      <div className="min-w-0 flex-1 text-[11.5px] text-im-ink-3" data-kind-line>
+/** Slice 49 (S49-02): a details panel's title, one size in every panel: the object's name, 15 px semibold `ink`. */
+export const PANEL_TITLE = "mb-1 break-words text-[15px] font-semibold leading-[22px] text-im-ink"
+
+/**
+ * A panel's kind line (12 px `ink-3`); `action` (slice 47: "Show on canvas") stands at its right end, the line's text
+ * shrinking first. Slice 49 (S49-02, B5): `title` is the object's stored name under it (`PANEL_TITLE`; `mono` for tables
+ * and columns), so a name typed in the Name field moves it only once it is saved.
+ */
+export const Kind = ({ children, action, title, mono }: { children: ReactNode; action?: ReactNode; title?: ReactNode; mono?: boolean }) => (
+  <>
+    {action ? (
+      <div className={cn("flex min-w-0 items-center gap-2", title === undefined && "mb-1.5")}>
+        <div className="min-w-0 flex-1 text-small text-im-ink-3" data-kind-line>
+          {children}
+        </div>
+        {action}
+      </div>
+    ) : (
+      <div className={cn("text-small text-im-ink-3", title === undefined && "mb-1.5")} data-kind-line>
         {children}
       </div>
-      {action}
-    </div>
-  ) : (
-    <div className="mb-1.5 text-[11.5px] text-im-ink-3" data-kind-line>
-      {children}
-    </div>
-  );
-
-export const Section = ({ children }: { children: ReactNode }) => (
-  <h3 className="mb-2 mt-5 text-xs font-semibold text-im-ink-2">{children}</h3>
+    )}
+    {title !== undefined && (
+      <h2 className={cn(PANEL_TITLE, mono && "font-mono")} data-testid="panel-title">
+        {title}
+      </h2>
+    )}
+  </>
 );
 
-export const Hint = ({ children }: { children: ReactNode }) => <p className="mt-1 text-im-ink-2">{children}</p>;
+/** A section's head: in a details panel 13 px semibold `ink` with a hairline above (slice 49, S49-02); on a page as before. */
+const sectionHead = (density: Density) =>
+  density === "panel" ? "mb-2 mt-4 border-t border-im-line pt-3 text-[13px] font-semibold text-im-ink" : "mb-2 mt-5 text-xs font-semibold text-im-ink-2";
+
+export const Section = ({ children }: { children: ReactNode }) => <h3 className={sectionHead(useDensity())}>{children}</h3>;
+
+/** A hint under a field or a section: 12 px `ink-3`, the panel's full width (slice 49, S49-02). */
+export const Hint = ({ children }: { children: ReactNode }) => <p className="mt-1 text-small text-im-ink-3">{children}</p>;
 
 /** Slice 37 (F10): the shared field (src/ui/components/field.tsx), its label 12/16 500 in `ink-2`, 12 px above the last. */
 export function Field({ label, children, htmlFor, help }: { label: string; children: ReactNode; htmlFor?: string; help?: HelpTermKey }) {
@@ -529,6 +549,7 @@ export function TextField({
   /** The shown version of the row it saves, or null when there is none (`useDraft`'s `version`). Required, so no field goes without one by mistake. */
   version: number | null;
 }) {
+  const density = useDensity();
   const { bind, defaultValue: initial, commit, keyDown, mark, takeStored, keepMine } = useDraft<HTMLInputElement>(value, onSave, {
     version,
     prepare: (t) => t.trim(),
@@ -551,7 +572,7 @@ export function TextField({
         autoComplete="off"
         aria-invalid={invalid ? true : undefined}
         title={invalid || title || undefined}
-        className={cn(inputVariants(), mono && "font-mono text-xs", ellipsis && "text-ellipsis")}
+        className={cn(inputVariants({ size: density === "panel" ? "sm" : "md" }), mono && "font-mono text-xs", ellipsis && "text-ellipsis")}
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
           keyDown(e);
@@ -585,6 +606,7 @@ export function TextArea({
   onType?: (text: string) => void;
 } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "defaultValue">) {
   const { keep, outside, prepare, version, onType, ...props } = rest;
+  const density = useDensity();
   const { bind, defaultValue: initial, commit, keyDown, mark, takeStored, keepMine } = useDraft<HTMLTextAreaElement>(value, onSave, {
     version,
     readOnly: !!props.readOnly || !!props.disabled,
@@ -599,7 +621,7 @@ export function TextArea({
         {...props}
         ref={bind}
         defaultValue={initial}
-        className={cn(textareaVariants(), code && "font-mono text-xs")}
+        className={cn(textareaVariants({ size: density === "panel" ? "sm" : "md" }), code && "font-mono text-xs")}
         onKeyDown={(e) => {
           props.onKeyDown?.(e);
           keyDown(e);
@@ -673,7 +695,7 @@ export function Li({
       <span className={physical !== undefined ? ROW_NAME_WINS : "min-w-0 flex-1 truncate"}>{children}</span>
       {meta !== undefined && (
         <span
-          className={physical !== undefined ? ROW_PHYSICAL : "min-w-0 max-w-[60%] truncate whitespace-nowrap text-[11.5px] text-im-ink-3"}
+          className={physical !== undefined ? ROW_PHYSICAL : "min-w-0 max-w-[60%] truncate whitespace-nowrap text-small text-im-ink-3"}
           title={physical !== undefined ? physical || undefined : typeof meta === "string" ? meta : undefined}
         >
           {meta}
@@ -831,6 +853,7 @@ export function Fold({ title, count, children, testId, openOn, flash, sectionRef
   /** Slice 28: a prefix for the remembered state's key (the editor's `doc:`). */
   storeKey?: string;
 }) {
+  const density = useDensity();
   const key = storeKey + sectionKey(title);
   const isShut = () => (startShut ? !readSet(OPENED_KEY).has(key) : readSet(SECTIONS_KEY).has(key));
   const [shut, setShut] = useState(startShut);
@@ -858,7 +881,7 @@ export function Fold({ title, count, children, testId, openOn, flash, sectionRef
   };
   return (
     <section data-testid={testId} ref={sectionRef} data-flash={flash || undefined} className={flash ? "rounded bg-im-warn-soft transition-colors duration-300" : "transition-colors duration-300"}>
-      <h3 className={cn("-ml-1 mb-2 mt-5 text-xs font-semibold text-im-ink-2", help && "flex items-center gap-0.5")}>
+      <h3 className={cn("-ml-1", sectionHead(density), help && "flex items-center gap-0.5")}>
         <button
           type="button"
           aria-expanded={!shut}
@@ -869,7 +892,13 @@ export function Fold({ title, count, children, testId, openOn, flash, sectionRef
             <path d="M4 6l4 4 4-4" />
           </svg>
           <span className="min-w-0 flex-1 truncate">{title}</span>
-          {count !== undefined && count > 0 && <span className="text-[11.5px] font-normal text-im-ink-3">{count}</span>}
+          {count !== undefined && count > 0 &&
+            (density === "panel" ? (
+              // slice 49 (S49-02): the count as a chip
+              <Chip className="h-[20px] px-1.5 tabular-nums" data-testid="fold-count">{count}</Chip>
+            ) : (
+              <span className="text-[11.5px] font-normal text-im-ink-3">{count}</span>
+            ))}
         </button>
         {help && <HelpTerm term={help} label={title} />}
       </h3>

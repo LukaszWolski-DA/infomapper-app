@@ -201,12 +201,12 @@ export function LabelsField({ workspaceId, target, labels, links, editable, onOp
               <span className={`min-w-0 flex-1 truncate ${it.kind === "new" ? "font-medium text-im-logical" : ""}`}>
                 {it.kind === "new" ? `Create “${it.name}”` : it.label.name}
               </span>
-              <span className="text-[11.5px] text-im-ink-3">{it.kind === "new" ? "new label" : `${it.items} item${it.items === 1 ? "" : "s"}`}</span>
+              <span className="text-small text-im-ink-3">{it.kind === "new" ? "new label" : `${it.items} item${it.items === 1 ? "" : "s"}`}</span>
             </button>
           ))}
         </div>
       )}
-      <p className="mt-[5px] text-[11.5px] text-im-ink-3">Working labels for tickets and change requests. Kept apart from the model definition.</p>
+      <p className="mt-[5px] text-small text-im-ink-3">Working labels for tickets and change requests. Kept apart from the model definition.</p>
     </Field>
   );
 }

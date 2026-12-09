@@ -96,7 +96,7 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
 
   return (
     <div data-testid="panel-frame">
-      <Kind>Frame on this canvas</Kind>
+      <Kind title={f.name}>Frame on this canvas</Kind>
       <Field label="Name" htmlFor="f-fn">
         <TextField
           key={fieldKey(f.id, "name")}
@@ -158,7 +158,7 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
           </div>
         </Field>
       )}
-      <p className="mt-3 text-im-ink-2" data-testid="text-frame-kind">
+      <p className="mt-1.5 text-small text-im-ink-3" data-testid="text-frame-kind">
         {EXPLAIN[f.kind]}
       </p>
 
@@ -194,7 +194,7 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
                 return (
                   <div key={m.id} className="flex items-center gap-2 rounded-md px-2 py-1.5" data-testid="frame-misplaced">
                     <span className="min-w-0 flex-1 truncate">
-                      {entity.name} <span className="text-[11.5px] text-im-ink-3">is in {now}</span>
+                      {entity.name} <span className="text-small text-im-ink-3">is in {now}</span>
                     </span>
                     {p.editable && frameConcept && (
                       <button type="button" className={buttonVariants({ size: "sm" })} onClick={() => moveToFrameConcept(entity.id)} data-testid="button-frame-move-entity">
