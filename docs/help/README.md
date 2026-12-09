@@ -1,0 +1,235 @@
+# Help and the example
+
+InfoMapper's help (slice 48, Help 1; D-100, D-101, AD-46) explains the app's terms, features and modules with one worked
+example, the bike rental "Example – Bike rental". This file says how the help is built and how a slice changes it, and
+holds the **help backlog**: the topics still to come, with the help slice that brings them, and the notes collected on
+the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what a slice updates.
+
+## How the help is built
+
+- **The topics** are TypeScript records in `src/domain/help/topics.ts`, plain text, English only (H1.1):
+  - `HELP_TOPICS`: the active topics. Each has an id, a chapter (A–L, `HELP_CHAPTERS`), a kind and its texts by kind:
+    a **guide** (Why it matters, How to use it, In the example), a **term** (The problem, How to do it in InfoMapper, In
+    the example with its figure, Common mistakes) or a **module** (What it is for, How to use it, In the example); its
+    one-sentence definition (`short`, the lead and the popover's text); and `open`: where "Open in example" goes, the
+    example's canvas by its key and, for a term, the object selected there by its seed key.
+  - `HELP_SOON`: the topics still to come, by chapter, each chapter with its help slice. The page shows them greyed,
+    not clickable, with "Help 2" to "Help 5".
+- **The "?"** is one registry, `src/domain/help/terms.ts`: `HELP_TERMS` (a "?" next to a panel's label) and
+  `HELP_MODULES` (next to a module's or a feature's heading, a check box or a tab), joined in `HELP_LABELS`. Each key has
+  its label as the app shows it (`prefix` when only its start is fixed: "Role of …", "Baselines (…)"), the topics its
+  popover lists and the files that draw it (`where`). A panel draws the "?" with `help="key"` on `Field` or `Fold`,
+  or with `<HelpTerm term="key" label=… />` beside the label, and only while the label reads as registered: a renamed
+  label loses its "?" instead of explaining the wrong thing. The popover (`src/ui/help-term.tsx`) shows each topic's
+  title and definition with "See example →", which opens the help page on that topic; Esc or a click elsewhere closes
+  it; it writes nothing.
+- **The example** is a seed in the repository, never stored per organization and never written (AD-46):
+  - built by `src/compose/example-seed.ts` from InfoMapper's part (`src/data/example/seed.ts`) and InfoCube's
+    (`src/modules/infocube/data/example.ts`), with fixed ids and times (`src/data/example/ids.ts`: `exampleId(key)`);
+  - committed as `src/data/example/example-db.json` by `npm run example:build` (run it in the same commit as a change
+    of the seed; the help test fails otherwise); `npx tsx scripts/example-gaps.ts` prints every gap the app's own rules
+    find in it;
+  - served read-only in every mode, the local adapter and Postgres alike, by `src/data/example/store.ts` through the
+    router in front of the adapter (`src/data/example/router.ts`): every signed-in person is its Reader, every write is
+    refused, its undo history is empty, and it is on nobody's workspace list. Every deployment shows the version it was
+    built with. InfoCube is on in it for everyone, licence or not.
+  - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G), each canvas laid out in one row, left
+    to right (H3.1). Its two made-up people are Alex Modeller (Modeler, the mappings' author) and Sam Reviewer
+    (Reviewer, their approver; four-eyes is on), both on example.com.
+  - **Deliberate gaps:** only a gap a topic names may stay in the seed (Dim Date without an unknown member,
+    `CUSTOMER.PHONE → Customer.phone` and `RENTAL.STATUS_CD → Rental.status` In review, the dimensions' surrogate keys
+    and Dim Date's calendar not fed, the CODE table's columns no mapping reads); every other gap the app finds is fixed in
+    the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these.
+- **The figures:** a term topic shows its canvas under "In the example", drawn by InfoDocumenter's figure engine (D-82)
+  from the example's seed (`src/compose/help-figures.ts`), served by `/help/figure/{topic}`, prerendered once per build,
+  and drawn by the page with IBM Plex embedded (`src/app/_components/help-figure.tsx`). A guide and a module have none.
+- **The page and the window:** the help page (`src/app/_components/help-page.tsx`, its state in `src/ui/help-store.ts`)
+  lies over the whole app and is never a route: "Help" in the top bar, "Help and examples" in the workspace menu and the
+  popovers' "See example →" open it; "← Back to work", Esc and the browser's Back close it, and the page behind keeps its
+  selection, view and undo. "Open in example" and "Open the example" open the example in one named window of its own
+  (`src/ui/example-window.ts`), on the topic's canvas with its object selected and centred (slice 47's arrivals,
+  `src/data/example/places.ts`); the person's own window does not change. The example's bar says "Example · the same for
+  everyone · read-only".
+
+## How a slice changes the help
+
+`CLAUDE.md`'s Definition of Done, "Help goes with development", says what. In practice:
+
+1. **A new term or feature:** write its topic in `HELP_TOPICS` (move its title out of `HELP_SOON` if it is listed there),
+   add its "?" key to `HELP_TERMS` or `HELP_MODULES` with its `where`, draw it with `help` or `HelpTerm`, and give it
+   its place in the example's seed (a canvas, the object its "Open in example" selects); `npm run example:build`.
+2. **A changed label or behaviour:** change the topics that describe it, the registry's label and the seed.
+3. **A removed feature:** remove its topics, its keys and its part of the seed.
+4. Update this file's backlog.
+
+**The help test** must pass (`npm test`, in CI's required `check` on every push):
+
+- `tests/help.test.ts`: every "?" in `src/`, read from the source with TypeScript's AST (`tests/lib/help-labels.ts`),
+  names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
+  conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
+  every key is drawn; every topic a key names exists; this file lists every topic still to come.
+- `tests/help-topics.test.ts`: the 22 topics with their texts by kind, the chapters, the 75 still to come with their help
+  slice, every "Open in example" canvas and object in the seed, the object on its canvas.
+- `tests/example-seed.test.ts`: the committed seed is what the builder makes, its content, exactly the deliberate gaps.
+- `tests/help-figures.test.ts`: every term's figure is drawn from its canvas.
+
+A renamed label fails like this (slice 48's proof, on a throwaway branch):
+
+```text
+src/app/_panels/mapping-panel.tsx:430 <Field> carried: the label "How the value is moved" shows "How the value is
+moved", not "How the value is carried" as the help registry (src/domain/help/terms.ts) says. Rename it in the registry
+and its topics too, or put the label back.
+```
+
+## The topics in Help 1 (22)
+
+| Chapter | Topic | Kind | Id |
+| --- | --- | --- | --- |
+| A. Getting started | Organizations and workspaces | guide | `a_orgs` |
+| A. Getting started | Projects and canvases | guide | `a_projects` |
+| A. Getting started | The panels and the object browser | guide | `a_panels` |
+| A. Getting started | Search, Back and Forward | guide | `a_nav` |
+| A. Getting started | Show on canvas and model checks | guide | `a_show` |
+| A. Getting started | Help, the "?" and the example | guide | `a_help` |
+| D. Mappings | Direct copy | term | `direct` |
+| D. Mappings | Transformation | term | `transform` |
+| D. Mappings | Several inputs | term | `inputs` |
+| C. The logical model | Calculated attribute | term | `calc` |
+| C. The logical model | Keys and foreign key copies | term | `keys` |
+| G. InfoCube | Fact type and grain | term | `fact` |
+| G. InfoCube | Measures and additivity | term | `measures` |
+| G. InfoCube | A dimension's history (SCD) | term | `scd` |
+| G. InfoCube | Role-playing dimensions | term | `roles` |
+| G. InfoCube | Unknown member | term | `unknown` |
+| G. InfoCube | InfoCube | module | `m_infocube` |
+| H. InfoDocumenter | InfoDocumenter | module | `m_infodoc` |
+| J. InfoCatalog | InfoCatalog | module | `m_infocatalog` |
+| D. Mappings | Four-eyes approval | module | `m_foureyes` |
+| L. A Data Vault 2.0 reading | Data Vault 2.0 mode | module | `m_dv2` |
+| I. Baselines | Baselines | module | `m_baselines` |
+
+## The help backlog
+
+### The topics still to come (75)
+
+### B. Sources (Help 2, 8)
+
+- Source systems and tables
+- Importing sources
+- Re-import and changes to resolve
+- Missing, back, retired and not needed
+- Relationships between source tables
+- Classifications
+- Notes on tables and columns
+- The Data Vault reading of a table
+
+### C. The logical model (Help 2, 11)
+
+- Concepts and colours
+- Entities and stereotypes
+- Attributes and data types
+- Copy and paste an attribute
+- Aliases
+- Relationships and cardinality
+- Relationship roles
+- A relationship to itself
+- A Context entity
+- An Informative entity (a report)
+- Metadata conventions
+
+### D. Mappings (Help 2, 5)
+
+- A combined mapping at the logical level
+- Statuses
+- The type check
+- An approved mapping sent back to review
+- Notes on a mapping
+
+### E. Requirements (Help 4, 6)
+
+- Kinds of requirements
+- Breaking a need down
+- Linking to elements
+- Coverage and its reasons
+- Requirement cards and traces
+- Focus on a requirement
+
+### F. The canvas and the working layer (Help 4, 9)
+
+- Frames
+- Notes
+- Labels and pins
+- Live canvases and the working context
+- Focus and the layers
+- The Changes view
+- Names or aliases on a canvas
+- IE and UML notation
+- The page outline and a canvas in a new window
+
+### G. InfoCube (Help 3, 11)
+
+- Lookups
+- Dimensional mappings and "fed"
+- A calculated measure
+- Outriggers
+- Junk dimension
+- Periodic snapshot fact
+- Accumulating snapshot fact
+- Factless fact
+- Aggregate fact
+- The bus matrix
+- Create a dimension from an entity
+
+### H. InfoDocumenter (Help 4, 7)
+
+- Documents and presets
+- Sections
+- Figures
+- The document's language
+- Print and PDF
+- Markdown export
+- Documents from a baseline
+
+### I. Baselines (Help 4, 2)
+
+- Creating a baseline
+- Compare with now
+
+### J. InfoCatalog (Help 5, 8)
+
+- The catalog entry
+- Search and filters
+- Dependencies and lineage
+- The lineage table and its export
+- Owner, steward and editors
+- Completeness
+- Proposals from InfoCatalog to InfoMapper
+- A concept's definition
+
+### K. People, roles and settings (Help 5, 6)
+
+- Roles
+- Guests from another organization
+- Archiving a workspace
+- Settings
+- Theme
+- Organization access
+
+### L. A Data Vault 2.0 reading (Help 5, 2)
+
+- Business keys and hubs from the logical model
+- Link candidates and satellites by source
+
+### Notes for later help slices
+
+- **Help 2, "A relationship to itself":** map `CUSTOMER.REFERRED_BY` (to a self-relationship of Customer) and clear its
+  Not needed mark in the seed (slice 48, step 2a, G7).
+- **Help 2, "A relationship to itself":** a relationship to itself labels its ends "Role at the right end" and "Role at
+  the top end", which have no "?" in Help 1 (the "?" is "Role of …"); add them to `HELP_TERMS` (slice 48, step 4a).
+- **Help 5, chapter J, "Proposals from InfoCatalog to InfoMapper":** the feature does not exist yet; the topic waits for
+  InfoCatalog 3 (D-99's "Not in this slice"; slice 48, step 1).
+- **Help 2, "An Informative entity (a report)":** the example's "City Mobility Report" changes with the idea "A report
+  entity reads attributes of several entities" (`docs/ideas.md`), if it is built first.
+- **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
+  (Help 2: Weather and the City Mobility Report; Help 3: the four new facts; Help 4: documents, a baseline, labels, the
+  second import file; Help 5: catalog entries).

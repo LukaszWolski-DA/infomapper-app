@@ -6,13 +6,13 @@
 // source with TypeScript's AST, `tests/lib/help-labels.ts`), in a file the registry names; every key is drawn; every
 // topic a key names exists. A label renamed in a panel fails here with the place and the text it now shows.
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { helpPlaces, readsAs, type HelpPlace } from "./lib/help-labels";
 import { HELP_LABELS, HELP_MODULES, HELP_TERMS, termMatches, termTopics, type HelpTermKey } from "@/domain/help/terms";
-import { HELP_TOPICS } from "@/domain/help/topics";
+import { HELP_CHAPTERS, HELP_SOON, HELP_TOPICS } from "@/domain/help/topics";
 
 const TERM_KEYS = Object.keys(HELP_TERMS) as (keyof typeof HELP_TERMS)[];
 const MODULE_KEYS = Object.keys(HELP_MODULES) as (keyof typeof HELP_MODULES)[];
@@ -92,6 +92,19 @@ describe("the help's label registry", () => {
     expect(termMatches("infoCube", "InfoCube")).toBe(true);
     expect(termTopics("carried", "How the value is carried").map((t) => t.id)).toEqual(["direct", "transform"]);
     expect(termTopics("history", "Kind")).toEqual([]);
+  });
+});
+
+describe("the help backlog (docs/help/README.md)", () => {
+  it("lists every topic still to come under its chapter's help slice, and every active topic", () => {
+    const readme = readFileSync("docs/help/README.md", "utf8").replace(/\r\n/g, "\n");
+    for (const [chapter, soon] of Object.entries(HELP_SOON)) {
+      const head = `### ${chapter}. ${HELP_CHAPTERS[chapter as keyof typeof HELP_CHAPTERS]} (${soon!.slice}, ${soon!.titles.length})\n`;
+      expect(readme, head).toContain(head);
+      const section = readme.slice(readme.indexOf(head), readme.indexOf("\n###", readme.indexOf(head) + 1));
+      for (const title of soon!.titles) expect(section, `${chapter}: ${title}`).toContain(`\n- ${title}\n`);
+    }
+    for (const t of HELP_TOPICS) expect(readme, t.id).toContain(`| ${t.title} | ${t.kind} | \`${t.id}\` |`);
   });
 });
 

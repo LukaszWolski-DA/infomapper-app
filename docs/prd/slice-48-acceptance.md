@@ -631,3 +631,137 @@ Kasia Zielińska and Marek Lis (each "?" beside its label, never inside it; Info
 pop-overs with "See example →" opening the module page with "What it is for", "How to use it", "In the example"; the data
 file unchanged); Esc and a click elsewhere closing a pop-over; the InfoCatalog tile's "?" with the licence; Marek without
 it: no apps' page, no tile; the example's workspace home and its read-only Settings.
+
+## The full run's parts: nineteen since step 5
+
+Łukasz's instruction (9 December 2026), with the rule now in `CLAUDE.md` ("Heap rules"): a part above 1,700 MB in two full
+runs in a row is cut in two where its heap grows most, in folder order; a part above 1,900 MB is cut at once.
+
+| Was | Its peaks | Now | Why there |
+| --- | --- | --- | --- |
+| part 7: `slice-10a` to `slice-12a` | 1,505 and 1,828 MB (step 4a, step 4b) | part 7: `slice-10a` to `slice-10c`; part 8: `slice-11` to `slice-12a` | Łukasz's cut at `slice-11` |
+| part 10: `slice-16` to `slice-21` | 1,703 and 1,737 MB (step 4a, step 4b) | part 11: `slice-16` to `slice-18`; part 12: `slice-19` to `slice-21` | in run 48283049341 its heap grew most in `slice-17` (636 → 1,124 MB) and `slice-18` (to 1,385 MB); `slice-19` starts the second half on a fresh server |
+
+`PART_STARTS` (`e2e/parts.ts`): `slice-02a`, `slice-03b`, `slice-06a`, `slice-07c`, `slice-09`, `slice-10a`, `slice-11`,
+`slice-12b`, `slice-15a`, `slice-16`, `slice-19`, `slice-22`, `slice-25`, `slice-27`, `slice-36`, `slice-41`, `slice-45`,
+`slice-47`. `tests/e2e-parts.test.ts`, `scripts/e2e.ts` and `CLAUDE.md` updated.
+
+## Step 5: help goes with development
+
+**The help test** (`tests/help.test.ts`, a unit test in CI's required `check`, with `tests/lib/help-labels.ts`): it reads
+every `.tsx` file under `src/` with TypeScript's AST and finds each "?" place that names its key as a literal
+(`help="…"` on `Field`, `Fold` or a tile, `term="…"` on `HelpTerm`). For each it follows the label to the texts it can
+show (a literal; a template's start; a conditional's branches; a constant of the file or an imported one, such as
+`UNKNOWN_TEXTS.flag` and `CATALOG_TILE.name`; a function's returns, such as `roleLabel`; the tuples a `.map` reads, as
+the workspace home's tabs) and checks: the key is registered; the label still reads as the registry says; a `HelpTerm`
+shows its label beside it (the check box's text, the heading, the tab); the file is one the registry names, and every key
+is drawn in each file it names; every topic a key names exists; `docs/help/README.md` lists every topic still to come
+under its help slice and every active topic. An expression it cannot follow is reported, never passed. With it, as the
+help test of D-101: `tests/help-topics.test.ts` (every active topic's texts by kind, the 75 with their help slice, every
+"Open in example" canvas and object in the seed and on its canvas), `tests/example-seed.test.ts` (the committed seed is
+the builder's; its content; exactly the deliberate gaps) and `tests/help-figures.test.ts`. `tests/help-terms.test.ts`
+became `tests/help.test.ts` (its file-text check replaced by the AST's).
+
+**The proof.** A throwaway branch `throwaway/s48-help-test` from `0214e48` renamed "How the value is carried" to "How the
+value is moved" in `src/app/_panels/mapping-panel.tsx`; CI runs on pull requests (and pushes to `main` and `dev`), so it
+went up as the draft pull request #133 into `dev`. CI's `check` failed on the help test alone (1 file failed, 262 passed;
+run https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48297976536):
+
+```text
+FAIL tests/help.test.ts > every "?" in the app > sits on a label that still reads as the registry says
+AssertionError: src/app/_panels/mapping-panel.tsx:430 <Field> carried: the label "How the value is moved" shows "How the
+value is moved", not "How the value is carried" as the help registry (src/domain/help/terms.ts) says. Rename it in the
+registry and its topics too, or put the label back.
+```
+
+The pull request was closed without merging and the branch deleted.
+
+**The docs.** `CLAUDE.md`: the Definition of Done's paragraph word for word, the slice's summary, "Help and the example"
+in the architecture, slice 48's helpers, `npm run example:build`, the heap rules. `docs/help/README.md`: how the help is
+built and changed, the help test, the 22 topics, the backlog (the 75 by chapter with their help slice; the notes:
+`CUSTOMER.REFERRED_BY`, "Role at the right end" / "Role at the top end", "Proposals from InfoCatalog to InfoMapper"
+waiting for InfoCatalog 3). `docs/decisions.md`: D-100, D-101, AD-46 and the notes on D-82, D-98 and AD-09. `docs/ideas.md`:
+note 14 done for Help 1, "Left by slice 48" with Help 2 to 5, and "A report entity reads attributes of several entities".
+`docs/inventory-prototype-vs-app.md`, `docs/known-limitations.md` (a reader's editing hints, the shared folds, English
+only, figures at build) and the README.
+
+**`ui:check`** (`npm run ui:check -- --label s48-step5`, the screens added to `scripts/ui-check.ts`): `help-page` (the
+help over the workspace home), `help-term` (Direct copy with its figure, from 762 px, where the topics' list shows),
+`help-popover-term` (a mapping's "How the value is carried"), `help-popover-module` (Settings' InfoCube),
+`example-overview` and `example-term` (the example's window: its bar, its overview, Direct copy's mapping selected),
+beside `workspace-home`, `workspace-settings` and `canvas-mapping`, at 1,280, 1,440 and 1,920 px light and dark and 390 px
+light: no overlaps, spills, crowded words, controls past the edge or cut texts. One finding was the slice's own and is
+fixed: the pop-over's "See example →" was 20 px tall (now `min-h-target`, 24 px; `s48-step5b`). The other small targets
+are the ones the same screens had before (native check boxes of 13 px in Settings and the left panel, the panels' link
+buttons of 16 px).
+
+## Manual acceptance (Łukasz, on KB, on `dev`'s preview after the merge)
+
+Sign in on `dev`'s preview with your own account and open KB's workspace "Kanton Basel". Before each step note what you
+see (the canvas, the selection); every step ends with it unchanged.
+
+**AC-1, a "?" next to a term.**
+1. On a canvas, make one small change you can undo (for example move a card a little).
+2. Click a mapping line between a column and an attribute. In the details panel, find the field "How the value is
+   carried" (Direct copy / Transformation): a small "?" right after its label.
+3. Click the "?". A pop-over shows "Direct copy" and "Transformation", each with its one-sentence definition and
+   "See example →".
+4. Press Esc: the pop-over closes and the mapping is still selected. Open it again and click on the canvas's empty
+   space: it closes.
+5. Press Ctrl+Z: your change from step 1 is undone.
+6. Optionally: an attribute's "Flags" (and "Copied from" on a copy), an attribute's "Calculated from" fold, a
+   relationship's "Role of {entity}", and in InfoCube a fact's "Fact type" and "Grain", a measure's "Measure" and
+   "Additivity", a dimension's "History" and "Unknown member", a dimensional mapping's "How the value is carried" and
+   "Reads from the logical model" each have their "?".
+
+**AC-2, a "?" next to a module or a feature.**
+1. On the workspace home, tab "Settings": a "?" after "Data Vault 2.0 mode", after "InfoCube" in its box's heading, after
+   "InfoDocumenter" in its box's heading and after "Four-eyes approval".
+2. Click the "?" after "InfoCube": the pop-over says "InfoCube" and its definition. Click "See example →": the help page
+   opens on InfoCube with "What it is for", "How to use it" and "In the example". Click "← Back to work".
+3. In the home's tab row, a "?" right after "Baselines (n)": its pop-over and "See example →" open "Baselines".
+4. If your organization holds the InfoCatalog licence, sign out and in again: on "InfoLabs apps" the InfoCatalog tile has
+   a "?" after its name and "New". Without the licence there is no apps' page and no tile (the greyed tile was dropped,
+   D-91 unchanged); the automated test S48-02 checks the tile with a licence.
+
+**AC-3, the help page.**
+1. On a canvas, select a card and note the view.
+2. Click "Help" in the top bar (the "?" circle; the word shows above 1,500 px), or "Help and examples" in the workspace
+   menu: the help covers the app on "Organizations and workspaces".
+3. On the left, the chapters A to L: 22 topics clickable; the others greyed with "Help 2" to "Help 5" (hover one: "Comes
+   with Help n"); a click on one does nothing.
+4. Click "D. Mappings › Direct copy": "The problem", "How to do it in InfoMapper", "In the example" with a figure of the
+   canvas "Direct copy", "Open in example" and "Common mistakes".
+5. Press Esc (or "← Back to work"): the canvas, the selection and the view are as in step 1.
+
+**AC-4, "Open in example" in a new window.**
+1. Open Help, topic "Direct copy", click "Open in example": a new window opens on the example's canvas "Topic: Direct
+   copy" with `CUSTOMER.EMAIL → Customer.email` selected and centred; the top bar says "Example – Bike rental" and
+   "Example · the same for everyone · read-only".
+2. In KB's window, Help, topic "Role-playing dimensions", "Open in example": the same example window shows its canvas
+   with the relationship selected.
+3. In the example window, click an entity card and try to rename it in its panel: the Name field is read-only (it
+   takes no typing), and the panel has no Delete or other editing button; nothing there can be changed.
+4. Back in KB's window: the canvas and selection as before, Ctrl+Z undoes your own last change (not anything of the
+   example), Back works as before, and the workspace switcher lists KB's workspaces without "Example – Bike rental".
+5. With the browser's pop-ups blocked for the preview, "Open in example" says "The browser blocked the new window. Allow
+   pop-ups for this page, then try again."
+
+**AC-5, the example's content.**
+1. In the example window, the project switcher: four projects "Learn: A Getting started", "Learn: C The logical model",
+   "Learn: D Mappings", "Learn: G InfoCube".
+2. In "Learn: A Getting started", the canvas "Overview: logical model" shows the five entities (Bike Model, Bike,
+   Rental, Customer, Station); in "Learn: G InfoCube", "Topic: Role-playing dimensions" shows Fact Rental with Dim
+   Station (Start station, End station) and Dim Date (Start date, End date), each playing two roles. The Rental star
+   (Fact Rental, Dim Customer, Dim Bike, Dim Station, Dim Date) is spread over that project's canvases. InfoCube shows although your organization's licence
+   plays no part.
+3. Click an approved mapping (for example `CUSTOMER.EMAIL → Customer.email`): its panel says "Approved by Sam Reviewer ·
+   {date}".
+4. Compare one help figure (for example "Role-playing dimensions") with its canvas in the example window: the same cards
+   and lines.
+
+**AC-6, help goes with development.**
+1. On GitHub, `CLAUDE.md` on `dev` has the paragraph "Help goes with development (Definition of Done)" under "How we
+   work".
+2. The report of step 5: the help test, and the throwaway branch's failing run with its message (above).
+3. `docs/help/README.md` on `dev`: the help backlog.

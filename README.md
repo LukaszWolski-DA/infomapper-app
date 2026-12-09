@@ -364,6 +364,20 @@ Optional variables are listed in `.env.example`.
   every test starts in a fresh context, so a choice never leaks into another test. `emulateMedia({ colorScheme })` still
   sets System's side.
 
+## Help and the example (slice 48, D-100, D-101, AD-46)
+
+- **The help:** "Help" in the top bar (or "Help and examples" in the workspace menu) opens a page over the app with the
+  chapters A–L: 22 topics in Help 1, the rest greyed with the help slice that brings them. A "?" next to a panel's term
+  or a module's heading shows a short definition and "See example →". The topics, the "?" registry and how a slice
+  changes them are described in `docs/help/README.md`.
+- **The example:** "Example – Bike rental", one read-only workspace, the same for everyone and on nobody's workspace
+  list; "Open in example" opens it in a window of its own on the topic's canvas and object. It is a seed in the
+  repository (`src/data/example/example-db.json`, rebuilt with `npm run example:build`), served read-only in every
+  environment, never stored in the database.
+- **Help goes with development:** a slice that changes what a user sees or does updates its help in the same pull
+  request; the help test (`tests/help.test.ts` and its siblings) fails CI when a "?" label or an example object no
+  longer exists.
+
 ## Fonts
 
 IBM Plex Sans and IBM Plex Mono are hosted with the app (`src/app/fonts/ibm-plex/`, loaded through `next/font/local`

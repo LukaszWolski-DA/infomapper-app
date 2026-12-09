@@ -76,7 +76,7 @@ export function HelpTerm({ term, label, className }: { term: HelpTermKey; label:
               <p className="mb-1.5 mt-1 leading-[1.45] text-im-ink-2">{t.short}</p>
               <button
                 type="button"
-                className="text-im-logical underline-offset-2 outline-none hover:underline focus-visible:underline"
+                className="inline-flex min-h-target items-center text-im-logical underline-offset-2 outline-none hover:underline focus-visible:underline"
                 data-testid="button-help-term-see"
                 onClick={() => {
                   setOpen(false);

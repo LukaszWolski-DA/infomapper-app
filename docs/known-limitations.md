@@ -2309,6 +2309,25 @@ workspace the person was on (or their first live, not archived one), as the orga
 Every search gives each item its effective owner and steward: at four times KB's size on a local Postgres a filtered
 search took 890 ms (870 in slice 42), 110 ms under the 1 s bar, which is judged on `dev`'s preview after the merge.
 
+## Help and the example (slice 48, D-100, AD-46)
+
+### A reader's panels still show editing hints
+A reader's panels, the help's example among them, still show some hints written for those who can edit, such as "Use the
+Note tool…" (noted on 8 December 2026, not decided; `docs/ideas.md`, "Left by slice 48").
+
+### The example window shares the browser's folds
+Which folds of a panel are open is remembered per browser (`infomapper:sections-open`), so a fold opened or shut in the
+example's window is opened or shut in the person's own pages too. The example's views and last canvases are kept under
+its own ids and touch nothing of the person's; its window never writes the side panels' layout.
+
+### English only
+The help's topics, the popovers and the example are in English in every workspace, whatever its documentation language
+(H1.1).
+
+### The help's figures are drawn at build
+A deployment's figures are the ones its build drew from the example's seed: in development they are drawn once per
+server process, so a changed seed shows after a restart.
+
 ## Navigation to the canvas (slice 47, D-98)
 
 ### A reader's opened card closes again on a fresh page

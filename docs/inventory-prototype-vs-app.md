@@ -745,6 +745,37 @@ conventions tab.
 - **A dimensional mapping** has no entry yet ("Catalog entries for dimensional mappings come later.", C1 a).
 - **Markdown of an item** has "## Catalog" after Impact; a personal-data item's examples only as their number.
 
+## Help (slice 48, D-100, D-101, AD-46)
+
+The slice-48 prototype (`docs/prd/slice-48-prototype.html`, round 13b): its `HELP` block (the help page, the "?" on terms
+and modules with their popover, "Open in example", the example window's bar) and `bikeModel()`, the example. Slice 48
+built Help 1 (`docs/prd/slice-48-acceptance.md`): the page with chapters A–L, the 22 topics and the 75 greyed, the "?"
+in eighteen places, the example "Example – Bike rental" read-only in a window of its own, its figures, "Approved by".
+
+| Item | What it is | Where in the prototype | Planned |
+| --- | --- | --- | --- |
+| The other 75 topics | chapters B, the rest of C and D; the rest of G; E, F, H, I; J, K, L | `SOON` | Help 2 to 5 (`docs/help/README.md`) |
+| The example's later content | Weather, the City Mobility Report, four more facts, documents, a baseline, labels, a second import file, catalog entries | the chapters' topics | Help 2 to 5 |
+| The greyed InfoCatalog tile without its licence | the tile for everyone, greyed, its "?" working | `landing()` | not built (D-91 unchanged, Łukasz's answer 6) |
+| "Prototype: grant/end licence", "Reset the prototype's demo data" | the prototype's own controls | the help's foot | never (the app has its licences and seeds) |
+| Polish and German | the texts in the app's other languages | – | later (H1.1) |
+
+**How the app differs from the prototype:**
+
+- The prototype decorates labels by their text and keeps it on with a `MutationObserver`; the app draws the "?" by a
+  prop with a registry (`src/domain/help/terms.ts`), so a renamed label fails the help test instead of losing its "?".
+- The prototype builds the example in the browser in every window; the app serves it read-only from the server, the
+  same file in every deployment (AD-46).
+- "Open in example" inside the example's window: the prototype changes the topic in place; the app loads the topic's
+  address in the same named window (the same result).
+- The prototype's landing shows for everyone and greys the tile; the app's shows only to a catalog reader (D-91).
+- The prototype's labels "Copy of" and "If not found" are the app's "Copied from" and "When no match"; the Unknown
+  member's "?" stands after its toggle.
+- The "?" next to "Data Vault 2.0 mode" and "Four-eyes approval" stands after the check box's label, outside it; the
+  Baselines tab's after the tab, outside its link; the InfoCatalog tile's after its name and "New" chip (slice 48, step 4b).
+- An edit in the example gets the app's reader refusal ("As a reader you cannot …"), not the prototype's "You can only
+  read this workspace." (Łukasz's answer 3).
+
 ## The app ahead of the prototype (slice 22)
 
 To be brought into the prototype at its next handover (slice 21's two lines are in the prototype since slice 22's):

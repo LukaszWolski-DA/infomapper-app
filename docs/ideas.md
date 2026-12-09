@@ -1615,7 +1615,7 @@ Numbered after the notes of 3 to 5 December (1 to 12); Łukasz gave them as 12 a
       navigation.
     - Open: whether "Show on canvas" also zooms (to a readable zoom when the view is far out), and a keyboard shortcut.
 
-14. **Examples behind the app's terms, and an example model to learn from.** Łukasz: the app's terms (Direct copy,
+14. *Done for Help 1 in slice 48 (D-100, D-101, AD-46); Help 2 to 5 follow (below, "Left by slice 48").* **Examples behind the app's terms, and an example model to learn from.** Łukasz: the app's terms (Direct copy,
     Transformation, …) as small links to a worked example on a page of its own; and a simple example model (4–5
     entities, a few sources, use cases from the database model through the LDM to InfoCube) that the examples point to.
     - **Terms that would get a link** (a first list): a mapping's kinds (Direct copy, Transformation; InfoCube's
@@ -1643,3 +1643,28 @@ Numbered after the notes of 3 to 5 December (1 to 12); Łukasz gave them as 12 a
   say where it is when both ends are far apart.
 - **"Show on canvas" for a source system:** the canvas with most of its tables, its tables fitted (slice 42's "Open in
   InfoMapper" opens the first such canvas).
+
+## Left by slice 48 (Help 1, D-100, D-101, AD-46)
+
+The help slices after Help 1 (the topics still to come and the notes for them are in `docs/help/README.md`):
+
+- **Help 2:** chapter B (Sources), the rest of C (The logical model) and D (Mappings): 24 topics; the example gains
+  Weather and the City Mobility Report.
+- **Help 3:** the rest of G (InfoCube): 11 topics; the example gains four new facts.
+- **Help 4:** E (Requirements), F (The canvas and the working layer), H (InfoDocumenter) and I (Baselines): 24 topics;
+  the example gains documents, a baseline, labels and a second import file.
+- **Help 5:** J (InfoCatalog), K (People, roles and settings) and L (A Data Vault 2.0 reading): 16 topics; InfoCatalog
+  over the example.
+- **Later:** Polish and German texts (H1.1).
+- **A reader's panels without editing hints** (noted on 8 December 2026, not decided): a reader's panels, the example's
+  among them, still show hints written for those who can edit, such as "Use the Note tool…" (`docs/known-limitations.md`).
+
+## A report entity reads attributes of several entities (Łukasz's voice, 8 December 2026; appended by slice 48)
+
+A customer or a regulator wants one wide table mixing grains (one row per station and month: rentals, revenue,
+availability, repairs, weather); in the logical model it is an Informative entity. Today 'Calculated from' takes inputs
+of the same entity only and there is no logical-to-logical mapping, so such a report is mapped from source columns and
+its lineage reaches the columns, not the logical entities it is built from. The idea: an attribute calculated from
+attributes of other entities, through relationships, so lineage and impact analysis show the report's logical inputs.
+The help example's 'City Mobility Report' (Help 2) changes with it. Not: reports built on facts and dimensions (done in
+the DWH or the reporting tool).
