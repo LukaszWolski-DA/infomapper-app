@@ -1255,6 +1255,11 @@ In slice 29's full run after main was merged (run 44147585823, commit `ff98fd4`,
     position scrolled the canvas, in 10 tests (S1B-05, S1B-08, S1B-11, S1B-13, S3B-02, S3B-03, S4B2-04, S13-12, S19-03,
     S20-07), out of about 330 such clicks; the rest hit elements wholly in view. S3B-04 and S3B-14 click in a second
     person's page, which that run's watch did not see yet.
+  - **S3B-03 once more, a one-off** (slice 48's closing, fix/help-article-centred, 9 December 2026): in the full run
+    https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48321291847 (part 3) the watch failed S3B-03's test
+    "… beyond the moved attribute (Q2)" for one scroll of `.react-flow` to 32, 0 at 8.4 s; the change under test (the help
+    page's article) was not on its page. It passed three times alone (run 48325274811) and in the next full run
+    (48325981494). Accepted by Łukasz as a one-off; not investigated further.
 
 ### A note's typing scrolls React Flow's wrapper (allowed by rule in the canvas scroll watch)
 
