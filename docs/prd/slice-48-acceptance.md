@@ -448,6 +448,9 @@ G1 to G8 approved as proposed, with two additions:
 - **G7:** `CUSTOMER.REFERRED_BY` is marked Not needed now; Help 2's topic "A relationship to itself" maps it and removes
   that mark. **Help backlog** (moves to `docs/help/README.md` in step 5): Help 2, "A relationship to itself": map
   `CUSTOMER.REFERRED_BY` (to a self-relationship of Customer) and clear its Not needed mark in the seed.
+- **Help backlog** (Łukasz, 9 December 2026, after step 4a; moves to `docs/help/README.md` in step 5): a relationship to
+  itself labels its ends "Role at the right end" / "Role at the top end", which have no "?"; Help 2's topic "A
+  relationship to itself" adds them to `HELP_TERMS`.
 
 Applied in the seed (step 2a's second commit): G5 (`CUSTOMER.HOME_DISTRICT nvarchar(40)` → `Customer.home_district` →
 Dim Customer.`home_district`, both direct copies, approved by Sam), G7 (`REFERRED_BY` and `CREATED_BY` Not needed) and G8
@@ -485,7 +488,7 @@ module topic the overview, except "Show on canvas and model checks", which opens
 | `e2e/slice-48/S48-03.spec.ts` (this slice's own, step 3a) | "Several inputs" now has its figure (`help-figure` count 1, was 0); a module's topic has none | Step 3b's figures. |
 | `e2e/slice-48/S48-04-place.spec.ts` (this slice's own, step 2b) | Reads the example's plain path (`path-organization`, `path-workspace`) and checks it has no switchers | Step 2c took the switchers' menus out of the example window. |
 
-## The full run's parts: sixteen since step 3a
+## The full run's parts: sixteen since step 3a, seventeen since step 4b
 
 Łukasz's instruction (9 December 2026): part 13 peaked at 1,879 MB and slice 48's later steps add to it; no part should be
 expected above about 1,700 MB. Parts 5 and 7 had also peaked above that (1,717 and 1,788 MB for part 5, 1,534 and 1,835
@@ -501,6 +504,11 @@ in two where its heap had grown most, by the folders' heap at their first test i
 `PART_STARTS` (`e2e/parts.ts`): `slice-02a`, `slice-03b`, `slice-06a`, `slice-07c`, `slice-09`, `slice-10a`, `slice-12b`,
 `slice-15a`, `slice-16`, `slice-22`, `slice-25`, `slice-27`, `slice-36`, `slice-41`, `slice-45`. The workflow reads the
 count from the list; `tests/e2e-parts.test.ts`, `scripts/e2e.ts` and `CLAUDE.md` updated.
+
+**Step 4b** (Łukasz, 9 December 2026): the last part grew with slice 48's own specs (1,246 → 1,547 → 1,699 MB in the
+full runs 48246828361, 48262494080 and 48272098880) and steps 4b and 5 add more, so it is cut in folder order into
+part 16 (`slice-45` to `slice-46`) and part 17 (`slice-47` to `slice-48`). `PART_STARTS` ends `…, slice-41, slice-45,
+slice-47`. Parts 10 and 13 (1,703 and 1,726 MB, no change in their specs) stay unless one passes 1,900 MB.
 
 ## Step 3b: the figures
 
@@ -583,3 +591,43 @@ every term topic's place in the example shows the "?" of each registered label t
 data file unchanged; a mapping's "?" with both topics, Esc closing it with the mapping still selected and no help page,
 a click elsewhere closing it, then Ctrl+Z undoing the alias written before; "Copied from" on Bike.model_code and the
 Unknown member "?" right after its toggle, on its line. Slice 10c's and slice 22's specs pass unchanged.
+
+## Step 4b: the "?" next to a module or a feature
+
+**The registry.** `HELP_MODULES` (`src/domain/help/terms.ts`), the terms' sibling, joined with them in `HELP_LABELS`: the
+same shape (the label, or its start for "Baselines (…)", the module's topic, the files that draw it), the same `HelpTerm`
+button and pop-over as step 4a. `tests/help-terms.test.ts` checks the six places, that each names a module topic, the
+matching and that each file holds the key.
+
+**The six places, against the list:**
+
+| Place (AC-2 as amended) | In the app | Note |
+| --- | --- | --- |
+| Settings, "Data Vault 2.0 mode" | after the check box's label, outside it | a button inside a `<label>` would be part of the label's click target |
+| Settings, "InfoCube" | in the InfoCube box's heading, after its name | – |
+| Settings, "InfoDocumenter" | in the InfoDocumenter box's heading, after its name | – |
+| Settings, "Four-eyes approval" | after the check box's label, outside it | as Data Vault 2.0 mode |
+| The workspace home's "Baselines ({n})" tab | right after the tab, outside its link, in the tab row | the tab's label carries the count, so the registry matches "Baselines (" by its start |
+| The InfoCatalog tile of the apps' page | in the tile's heading, after "InfoCatalog" and its "New" chip | the apps' page now holds the help page too (`CatalogLanding`'s `helpPlaces`), so "See example →" opens there; no greyed tile without the licence (D-91 unchanged) |
+
+None differs from the list in what it explains; the differences are where the "?" stands, for the reasons above.
+
+**Who sees each place today.** The Settings tab and the Baselines tab are in every role's tab row (Owner, Admin,
+Modeler, Reviewer, Reader, a guest too): Settings is editable by the Owner and the Admin only (`workspace.edit_settings`),
+read-only for the others; the InfoCube and InfoDocumenter boxes show with or without the organization's licence
+(`src/compose/settings.tsx`), so every role sees all four "?". The apps' page shows only to a member (not a guest) of an
+organization that holds the `infocatalog` licence (`opensCatalog`); there the InfoCatalog tile has its "?". The example's
+own workspace home shows the Baselines tab and Settings (read-only, the reader's) with their "?".
+
+**On the demo (not KB).** Łukasz (InfoMate's owner, Owner of Retail Co – DWH): Settings editable, the four "?"; the
+Baselines tab's "?"; no apps' page on the demo as seeded (no organization holds `infocatalog`; with the licence granted in
+the e2e seed the tile shows its "?"). Kasia Zielińska (Reader, a guest from Retail Co): Settings read-only with the four
+"?"; the Baselines tab's "?". Marek Lis (Retail Co's owner, Owner of Sales analytics, no licence): after sign-in no apps'
+page (Retail Co holds no InfoCatalog licence) and so no tile; Settings of Sales analytics editable with the four "?"
+(InfoCube's and InfoDocumenter's boxes say "Retail Co has no InfoCube licence." and "… no InfoDocumenter licence.", their check boxes disabled); the Baselines tab's "?".
+
+**Tests.** `tests/help-terms.test.ts` (above). `e2e/slice-48/S48-02.spec.ts`: Settings and the Baselines tab as Łukasz,
+Kasia Zielińska and Marek Lis (each "?" beside its label, never inside it; InfoCube's, Four-eyes' and Baselines'
+pop-overs with "See example →" opening the module page with "What it is for", "How to use it", "In the example"; the data
+file unchanged); Esc and a click elsewhere closing a pop-over; the InfoCatalog tile's "?" with the licence; Marek without
+it: no apps' page, no tile; the example's workspace home and its read-only Settings.

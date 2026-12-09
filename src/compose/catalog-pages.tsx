@@ -2,7 +2,7 @@
 // `/catalog`, rendered by `src/app` through here, as InfoDocumenter's are (`documents-pages.tsx`). What the person reads
 // comes from the catalog index (`store.catalog`, the rights inside it), never from a filter of its own.
 
-import { getDataStore } from "@/data";
+import { helpPlaces, getDataStore } from "@/data";
 import type { Uuid } from "@/domain/ids";
 import type { CatalogOrganization } from "@/domain/permissions";
 import type { Workspace } from "@/domain/types";
@@ -44,6 +44,7 @@ export async function LandingPage({ user, unlocked, readable, workspaces, last, 
         firstName={user.name.trim().split(/\s+/)[0] ?? user.name}
         mapper={{ workspaces: workspaces.length, last: last?.name ?? workspaces[0]?.name ?? null }}
         catalog={{ organization: organization.name, organizationId: organization.id, items: catalogItemCount(read), workspaces: organization.workspaces.length }}
+        helpPlaces={helpPlaces()}
       />
       {timing}
     </>

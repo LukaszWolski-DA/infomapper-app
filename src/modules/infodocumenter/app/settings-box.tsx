@@ -9,6 +9,8 @@ import { updateWorkspaceSettingsAction } from "@/app/_actions/workspace";
 import { useAction } from "@/app/_components/use-action";
 import { useChoice } from "@/app/_panels/fields";
 import { CHECK_LABEL } from "@/ui/components/check";
+import { HelpTerm } from "@/ui/help-term";
+
 
 export const INFODOC_BOX_TEXT =
   "Documents generated from the model: data dictionary, mappings and the dimensional model. Turning it off deletes nothing: the documents are kept and come back when it is turned on again.";
@@ -47,6 +49,7 @@ export function InfoDocumenterBox({ workspaceId, version, on, licensed, organiza
       <h4 className="m-0 mb-1 flex items-center gap-1.5 text-[13.5px] font-semibold">
         <DocIcon />
         InfoDocumenter
+        <HelpTerm term="infoDocumenter" label="InfoDocumenter" />
       </h4>
       <p className="m-0 mb-2.5 text-[12.5px] text-im-ink-2">{INFODOC_BOX_TEXT}</p>
       <label className={CHECK_LABEL}>

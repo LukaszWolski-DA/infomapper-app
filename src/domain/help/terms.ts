@@ -1,5 +1,6 @@
-// The "?" next to a term (slice 48, step 4a; AC-1; prototype 13b's `TERMS`, with Łukasz's step 1 corrections): one
-// registry from a panel's label to the help topics it explains. A panel piece names its key (`help` on `Field` and
+// The "?" next to a term (slice 48, step 4a; AC-1; prototype 13b's `TERMS`, with Łukasz's step 1 corrections) and, since
+// step 4b, next to a module or a feature (AC-2; prototype 13b's `MODS`, without the greyed InfoCatalog tile): one registry
+// from a label to the help topics it explains (`HELP_TERMS` and its sibling `HELP_MODULES`, joined in `HELP_LABELS`). A panel piece names its key (`help` on `Field` and
 // `Fold`, `HelpTerm` beside a toggle or a note) and draws the "?" only while its own label still reads as registered,
 // so a renamed label loses its "?" instead of explaining the wrong thing. `where` names the files that draw each label:
 // step 5's help test checks that each still holds it and that every topic named exists.
@@ -31,16 +32,33 @@ export const HELP_TERMS = {
   unknownMember: { label: "Unknown member", topics: ["unknown"], where: ["src/modules/infocube/app/sections.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 
-export type HelpTermKey = keyof typeof HELP_TERMS;
+/**
+ * The modules and features (step 4b, AC-2): the Settings' "Data Vault 2.0 mode" and "Four-eyes approval" check boxes and
+ * the InfoCube and InfoDocumenter boxes' headings, the workspace home's "Baselines ({n})" tab and the InfoCatalog tile's
+ * name on the apps' page. Each explains its module's topic (What it is for, How to use it, In the example).
+ */
+export const HELP_MODULES = {
+  dataVault: { label: "Data Vault 2.0 mode", topics: ["m_dv2"], where: ["src/app/w/[workspaceId]/_components/settings-form.tsx"] },
+  fourEyes: { label: "Four-eyes approval", topics: ["m_foureyes"], where: ["src/app/w/[workspaceId]/_components/settings-form.tsx"] },
+  infoCube: { label: "InfoCube", topics: ["m_infocube"], where: ["src/modules/infocube/app/infocube-box.tsx"] },
+  infoDocumenter: { label: "InfoDocumenter", topics: ["m_infodoc"], where: ["src/modules/infodocumenter/app/settings-box.tsx"] },
+  baselines: { label: "Baselines (", prefix: true, topics: ["m_baselines"], where: ["src/app/w/[workspaceId]/page.tsx"] },
+  infoCatalog: { label: "InfoCatalog", topics: ["m_infocatalog"], where: ["src/modules/infocatalog/app/landing.tsx"] },
+} as const satisfies Readonly<Record<string, HelpTerm>>;
+
+/** Every "?" place: the terms and the modules. */
+export const HELP_LABELS: Readonly<Record<HelpTermKey, HelpTerm>> = { ...HELP_TERMS, ...HELP_MODULES };
+
+export type HelpTermKey = keyof typeof HELP_TERMS | keyof typeof HELP_MODULES;
 
 /** Whether a label reads as the registry's text for `key` (the whole text, or its start for a prefix). */
 export function termMatches(key: HelpTermKey, label: string): boolean {
-  const term: HelpTerm = HELP_TERMS[key];
+  const term: HelpTerm = HELP_LABELS[key];
   return term.prefix ? label.startsWith(term.label) && label.length > term.label.length : label === term.label;
 }
 
 /** The topics of a label's "?": its key's while the label matches, else none (no "?"). */
 export function termTopics(key: HelpTermKey, label: string) {
   if (!termMatches(key, label)) return [];
-  return HELP_TERMS[key].topics.map((id) => HELP_TOPICS.find((t) => t.id === id)).filter((t) => t !== undefined);
+  return HELP_LABELS[key].topics.map((id) => HELP_TOPICS.find((t) => t.id === id)).filter((t) => t !== undefined);
 }
