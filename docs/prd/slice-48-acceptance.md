@@ -482,6 +482,7 @@ module topic the overview, except "Show on canvas and model checks", which opens
 | Spec | Change | Reason |
 | --- | --- | --- |
 | `e2e/slice-39/S39-01-room.spec.ts`, "with All apps long names are not cut to a few letters at 1,280 and 1,440 px" | At 1,280 px with "All apps" shown, a cut switcher name keeps at least **140 px** (was 180); 1,440 px keeps 180 | Slice 48's step 3a puts Help in the top bar at every width (28 px and the bar's 10 px gap from 1,500 px down). At 1,280 px the organization switcher then keeps 145 px, about 20 characters of a long name. Łukasz's choice (a), 9 December 2026; the server badge and the bar's layout stay as they are. |
+| `e2e/slice-48/S48-03.spec.ts` (this slice's own, step 3a) | "Several inputs" now has its figure (`help-figure` count 1, was 0); a module's topic has none | Step 3b's figures. |
 | `e2e/slice-48/S48-04-place.spec.ts` (this slice's own, step 2b) | Reads the example's plain path (`path-organization`, `path-workspace`) and checks it has no switchers | Step 2c took the switchers' menus out of the example window. |
 
 ## The full run's parts: sixteen since step 3a
@@ -500,3 +501,44 @@ in two where its heap had grown most, by the folders' heap at their first test i
 `PART_STARTS` (`e2e/parts.ts`): `slice-02a`, `slice-03b`, `slice-06a`, `slice-07c`, `slice-09`, `slice-10a`, `slice-12b`,
 `slice-15a`, `slice-16`, `slice-22`, `slice-25`, `slice-27`, `slice-36`, `slice-41`, `slice-45`. The workflow reads the
 count from the list; `tests/e2e-parts.test.ts`, `scripts/e2e.ts` and `CLAUDE.md` updated.
+
+## Step 3b: the figures
+
+**What is drawn.** Each of the ten term topics shows, under "In the example", the canvas its "Open in example" opens
+(`topic.open.canvas`), drawn by the documents' figure engine (`figureDrawing`, D-82) from the example's committed seed
+with InfoCube's roles, feeds and lines (`documentStateFor`): "as on the canvas", the whole canvas, colour, crow's foot,
+every entity, table and mapping in scope. The seed lays each topic canvas out in one row, so the figure reads left to
+right and is wider than tall (H3.1). The caption is the canvas's name without "Topic: " (the prototype's). The guides and
+the modules have none. The code is `src/compose/help-figures.ts` (the drawing), `src/app/help/figure/[topic]/route.ts`
+(the file), `src/compose/help-figure-ui.ts` (InfoDocumenter's IBM Plex files and `withFonts`, through the composition
+root) and `src/app/_components/help-figure.tsx` (the image).
+
+**For everyone (H5.6).** No licence plays a part: the engine is InfoMapper's domain and the seed is the same for
+everyone. The file needs a session only (the proxy's rule for a resource the page fetches, as a thumbnail: 401 without
+one, `HELP_FIGURE_PATH`); every organization, role and the example window read the same file.
+
+**Drawn once per build.** `/help/figure/{topic}` is a route handler with `generateStaticParams` over the ten topics and
+`dynamicParams = false`: `next build` prerenders the ten answers (`● (SSG)` in the build's route list, ten `.body` files
+of about 7 to 17 KB, Role-playing dimensions 10.1 KB) and the server never draws a figure again; another topic answers 404.
+Why the build: the seed changes only with a deployment, so a figure drawn per request or per server instance would draw
+the same thing again (on Vercel every new instance would). In development (`npm run dev`, the e2e run) there is no
+prerender: the figure is drawn once per server process (`helpFigure`'s memo).
+
+**What a figure costs the first time.** On the laptop, in Node: the example's snapshot and all ten figures 52 ms, one
+figure 2 to 20 ms (the first one 20 ms, with the snapshot). In the browser, once per page: the figure's JSON (at most
+about 17 KB), the five IBM Plex WOFF2 files the figures use (296 KB, the same unmodified files the app serves, cached by the
+browser) and one blob per figure; a later visit to the topic reuses the image.
+
+**When it cannot be drawn.** The drawing answers `{ drawn: false }` for a canvas the seed lacks or a drawing that throws
+(never an error, so a broken figure cannot fail the build; the unit test fails instead). The page shows "The figure could
+not be drawn." for that answer, a failed request or a failed font load, and everything else works (the sections, "Open
+in example", the other topics); the next visit asks again.
+
+**Tests.** `tests/help-figures.test.ts` (AC-5): the ten term topics have a figure and no other topic does; each figure is
+drawn from the canvas its "Open in example" opens (the canvas in `helpPlace(topic).href`), with exactly that canvas's
+cards, under their objects' names, left to right, on one row, wider than tall; the caption; drawn once per process.
+`e2e/slice-48/S48-03-figures.spec.ts`: every term topic's figure as Łukasz, Kasia Zielińska and Marek Lis (no licence),
+the SVG holding its canvas's cards' names and IBM Plex; in the example window; a failed file's line with the rest of the
+page working; 401 without a session, 404 for a topic without a figure; and the screenshot below (`SCREENS=<folder>`).
+
+![Role-playing dimensions with its figure, as Marek Lis, 1,280 px](slice-48-screens/s48-help-roles-figure.png)

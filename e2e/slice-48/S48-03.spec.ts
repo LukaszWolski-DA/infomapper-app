@@ -1,4 +1,4 @@
-// S48-03 (step 3a, without figures): the help page over the whole app. Help in the top bar and "Help and examples" in the
+// S48-03 (step 3a; its figures are S48-03-figures, step 3b): the help page over the whole app. Help in the top bar and "Help and examples" in the
 // workspace menu open it on "Organizations and workspaces"; the 12 chapters with 22 active topics and the others greyed
 // with their help slice; each kind's sections; "← Back to work", Esc and the browser's Back close it, with the page behind
 // as it was (selection, view, undo); no key reaches the canvas meanwhile. "Open in example" (S48-04's part) opens the
@@ -33,7 +33,7 @@ async function atWork(page: Page) {
   await expect.poll(async () => { const v = await view(page); const same = v === last; last = v; return same; }, { intervals: [400] }).toBe(true);
 }
 
-test("S48-03: Help in the top bar: the chapters, the active and greyed topics, each kind's sections, no figure yet", async ({ page }) => {
+test("S48-03: Help in the top bar: the chapters, the active and greyed topics, each kind's sections; a figure for a term only", async ({ page }) => {
   await signInAs(page, "Łukasz");
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
@@ -57,12 +57,13 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   await expect(page.getByTestId("help-open-note")).toHaveText(
     "Opens Example – Bike rental in a new window on the canvas Topic: Several inputs, with the mapping into Dim Customer.full_name selected. The example is the same for everyone and read-only; your work here stays as it is.",
   );
-  await expect(page.getByTestId("help-figure")).toHaveCount(0);
+  await expect(page.getByTestId("help-figure")).toHaveCount(1);
 
   await topic(page, "m_foureyes").click();
   await expect(page.getByTestId("help-kicker")).toHaveText("D. Mappings · Module or feature");
   expect(await sections()).toEqual(["What it is for", "How to use it", "In the example"]);
   await expect(page.getByTestId("help-example")).toContainText("CUSTOMER.PHONE → Customer.phone is still In review: Sam has not approved it yet.");
+  await expect(page.getByTestId("help-figure")).toHaveCount(0);
 });
 
 test("S48-03: Esc, Back to work and the browser's Back close it; the page behind keeps its selection, view and undo; no key reaches it", async ({ page }) => {

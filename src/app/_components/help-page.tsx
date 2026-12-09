@@ -4,8 +4,8 @@
 // behind keeps its selection, view and undo. A bar ("← Back to work", Help, the chapter and topic, ✕); on the left the
 // chapters A–L with their topics, the active ones and those still to come (greyed, with the help slice that brings them,
 // not clickable); then the article by the topic's kind (a guide, a term, a module); at the left's foot the example's box
-// with "Open the example". Its state is `help-store.ts` (Esc, the browser's Back). No figures yet (step 3b): a term
-// leaves its figure's place empty. The app behind is `inert` while the help shows, so Tab stays in it.
+// with "Open the example". Its state is `help-store.ts` (Esc, the browser's Back). A term shows its canvas of the example
+// under "In the example" (`help-figure.tsx`, step 3b); a guide and a module have none, as in the prototype. The app behind is `inert` while the help shows, so Tab stays in it.
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -18,6 +18,7 @@ import { useToast } from "@/ui/components/toast";
 import { closeHelp, helpState, openHelp, subscribeHelp } from "@/ui/help-store";
 import { EXAMPLE_WINDOW_TEXTS, openExampleWindow } from "@/ui/example-window";
 import { cn } from "@/ui/lib/utils";
+import { HelpFigure } from "./help-figure";
 
 /** The page's words (prototype 13b). */
 export const HELP_TEXTS = {
@@ -153,6 +154,7 @@ function HelpOverlay({ topic, places, example }: { topic: HelpTopic; places: Rea
           </Section>
           <Section title={HELP_TEXTS.inExample} testId="help-example">
             <p className="m-0">{topic.example}</p>
+            {topic.kind === "term" && <HelpFigure topicId={topic.id} />}
           </Section>
           {place && (
             <div className="mt-3 flex flex-col items-start gap-1.5" data-testid="help-open">
