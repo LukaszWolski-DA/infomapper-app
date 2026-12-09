@@ -454,3 +454,25 @@ Dim Customer.`home_district`, both direct copies, approved by Sam), G7 (`REFERRE
 (`Rental.start_time` and `end_time` of type `datetime`). The text changes of G2, G4 and G6 go into the topics in step 3a.
 `tests/example-seed.test.ts` checks that the app's gaps over the seed are exactly the deliberate ones: G1, G2, G3, G6 and
 G7's three CODE columns (`exampleGaps`, `src/compose/example-gaps.ts`, shared with `scripts/example-gaps.ts`).
+
+## Step 3a: the topics' texts that differ from prototype 13b
+
+The 22 topics (`src/domain/help/topics.ts`) are generated from the prototype's own `HELP.TOPICS` and `SOON` (evaluated,
+not retyped), with these eleven texts changed, each as Łukasz accepted it; every other text is word for word.
+
+| # | Topic | Part | Why | Text in the app |
+| --- | --- | --- | --- | --- |
+| 1 | Organizations and workspaces | How, step 2 | Q7: the app's tab order | "A workspace's home has its tabs: Overview, Documentation (with InfoDocumenter on), Baselines, People, Metadata conventions and Settings." |
+| 2 | Show on canvas and model checks | In the example | G4 (with Łukasz's addition: the Role-playing canvas, where Dim Date's card and check are) | "The example's canvas Topic: Role-playing dimensions has one model check on purpose: Dim Date has no unknown member, and Fact Rental uses it." |
+| 3 | Keys and foreign key copies | How, step 2 | Q7: the app says "Copied from" | "A foreign key is a copy of the other entity's key: Copied from names its original, and the copy follows the original's type." |
+| 4 | Unknown member | How, step 3 | Q7: the lookup's field is "When no match" | "A lookup's When no match value should match the unknown member's text." |
+| 5 | InfoCube | How, step 1 | Q7: a workspace's owner or admin | "A workspace's owner or admin turns it on in the workspace's Settings, under InfoCube. It needs the organization's licence." |
+| 6 | InfoCube | How, step 2 | Q7: only a dimension is made from an entity | "Create a fact or a dimension from the Cube tab, or a dimension from a logical entity with Create dimension from this…, then map its attributes from the logical model." |
+| 7 | InfoCube | In the example | G6 | "…Every organization sees it here, licence or not. The dimensions' surrogate keys and Dim Date's calendar have no feed: the warehouse makes them, so they show as not fed." |
+| 8 | InfoDocumenter | How, step 1 | Q7: a workspace's owner or admin | "A workspace's owner or admin turns it on in the workspace's Settings, under InfoDocumenter. It needs the organization's licence." |
+| 9 | InfoCatalog | How, step 3 | Q7: no notes or proposals yet | "Open an item for its definition, lineage, impact, catalog entry, owner and steward." |
+| 10 | Four-eyes approval | In the example | G2 | "Four-eyes is on in the example: its mappings are approved by Sam Reviewer, not by their author. CUSTOMER.PHONE → Customer.phone is still In review: Sam has not approved it yet." |
+| 11 | Data Vault 2.0 mode | How, step 2 | Q7: the reading is on source table panels | "Source table panels then show their Data Vault reading." |
+
+"Open in example": a term topic's canvas with its object selected and centred (the prototype's `dia` and `sel`); a guide or
+module topic the overview, except "Show on canvas and model checks", which opens "Topic: Role-playing dimensions" (G4).

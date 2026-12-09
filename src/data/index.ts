@@ -16,6 +16,7 @@ export type { DataStore } from "./ports";
 export { dataMode, isPostgresMode, type DataMode } from "./mode";
 export { EXAMPLE_IDS } from "./example/ids";
 export { isExampleOrganization, isExampleWorkspace } from "./example/store";
+export { helpPlaces, type HelpPlace } from "./example/places";
 
 /**
  * `schema`: the tables the store knows (slice 15a, AD-33); InfoMapper's alone by default. Code that writes or undoes

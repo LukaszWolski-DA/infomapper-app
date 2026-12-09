@@ -46,6 +46,7 @@ import { iconButtonVariants } from "@/ui/components/icon-button";
 import { chipVariants } from "@/ui/components/chip";
 import { useToast } from "@/ui/components/toast";
 import { EXAMPLE_WINDOW_TEXTS, openExampleWindow } from "@/ui/example-window";
+import { openHelp } from "@/ui/help-store";
 
 /**
  * `savePair`: the save indicator and the server badge (slice 30), before the details panel's button, else before the
@@ -88,6 +89,7 @@ export function TopBar({ shell, tools, panelToggles = false, savePair = true }: 
           <SavePair server={shell.server} />
         </span>
       )}
+      <HelpButton />
       {panelToggles && <PanelToggle side="right" />}
       <UserIndicator shell={shell} />
     </header>
@@ -116,6 +118,29 @@ function PathName({ testId, children }: { testId: string; children: string }) {
     <span data-testid={testId} title={children} className="min-w-[56px] max-w-[280px] flex-initial truncate px-2 text-sm font-medium max-[1501px]:max-w-[240px] max-[1501px]:px-1.5 max-[1001px]:min-w-[44px]">
       {children}
     </span>
+  );
+}
+
+/** "Help" (slice 48, step 3a): the help over the page, on its first topic; the word hidden up to 1,500 px. */
+function HelpButton() {
+  return (
+    <button type="button" onClick={() => openHelp()} data-testid="button-help" title={HELP_BUTTON_TITLE} aria-label="Help" className={cn(toolButtonVariants(), "flex-none gap-1.5 px-1.5")}>
+      <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-current stroke-[1.4] [stroke-linecap:round]" aria-hidden>
+        <circle cx="8" cy="8" r="6.2" />
+        <path d="M6.3 6.2a1.8 1.8 0 113 1.4c-.7.5-1.3.9-1.3 1.8M8 11.3v.2" />
+      </svg>
+      <span className="max-[1501px]:hidden">Help</span>
+    </button>
+  );
+}
+const HELP_BUTTON_TITLE = "Help and examples: the app's terms with a worked example";
+
+/** "Help and examples" (slice 48, step 3a) in the workspace menu: the help on its first topic. */
+function HelpMenuItem() {
+  return (
+    <DropdownMenuItem className={itemClass} data-testid="menu-item-help" onSelect={() => openHelp()}>
+      Help and examples
+    </DropdownMenuItem>
   );
 }
 
@@ -278,6 +303,7 @@ function WorkspaceSwitcher({ shell }: { shell: ShellData }) {
         ))}
         <DropdownMenuSeparator className={MENU_SEPARATOR} />
         <MenuLink href={workspaceHref(shell.workspace.id)}>Workspace home</MenuLink>
+        <HelpMenuItem />
         {shell.exampleHref && <OpenExampleItem href={shell.exampleHref} />}
         {shell.canCreateWorkspace && (
           <NewWorkspaceField organizationId={shell.organization.id} />

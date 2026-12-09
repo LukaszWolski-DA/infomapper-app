@@ -14,6 +14,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useToast } from "@/ui/components/toast";
 import { navigationApi, readPlace, savePlace, traversal, type Place } from "@/ui/history-places";
+import { helpHistory } from "@/ui/help-store";
 import { canvasReady } from "./canvas-ready";
 import { jumpRecorder, type JumpRecorder } from "./jump-history";
 import { CanvasUiCtx, type PlaceGone } from "./context";
@@ -176,6 +177,11 @@ export function SelectionHistory({
       const nav = navigationApi();
       const key = nav?.currentEntry?.key;
       if (!nav || !key) return;
+      // slice 48 (step 3a): opening or closing the help is no place of the canvas: its selection and view stay
+      if (helpHistory.skipKey === key) {
+        helpHistory.skipKey = null;
+        return;
+      }
       let place: Place | null = null;
       try {
         place = readPlace(window.sessionStorage, key);

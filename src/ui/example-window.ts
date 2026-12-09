@@ -11,13 +11,14 @@ export const EXAMPLE_WINDOW_TEXTS = {
   openExample: "Open the example",
   newWindow: "new window",
   blocked: "The browser blocked the new window. Allow pop-ups for this page, then try again.",
+  opened: "The example opened in its own window. Your work here stays as it is.",
   mark: "Example · the same for everyone · read-only",
   markTitle: "The help's example: one model, the same for everyone. Nothing here can be changed or saved.",
 } as const;
 
 /**
  * Opens (or reuses) the example window on `href`, a page of the example with its arrival (slice 47's address
- * parameters). Answers false and says why when the browser blocked it.
+ * parameters), and says so (step 3a); answers false and says why when the browser blocked it.
  */
 export function openExampleWindow(href: string, say: (text: string) => void, open: Window["open"] = window.open.bind(window)): boolean {
   let opened: Window | null = null;
@@ -35,5 +36,6 @@ export function openExampleWindow(href: string, say: (text: string) => void, ope
   } catch {
     // a window the browser does not let this page focus still shows the example
   }
+  say(EXAMPLE_WINDOW_TEXTS.opened);
   return true;
 }

@@ -15,7 +15,7 @@ describe("the example window", () => {
     expect(openExampleWindow("/w/x/p/y/c/z?map=m", say, open)).toBe(true);
     expect(open).toHaveBeenCalledWith("/w/x/p/y/c/z?map=m", EXAMPLE_WINDOW_NAME, EXAMPLE_WINDOW_FEATURES);
     expect(focus).toHaveBeenCalled();
-    expect(say).not.toHaveBeenCalled();
+    expect(say).toHaveBeenCalledWith("The example opened in its own window. Your work here stays as it is.");
   });
 
   it("says the browser blocked it, when it did (null, or a throw)", () => {
