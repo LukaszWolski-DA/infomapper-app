@@ -4,15 +4,15 @@ import { describe, expect, it } from "vitest";
 import { PART_COUNT, PART_STARTS, listedFiles, partFolders } from "../e2e/parts";
 
 // The full e2e run's parts (slice 14b, item 1, F18; seven since chore CI e2e; eight since chore e2e eight parts; recut by
-// chore recut e2e parts; nine since chore ninth e2e part; ten since chore e2e recut; eleven since chore e2e parts recut; recut after slice 39; twelve since chore e2e part 12; recut after slice 47; thirteen since chore e2e part 9 heap; sixteen since slice 48's step 3a; seventeen since its step 4b): every
+// chore recut e2e parts; nine since chore ninth e2e part; ten since chore e2e recut; eleven since chore e2e parts recut; recut after slice 39; twelve since chore e2e part 12; recut after slice 47; thirteen since chore e2e part 9 heap; sixteen since slice 48's step 3a; seventeen since its step 4b; nineteen since its step 5): every
 // folder runs in exactly one part, in Playwright's order; `npm run e2e -- --list` lists each part's files as its run
 // finds them, the same files as one plain list of the whole e2e folder, and GitHub Actions runs exactly those (CI-02).
-const FOLDERS = ["fixes", "measure", "slice-00", "slice-01b", "slice-02a", "slice-03a", "slice-03b", "slice-05a", "slice-06a", "slice-07b", "slice-07c", "slice-09", "slice-10a", "slice-12a", "slice-12b", "slice-14b", "slice-15a", "slice-15d", "slice-16", "slice-21", "slice-22", "slice-24", "slice-25", "slice-26", "slice-27", "slice-35", "slice-36", "slice-40", "slice-41", "slice-44", "slice-45", "slice-46", "slice-47", "slice-48"];
+const FOLDERS = ["fixes", "measure", "slice-00", "slice-01b", "slice-02a", "slice-03a", "slice-03b", "slice-05a", "slice-06a", "slice-07b", "slice-07c", "slice-09", "slice-10a", "slice-11", "slice-12a", "slice-12b", "slice-14b", "slice-15a", "slice-15d", "slice-16", "slice-19", "slice-21", "slice-22", "slice-24", "slice-25", "slice-26", "slice-27", "slice-35", "slice-36", "slice-40", "slice-41", "slice-44", "slice-45", "slice-46", "slice-47", "slice-48"];
 
 describe("e2e parts", () => {
-  it("has seventeen parts", () => {
-    expect(PART_COUNT).toBe(17);
-    expect(PART_STARTS).toEqual(["slice-02a", "slice-03b", "slice-06a", "slice-07c", "slice-09", "slice-10a", "slice-12b", "slice-15a", "slice-16", "slice-22", "slice-25", "slice-27", "slice-36", "slice-41", "slice-45", "slice-47"]);
+  it("has nineteen parts", () => {
+    expect(PART_COUNT).toBe(19);
+    expect(PART_STARTS).toEqual(["slice-02a", "slice-03b", "slice-06a", "slice-07c", "slice-09", "slice-10a", "slice-11", "slice-12b", "slice-15a", "slice-16", "slice-19", "slice-22", "slice-25", "slice-27", "slice-36", "slice-41", "slice-45", "slice-47"]);
   });
 
   it("puts every folder in exactly one part, in order", () => {
@@ -25,10 +25,12 @@ describe("e2e parts", () => {
       ["slice-06a", "slice-07b"],
       ["slice-07c"],
       ["slice-09"],
-      ["slice-10a", "slice-12a"],
+      ["slice-10a"],
+      ["slice-11", "slice-12a"],
       ["slice-12b", "slice-14b"],
       ["slice-15a", "slice-15d"],
-      ["slice-16", "slice-21"],
+      ["slice-16"],
+      ["slice-19", "slice-21"],
       ["slice-22", "slice-24"],
       ["slice-25", "slice-26"],
       ["slice-27", "slice-35"],
@@ -44,8 +46,8 @@ describe("e2e parts", () => {
   });
 
   it("refuses a part that does not exist", () => {
-    expect(() => partFolders(0, FOLDERS)).toThrow("E2E_PART must be 1 to 17");
-    expect(() => partFolders(18, FOLDERS)).toThrow("E2E_PART must be 1 to 17");
+    expect(() => partFolders(0, FOLDERS)).toThrow("E2E_PART must be 1 to 19");
+    expect(() => partFolders(20, FOLDERS)).toThrow("E2E_PART must be 1 to 19");
   });
 
   it("reads the files of Playwright's JSON list, relative to e2e/, once each, sorted", () => {
