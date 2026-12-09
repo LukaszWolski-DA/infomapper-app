@@ -712,3 +712,23 @@ no behaviour, 2b changes what a person sees.
 - **T5.** The definitions' one-line field: `field-sizing` with a small fallback for Firefox, or without one (a known
   limitation)?
 - **T6.** The checks' open groups in `sessionStorage`, applied after hydration (one frame shut on a reload), not a cookie.
+
+### Łukasz's decisions (9 December 2026), word for word
+
+Step 1 is accepted. Decisions on your questions:
+
+Business (Łukasz, all as recommended):
+- B1: yes. New one-line descriptions, exactly these texts. Data types: string "Text of any length."; integer "Whole numbers, e.g. a count or a key."; decimal "Numbers with a fraction, e.g. an amount or a rate."; boolean "Yes or no."; date "A calendar day, without a time."; datetime "A day and a time of day, e.g. when an order was placed."; json "A structured document stored as one value."; custom "A platform's own type, named in the field below." Roles: Owner "Edits and approves; everything, incl. delete and transfer."; Admin "Edits and approves; invites people, changes roles and settings."; Modeler "Edits the model, canvases and notes; cannot approve."; Reviewer "Reads, comments and approves."; Reader "Reads only." Requirement kinds stay without descriptions.
+- B2: the import's Database stays a drop-down, keeping "Snowflake (later)" and "Databricks (later)" as disabled options.
+- B3: Preview pages is a drop-down with a one-line description per mode (from today's title text); zoom is segments.
+- B4: Orientation and Rows stay drop-downs, a recorded exception to the 2-4 rule (labels too long for a panel row).
+- B5: titles as you proposed; a note has no title.
+- B6: the import wizard is in the 12 px sweep.
+- B7: yes, the top path gains "Documentation > {document}" on the document's pages.
+- B8: yes, the workspace home's bar has no project switcher; slice 0's last-used project in the bar goes; S0-02 and S0-04 change accordingly.
+- B9: yes, as you proposed.
+- B10: yes, Process holds four-eyes only and Modules holds InfoCatalog's box too.
+
+Technical (Claude's decisions):
+- T1, T2, T3, T4, T6: as you proposed.
+- T5: build the small Firefox fallback for the growing definition field (no known limitation).
