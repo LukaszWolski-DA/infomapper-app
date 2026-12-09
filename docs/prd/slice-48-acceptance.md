@@ -695,6 +695,34 @@ fixed: the pop-over's "See example →" was 20 px tall (now `min-h-target`, 24 p
 are the ones the same screens had before (native check boxes of 13 px in Settings and the left panel, the panels' link
 buttons of 16 px).
 
+**The full run** on `9f2f90e` (it contains `dev`'s head): run 48301123091, 17 min 17 s from start to end, 1,195 passed, 17
+skipped, 0 failed, 0 flaky, no server restarted.
+
+| Part | Folders | Time (min) | Heap peak (MB) |
+| --- | --- | --- | --- |
+| 1 | `fixes`–`slice-01b` | 13.6 | 1,523 |
+| 2 | `slice-02a`–`slice-03a` | 10.0 | 1,352 |
+| 3 | `slice-03b`–`slice-05a` | 8.5 | 1,779 |
+| 4 | `slice-06a`–`slice-07b` | 7.2 | 1,611 |
+| 5 | `slice-07c`–`slice-08` | 4.4 | 1,569 |
+| 6 | `slice-09` | 3.1 | 900 |
+| 7 | `slice-10a`–`slice-10c` | 7.0 | 1,239 |
+| 8 | `slice-11`–`slice-12a` | 2.5 | 993 |
+| 9 | `slice-12b`–`slice-14b` | 6.3 | 1,422 |
+| 10 | `slice-15a`–`slice-15d` | 5.6 | 1,194 |
+| 11 | `slice-16`–`slice-18` | 4.3 | 1,304 |
+| 12 | `slice-19`–`slice-21` | 3.4 | 1,148 |
+| 13 | `slice-22`–`slice-24` | 4.4 | 1,090 |
+| 14 | `slice-25`–`slice-26` | 5.3 | 1,284 |
+| 15 | `slice-27`–`slice-35` | 10.6 | 1,387 |
+| 16 | `slice-36`–`slice-40` | 5.8 | 1,470 |
+| 17 | `slice-41`–`slice-44` | 5.1 | 1,319 |
+| 18 | `slice-45`–`slice-46` | 2.1 | 788 |
+| 19 | `slice-47`–`slice-48` | 5.1 | 1,319 |
+
+Parts 7 and 10's halves peak at 993 to 1,304 MB. Part 3 (no change in its specs) peaked at 1,779 MB, above 1,700 MB once
+(1,550 MB in step 4b's run): by the heap rule it is cut if the next full run puts it above 1,700 MB again.
+
 ## Manual acceptance (Łukasz, on KB, on `dev`'s preview after the merge)
 
 Sign in on `dev`'s preview with your own account and open KB's workspace "Kanton Basel". Before each step note what you
