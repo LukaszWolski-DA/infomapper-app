@@ -1266,3 +1266,79 @@ Short and in click order. KB is changed only by Łukasz's own clicks; Claude nev
 16. Switch to the Dark theme once (person's menu) and look at a canvas, a panel and a home; switch back.
 17. Open an existing document, make a version as before (Print / PDF or Markdown) and compare it with one made before
     the slice: the same.
+
+## 22. Step 8: the closing (10 December 2026)
+
+**First, the fault in step 7:** the bus matrix's grain and the head "grain" were bare `<small>` elements, which the
+browser draws at 80 % (10 px). Both are 12 px now.
+
+**The 12 px rule as a measurement:** `npm run ui:check` reports every visible text whose computed font size is under
+12 px ("Text under 12 px" in `report.md`, `smallText` in `report.json`: screen, element by its nearest test id, size,
+text). Left out: what scales with the canvas's zoom (React Flow's viewport: cards, lines, pills), generated documents,
+and text something else lies over (a dialog, a drawer, a pop-over; added after the first count, which also counted
+the canvas behind the bus matrix). It also opens three panels it did not before: the frame's (by `?frame=`, a frame
+added to its own data), the label's and the source system's.
+
+| At 1,440 px, light, the slice's screens | Views | Texts under 12 px |
+| --- | --- | --- |
+| Before (the first collector, covered text counted) | 49 | 928 |
+| After | 50 | 38 |
+
+The 38 are the two agreed exceptions only: React Flow's attribution link, 9 px, on the 28 canvas views (a library's,
+kept as its licence asks; already a named exception of ui:check), and the drag grip "⋮⋮", 11 px, in the attribute
+order list (10 views). The other widths found the toolbox's result hints (11 px), fixed. **Fixed** (to 12 px): the status
+bar, the Overview's head, the server badge, the account's initial and the people's initials, the object browser's
+hint, the homes' counts, keys, meta lines and badges, the menus' hints (`kbd`), the Data Vault chip, the import
+wizard's step numbers and its file line, the delete dialog's impact table, InfoDocumenter's Documentation tab and its
+editor (the Sections head, the document row, the add-section types, option hints, the figure editor, the style
+panel's hints), the toolbox's results, the bus matrix's grain.
+
+**The Baselines tab's "?":** a 16 px icon (`HelpTerm`'s `large`) 4 px after "Baselines (n)", its 24 px target starting
+where the text ends (the tab row's 20 px gap taken back); S49-07 measures the icon, the gap and the target.
+
+**Help** (D-101): "Projects and canvases" (a project from its tile on the workspace home; the path ends at the project on
+its pages), "The panels and the object browser" (the tabs' "More ▾" and the remembered tab, the fold toggle and Alt+click,
+the panel's kind and name), "Search, Back and Forward" (the details panel's ‹ ›, apart from the browser's Back).
+"Organizations and workspaces" reads right as it is; no figure changes (they draw the canvas only); every "?" stays at
+its label; the help tests pass. `docs/help/README.md` notes the change and the bus matrix's new layout for Help 3.
+
+**ui:check** (the slice's screens: the canvas and every panel and dialog opened from a panel, the left panel's four
+tabs, both homes and every workspace tab, the document editor's screens, the import wizard, the star and the bus matrix
+on the demo and on the wide fixture; 1,280 / 1,440 / 1,920 px light and dark and 390 px light, 338 views): 0 overlaps,
+spills, controls past the edge or cut text. Two findings fixed after it: "words run together" on `star-picker` (the
+concept picker, not a Radix pop-over, was not counted as covering the tree under it: ui:check now treats a shown picker
+as a cover) and 8 small targets not spaced on `editor-dict-options` (the option check boxes in rows under 24 px, there
+since slice 48; now `CHECK_LABEL`'s rows); those three screens again at every width: clean.
+
+**Specs added:** S49-01 (AC-1: the list, descriptions, the keyboard, the search, "No match", segments), S49-04 (AC-4: the
+path, a heading, Settings' order, People's e-mail, a definition's one line, the project home's order, the checks' groups
+kept after a reload, the tabs' count chips), S49-07 (AC-7). S49-08 ("nothing breaks") is the full run below.
+
+**Documents:** no file that builds a document changed in this slice (the document domain, its CSS and renderer, the
+canvas's drawing rules, the Markdown); the editor's controls only.
+
+**Docs:** D-102, D-103 and AD-47 in `docs/decisions.md`, with notes on D-38 (the row under the top bar has no crumbs)
+and AD-07 (where the path ends); `inventory-prototype-vs-app.md` (Design 3: done and deliberate differences);
+`known-limitations.md` (the panel's history per browser, a frame checked on arrival, what the 12 px measurement leaves
+out, upright text); README (slice 49); `docs/help/README.md`. `docs/prd/slice-49-prototype.html` removed.
+
+**Full runs**
+- https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48551781499 on `7a44712`: part 14's runner failed to
+  install Playwright's browsers (apt exit 100, as in step 2a); the other 1,163 passed, 0 failed. Not rerun: the specs
+  S49-01 and S49-04 came after it.
+- **https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48558614957 on `650dfa4`:** attempt 1, part 12 hit
+  the same runner fault; the failed jobs were rerun in the same run (attempt 2: part 12 and the report). Merged report:
+  **1,209 passed, 0 failed, 0 flaky, 17 skipped.** Parts (minutes, heap peak MB): 1 11.2 / 1,409; 2 11.9 / 1,406; 3 6.9
+  / 1,007; 4 6.3 / 1,288; 5 11.2 / 1,268; 6 6.7 / 1,446; 7 3.0 / 1,029; 8 7.9 / 1,156; 9 2.9 / 1,074; 10 6.1 / 1,450; 11
+  6.1 / 1,241; 12 4.6 / 1,390; 13 5.2 / 1,003; 14 3.7 / 1,309; 15 6.0 / 1,326; 16 8.9 / 1,149; 17 5.2 / 1,507; 18 7.5 /
+  1,273; 19 3.1 / 723; 20 5.8 / **1,569**; no restart; every part under 1,700 MB. Part 2 (1,701 MB in step 6) is at
+  1,406 MB, so not cut; part 5 reached 1,717 MB in the run on `7a44712` and 1,268 MB here: no part above 1,700 MB in two
+  runs in a row.
+
+**Where step 1 was wrong or incomplete**
+1. **The 12 px sweep** was larger than the panels: 928 texts on the slice's screens, most of them shared pieces (the
+   status bar on every canvas view, the top bar's badge and initial) and InfoDocumenter's editor.
+2. **The PRD's acceptance specs** S49-01 and S49-04 were covered by the earlier specs each step changed, without files
+   of their own until this step.
+3. **ui:check's covers** missed the app's own picker, so it reported words run together that no one sees.
+4. **The Baselines "?"** needed its icon size as an option of the shared "?" (`large`), not a change of every "?".
