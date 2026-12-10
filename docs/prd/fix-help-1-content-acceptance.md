@@ -592,3 +592,47 @@ Proposed: a `fix/` branch for D-102's 12 px rule on InfoCatalog's drawer and the
 example's catalog read); `docs/help/README.md` (the seed's parts, the places, the tests, the story);
 `known-limitations.md`: the example window's ‹ › on one canvas, the example's catalog by its address only. S0-10's
 clean-up failure did not happen again (not noted).
+
+## 18. Manual review (Łukasz, on `dev`'s preview after the merge, with KB and the example)
+
+Sign in with your own account and open Kanton Basel (KB); the example opens in its own window from there.
+
+**Getting there.** In KB's top bar press `Help`: the help opens on "Organizations and workspaces". The chapters A, C, D, G
+and the module topics are active; the rest greyed with "Help 2" to "Help 5".
+
+**A. Getting started**
+1. A1: read it; `Open in example` → the example's workspace home in its own window (the mark "Example · the same for
+   everyone · read-only", the banner "You are a reader here: read-only."). Follow the walk-through: tabs
+   `Documentation (1)` and `Baselines (1)`, People with Alex and Sam.
+2. A2: `Open in example` → the project home of Learn: A Getting started. Follow it: switch to Learn: D Mappings.
+3. A3, A4: each opens the overview with its object (Rental; Customer.email). In A4 type `phone` in the search, click
+   phone, press ‹ (back to email), then › (forward to phone).
+4. A5: the canvas Topic: Role-playing dimensions with nothing selected; the panel's Model checks: Dim Date, "no unknown
+   member".
+5. A6: Topic: Direct copy with CUSTOMER.FIRST_NAME → Customer.first_name; the ? next to How the value is carried; the
+   status buttons greyed.
+
+**C. The logical model**
+6. C1: Rental.duration_min, "Every input is mapped.", the = mark on the card.
+7. C2: Bike.model_code, `Copied from`, then Bike Model.model_code (Primary key and Business key).
+
+**D. Mappings**
+8. D1: CUSTOMER.EMAIL → Customer.email, "Approved by Sam Reviewer · 2026-12-08"; then the line from PHONE (In review).
+9. D2: RENTAL.STATUS_CD → Rental.status: Inputs four (STATUS_CD and CODE's three), the rule, the Note, In review.
+10. D3: the mapping into Dim Customer.full_name, two inputs.
+11. M5 Four-eyes approval: CUSTOMER.PHONE → Customer.phone; Settings › Process, Four-eyes ticked.
+
+**G. InfoCube**
+12. G1 to G5: each its canvas and object (Fact Rental; Fact Rental.price; Dim Customer; the relationship Start station;
+    Dim Bike). Follow G4: the Bus matrix with two dots for Dim Station and Dim Date.
+13. M1 InfoCube: the project home of Learn: G InfoCube, five canvases.
+
+**The other modules**
+14. M2 InfoDocumenter: the example's Documentation tab, the one shared document; open it: read-only, Model state the
+    baseline, the cover's line.
+15. M3 Baselines: the Baselines tab; `Compare…` with Now: three changes; filter "status".
+16. M4 InfoCatalog: the example's catalog with Customer open: its entry, Owner Operations team, Steward Sam Reviewer.
+17. M6 Data Vault 2.0 mode: Topic: Direct copy with the table CUSTOMER selected: "Hub on CUST_NO" and the satellite line.
+
+**Your own work.** Close the example's window: KB's canvas, selection and undo are as you left them, and KB's lists
+(workspaces, catalogs) show no "Example".
