@@ -1020,3 +1020,9 @@ and 4 (1,420).
 3. **The 16 px indent at the panel's minimum (200 px)** leaves a tree item's name little room; the names win over the
    stereotype or type now, but a requirement row (key, name, coverage bar) shows no name at 200 px (question below).
 4. **A concept head's tooltip** is its definition and the fold line (S43's specs read it whole).
+
+### Łukasz's decision on step 4 (10 December 2026)
+
+Step 4 is accepted.
+- Requirement rows at a narrow panel (Łukasz): below a left panel of about 240 px, a requirement row hides its coverage bar so its name shows; the coverage stays in the row's tooltip and in the requirement's panel. The 16 px indent stays the same in every tree.
+- Two faults found by Claude at a 200 px left panel, fixed first as a small commit with screenshots at 200 px of Model, Cube and Requirements: (1) group head names are cut while space is free (Model "Custo..." and "Refere...", Cube "Dim Custo...", about 60 px empty after the count chip): a head's name takes all the room left after its arrow, square and count chip; (2) an extra that does not fit whole is shown cut (a stereotype as "O..." next to "Customer A..."): an extra after a name (stereotype, type, "cols" count, coverage bar) gives way to the name and is hidden when it does not fit whole; it is never shown cut.
