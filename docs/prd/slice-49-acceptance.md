@@ -958,3 +958,9 @@ failed, 0 flaky, 17 skipped**. Parts (minutes, heap peak MB): 1 10.0 / 1,467; 2 
 server restart. **Part 3 above 1,700 MB once** (the run before, 48419671692 on `ebb3fee`, the same code but S20-04:
 1,456 MB; step 2a's: 1,446 MB): under 1,900 MB, so not cut now (the heap rule: cut after two full runs in a row above
 1,700 MB); the next full run decides. The run before (48419671692) failed only S20-04 (item 3 above).
+
+### Łukasz's decision on step 3 (10 December 2026)
+
+Step 3 is accepted.
+- Kind line (Łukasz): the entity's kind line names its stereotype: "Entity · Object", "Entity · Link", "Entity · Dictionary" and so on, from the stored stereotype; it follows a change of the stereotype once saved. Other panels keep their kind line as it is.
+- Two more items for step 4 (Łukasz, from a check of the branch on the demo): the open Concept list shows no colour dot per option, only the closed field does, although step 2b's report said the list has them: add the dot to every option of the open list in every concept field, with a screenshot of the open list. Heap: part 3 peaked at 1,882 MB in the last full run: cut part 3 into two parts now (not waiting for a second run above 1,700 MB) and report the new parts' peaks.
