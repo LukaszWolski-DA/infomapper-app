@@ -1361,3 +1361,10 @@ and table heads (11.5 px) and the help page's chips "Help n" and "InfoCube" (10 
 step 8's list had not opened; all now 12 px, 0 at 1,280, 1,440 and 1,920 px light and dark. InfoCatalog's screens
 (slices 39 to 45, never on this slice's list) keep their 11 and 11.5 px type: `docs/ideas.md`. Only styles, ui:check
 and docs changed after `650dfa4`, so its full run still counts (Łukasz's rule for this merge).
+
+## 23. Acceptance and tag (10 December 2026)
+
+Łukasz accepted slice 49 on KB on 10 December 2026 ("Wygląda wspaniale!"); a few small items are left for later and are
+not part of this slice. The annotated tag `slice-49` (object `a1b3dd39524a29cb68bd1777f571054985ba25a5`) is on the merge
+commit into `dev`, `3e44d6ab414488e1ebb2067759158ee6640ae1ee` (PR #135). The branch `slice/49-design-3` is deleted on
+GitHub.
