@@ -275,8 +275,10 @@ function WsModal({ subtitle, title, testId, onClose, footer, children }: { subti
             </DialogPrimitive.Close>
           </div>
           {/* a long unbroken name (a source's technical names) breaks anywhere, so nothing is wider than the dialog: a table
-              wider than the body put a horizontal scroll bar over the list's last line (step 5, Łukasz's acceptance) */}
-          <div className="max-h-[66vh] overflow-auto px-[18px] py-3.5 text-[13px]" data-testid="dialog-body">
+              wider than the body put a horizontal scroll bar over the list's last line (step 5, Łukasz's acceptance).
+              Whole-pixel line heights (fix/s35-04-compare-scroll): the inherited 1.5 made 19.5 px lines here and 18.75 px in
+              the table, so a long list was a fraction of a pixel high and the wheel stopped half a pixel before its end */}
+          <div className="max-h-[66vh] overflow-auto px-[18px] py-3.5 text-[13px] leading-5" data-testid="dialog-body">
             {children}
           </div>
           <div className="flex items-center gap-2 border-t border-im-line px-4 py-2.5 text-xs text-im-ink-3" data-testid="dialog-footer">
@@ -558,7 +560,7 @@ function CompareDialog({
                   <h4 className={`mb-1.5 mt-3.5 text-[13px] font-semibold ${GROUP_CLASS[ch]}`}>
                     {W.groups[ch]} ({list.length})
                   </h4>
-                  <table className="w-full border-collapse text-[12.5px]">
+                  <table className="w-full border-collapse text-[12.5px] leading-[19px]">
                     <thead>
                       <tr>
                         {["Kind", "Item", "What changed"].map((h) => (
