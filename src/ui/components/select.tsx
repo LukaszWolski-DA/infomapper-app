@@ -129,7 +129,8 @@ const TICK = (
   </svg>
 )
 
-const Dot = ({ color }: { color: string }) => <span aria-hidden className="size-2 flex-none rounded-[2px]" style={{ background: color }} />
+// `inline-block`: inside the list's inline wrapper an inline span has no size and drew nothing (Łukasz's check, step 4)
+const Dot = ({ color }: { color: string }) => <span aria-hidden data-testid="select-dot" className="inline-block size-2 flex-none rounded-[2px]" style={{ background: color }} />
 
 /** At most this many options size an inline trigger (`fit`) to its widest one, as a native select did. */
 const FIT_MAX = 60
@@ -435,7 +436,7 @@ function SelectList({
               >
                 <span className={cn("grid h-5 w-4 flex-none place-items-center text-im-logical", !sel && "invisible")}>{TICK}</span>
                 {option.dot && (
-                  <span className="mt-1.5">
+                  <span className="mt-1.5 flex flex-none">
                     <Dot color={option.dot} />
                   </span>
                 )}

@@ -94,7 +94,11 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
 
   return (
     <div data-testid="panel-entity">
-      <Kind action={<ShowOnCanvas target={{ t: "entity", id: e.id }} />} title={e.name}>Entity</Kind>
+      {/* slice 49 (Łukasz, 10 December 2026): the kind line names the stored stereotype ("Entity · Object"); a fact or a
+          dimension has its role instead of a stereotype, its line stays "Entity" */}
+      <Kind action={<ShowOnCanvas target={{ t: "entity", id: e.id }} />} title={e.name}>
+        {!role && e.stereotype ? `Entity · ${stereotypes.name(e.stereotype)}` : "Entity"}
+      </Kind>
       {/* slice 20 (PRD item 6): its own model checks and its attributes' */}
       <ChecksBox of={{ t: "entity", id: e.id }} />
       <Field label="Name" htmlFor="f-en">
