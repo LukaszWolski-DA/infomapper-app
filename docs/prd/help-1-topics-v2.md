@@ -1,6 +1,7 @@
 # Help 1, the topics rewritten (the richer form)
 
-Status: **in progress** (10 December 2026). **Chapter A accepted** (Łukasz, 10 December 19:03: "Rozdział A wygląda OK"). **Chapters C and D accepted** (19:05:
+Status: **accepted** (10 December 2026); D2 and M5 written out in full on 10 December (step 1 of the fix found them only
+referenced). Earlier: **Chapter A accepted** (Łukasz, 10 December 19:03: "Rozdział A wygląda OK"). **Chapters C and D accepted** (19:05:
 "C i D wyglądają OK"). **Chapter G accepted** (19:08: "OK, jedziemy dalej").
 **Decided (ii) (a):** the example gets a minimal baseline (with a few changes after it), one document (InfoDocumenter on in
 the example) and two or three catalog entries, so Baselines, InfoDocumenter and InfoCatalog each have a real place. The form was accepted by Łukasz on 10 December 2026 ("Taka forma mi odpowiada
@@ -425,14 +426,72 @@ let the app compare the types, without writing a rule nobody needs.
 
 ### D2 Transformation (`transform`, term)
 
-As accepted in the sample `claude/help-sample-topics.html` (10 December 2026), with two changes for the app after slice 49:
-step 4's `Add an input…` is the list's own search (type a column's name, or `table.` to list a table's columns); and in the
-example the transformations are four, not two: also `CAST(CREATED_AT AS date)` into Customer.created_at and `CASE TYPE
-WHEN 'E' THEN 'E-bike' ELSE 'Classic' END` into Bike Model.bike_type. Walk-through step 5 adds: "Click Bike Model.bike_type:
-a third kind, decoding a one-letter code inside the rule." The rules table's first line is the app's own message: *"A
-transformation needs a rule. Write it; it is saved when you leave the field."*
+**Lead.** The source value does not reach the attribute as it is: it is decoded, converted, combined or cleaned on the
+way. The mapping carries the rule that says how.
 
-**Open in example:** *Topic: Transformation*, RENTAL.STATUS_CD → Rental.status selected (as today).
+**The problem.** A mapping is a promise to the developer: "this attribute gets its value from here, like this". With a
+direct copy the promise is simple. As soon as the value changes on the way, the *how* becomes part of the business
+meaning: a status code that means nothing until it is decoded, metres that the business reads as kilometres, a timestamp
+that becomes a date. If that rule lives only in the developer's ETL code (or in someone's head), the model says less than
+the warehouse does. Writing it on the mapping keeps it where lineage, impact analysis, reviews and the source-to-target
+document can see it.
+
+> **Rule of thumb.** If a business user would get a different answer from the raw column than from the attribute, the
+> mapping is a transformation.
+
+**How to do it in InfoMapper.**
+1. Select the mapping: click its line on the canvas, or the source column under `Comes from` in the attribute's panel.
+2. Under `How the value is carried`, choose `Transformation`.
+3. Write the rule in `Transformation rule`. Plain words are fine ("the LABEL from CODE for this status"); add SQL only when
+   it makes the rule exact. The field is saved when you leave it.
+4. When the rule reads another column, add it to the mapping's `Inputs` with `Add an input…` (type a column's name, or
+   `table.` to list a table's columns). Every column the rule reads is an input, or lineage will not show it.
+5. Click an input's name to put it into the rule as you write.
+6. Add a `Note` for what the rule does not say: open questions, who agreed it, an edge case.
+7. Set the `Status`: `Draft` while you write, `In review` when it is ready to be checked, `Approved` once the source's
+   owner agrees.
+
+**In the example.** The booking system keeps every code list in one generic table, `CODE` (`CATEGORY`, `CODE`, `LABEL`).
+A rental's status arrives as a three-letter code, `RENTAL.STATUS_CD`, that means nothing to a business user. The example
+decodes it on the way to Rental.status. Figure: the canvas *Topic: Transformation*, the transformations into Rental; solid:
+approved, dashed: in review.
+1. **Open the example on this topic.** → The canvas *Topic: Transformation* opens with the mapping RENTAL.STATUS_CD →
+   Rental.status selected.
+2. **Read How the value is carried and Transformation rule.** → `Transformation`, with the rule *"The LABEL from CODE where
+   CATEGORY = 'RENTAL_STATUS' and CODE = STATUS_CD"*. Plain words, platform-neutral.
+3. **Read the Note.** → *"CODE holds every code list of the booking app; the category picks the right one."* This is why
+   the filter on CATEGORY is in the rule.
+4. **Look at the Status.** → `In review`: the rule was rewritten after the sign-off and waits for the booking team to
+   confirm the list of statuses. One of the example's deliberate gaps.
+5. **Now click the line from DISTANCE_M to distance_km.** → A second transformation, of another kind: a unit conversion,
+   `DISTANCE_M / 1000.0`, already `Approved` by Sam Reviewer.
+6. **Click Bike Model.bike_type.** → A third kind, decoding a one-letter code inside the rule: `CASE TYPE WHEN 'E' THEN
+   'E-bike' ELSE 'Classic' END`. And Customer.created_at: `CAST(CREATED_AT AS date)`, a timestamp into a date.
+
+**Open in example:** *Topic: Transformation*, RENTAL.STATUS_CD → Rental.status selected. Words: as the app makes them.
+
+**Rules the app applies.**
+
+| When | What the app does |
+| --- | --- |
+| You choose Transformation and leave the rule empty | *"A transformation needs a rule. Write it; it is saved when you leave the field."* |
+| A mapping gets a second input | *"A mapping with more than one input needs a transformation rule."* A direct copy has exactly one input. |
+| Someone changes an approved mapping's inputs, kind or rule | It goes back to `In review`: *"This mapping was approved; your change sends it back to review."* |
+| Four-eyes approval is on | Whoever last changed the inputs, kind or rule cannot approve it. See Four-eyes approval. |
+| A document is made | InfoDocumenter's source-to-target section prints the rule under the mapping's row. |
+
+**Common mistakes.**
+- **A rule in one database's dialect.** The logical model should stay platform-neutral: `NVL` or `ISNULL` ties it to
+  Oracle or SQL Server. Say "the first non-empty of A and B", or use standard SQL such as `COALESCE`.
+- **A generic code table without its category.** Decoding through `CODE` without `CATEGORY = 'RENTAL_STATUS'` matches the
+  same code in every list. (The rule signed off in *Stage 1 sign-off* had exactly this gap; compare the baseline.)
+- **A second column named only in the rule's text.** If the rule reads `CODE.LABEL` but CODE is not an input, lineage and
+  impact analysis miss it. Add every column you read under `Inputs`.
+- **A direct copy that changes type or unit.** A datetime into a date, or metres into kilometres, is a transformation,
+  even if the developer would do it without asking.
+
+**Related topics.** Direct copy (one value, unchanged) · Several inputs (one attribute from many) · Statuses (Draft, In
+review, Approved) · Four-eyes approval (who may approve a rule).
 
 ### D3 Several inputs (`inputs`, term, InfoCube)
 
@@ -895,13 +954,64 @@ not hold: descriptions in practice, examples, tags, an owner and a steward.
 
 ### M5 Four-eyes approval (`m_foureyes`, module, chapter D)
 
-As accepted in the sample `claude/help-sample-topics.html` (10 December 2026), with the app's facts: the Settings box is
-`Process` (four-eyes only); the example's author is Alex Modeller (Modeler) and its reviewer Sam Reviewer (Reviewer); the
-approved line reads *"Approved by Sam Reviewer · 2026-12-08"*; the refusal is *"Four-eyes is on: someone else has to
-approve your change."* With (a), walk-through step 4 adds: "The two mappings in review are the two changes since the
-baseline Stage 1 sign-off: whoever changed them cannot approve them."
+**Lead.** A workspace setting: whoever changed a mapping's rule or a requirement's content cannot approve it. A second
+person must.
 
-**Open in example:** *Topic: Direct copy*, CUSTOMER.PHONE → Customer.phone selected.
+**What it is for.** An approved mapping is what the developers build, and an agreed requirement is what the business
+signs. If the person who wrote the rule can also approve it, "approved" only means "finished", not "checked". Four-eyes
+makes approval mean that two people looked at it. It is the same principle as code review in development, or segregation
+of duties in finance and audit. In a data warehouse it is often a governance requirement in its own right: a regulator or
+an internal audit wants to see who approved a mapping, and that it was not its author.
+
+> **When to switch it on.** When the model feeds production or reporting that someone signs off. In an early sketch with
+> one modeller it only slows you down; leave it off until a second person reviews.
+
+Figure: with four-eyes on, Alex writes and Sam approves; Alex's own attempt to approve is refused.
+
+**How to use it.**
+1. On the workspace home, open `Settings`. Under `Process`, tick `Four-eyes approval`. Only an Owner or an Admin can change
+   it; everyone else sees it read-only.
+2. Write as before. The app remembers who last changed each mapping's inputs, kind or rule, and each requirement's
+   content. That person is the change's author.
+3. Set the mapping's `Status` to `In review` when it is ready, and tell your reviewer.
+4. The reviewer sets `Approved`; for a requirement, `Agreed`. A `Reviewer` can do this without being able to change the
+   model.
+5. The mapping panel then shows *"Approved by {person} · {date}"*, in every workspace, for everyone who can read it.
+
+**In the example.** Four-eyes is on in the example. Every mapping was written by the made-up Alex Modeller (Modeler) and
+approved by Sam Reviewer (Reviewer). Two mappings still wait for Sam.
+1. **Open the example on this topic.** → The canvas *Topic: Direct copy* opens with CUSTOMER.PHONE → Customer.phone
+   selected: `In review`, waiting for Sam's check.
+2. **Click the line from CUSTOMER.EMAIL to Customer.email.** → Its Status is `Approved`, and under it: *"Approved by Sam
+   Reviewer · 2026-12-08"*. Alex wrote it; Sam approved it.
+3. **Open the example's Settings.** → Under `Process`, `Four-eyes approval` is ticked (read-only for you, as in any
+   workspace you only read).
+4. **Find the other mapping in review.** → RENTAL.STATUS_CD → Rental.status on the canvas *Topic: Transformation*. The two
+   mappings in review are the two changes since the baseline *Stage 1 sign-off*: whoever changed them cannot approve them.
+
+**Open in example:** *Topic: Direct copy*, CUSTOMER.PHONE → Customer.phone selected. Words: as the app makes them.
+
+**Rules the app applies.**
+
+| When | What the app does |
+| --- | --- |
+| The author of the last change to a mapping's inputs, kind or rule sets Approved | Refused: *"Four-eyes is on: someone else has to approve your change."* |
+| The last author of a requirement's content sets Agreed | Refused the same way. |
+| An approved mapping's inputs, kind or rule change | It goes back to In review, and the person who changed it becomes its author. Four-eyes or not. |
+| A note or a status changes | That does not make you the author: a reviewer may add a note and still approve. |
+| Changes to resolve after a re-import, "approve all" | The changes you made yourself are kept apart for someone else. |
+| Four-eyes is off | Nobody is refused. Every approval is still logged with who and when. |
+
+**Common mistakes.**
+- **Fixing a typo in an approved rule just before release.** Any change to the rule sends the mapping back to review, and
+  you become its author: someone else has to approve it again. Use the Note for remarks that do not change the rule.
+- **One person in two roles.** Four-eyes compares people, not roles. A modeller who is also the only Owner still needs a
+  second person.
+- **Switching it on in the middle of a release.** Every mapping you changed recently is now yours to have approved by
+  someone else. Switch it on at the start of a review phase.
+
+**Related topics.** Transformation (the rule four-eyes protects) · Statuses (Draft, In review, Approved) · Roles (Owner,
+Admin, Modeler, Reviewer, Reader) · Baselines (what was signed off, and what changed since).
 
 ### M6 Data Vault 2.0 mode (`m_dv2`, module, chapter L)
 

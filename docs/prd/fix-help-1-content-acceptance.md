@@ -360,3 +360,32 @@ runs is to be read from the newest full run in step 2, by the heap rules.
 - Q-T5 The split 2a / 2b / 3 / 4 / 5 (§8).
 
 **Blocking:** B1, the sample's texts of Transformation and Four-eyes approval, before step 3.
+
+## 11. Łukasz's decisions (10 December 2026)
+
+Step 1 accepted. The missing texts of D2 Transformation and M5 Four-eyes approval are written out in full in a new
+`help-1-topics-v2.md` (only its status line changed otherwise), copied over the earlier one and checked: `cmp` identical,
+SHA-256 `900eaa49ae140d2b5c1806b0615d23e113096739594656b16bae36cb24ed45db` (the browser had saved it in Downloads as
+`help-1-topics-v2 (1).md`). Slice 48's acceptance criteria are those in `docs/prd/slice-48-help-1.md`, section 6 (S48-01 to
+S48-07); `claude/help-1-criteria.md` is not needed (B1 closed).
+
+**Business (all as Claude recommended):**
+- **B1** Yes: in the baseline *Stage 1 sign-off*, Rental.status's rule is the older one without the category filter, *"The
+  LABEL from CODE where CODE = STATUS_CD"*. Alex rewrote it after the sign-off; the mapping is In review.
+- **B2** Catalog owner "Operations team", steward Sam Reviewer. Tags: Customer #customer #personal-data; Rental #rental;
+  Station #station.
+- **B3** A6's place: *Topic: Direct copy* with CUSTOMER.FIRST_NAME → Customer.first_name selected (the "?" next to How the
+  value is carried is in view).
+- **B4** As proposed: CUSTOMER on *Topic: Direct copy*; RENTAL and CODE on *Topic: Transformation*.
+- **B5** Yes: Business key also on Bike.serial_number.
+- **B6** Greyed related topics use `HELP_SOON`'s titles and help slices; Claude writes the one-line reasons in step 3 in the
+  style of the file's existing ones; Łukasz reviews them on `dev`.
+- **B7** A1's heading is "How to use it".
+- **B8** Yes: the example's document controls are read-only in the UI (no "New document", no editing controls), and the
+  catalog page shows the example's mark.
+
+**Technical (Claude's decisions):** the record's shape with inline marks (Q1), the committed `example-baselines.json`
+(Q4), the router rule on `catalog.read` plus one helper in `src/compose/catalog.ts` (Q5), the labels-in-topics test with
+its allow-list (Q7), all as proposed. Every change listed to the accepted texts (§2, §9: A1, A4, A5, A6, C1, C2, D3,
+G1–G4, M1, M2, M3, M6, the related topics' names and slices) is accepted: the app wins. A1's walk-through step 5 is dropped.
+The split 2a / 2b / 3 / 4 / 5 (§8) stands; step 2a now.
