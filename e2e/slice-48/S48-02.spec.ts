@@ -29,7 +29,7 @@ async function seeExample(page: Page, key: HelpTermKey, topic: string) {
   await expect(popover(page)).toHaveCount(0);
   await expect(page.getByTestId("help-page")).toHaveAttribute("data-topic", topic);
   await expect(page.getByTestId("help-kicker")).toContainText("Module or feature");
-  expect(await page.getByTestId("help-article").locator("h2").allTextContents()).toEqual(["What it is for", "How to use it", "In the example"]);
+  expect(await page.getByTestId("help-article").locator("h2").allTextContents()).toEqual(["What it is for", "How to use it", "In the example", "Rules the app applies", "Common mistakes", "Related topics"]);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("help-page")).toHaveCount(0);
 }

@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import seed from "@/data/example/example-db.json";
 import { exampleId } from "@/data/example/ids";
 import { helpPlace, helpPlaces } from "@/data/example/places";
-import { FIRST_HELP_TOPIC, HELP_CHAPTERS, HELP_SOON, HELP_TOPICS } from "@/domain/help/topics";
+import { FIRST_HELP_TOPIC, HELP_CHAPTERS, HELP_SOON, HELP_TOPICS, soonSlice, type HelpTopic } from "@/domain/help/topics";
+import { helpMarkError, helpPlain } from "@/domain/help/inline";
 
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
@@ -19,12 +20,36 @@ describe("the help's topics", () => {
     expect(byId[FIRST_HELP_TOPIC]!.title).toBe("Organizations and workspaces");
   });
 
-  it("have every section their kind shows; only terms have common mistakes", () => {
+  it("have every section their kind shows: rules only for terms and modules, a walk-through, notes and related topics for all", () => {
     for (const t of HELP_TOPICS) {
-      expect(t.title && t.short && t.problem && t.example, t.id).toBeTruthy();
+      expect(t.title && t.short && t.problem && t.callout.label && t.callout.text, t.id).toBeTruthy();
       expect(t.how.length, t.id).toBeGreaterThan(0);
-      expect(!!t.mistakes?.length, t.id).toBe(t.kind === "term");
+      expect(t.walk.length, t.id).toBeGreaterThan(0);
+      expect(t.walk[0]!.do, t.id).toBe("Open the example on this topic.");
+      expect(!!t.rules?.length, t.id).toBe(t.kind !== "guide");
+      expect(t.notes.length, t.id).toBeGreaterThan(0);
+      expect(t.related.length, t.id).toBeGreaterThan(0);
       expect(!!t.open.select, t.id).toBe(t.kind === "term");
+    }
+  });
+
+  // fix/help-1-content (Q1): the inline marks are well formed; the lead is plain text (the "?" popover shows it as is)
+  it("write their marks right, and their lead without marks", () => {
+    for (const t of HELP_TOPICS) {
+      expect(helpPlain(t.short), t.id).toBe(t.short);
+      for (const text of topicTexts(t)) expect(helpMarkError(text), `${t.id}: ${text}`).toBeNull();
+    }
+  });
+
+  // fix/help-1-content (B6): a related topic is an active one, or one still to come by its title, with a reason
+  it("relate to active topics or to topics still to come by their titles, each with a reason", () => {
+    const ids = new Set(HELP_TOPICS.map((t) => t.id));
+    for (const t of HELP_TOPICS) {
+      for (const r of t.related) {
+        expect(r.why.length, t.id).toBeGreaterThan(0);
+        if ("topic" in r) expect(ids.has(r.topic) && r.topic !== t.id, `${t.id} → ${r.topic}`).toBe(true);
+        else expect(soonSlice(r.soon), `${t.id} → ${r.soon}`).not.toBeNull();
+      }
     }
   });
 
@@ -37,16 +62,25 @@ describe("the help's topics", () => {
     expect(new Set(Object.keys(HELP_SOON))).toEqual(new Set(["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]));
   });
 
-  it("carry the corrections Łukasz accepted (step 1's Q7, step 2a's G2, G4, G6)", () => {
-    expect(byId.keys!.how[1]).toContain("Copied from names its original");
-    expect(byId.unknown!.how[2]).toContain("When no match");
-    expect(byId.m_dv2!.how[1]).toBe("Source table panels then show their Data Vault reading.");
-    expect(byId.m_foureyes!.example).toContain("CUSTOMER.PHONE → Customer.phone is still In review");
-    expect(byId.a_show!.example).toContain("Dim Date has no unknown member");
-    expect(byId.m_infocube!.example).toContain("the warehouse makes them");
-    for (const t of HELP_TOPICS) expect(JSON.stringify(t), t.id).not.toMatch(/Copy of|If not found|send a proposal|An organization's owner or admin/);
+  // fix/help-1-content: a few of the changes the app made to the accepted texts (step 1's §2, step 3's list)
+  it("carry the app's words where they differ from the accepted texts", () => {
+    const all = (id: string) => topicTexts(byId[id]!).join("\n");
+    expect(all("a_orgs")).toContain("«You are a reader here: read-only.»");
+    expect(all("keys")).toContain("`Paste attribute “…”`");
+    expect(all("calc")).toContain("«Choose the attributes it is calculated from.»");
+    expect(all("m_baselines")).toContain("rule (changed)");
+    expect(all("m_baselines")).toContain("«Give the baseline a name.»");
+    expect(all("m_infocube")).toContain("only while the workspace has no facts or dimensions");
+    expect(all("m_dv2")).toContain("«Satellite with 1 descriptive column»");
+    for (const t of HELP_TOPICS) expect(all(t.id), t.id).not.toMatch(/\[CC:|\[seed:|Copy of|If not found|send a proposal|An organization's owner or admin/);
   });
 });
+
+/** Every text of a topic with marks: the problem, the callout, the steps, the walk-through, the rules, the notes. */
+function topicTexts(t: HelpTopic): string[] {
+  const how = t.how.flatMap((s) => (typeof s === "string" ? [s] : [s.text, ...s.items]));
+  return [t.problem, t.callout.text, ...how, t.exampleIntro ?? "", ...t.walk.flatMap((w) => [w.do, w.see]), ...(t.rules ?? []).flatMap((r) => [r.when, r.what]), ...t.notes.flatMap((n) => [n.title, n.text])].filter(Boolean);
+}
 
 describe("Open in example", () => {
   it("goes to a canvas of the example for every topic: the overview for guides and modules, the Role-playing canvas for model checks", () => {

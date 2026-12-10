@@ -8,11 +8,20 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
 ## How the help is built
 
 - **The topics** are TypeScript records in `src/domain/help/topics.ts`, plain text, English only (H1.1):
-  - `HELP_TOPICS`: the active topics. Each has an id, a chapter (A–L, `HELP_CHAPTERS`), a kind and its texts by kind:
-    a **guide** (Why it matters, How to use it, In the example), a **term** (The problem, How to do it in InfoMapper, In
-    the example with its figure, Common mistakes) or a **module** (What it is for, How to use it, In the example); its
-    one-sentence definition (`short`, the lead and the popover's text); and `open`: where "Open in example" goes, the
-    example's canvas by its key and, for a term, the object selected there by its seed key.
+  - `HELP_TOPICS`: the active topics (the richer form since fix/help-1-content, `docs/prd/help-1-topics-v2.md`). Each has
+    an id, a chapter (A–L, `HELP_CHAPTERS`), a kind and its texts: the lead (`short`, one or two sentences without
+    marks, also the popover's text); `problem` (Why it matters for a guide, The problem for a term, What it is for for a
+    module) with its `callout` (a box: "Rule of thumb.", "When to switch it on." …); `how`, the numbered steps (a step
+    may list its choices under it); "In the example": an optional `exampleIntro`, a term's figure, and `walk`, the
+    numbered walk-through, each step "do this" with "you see this" set apart; `rules` (terms and modules: When → What
+    the app does, with its real messages); `notes` (Common mistakes, or Good to know for a guide, each with its bold
+    lead-in); `related` (an active topic by its id, or one still to come by its `HELP_SOON` title, each with a one-line
+    reason); and `open`: where "Open in example" goes, the example's canvas by its key and, for a term, the object
+    selected there by its seed key.
+  - **Marks in the texts** (`src/domain/help/inline.ts`): `` `label` `` for an exact label of the app, `«message»` for an
+    exact message, `⟦code⟧` for a rule, a formula or a value as written. The page draws them apart and escapes
+    everything; the help test fails a mark that is not closed, empty or inside another. Every walk-through is clicked
+    through in the example before it is accepted: the app wins.
   - `HELP_SOON`: the topics still to come, by chapter, each chapter with its help slice. The page shows them greyed,
     not clickable, with "Help 2" to "Help 5".
 - **The "?"** is one registry, `src/domain/help/terms.ts`: `HELP_TERMS` (a "?" next to a panel's label) and

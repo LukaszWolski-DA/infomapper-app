@@ -336,6 +336,18 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.locator('[data-testid="help-figure"][data-state="drawn"]').waitFor();
       },
     },
+    // fix/help-1-content: a module's page in the richer form (callout, walk-through, rules, notes, related topics)
+    {
+      id: "help-module",
+      path: w,
+      ready: '[data-testid="page-workspace-home"]',
+      minWidth: 762,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help"]');
+        await page.locator('[data-testid="help-topic"][data-topic="m_baselines"]').click();
+        await page.locator('[data-testid="help-page"][data-topic="m_baselines"]').waitFor();
+      },
+    },
     {
       id: "help-popover-term",
       path: `${canvas}?map=${ids.mapping}`,

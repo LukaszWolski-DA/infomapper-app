@@ -47,13 +47,15 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   await expect(soon.first()).toContainText("Help 2");
   await expect(soon.filter({ hasText: "Proposals from InfoCatalog to InfoMapper" })).toContainText("Help 5");
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();
-  expect(await sections()).toEqual(["Why it matters", "How to use it", "In the example"]);
+  // fix/help-1-content: a guide's sections in the richer form (no rules)
+  expect(await sections()).toEqual(["Why it matters", "How to use it", "In the example", "Good to know", "Related topics"]);
+  await expect(page.getByTestId("help-callout")).toContainText("Rule of thumb.");
   await expect(page.getByTestId("help-example-box")).toBeVisible();
 
   await topic(page, "inputs").click();
   await expect(help(page)).toHaveAttribute("data-topic", "inputs");
   await expect(page.getByTestId("help-kicker")).toHaveText("D. Mappings · InfoCube");
-  expect(await sections()).toEqual(["The problem", "How to do it in InfoMapper", "In the example", "Common mistakes"]);
+  expect(await sections()).toEqual(["The problem", "How to do it in InfoMapper", "In the example", "Rules the app applies", "Common mistakes", "Related topics"]);
   await expect(page.getByTestId("help-open-note")).toHaveText(
     "Opens Example – Bike rental in a new window on the canvas Topic: Several inputs, with the mapping into Dim Customer.full_name selected. The example is the same for everyone and read-only; your work here stays as it is.",
   );
@@ -61,8 +63,13 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
 
   await topic(page, "m_foureyes").click();
   await expect(page.getByTestId("help-kicker")).toHaveText("D. Mappings · Module or feature");
-  expect(await sections()).toEqual(["What it is for", "How to use it", "In the example"]);
-  await expect(page.getByTestId("help-example")).toContainText("CUSTOMER.PHONE → Customer.phone is still In review: Sam has not approved it yet.");
+  expect(await sections()).toEqual(["What it is for", "How to use it", "In the example", "Rules the app applies", "Common mistakes", "Related topics"]);
+  await expect(page.getByTestId("help-example")).toContainText("CUSTOMER.PHONE → Customer.phone selected: In review, waiting for Sam's check.");
+  // a related topic opens its page; one still to come is greyed with its help slice
+  await expect(page.getByTestId("help-related-soon").filter({ hasText: "Statuses" })).toContainText("Help 2");
+  await page.getByTestId("help-related-topic").filter({ hasText: "Transformation" }).click();
+  await expect(help(page)).toHaveAttribute("data-topic", "transform");
+  await topic(page, "m_foureyes").click();
   await expect(page.getByTestId("help-figure")).toHaveCount(0);
 });
 

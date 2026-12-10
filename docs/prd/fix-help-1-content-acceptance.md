@@ -459,3 +459,70 @@ asks for them).
 
 **The full run** (run 48635226219 on `1553e2b`, 16 min): 1,209 passed, 0 failed, 0 flaky, 17 skipped. Highest heap peak:
 part 17, 1,676 MB (part 16 1,668); no part above 1,700 MB.
+
+## 14. Step 3 (10 December 2026): the record, the page and the 22 texts
+
+Step 2b and the S35-04 fix accepted by Łukasz.
+
+**Built:** the record (`src/domain/help/topics.ts`: `short`, `problem`, `callout`, `how` with optional choices,
+`exampleIntro`, `walk` "do / see", `rules`, `notes`, `related` by id or `HELP_SOON` title with a reason; `example` and
+`mistakes` gone); the inline marks (`src/domain/help/inline.ts`: `` `label` ``, «message», ⟦code⟧; `helpRuns`,
+`helpMarkError`, `helpPlain`); the page (`src/app/_components/help-page.tsx`: the callout as a box, the walk-through
+numbered with "You see:" set apart, the rules as a When / What the app does table, Common mistakes or Good to know,
+Related topics as cards: an active one opens its page, one still to come greyed with its help slice); `LINK_CARD`
+(`src/ui/components/card.tsx`, the guard's rule); `soonSlice`. The "Open in example" places are unchanged (step 4); a
+walk-through's first step describes the place step 4 gives it.
+
+**Every change to the accepted texts** (beyond step 1's list, §2 and §9, all applied), with its reason:
+
+| Topic | Accepted text | Now | Reason |
+| --- | --- | --- | --- |
+| A1 | heading "How to find your way" | "How to use it" | B7 |
+| A1 | walk 3 tabs `Documentation` | `Documentation (1)` | the tab carries its count |
+| A3 | how 5 "`Mapping coverage`, `Needs attention` and `Model checks`" | "`Mapping coverage` and `Model checks`, then its notes and frames" | what the panel shows with nothing selected in the example (Needs attention appears only when something needs it) |
+| A3 | walk 2 "(its stereotype is Link in the seed)" | "(its stereotype is Link)" | a reader never sees the seed |
+| A4 | walk 3 and 4: ‹ back, then on Topic: Direct copy "press ‹ twice/once → the overview again" | step 3 "Click phone, then press ‹" → Customer.email; step 4 "press › → forward to phone again (the example keeps its panel steps only on one canvas)" | clicked: in the example's window the panel's steps do not survive a change of canvas (D-103: the example writes none); on one canvas ‹ and › work |
+| A5 | walk 5 "the same check" | "…: Dimensions without an unknown member" | the project home names the group |
+| A6 | walk 1 the place | CUSTOMER.FIRST_NAME → Customer.first_name | B3 |
+| C1 | walk 4 "a calculated mark instead of a source dot; its tooltip shows the rule" | "an ⟦=⟧ mark and a square instead of the round dot; the mark's tooltip says «Calculated: DATEDIFF(…)»" | clicked: the row has both, with these titles |
+| C1 | walk 5 "Open Learn: G InfoCube, Fact Rental.price_per_km" | "Look at Fact Rental.price_per_km on the same canvas" | Fact Rental stands on Topic: Calculated attribute |
+| C2 | walk 3 Bike Model.model_code: `Primary key` | `Primary key` and `Business key` | step 2a's flag (B5) |
+| C2 | walk 5 the `[seed: …]` note | removed | done in 2a |
+| D1 | how 4 "the type check under it, e.g. «varchar(120) widens to String(120) without loss.»" | "under the mapping's two names, e.g. «varchar(120) fits string.»" | the line stands under the pills, above Inputs; the example's attributes are strings without a length, so the app says "fits" |
+| D1 | walk 2 "the type check passes" | «varchar(120) fits string.» | the app's words |
+| D1 | walk 3 "Sam has not checked it yet" | "Alex added it after the sign-off and Sam has not checked it yet" | step 2a's story (B1) |
+| D1 | walk 4 "Click Customer.created_at" | "Click the line into Customer.created_at" | a click on the row selects the attribute, not its mapping |
+| D2 | intro "Figure: … solid: approved, dashed: in review" | the term's figure, its caption the canvas's name | D-100: a figure's caption is its canvas's name |
+| D2 | walk 4 "waits for the booking team to confirm the list of statuses" | "Alex rewrote the rule after the sign-off, and it waits for Sam's check" | the example has no booking team; Sam is its reviewer (B1) |
+| D2 | walk 6 "Click Bike Model.bike_type … And Customer.created_at" | "Open Topic: Direct copy and click Customer.created_at; then select Bike Model.bike_type on the overview" | neither stands on Topic: Transformation |
+| G1 | how 1 "In its `Fact` section choose the `Fact type`" | "Select the fact and choose its `Fact type`" | the panel has no section of that name |
+| G1 | walk 5 "None: the fact is complete." | «Nothing to check: grain, keys and measures look complete.» | the app's words |
+| G1 | note "make an aggregate fact (Help 3)" | "make an aggregate fact" | the related topics name it |
+| G3 | how 1 "In its `Dimension` section choose `History`" | "Select the dimension and choose its `History`" | no section of that name |
+| G4 | walk 2 "Dim Station starts Fact Rental, role Start station" | the panel's two sentences, `Role of Dim Station` and `Key in Fact Rental` | the app's words |
+| M2 | how 3 "(Introduction, Data dictionary, Source-to-target mapping, figures, …)" | "(Text, Data dictionary, Source-to-target mapping, Diagrams, Changes since a baseline…)" | the sections' names |
+| M2 | walk 2–4 | the eight sections; options greyed (read-only); Model state the baseline; the cover's line | 2a's document as it is |
+| M3 | walk 1 | the row's text with the note | 2a's baseline |
+| M4 | how 1 / rules "without it the tile is greyed out, its `?` still works" | "without it there is no tile" | D-100 (not in Help 1: the greyed tile, D-91 unchanged) |
+| M4 | walk 1–4 | the example's catalog in the example's window, the entry, Responsibility (B2), the lineage as drawn | 2b as it is |
+| M5 | "Figure: with four-eyes on, Alex writes and Sam approves …" | removed | a module has no figure (D-100) |
+| M6 | walk 3 RENTAL "links to CUSTOMER and STATION through its foreign keys" | the app's lines, "(foreign keys, not marked Link key)", 6 descriptive columns | clicked |
+| all | `[CC: …]` and `[seed: …]` marks | removed | answered in step 1 and built in 2a, 2b |
+
+**Related topics still to come** (B6: `HELP_SOON`'s titles; where the file named none, the nearest, else dropped): A1
+People and roles → Roles (Help 5); A2 Canvases and frames → Frames; A3 Entities and attributes → Attributes and data
+types; Sources and their import → Importing sources; A4, M4 Lineage → Dependencies and lineage (Help 5); A5 Model checks
+in full → Focus and the layers (Help 4; nothing of the name exists); C1 Requirement coverage → Coverage and its reasons
+(Help 4); C2 Personal data → Classifications; G1 Fact types in full → Accumulating snapshot fact; G2 Aggregates →
+Aggregate fact; G3 Snapshots → dropped (no dimension snapshot topic); M2 Documents in full → Documents and presets; M3
+Baselines in full → Compare with now; M4 InfoCatalog in full → The catalog entry; M6 A Data Vault 2.0 reading in full →
+The Data Vault reading of a table (Help 2), Personal data → Classifications.
+
+**Found, for Łukasz:** RENTAL.STATUS_CD → Rental.status's rule reads CODE.LABEL, but CODE is no input of the mapping:
+the example does what D2's third common mistake warns against (step 1 kept CODE's columns as a deliberate gap, "no
+mapping reads them").
+
+**Checks:** lint, typecheck, `npm test` 3,109 passed (the help tests: the record's sections by kind, the marks, the
+related topics, the app's words; `inline.test.ts`); `ui:check` of the help page (a guide), a term (Direct copy, with its
+figure) and a module (Baselines, a new screen `help-module`) at 1,280, 1,440 and 1,920 px, light and dark: 18 views,
+0 findings, 0 text under 12 px; `e2e/slice-48` locally: 36 passed, 1 skipped (SCREENS only). No full run in this step.

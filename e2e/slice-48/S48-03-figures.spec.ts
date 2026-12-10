@@ -78,7 +78,7 @@ test("S48-03: a figure that cannot be drawn says so; the rest of the page works"
   await topic(page, "roles").click();
   await expect(figure(page)).toHaveAttribute("data-state", "failed");
   await expect(page.getByTestId("help-figure-failed")).toHaveText("The figure could not be drawn.");
-  await expect(page.getByTestId("help-mistakes")).toBeVisible();
+  await expect(page.getByTestId("help-notes")).toBeVisible();
   // another topic draws its own; Open in example still opens the topic's place
   await topic(page, "scd").click();
   await drawnFigure(page);
