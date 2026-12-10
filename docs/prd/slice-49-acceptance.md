@@ -964,3 +964,59 @@ server restart. **Part 3 above 1,700 MB once** (the run before, 48419671692 on `
 Step 3 is accepted.
 - Kind line (Łukasz): the entity's kind line names its stereotype: "Entity · Object", "Entity · Link", "Entity · Dictionary" and so on, from the stored stereotype; it follows a change of the stereotype once saved. Other panels keep their kind line as it is.
 - Two more items for step 4 (Łukasz, from a check of the branch on the demo): the open Concept list shows no colour dot per option, only the closed field does, although step 2b's report said the list has them: add the dot to every option of the open list in every concept field, with a screenshot of the open list. Heap: part 3 peaked at 1,882 MB in the last full run: cut part 3 into two parts now (not waiting for a second run above 1,700 MB) and report the new parts' peaks.
+
+## 17. Step 4: the left panel (10 December 2026)
+
+**First, the three items of Łukasz's step 3 answer** (commit `0096e23`):
+- **The kind line** names the stored stereotype ("Entity · Object", from `e.stereotype`, so a change shows once saved); a
+  fact or a dimension (a role, no stereotype) keeps "Entity".
+- **The concept squares in the open list:** they were there but drew nothing: an inline `<span>` inside an inline
+  wrapper has no width or height (the closed field showed its square only because it sits in a flex row). Step 2b's
+  report claimed the list had them without looking. The square is `inline-block` in a flex wrapper; the new spec
+  S49-02 checks every option's square is 8 × 8 px.
+- **Part 3 cut in two** at `slice-04b1` (after `slice-04a`, where its heap grew most in run 48423316188): twenty parts
+  (`e2e/parts.ts`, `tests/e2e-parts.test.ts`, `scripts/e2e.ts`, CLAUDE.md).
+
+**What changed (S49-03)**
+- **The tabs** (`src/app/_panels/left-tabs.tsx`, `LeftTabs`; the rule `tabsInRow` in `src/ui/tabs-fit.ts`, unit tests):
+  one row filling the panel (`tabsListVariants`/`tabVariants` density `left`: 12.5 px, 32 px, a share each, never
+  narrower than the name); the tabs that do not fit go into "More ▾" (`button-tabs-more`, a Radix menu,
+  `menu-item-tab-{id}`), the last ones first, the chosen tab always in the row; widths from a hidden measuring row and the
+  row's width through one ResizeObserver, never read in a commit; ← → Home End between the row's tabs; the chosen tab
+  remembered by the browser (T4, `infomapper:left-tab`, read after mount in `PanelsProvider`). At the default 264 px all
+  four tabs fit (slice 37's promise): 4 px of padding a tab, 8 px of inset a side.
+- **The trees** (`left-panel.tsx`): `GroupHead` 13 px semibold `ink` with its square, the count a `Chip`
+  (`tree-count`), the arrow 16 px in a 20 px square darker on hover; children 16 px right of their head's square
+  (48 px; under a head one level down, a schema or a Cube concept, 64 px); a schema's head is a `GroupHead` too (mono);
+  a tree item's name wins (`ROW_NAME_WINS`), its stereotype or type giving way; no text under 12 px in the trees.
+- **Folding:** one toggle (`button-fold-all`, a box with − or +, "Fold all groups" / "Open all groups (or Alt+click a
+  group)") replaces "Collapse all" and "Expand all"; Alt+click on a head folds every group when it was open, opens
+  them when it was folded; each head's tooltip ends with "Fold {name}. Alt+click: all groups." (after a concept's
+  definition); during a search the toast "Clear the search to fold groups." as before.
+- **ui:check** takes `--left-width <px>` (the side panels' cookie) and chooses a tab from "More ▾" when it is not in
+  the row.
+- **Specs:** S49-02 (the kind line, the title, the squares), S49-03 (the tabs at 520 and 200 px, More, the keyboard,
+  the tab after a reload; the toggle and Alt+click); S43-01 and S43-02 (a concept head's tooltip with the fold line,
+  `withFold`); S1A-07 (after a reload the remembered tab is the one chosen before: it opens the Model tab).
+
+**Screens** (`.data/ui-check/slice-49-left/`, the demo at 1,440 px, light): `sheet-tabs-200.png` (the four tabs at the
+panel's minimum, and "More ▾" open), `sheet-tabs-520.png` (at its maximum), `sheet-tree-and-concepts.png` (the Model
+tree open and folded, the open Concept list).
+
+**ui:check** (`slice-49-left-200` and `slice-49-left-520`: the four tab screens and the canvas screens, 1,280 / 1,440 /
+1,920 px, light and dark): 0 overlaps, spills, words run together, past the edge or cut text; no unspaced small target.
+
+**Full run** https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48485987992 on `840e4a8`, twenty parts:
+**1,199 passed, 0 failed, 0 flaky, 17 skipped**. Parts (minutes, heap peak MB): 1 13.9 / 1,401; 2 7.8 / 1,638; 3 5.0 /
+1,324; 4 5.3 / 1,420; 5 8.1 / **1,646**; 6 5.7 / 1,492; 7 3.4 / 879; 8 8.1 / 1,200; 9 2.5 / 1,057; 10 7.4 / 1,340; 11
+3.9 / 1,239; 12 4.6 / 1,249; 13 3.5 / 1,148; 14 3.3 / 1,246; 15 4.8 / 1,355; 16 10.8 / 1,364; 17 7.2 / 1,192; 18 5.2
+/ 1,141; 19 3.1 / 698; 20 5.2 / 1,518; no restart; every part under 1,700 MB. The old part 3 is now parts 3 (1,324)
+and 4 (1,420).
+
+**Where step 1 was wrong or incomplete**
+1. **"Four tabs fit a 264 px panel"** held only at 12 px text with no padding of their own: with 12.5 px and 6 px a side
+   the Cube tab went into "More" at the default width (S15-06, S15-16). 4 px a side and an 8 px inset fit them.
+2. **T4 changes what a reload shows:** the remembered tab, not Model (S1A-07).
+3. **The 16 px indent at the panel's minimum (200 px)** leaves a tree item's name little room; the names win over the
+   stereotype or type now, but a requirement row (key, name, coverage bar) shows no name at 200 px (question below).
+4. **A concept head's tooltip** is its definition and the fold line (S43's specs read it whole).
