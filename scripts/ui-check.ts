@@ -10,6 +10,7 @@
 //
 //   npm run ui:check -- --label before            # .data/ui-check/before-<yyyymmdd-hhmm>/
 //   npm run ui:check -- --label after --only canvas,editor --widths 1440 --themes light
+//   npm run ui:check -- --label left-min --only canvas --left-width 200   (slice 49: the left panel at a width)
 //   npm run ui:check -- --url http://127.0.0.1:3001 --label demo    # against a running server (its data, not ours)
 //   npm run ui:check -- --compare <before folder> <after folder> [--slice 38]   # slice-<n>-before-and-after.html: the summary, the findings
 //                                                                    left with their slice, each screen before and after
@@ -285,7 +286,13 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       path: canvas,
       ready: NODE,
       minWidth: 1001,
-      then: (page: Page) => page.locator(`[data-testid="panel-left"] [data-testid="${tab}"]`).click(),
+      // slice 49 (S49-03): a tab that does not fit the row is chosen from "More ▾"
+      then: async (page: Page) => {
+        const inRow = page.locator(`[data-testid="panel-left"] [data-testid="${tab}"]`);
+        if (await inRow.count()) return inRow.click();
+        await page.locator('[data-testid="panel-left"] [data-testid="button-tabs-more"]').click();
+        await page.getByTestId(`menu-item-${tab}`).click();
+      },
     })),
     { id: "canvas-entity", path: `${canvas}?card=entity:${ids.entity}`, ready: NODE },
     { id: "canvas-attribute", path: `${canvas}?row=${ids.attribute}`, ready: NODE },
@@ -1397,6 +1404,9 @@ async function main() {
     for (const view of views) {
       const context = await browser.newContext({ viewport: { width: view.width, height: view.height }, colorScheme: "light", locale: "en-GB", timezoneId: "Europe/Warsaw" });
       await context.addCookies([{ name: "im-theme", value: view.theme, url: base + "/" }]);
+      // slice 49 (S49-03): `--left-width <px>` draws the canvas pages with the left panel at that width (200 to 520)
+      const leftWidth = arg("left-width");
+      if (leftWidth) await context.addCookies([{ name: `im-panels.${SEED_IDS.userLukasz}`, value: `l1.r1.${Number(leftWidth)}.340`, url: base + "/" }]);
       const page = await signIn(context, base);
       // the tabs the pages show (the workspace home's and the left panel's), read once per view
       await page.goto(`${base}/w/${ids.ws}`);
@@ -1405,6 +1415,14 @@ async function main() {
       await page.goto(`${base}/w/${ids.ws}/p/${ids.project}/c/${ids.canvas}`);
       await page.locator(".react-flow__node").first().waitFor({ timeout: 120_000 });
       const leftTabs = await page.locator('[data-testid="panel-left"] [role="tab"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid") ?? "").filter(Boolean));
+      // slice 49 (S49-03): the tabs in "More ▾" too, when the left panel is too narrow for all of them
+      const more = page.locator('[data-testid="panel-left"] [data-testid="button-tabs-more"]');
+      if (await more.count()) {
+        await more.click();
+        const inMenu = await page.locator('[data-testid^="menu-item-tab-"]').evaluateAll((els) => els.map((e) => (e.getAttribute("data-testid") ?? "").replace(/^menu-item-/, "")));
+        leftTabs.push(...inMenu);
+        await page.keyboard.press("Escape");
+      }
       for (const screen of screens(ids, wsTabs, leftTabs)) {
         if (only && !only.some((o) => screen.id.startsWith(o))) continue;
         if (screen.minWidth && view.width < screen.minWidth) continue;

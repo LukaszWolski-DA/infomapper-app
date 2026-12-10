@@ -29,6 +29,7 @@ import {
   STALE,
   storedConcept,
   undoButton,
+  withFold,
 } from "./helpers";
 
 const NONE = (name: string) => `${name}: no definition yet. Write one from its ⋯ menu.`;
@@ -68,13 +69,13 @@ test("S43-01: an owner writes a definition from the menu: the dialog, one Undo s
   expect(written.version).toBe(sales.version + 1);
   // one change group wrote it
   expect((await groupsOf(sales.id)).filter((g) => g.after?.description_html === written.description_html)).toHaveLength(1);
-  await expect(conceptHead(page, sales.id)).toHaveAttribute("title", "Sales: Orders and their lines: what we sold, when and to whom. Zwroty są częścią sprzedaży.");
+  await expect(conceptHead(page, sales.id)).toHaveAttribute("title", withFold("Sales: Orders and their lines: what we sold, when and to whom. Zwroty są częścią sprzedaży."));
 
   // Undo and Redo, named after the concept; the menu's item follows
   await undoButton(page).click();
   await expectToast(page, "Undone: Change definition of Sales");
   await expect.poll(async () => (await storedConcept("Sales")).description_html).toBeNull();
-  await expect(conceptHead(page, sales.id)).toHaveAttribute("title", NONE("Sales"));
+  await expect(conceptHead(page, sales.id)).toHaveAttribute("title", withFold(NONE("Sales")));
   expect(await openConceptMenu(page, sales.id)).toContain("Write a definition…");
   await page.keyboard.press("Escape");
   await redoButton(page).click();
@@ -91,7 +92,7 @@ test("S43-01: an owner writes a definition from the menu: the dialog, one Undo s
   await expect(dialog).toHaveCount(0);
   await expect.poll(async () => (await storedConcept("Sales")).description_text).toBeNull();
   expect((await storedConcept("Sales")).description_html).toBeNull();
-  await expect(conceptHead(page, sales.id)).toHaveAttribute("title", NONE("Sales"));
+  await expect(conceptHead(page, sales.id)).toHaveAttribute("title", withFold(NONE("Sales")));
 });
 
 test("S43-01: a modeler writes one; a reviewer, a reader and an archived workspace have no menu", async ({ page, browser }) => {
@@ -110,7 +111,7 @@ test("S43-01: a modeler writes one; a reviewer, a reader and an archived workspa
   for (const name of ["Piotr Wiśniewski", "Kasia Zielińska"] as const) {
     const other = await newSession(browser, name);
     await openCanvas(other.page);
-    await expect(conceptHead(other.page, customer.id)).toHaveAttribute("title", "Customer: Everyone we sell to.");
+    await expect(conceptHead(other.page, customer.id)).toHaveAttribute("title", withFold("Customer: Everyone we sell to."));
     await expect(other.page.getByTestId("button-concept-menu")).toHaveCount(0);
     await other.context.close();
   }
@@ -119,7 +120,7 @@ test("S43-01: a modeler writes one; a reviewer, a reader and an archived workspa
   const exposure = await bankConcept();
   const owner = await newSession(browser, "Łukasz");
   await openCanvas(owner.page, bankCanvasUrl());
-  await expect(conceptHead(owner.page, exposure)).toHaveAttribute("title", "Exposure: What the bank may lose on a counterparty.");
+  await expect(conceptHead(owner.page, exposure)).toHaveAttribute("title", withFold("Exposure: What the bank may lose on a counterparty."));
   await expect(conceptMenuButton(owner.page, exposure)).toHaveCount(0);
   await owner.context.close();
 });

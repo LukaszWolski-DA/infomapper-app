@@ -54,6 +54,8 @@ test("S1A-07: from the left panel: create a concept, add an entity with “+”,
   await expect(page.getByTestId("area-canvas")).toHaveAttribute("data-ready", "true");
   await expect(card(page, "Loyalty Account").locator("[data-row]")).toHaveText([/account_id/, /points/]);
   await expect(card(page, "items")).toBeVisible();
+  // slice 49 (T4): the browser remembers the chosen tab (Sources, above); the Model tab shows the concept
+  await page.getByTestId("tab-model").click();
   await expect(page.getByTestId("tree-concept").filter({ hasText: "Loyalty Account" })).toContainText("Loyalty");
   const model = await loadModel();
   const entity = model.entities.find((e) => e.name === "Loyalty Account")!;

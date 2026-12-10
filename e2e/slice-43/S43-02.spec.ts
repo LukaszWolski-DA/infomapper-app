@@ -4,14 +4,14 @@
 // InfoMapper changes: no tooltip on the canvas's concept frames.
 
 import { expect, test } from "./fixtures";
-import { conceptHead, newSession, openCanvas, openDefinition, rteDialog, rteEditor, rteSave, signInAs, storedConcept } from "./helpers";
+import { conceptHead, newSession, openCanvas, openDefinition, rteDialog, rteEditor, rteSave, signInAs, storedConcept, withFold } from "./helpers";
 
 test("S43-02: the tooltip: the definition on one line, cut at 240 with '…', the hint for editors only", async ({ page, browser }) => {
   await signInAs(page, "Łukasz");
   await openCanvas(page);
   const customer = await storedConcept("Customer");
   const reference = await storedConcept("Reference data");
-  await expect(conceptHead(page, reference.id)).toHaveAttribute("title", "Reference data: no definition yet. Write one from its ⋯ menu.");
+  await expect(conceptHead(page, reference.id)).toHaveAttribute("title", withFold("Reference data: no definition yet. Write one from its ⋯ menu."));
 
   // a long definition with a paragraph, a list and a line break
   await openDefinition(page, customer.id, "Write a definition…");
@@ -37,14 +37,14 @@ test("S43-02: the tooltip: the definition on one line, cut at 240 with '…', th
   expect(line.length).toBeGreaterThan(240);
   // the file is written before the save's answer reaches the page: wait for the page's tooltip
   const tip = `Customer: ${line.slice(0, 239).trimEnd()}…`;
-  await expect(conceptHead(page, customer.id)).toHaveAttribute("title", tip);
+  await expect(conceptHead(page, customer.id)).toHaveAttribute("title", withFold(tip));
   expect(tip.length).toBe("Customer: ".length + 240);
 
   // a reader sees it as well, and the "no definition yet" without the hint
   const kasia = await newSession(browser, "Kasia Zielińska");
   await openCanvas(kasia.page);
-  await expect(conceptHead(kasia.page, customer.id)).toHaveAttribute("title", tip);
-  await expect(conceptHead(kasia.page, reference.id)).toHaveAttribute("title", "Reference data: no definition yet.");
+  await expect(conceptHead(kasia.page, customer.id)).toHaveAttribute("title", withFold(tip));
+  await expect(conceptHead(kasia.page, reference.id)).toHaveAttribute("title", withFold("Reference data: no definition yet."));
   await kasia.context.close();
 
   // nothing on the canvas's concept frames
