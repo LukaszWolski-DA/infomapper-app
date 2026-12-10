@@ -389,3 +389,41 @@ S48-07); `claude/help-1-criteria.md` is not needed (B1 closed).
 its allow-list (Q7), all as proposed. Every change listed to the accepted texts (§2, §9: A1, A4, A5, A6, C1, C2, D3,
 G1–G4, M1, M2, M3, M6, the related topics' names and slices) is accepted: the app wins. A1's walk-through step 5 is dropped.
 The split 2a / 2b / 3 / 4 / 5 (§8) stands; step 2a now.
+
+## 12. Step 2a (10 December 2026): the example's additions without the catalog
+
+**Built** (commits `add0cd4`, `9067b5a`; draft PR #137):
+- The seed (`src/data/example/seed.ts`): Business key flags on Customer.customer_number, Station.station_code,
+  Rental.rental_number, Bike Model.model_code and Bike.serial_number (B5); Data Vault 2.0 mode on; Customer.phone, its
+  mapping and input written by Alex at `EXAMPLE_CHANGED_AT` (9 December 09:00 UTC); Rental.status's mapping version 3,
+  last changed by Alex then, In review (B1).
+- The baseline (`addExampleBaseline`, `src/compose/example-seed.ts`): taken by `baselineContentOfRows` from the built
+  rows, minus Alex's two changes (Customer.phone and its mapping removed; Rental.status's mapping as Sam approved it, with
+  the older rule), by Alex at 8 December 12:00 UTC; its content committed as `src/data/example/example-baselines.json`
+  (`npm run example:build` writes both files; `tests/example-seed.test.ts` checks both), read by the example's store
+  (`readContent`, a copy each time). No change event. Compare with Now shows three lines: Customer.phone added,
+  CUSTOMER.PHONE → Customer.phone added, RENTAL.STATUS_CD → Rental.status changed ("status: Approved → In review, rule
+  (changed)").
+- InfoDocumenter (`src/modules/infodocumenter/data/example.ts`): the licence, the switch on, one shared document *Data
+  dictionary for the business* by Alex from the preset (8 sections), its Model state the baseline; 25 pages.
+- Read-only document controls (B8): `READ_ONLY_RIGHTS` (`rights.ts`) where the workspace is the example (the tab's rows,
+  the editor, the view page's "Open the recipe"); no `New document`, no private list (`everyoneReads`), no `New document
+  from it` or `Make a document` on the Baselines tab; the editor's line *"The help's example is the same for everyone and
+  read-only: open, preview and print its document."*; its panels' widths not written to the cookie in the example.
+
+**What step 1 got wrong or missed:**
+- The workspace home built the person's access from the **listed** members (`src/app/w/[workspaceId]/page.tsx`), and the
+  example's Reader is never listed (AD-46: `getMember` answers a Reader for everyone), so the Documentation tab did not
+  show in the example. The home now reads `getMember` as every other page does (the same row in every other workspace).
+- M3's walk-through: Compare does not show the old and new rule side by side; it says "rule (changed)". Step 3 writes
+  what the app shows.
+- `baselineSummary` counts logical entities only: the row says "5 entities, 28 mappings, 3 requirements".
+
+**Found, not this fix's (The slice cycle, 4):** S35-04 ("a long list scrolls to its last row", four variants) fails on
+`dev` itself: the single-file check on `1a5677e` failed in 3 of 3 rounds (run 48624327065). Slice 49's last commit
+`5eb22a3` (after its last full run on `650dfa4`) set the Compare dialog's table heads from 11.5 to 12 px; the list now
+stops 1 px before its end. Proposed: its own `fix/` branch from `dev`.
+
+**The full run** (run 48619618286 on `9067b5a`, 22.5 min; part 7 re-run after its browser install failed on the runner):
+1,205 passed, 4 failed (S35-04 above), 17 skipped. Highest heap peak: part 10, 1,640 MB (part 2 1,633, part 6 1,614);
+no part above 1,700 MB.
