@@ -369,6 +369,14 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     },
     { id: "example-overview", path: EXAMPLE_PLACES[EXAMPLE_OVERVIEW_PLACE]!.href, ready: NODE },
     { id: "example-term", path: EXAMPLE_PLACES.direct!.href, ready: NODE },
+    // fix/help-1-content: the example window on each kind of place, its Documentation and Baselines tabs, its catalog
+    { id: "example-home", path: EXAMPLE_PLACES.a_orgs!.href, ready: '[data-testid="page-workspace-home"]' },
+    { id: "example-docs", path: EXAMPLE_PLACES.m_infodoc!.href, ready: '[data-testid="list-shared-documents"]' },
+    { id: "example-baselines", path: EXAMPLE_PLACES.m_baselines!.href, ready: '[data-testid="page-workspace-home"]' },
+    { id: "example-project", path: EXAMPLE_PLACES.a_projects!.href, ready: '[data-testid="page-project-home"]' },
+    { id: "example-empty-canvas", path: EXAMPLE_PLACES.a_show!.href, ready: NODE },
+    { id: "example-table", path: EXAMPLE_PLACES.m_dv2!.href, ready: '[data-testid="section-dv-reading"]' },
+    { id: "example-catalog", path: EXAMPLE_PLACES.m_infocatalog!.href, ready: '[data-testid="drawer-catalog"]' },
     ...(ids.nowhereColumn ? [{ id: "canvas-column-nowhere", path: `${canvas}?row=${ids.nowhereColumn}`, ready: NODE }] : []),
     ...(ids.note ? [{ id: "canvas-note", path: `${canvas}?note=${ids.note}`, ready: NODE }] : []),
     // slice 46 (B4): an attribute's armed delete, its text wrapping in the details panel

@@ -568,3 +568,27 @@ and part 1's S0-10 failed in its own clean-up (`ENOTEMPTY` removing `.next-e2e-r
 app); S0-10 on its own passed 3 of 3 (run 48654849003) and both parts passed on the re-run. Heap: part 5 1,720 MB and
 part 10 1,709 MB, both above 1,700 MB for the first time (the step 2b run: 1,541 and 1,431); by the heap rule they are
 cut only after a second full run in a row above it.
+
+## 17. Step 5, the closing (10 December 2026)
+
+Step 4 accepted by Łukasz, with the 22 places as listed.
+
+**Compare's Kind column** (`baselines.tsx`, `compare-kind`): a kind never wraps; the long item wraps instead. S35-04's
+long-list test checks it (every kind on one line). S35-04 on its own 10 of 10 (run 48658384763, 9 tests a round); every
+Compare spec locally (`e2e/slice-35`, `S36-04`): 18 passed. The documents' changes section is unchanged (byte for byte).
+
+**`ui:check`** (label `fix-help-1-closing`; the help page as a guide, a term and a module; the example window on each kind
+of place: its home, Documentation and Baselines tabs, a project home, the overview, a canvas with nothing selected, a
+mapping, a source table, its catalog with Customer open; 1,280, 1,440, 1,920 px, light and dark; 60 views): no overlap,
+spill, crowding, control past the edge or cut text anywhere. The help page and the example's home, tabs and project home:
+0 text under 12 px and 0 small targets. Found, all on `dev`'s own screens too (`ui:check --only
+canvas,catalog-drawer-entity,workspace-docs` on the demo, label `compare-demo`), so not this fix's: the catalog drawer's
+lineage counts, layer rows and nodes at 11.5 px and the results' kind at 11 px (112 on the demo's drawer, 51 on the
+example's); the entity panel's attribute order at 11 px; the object browser's two 13 px check boxes and the
+Documentation tab's document link (17 px high) as small targets; React Flow's attribution (D-102's named exception).
+Proposed: a `fix/` branch for D-102's 12 px rule on InfoCatalog's drawer and the entity panel (The slice cycle, 4).
+
+**Docs:** `decisions.md`: a note on D-100 (the example's new content) and on AD-46 (`example-baselines.json`, the
+example's catalog read); `docs/help/README.md` (the seed's parts, the places, the tests, the story);
+`known-limitations.md`: the example window's ‹ › on one canvas, the example's catalog by its address only. S0-10's
+clean-up failure did not happen again (not noted).

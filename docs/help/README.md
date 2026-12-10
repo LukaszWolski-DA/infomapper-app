@@ -33,15 +33,21 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   title and definition with "See example →", which opens the help page on that topic; Esc or a click elsewhere closes
   it; it writes nothing.
 - **The example** is a seed in the repository, never stored per organization and never written (AD-46):
-  - built by `src/compose/example-seed.ts` from InfoMapper's part (`src/data/example/seed.ts`) and InfoCube's
-    (`src/modules/infocube/data/example.ts`), with fixed ids and times (`src/data/example/ids.ts`: `exampleId(key)`);
-  - committed as `src/data/example/example-db.json` by `npm run example:build` (run it in the same commit as a change
-    of the seed; the help test fails otherwise); `npx tsx scripts/example-gaps.ts` prints every gap the app's own rules
+  - built by `src/compose/example-seed.ts` from InfoMapper's part (`src/data/example/seed.ts`), InfoCube's
+    (`src/modules/infocube/data/example.ts`), the baseline "Stage 1 sign-off" (`addExampleBaseline`), InfoDocumenter's
+    document (`src/modules/infodocumenter/data/example.ts`) and InfoCatalog's entries
+    (`src/modules/infocatalog/data/example.ts`), with fixed ids and times (`src/data/example/ids.ts`: `exampleId(key)`);
+  - committed as `src/data/example/example-db.json` and, for the baseline's content, `example-baselines.json` by
+    `npm run example:build` (run it in the same commit as a change of the seed; the help test fails otherwise); `npx tsx scripts/example-gaps.ts` prints every gap the app's own rules
     find in it;
   - served read-only in every mode, the local adapter and Postgres alike, by `src/data/example/store.ts` through the
     router in front of the adapter (`src/data/example/router.ts`): every signed-in person is its Reader, every write is
     refused, its undo history is empty, and it is on nobody's workspace list. Every deployment shows the version it was
-    built with. InfoCube is on in it for everyone, licence or not.
+    built with. InfoCube is on in it for everyone, licence or not; so are InfoDocumenter (its one shared document, read
+    only), Data Vault 2.0 mode and InfoCatalog: the example's catalog opens by its address (`/catalog?org=…`) in the
+    example's window for everyone signed in, read-only, and is on nobody's list of catalogs.
+  - Since fix/help-1-content its story: Alex took the baseline "Stage 1 sign-off" after Sam's approvals, then added
+    Customer.phone with its mapping and rewrote Rental.status's rule with CODE's columns as inputs; both In review.
   - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G), each canvas laid out in one row, left
     to right (H3.1). Its two made-up people are Alex Modeller (Modeler, the mappings' author) and Sam Reviewer
     (Reviewer, their approver; four-eyes is on), both on example.com.
@@ -57,8 +63,9 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   lies over the whole app and is never a route: "Help" in the top bar, "Help and examples" in the workspace menu and the
   popovers' "See example →" open it; "← Back to work", Esc and the browser's Back close it, and the page behind keeps its
   selection, view and undo. "Open in example" and "Open the example" open the example in one named window of its own
-  (`src/ui/example-window.ts`), on the topic's canvas with its object selected and centred (slice 47's arrivals,
-  `src/data/example/places.ts`); the person's own window does not change. The example's bar says "Example · the same for
+  (`src/ui/example-window.ts`), on the topic's own place (`src/data/example/places.ts`): a canvas with its object
+  selected and centred by slice 47's arrivals or nothing selected, the workspace home on a tab, a project's home, or the
+  example's catalog with an item open; "Open the example" opens the overview. The person's own window does not change. The example's bar says "Example · the same for
   everyone · read-only".
 
 ## How a slice changes the help
@@ -78,8 +85,11 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
   every key is drawn; every topic a key names exists; this file lists every topic still to come.
-- `tests/help-topics.test.ts`: the 22 topics with their texts by kind, the chapters, the 75 still to come with their help
-  slice, every "Open in example" canvas and object in the seed, the object on its canvas.
+- `tests/help-topics.test.ts`: the 22 topics with their sections by kind, their marks, their related topics, the
+  chapters, the 75 still to come with their help slice; every topic's place built from the seed, no two the same, its
+  words, its object on its canvas.
+- `tests/help-labels-in-topics.test.ts`: every `label` a topic names is in `src/` (an allow-list for labels built at
+  run time).
 - `tests/example-seed.test.ts`: the committed seed is what the builder makes, its content, exactly the deliberate gaps.
 - `tests/help-figures.test.ts`: every term's figure is drawn from its canvas.
 
@@ -248,4 +258,5 @@ and its topics too, or put the label back.
   The Baselines tab's "?" is a 16 px icon 4 px after its label; its registry entry is unchanged.
 - **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
   (Help 2: Weather and the City Mobility Report; Help 3: the four new facts; Help 4: documents, a baseline, labels, the
-  second import file; Help 5: catalog entries).
+  second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
+  Data Vault 2.0 mode, the baseline and its two later changes, one document, three catalog entries.
