@@ -23,6 +23,8 @@ export const BUS_MATRIX_TEXTS = {
   unused: "unused",
   legend: "● the fact carries the dimension's key · ○ related, key missing",
   close: "Close",
+  /** Slice 49: the whole-screen matrix's way back. */
+  back: "← Back",
   empty: "No facts or dimensions yet.",
 } as const;
 

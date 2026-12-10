@@ -1155,3 +1155,58 @@ by the heap rules it is cut after a second run in a row above 1,700 MB.
 3. **The browser's Back restores a selection without a panel step** (B9), so after it the panel's ‹ may name a step
    older than what is shown. This is B9 as decided; S49-05 shows it.
 4. **The column panel's chip** had no room beside the buttons (above).
+
+### Łukasz's decision on step 6 (10 December 2026)
+
+Step 6 is accepted.
+
+## 20. Step 7: the bus matrix (10 December 2026)
+
+**What changed (S49-06, AC-6, Q9)** (`src/modules/infocube/app/bus-matrix-dialog.tsx`)
+- **The whole screen, an overlay:** the same Radix dialog drawn at `inset-0` (no radius, no route, no history step).
+  "← Back" (`button-bus-close`, `BUS_MATRIX_TEXTS.back`) and Esc close it; the canvas under it keeps its selection, view
+  and address. Esc is caught on the window in the capture phase, as the help's "?" does: through Radix alone it also
+  reached the canvas, which cleared the selection (S49-06 found it).
+- **Dimensions as columns 32 px wide:** one upright line each (`writing-mode: vertical-rl`, turned 180°), the name (at
+  most 160 px, then an ellipsis) and its SCD type after it; the head's tooltip is "{name} · {type}". Two upright lines
+  side by side in 32 px did not work: upright glyphs sit off the line's middle, so the second line reached into the next
+  column and was hidden or cut (tried and dropped).
+- **Facts as rows** with their grain; the facts' column sticky on the left (220 to 260 px), the heads sticky on top,
+  inside the overlay's scroll box. A cell's dots are 24 × 24 px targets, stacked when a fact relates to a dimension in
+  two roles (Dim Date in Fact Sales; side by side they were 14 px and crowded).
+- **"Used by"** under each column, upright, its words as before ("2 facts conformed", "1 fact", "unused").
+- **The crosshair:** one `mouseover` on the table sets `data-hl` on the hovered cell ("cell", `im-line`) and on its
+  row's and column's cells ("line", `im-hover`); `mouseout` past the table clears them. No React render per hover.
+- **Clicks as before:** a name opens its entity, a dot its relationship, and the matrix closes.
+- **No text under 12 px** in the matrix (the type and "Used by" at 12 px).
+
+**The 30-dimension fixture:** `addWideBus` (`src/modules/infocube/data/wide-bus.ts`): the concept "Wide bus" with 30
+dimensions and 8 facts beside the Sales star (each fact uses the first four dimensions and a stride of the rest; the
+last three unused). Test and check data only: slice 49's fixtures (`seed: "wide"`) and `npm run ui:check --
+--wide-bus` (the check's own file); never the seed, the demo or KB.
+
+**Screens** (`.data/ui-check/slice-49-bus/`): `bus-demo-1440.png` (the demo's matrix, ui:check's data), `bus-wide-1440.png`
+(33 dimensions and 10 facts at 1,440 × 900, no sideways scrolling), `bus-wide-hover.png` (Fact Returns × Dim Store
+hovered), `bus-wide-1440-dark.png`, `bus-star.png` (slice 15's star).
+
+**ui:check** (`s49-step7-demo` and `s49-step7-wide`, the matrix at 1,280 / 1,440 / 1,920 px, light and dark): 0
+overlaps, spills, words run together, past the edge or cut text; the small targets (the facts' names, 19 px tall) are
+spaced.
+
+**Specs run** (no full run in this step):
+- S49-06 (two tests): the wide bus at 1,440 px (the whole screen, 33 heads and 10 facts, no sideways scrolling, a
+  head 32 px wide and upright with its tooltip, sticky axes, "Used by", the crosshair and its clearing); the star
+  (← Back and Esc keep the selection, the view and the address).
+- InfoCube's specs and slice 49's: slices 15a, 15b, 15c, 15d, 18, 19, 22 and 49 without the measuring and screen specs,
+  95 tests: 94 passed, 1 failed (S15-01, its sign-in timed out as the run's first test on a cold server), which passed
+  three times in a row on its own. After the layout's last changes the matrix's own specs again: S49-06, S15-16, RP-10,
+  S19-05, 7 passed.
+- lint, typecheck, `npm test` (3,099 passed).
+
+**Where step 1 was wrong or incomplete**
+1. **"Esc closes it (Radix)"**: Radix closes it, but the canvas's own Esc (a window listener) then cleared the selection;
+   the matrix catches Esc itself.
+2. **"The SCD type under the name"** in a 32 px upright column: under the name means after it on the same upright line;
+   two lines side by side did not fit (above).
+3. **Two dots in one cell** (a dimension in two roles) needed stacking for 24 px targets.
+4. **The demo's star has 3 dimensions in slice 15's fixtures** (5 in the full demo): the fixture shows 33, not 35.

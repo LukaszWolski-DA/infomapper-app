@@ -25,6 +25,7 @@ import net from "node:net";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { addNewestDemoData } from "../src/compose/seed";
+import { addWideBus } from "../src/modules/infocube/data/wide-bus";
 import { resetDevData } from "../src/data/local/dev-data";
 import { SEED_IDS } from "../src/data/local/seed";
 import { helpPlaces } from "../src/data/example/places";
@@ -1381,6 +1382,8 @@ async function main() {
     richEntry(d, named(d, "workspace", "Retail Co – DWH").id);
     // slice 43: a document with Overview, dictionary and readiness, where Customer's definition shows
     conceptDocument(d, named(d, "workspace", "Retail Co – DWH").id);
+    // slice 49 (S49-06): `--wide-bus` adds 30 dimensions and 8 facts to the star's workspace, for the bus matrix's screen
+    if (process.argv.includes("--wide-bus")) addWideBus(d as Parameters<typeof addWideBus>[0], { workspaceId: named(d, "workspace", "Retail Co – DWH").id, authorId: SEED_IDS.userAnna });
     // slice 39: InfoMate holds InfoCatalog's licence in the check's own file, for the landing zone and the search
     const at = new Date().toISOString();
     const owner = SEED_IDS.userLukasz;
