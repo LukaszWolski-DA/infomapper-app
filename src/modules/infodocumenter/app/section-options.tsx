@@ -21,7 +21,7 @@ import {
   SOURCE_COLUMNS,
   TRACE_COLUMNS,
 } from "../domain/sections";
-import { Check as UiCheck } from "@/ui/components/check";
+import { CHECK_LABEL, Check as UiCheck } from "@/ui/components/check";
 import { Select } from "@/ui/components/select";
 
 type Answer = ReturnType<ReturnType<typeof useAction>["saveRow"]>;
@@ -648,7 +648,7 @@ function ListChecks({
   return (
     <div className="grid grid-cols-2 gap-1" role="group" aria-labelledby={labelledBy} data-testid={testId}>
       {all.map(([k, label]) => (
-        <label key={k} className="flex items-center gap-2">
+        <label key={k} className={CHECK_LABEL}>
           <input
             type="checkbox"
             data-testid={`${testId}-${k}`}

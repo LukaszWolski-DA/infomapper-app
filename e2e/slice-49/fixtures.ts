@@ -1,9 +1,9 @@
 // Every slice 49 test starts from freshly seeded data: slice 0's seed (the plain one) by default; `seed: "star"` adds the
 // Sales star (slice 15a's fixtures), `seed: "wide"` the star and the wide bus (30 dimensions, 8 facts; S49-06, test data
-// only). Extends `e2e/settle.ts` (fix/write-after-reseed).
+// only), `seed: "full"` slice 20's demo with its model checks (S49-04). Extends `e2e/settle.ts` (fix/write-after-reseed).
 
 import { test as base } from "../settle";
-import { addModuleDemoData } from "../../src/compose/seed";
+import { addFullDemoData, addModuleDemoData } from "../../src/compose/seed";
 import { resetDevData } from "../../src/data/local/dev-data";
 import { SEED_IDS, SEED_USERS } from "../../src/data/local/seed";
 import type { DevDb } from "../../src/data/local/schema";
@@ -16,11 +16,11 @@ const wide = (db: DevDb) => {
   return added;
 };
 
-export const test = base.extend<{ seed: "plain" | "star" | "wide"; freshSeed: void }>({
+export const test = base.extend<{ seed: "plain" | "star" | "wide" | "full"; freshSeed: void }>({
   seed: ["plain", { option: true }],
   freshSeed: [
     async ({ seed }, use) => {
-      await resetDevData(E2E_DB, seed === "star" ? addModuleDemoData : seed === "wide" ? wide : undefined);
+      await resetDevData(E2E_DB, seed === "star" ? addModuleDemoData : seed === "wide" ? wide : seed === "full" ? addFullDemoData : undefined);
       await use();
     },
     { auto: true },

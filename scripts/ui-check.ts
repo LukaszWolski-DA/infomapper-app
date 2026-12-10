@@ -1047,8 +1047,8 @@ const COLLECT = String.raw`(() => {
   };
   // fix/ui-check-cover: the surfaces that hide the page under them, in document order (a portal, later, lies over the
   // rest): a side panel open over the canvas, a drawer while its scrim shows (the element after a shown "-scrim"), an
-  // open pop-over
-  const coverEls = [...document.querySelectorAll('aside[data-overlay="true"], [data-radix-popper-content-wrapper]'),
+  // open pop-over (slice 49: the app's own picker too, a role dialog shown, src/ui/pick-popover.tsx)
+  const coverEls = [...document.querySelectorAll('aside[data-overlay="true"], [data-radix-popper-content-wrapper], [role="dialog"][data-shown="true"]'),
     ...[...document.querySelectorAll('[data-testid$="-scrim"]')].filter((n) => getComputedStyle(n).display !== "none").map((n) => n.nextElementSibling).filter(Boolean)]
     .filter((n) => shown(n) && n.getBoundingClientRect().width > 0.5)
     .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));

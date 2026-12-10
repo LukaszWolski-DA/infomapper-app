@@ -1210,3 +1210,59 @@ spaced.
    two lines side by side did not fit (above).
 3. **Two dots in one cell** (a dimension in two roles) needed stacking for 24 px targets.
 4. **The demo's star has 3 dimensions in slice 15's fixtures** (5 in the full demo): the fixture shows 33, not 35.
+
+### Łukasz's decision on step 7 (10 December 2026)
+
+Step 7 is accepted, with one fault found by Claude on the demo: in the bus matrix the facts' grain ("One sales order",
+"One order line") and the head "grain" were 10 px, although the report said no text in the matrix was under 12 px. Fixed
+first in step 8.
+
+## 21. Manual acceptance on KB (Łukasz, on `dev`'s preview after the merge, with his own account)
+
+Short and in click order. KB is changed only by Łukasz's own clicks; Claude never opens it.
+
+**AC-1 Drop-downs**
+1. Open a canvas of "Kanton Basel" and click an entity's card. In the details panel open **Stereotype**: the app's own
+   list with a line under each option; choose another and back (Ctrl+Z undoes it).
+2. Open **Concept**: a colour square before each concept. Click an attribute row: open **Data type**: a line under each
+   type; with ten or more options a list has a search (e.g. a mapping's "Add an input…"): type part of a name, then a
+   name with a dot ("customers.em").
+3. Workspace home → **People**: open a person's role: a line under each role.
+4. **Documentation** → a document's editor: open **Model state**. **Settings**: the documentation language as three
+   segments EN · PL · DE.
+
+**AC-2 Details panels**
+5. Select in turn an entity, an attribute, a frame, a relationship, a mapping and a source table: each panel starts
+   with its kind line and the name under it; fields 28 px; section heads with a line above and a count chip.
+6. Drag the details panel's edge to its narrowest and widest: nothing overlaps or is cut.
+
+**AC-3 Left panel**
+7. Drag the left panel to its narrowest: tabs that do not fit wait under **More ▾**; the chosen tab stays in the row.
+   Widest: all four tabs in one row. Reload: the same tab is chosen.
+8. In Model and Sources click the box above the list (fold all, then open all); Alt+click a group's head.
+
+**AC-4 Homes**
+9. Workspace home: the top path ends at the workspace (no project name). Look at **Overview**, **Settings** (one column:
+   General, Modules, Methodology, Process, Model conventions), **People** (the invite's e-mail field), **Metadata
+   conventions** (a long definition grows as you type).
+10. Open a project's tile: Canvases first with "+ New canvas" and "Add from another project" beside the heading; Model
+    consistency and Model checks one line per group, High open; open a Normal group, open a canvas, come back with the
+    Home tab: the group is still open.
+
+**AC-5 Back in the panel**
+11. Select an entity, then one of its attributes, then press **Show on canvas** for something shown on another canvas.
+12. In the details panel press ‹ twice (hover first: "Back to … (on …)") and › once: the canvas switches and the object
+    is selected and in view.
+13. Reload the page and press ‹ again: the history is still there.
+
+**AC-6 Bus matrix**
+14. Left panel → **Cube** → **Bus matrix**: the whole screen; scroll, hover a dot (its row and column tinted), press
+    **← Back**; open it again and press Esc: the canvas and its selection as before. Open it once more and click a
+    dimension's name: its entity is selected.
+
+**AC-7 Small items**
+15. Click three "?": a panel term (e.g. "Calculated from"), InfoCube's module "?", and the one after **Baselines (n)**
+    (16 px, close to the tab's text).
+16. Switch to the Dark theme once (person's menu) and look at a canvas, a panel and a home; switch back.
+17. Open an existing document, make a version as before (Print / PDF or Markdown) and compare it with one made before
+    the slice: the same.
