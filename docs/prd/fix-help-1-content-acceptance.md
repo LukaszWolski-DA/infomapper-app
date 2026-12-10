@@ -547,3 +547,24 @@ steps 2 and 3 quote Compare.
 the status mapping's line names its four inputs) and the baseline test (the changed fields now `status`,
 `source_columns`, `rule`); `docs/help/README.md`'s list of deliberate gaps. No topic and no e2e spec named it. D-100's text
 ("the CODE table's columns no mapping reads") gets a note at the closing.
+
+## 16. Step 4 (10 December 2026): every topic's own place
+
+**Built:** `HelpOpen` (`src/domain/help/topics.ts`: a canvas with an object or none, `table` among the objects, a home's
+tab, a project, the catalog), `helpPlace` (`src/data/example/places.ts`: `?card=source:` for a table, `?tab=docs` and
+`?tab=baselines`, `/w/{ws}/p/{project}`, `/catalog?org=…&item=entity:…`, and the words), `EXAMPLE_OVERVIEW_PLACE` for the
+help page's "Open the example" (D-100: it opens the overview; A1's place is now the home), `topicCanvas` (a term's figure).
+The help test: all 22 places built from the seed, none shared (FH-02), their words pinned, every object on its canvas
+(a table by its card), a catalog item with its entry, the refusals; `tests/help-labels-in-topics.test.ts`: every
+`label` a topic names is in `src/` (an allow-list for eight labels built at run time: Baselines (n), People (n),
+Documentation (n), Paste attribute “…”, Role of …, Key in …, Back (Alt+←), Forward (Alt+→)). `e2e/slice-48/FH-02.spec.ts`
+opens one place of each kind as Marek Lis (no licence); `S48-03` follows InfoCube's new place.
+
+**The 22 places:** as `PLACE_WORDS` in `tests/help-topics.test.ts`.
+
+**The full run** (run 48651439201 on `75178ea`, 17 min, parts 1 and 8 re-run): 1,213 passed, 0 failed, 0 flaky, 17
+skipped. In the first attempt part 8's runner failed to install the browser (`fonts-freefont-ttf`, the third time today)
+and part 1's S0-10 failed in its own clean-up (`ENOTEMPTY` removing `.next-e2e-restart-2/dev`, before any check of the
+app); S0-10 on its own passed 3 of 3 (run 48654849003) and both parts passed on the re-run. Heap: part 5 1,720 MB and
+part 10 1,709 MB, both above 1,700 MB for the first time (the step 2b run: 1,541 and 1,431); by the heap rule they are
+cut only after a second full run in a row above it.
