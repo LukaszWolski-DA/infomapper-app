@@ -427,3 +427,35 @@ stops 1 px before its end. Proposed: its own `fix/` branch from `dev`.
 **The full run** (run 48619618286 on `9067b5a`, 22.5 min; part 7 re-run after its browser install failed on the runner):
 1,205 passed, 4 failed (S35-04 above), 17 skipped. Highest heap peak: part 10, 1,640 MB (part 2 1,633, part 6 1,614);
 no part above 1,700 MB.
+
+## 13. Step 2a accepted; S35-04; step 2b (10 December 2026)
+
+Step 2a accepted by Łukasz; M3's walk-through follows what Compare shows ("rule (changed)", three lines).
+
+**S35-04** (Claude's decision, its own branch `fix/s35-04-compare-scroll`, PR #138, merged into `dev` as `313c49f`, the
+branch deleted): the Compare dialog's text inherited a 1.5 line height, so a long list was a fraction of a pixel high, and
+slice 49's 12 px heads (`5eb22a3`) made it a half pixel; whole-pixel line heights in the dialog's body (20 px) and tables
+(19 px); the spec unchanged. S35-04 on its own 10 of 10 (run 48627054172); CI passed; the full run on `335dda8`
+1,209 passed, 0 failed, 0 flaky (run 48628402471, part 1 re-run after the runner's browser install failed). Noted in
+`slice-49-acceptance.md`.
+
+**Step 2b** (commit `01a5aa3`, `dev` merged in as `1553e2b`):
+- The seed (`src/modules/infocatalog/data/example.ts`): the example organization's `infocatalog` licence, the workspace
+  shown in InfoCatalog, entries for Customer, Rental and Station by Alex (a description in practice, two made-up examples,
+  tags `customer` `personal-data`, `rental`, `station`; owner "Operations team", steward "Sam Reviewer"; B2).
+- The router (`src/data/example/router.ts`): a rule may read every argument; `catalog.read` whose scope is the example's
+  organization goes to the example; `catalog.readable` and the suggestions stay the adapter's.
+- The example's store: its catalog read by the catalog's own rules (`catalogReadable`) over its rows with the person as a
+  member of its organization and its Reader, for everyone signed in, licence or not: never writable, no catalog editor.
+- The composition: `catalogReadableFor(user, unlocked, asked)` adds the example's organization only when an address or a
+  request names it (the page, the details window, the search, the item, the table, the export), so the example is on
+  nobody's list; the landing zone and sign-in are unchanged.
+- The catalog page in the example: the mark *"Example · the same for everyone · read-only"*, no `All apps`, no
+  organization select, no `Catalog editors` button (B8); the drawer has no `Edit catalog entry`.
+
+**What step 1 missed:** the catalog page's own ways out (the organization select, `All apps`, `Catalog editors`), now
+left out in the example; the entry dialog's suggestions and the editors' list stay the adapter's (nothing in the example
+asks for them).
+
+**The full run** (run 48635226219 on `1553e2b`, 16 min): 1,209 passed, 0 failed, 0 flaky, 17 skipped. Highest heap peak:
+part 17, 1,676 MB (part 16 1,668); no part above 1,700 MB.
