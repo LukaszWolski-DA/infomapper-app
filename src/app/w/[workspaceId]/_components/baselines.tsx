@@ -573,7 +573,10 @@ function CompareDialog({
                     <tbody>
                       {list.map((c) => (
                         <tr key={`${c.kind}:${c.id}`} data-testid="compare-row">
-                          <td className="border-b border-im-line px-2 py-1.5 align-top">{W.kinds[c.kind]}</td>
+                          {/* fix/help-1-content (step 5): a kind never wraps ("Map ping" beside a long name); the item wraps instead */}
+                          <td className="whitespace-nowrap border-b border-im-line px-2 py-1.5 align-top [overflow-wrap:normal]" data-testid="compare-kind">
+                            {W.kinds[c.kind]}
+                          </td>
                           <td className="border-b border-im-line px-2 py-1.5 align-top font-mono" data-testid="compare-item">
                             {c.label}
                           </td>
