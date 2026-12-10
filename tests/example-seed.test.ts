@@ -68,8 +68,10 @@ describe("the example's seed", () => {
     expect(changes.map((c) => [c.kind, c.change, c.label])).toEqual([
       ["attribute", "added", "Customer.phone"],
       ["mapping", "added", "CUSTOMER.PHONE → Customer.phone"],
-      ["mapping", "changed", "RENTAL.STATUS_CD → Rental.status"],
+      ["mapping", "changed", "RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL → Rental.status"],
     ]);
+    // Łukasz's decision of 10 December 2026: the live mapping reads CODE's three columns too; the baseline's read STATUS_CD alone
+    expect(changes[2]!.fields.map((f) => f.field)).toEqual(["status", "source_columns", "rule"]);
     const status = db.mapping.find((m) => m.id === exampleId("mapping:rental.STATUS_CD>rental.status"))!;
     expect(status).toMatchObject({ status: "review", approved_by: null, updated_by: alex.id, updated_at: EXAMPLE_CHANGED_AT, version: 3 });
     expect(content.model.mappings.find((m) => m.id === status.id)).toMatchObject({ status: "approved", approved_by: sam.id, rule_expression: "The LABEL from CODE where CODE = STATUS_CD" });
@@ -160,18 +162,18 @@ describe("the example's seed", () => {
     expect([attr("Rental", "start_time").data_type, attr("Rental", "end_time").data_type]).toEqual(["datetime", "datetime"]);
   });
 
-  it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6, G7's CODE columns; Łukasz, 8 December 2026)", () => {
+  it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6; Łukasz, 8 December 2026; CODE's columns read since 10 December)", () => {
     expect(exampleGaps(db)).toEqual({
       // G1: Unknown member; "Show on canvas and model checks"
       checks: ["Dimensions without an unknown member: Dim Date — used by Fact Rental"],
       consistency: [],
       requirements: [],
       // G2: Four-eyes approval; G3: Transformation
-      notApproved: ["CUSTOMER.PHONE → Customer.phone: review", "RENTAL.STATUS_CD → Rental.status: review"],
+      notApproved: ["CUSTOMER.PHONE → Customer.phone: review", "RENTAL.STATUS_CD + CODE.CATEGORY + CODE.CODE + CODE.LABEL → Rental.status: review"],
       // G6: InfoCube (the surrogate keys and Dim Date's calendar, made by the warehouse)
       notFed: ["Dim Bike.bike_key", "Dim Customer.customer_key", "Dim Date.calendar_date", "Dim Date.date_key", "Dim Date.month", "Dim Date.year", "Dim Station.station_key"],
-      // G7: Transformation (the generic CODE table)
-      unreadColumns: ["CODE.CATEGORY", "CODE.CODE", "CODE.LABEL"],
+      // G7's CODE columns are read since fix/help-1-content (Łukasz, 10 December 2026: the status rule's inputs)
+      unreadColumns: [],
       coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1"],
     });
   });

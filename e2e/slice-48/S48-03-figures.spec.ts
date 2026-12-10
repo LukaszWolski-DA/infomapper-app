@@ -6,7 +6,7 @@
 
 import seed from "../../src/data/example/example-db.json";
 import { exampleId } from "../../src/data/example/ids";
-import { HELP_TOPICS } from "../../src/domain/help/topics";
+import { HELP_TOPICS, topicCanvas } from "../../src/domain/help/topics";
 import { signInAs } from "../slice-00/helpers";
 import { test, expect, type Page } from "./fixtures";
 import { exampleCanvasUrl, openExampleFromMenu } from "./helpers";
@@ -44,7 +44,7 @@ for (const person of ["Łukasz", "Kasia Zielińska", "Marek Lis"] as const) {
       await topic(page, t.id).click();
       await expect(help(page)).toHaveAttribute("data-topic", t.id);
       const { caption, svg } = await drawnFigure(page);
-      const canvas = canvasOf(t.open.canvas);
+      const canvas = canvasOf(topicCanvas(t)!);
       expect(caption).toBe(canvas.name.replace(/^Topic: /, ""));
       // the canvas "Open in example" opens, with its cards; IBM Plex embedded
       await expect(page.getByTestId("help-open-note")).toContainText(`on the canvas ${canvas.name}`);

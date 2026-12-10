@@ -42,8 +42,16 @@ const std = (key: string, by: string = ALEX, at: string = AT) => ({
 
 /** What Alex added after the baseline "Stage 1 sign-off" (B1): Customer.phone and its mapping, at `EXAMPLE_CHANGED_AT`. */
 export const ADDED_AFTER_SIGN_OFF = { attribute: "attribute:customer.phone", mapping: "mapping:customer.PHONE>customer.phone" } as const;
-/** The mapping whose rule Alex rewrote after the sign-off, and its rule as it was signed off (without the category filter). */
-export const REWRITTEN_AFTER_SIGN_OFF = { mapping: "mapping:rental.STATUS_CD>rental.status", rule: "The LABEL from CODE where CODE = STATUS_CD" } as const;
+/**
+ * The mapping whose rule Alex rewrote after the sign-off, and its rule as it was signed off (without the category filter);
+ * with the rule he added the columns it reads, CODE's CATEGORY, CODE and LABEL, as inputs after STATUS_CD (Łukasz's
+ * decision of 10 December 2026, option 1: the signed-off version had only STATUS_CD).
+ */
+export const REWRITTEN_AFTER_SIGN_OFF = {
+  mapping: "mapping:rental.STATUS_CD>rental.status",
+  rule: "The LABEL from CODE where CODE = STATUS_CD",
+  addedInputs: ["code.CATEGORY", "code.CODE", "code.LABEL"],
+} as const;
 
 const CONCEPTS: [key: string, name: string, color: string, description: string][] = [
   ["cust", "Customer", "#2F7DD1", "People who rent bikes: their account and contact data."],
@@ -361,6 +369,11 @@ export function addExampleModel(db: DevDb): void {
       review_reason: null,
     });
     db.mapping_input.push({ ...std(`${key}#0`, ALEX, added ? EXAMPLE_CHANGED_AT : AT), mapping_id: id(key), source_column_id: id(`column:${table}.${column}`), sort_order: 0 });
+    if (key === REWRITTEN_AFTER_SIGN_OFF.mapping) {
+      REWRITTEN_AFTER_SIGN_OFF.addedInputs.forEach((col, i) =>
+        db.mapping_input.push({ ...std(`${key}#${i + 1}`, ALEX, EXAMPLE_CHANGED_AT), mapping_id: id(key), source_column_id: id(`column:${col}`), sort_order: i + 1 }),
+      );
+    }
   }
 
   for (const [key, from, to, label, fromRole] of RELATIONSHIPS) {

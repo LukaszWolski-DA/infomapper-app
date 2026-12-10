@@ -34,7 +34,8 @@ export interface ExampleBuild {
 /**
  * The baseline "Stage 1 sign-off" (fix/help-1-content, B1): the content is the example's model now, by the rule every
  * baseline is taken with (`baselineContentOfRows`), minus Alex's two changes after it: without Customer.phone and its
- * mapping, and with Rental.status's mapping as Sam approved it, its rule without the category filter. No change event,
+ * mapping, and with Rental.status's mapping as Sam approved it: STATUS_CD its one input, its rule without the category
+ * filter. No change event,
  * as the seed's other rows.
  */
 export function addExampleBaseline(db: ComposedDb): { row: Baseline; content: BaselineContent } {
@@ -47,7 +48,10 @@ export function addExampleBaseline(db: ComposedDb): { row: Baseline; content: Ba
   m.attributes = m.attributes.filter((a) => a.id !== phone);
   m.mappings = m.mappings.filter((x) => x.id !== phoneMapping);
   m.mappingInputs = m.mappingInputs.filter((i) => i.mapping_id !== phoneMapping);
-  const status = m.mappings.find((x) => x.id === exampleId(REWRITTEN_AFTER_SIGN_OFF.mapping));
+  // the signed-off mapping read STATUS_CD alone: CODE's columns were added with the new rule
+  const statusId = exampleId(REWRITTEN_AFTER_SIGN_OFF.mapping);
+  m.mappingInputs = m.mappingInputs.filter((i) => i.mapping_id !== statusId || i.sort_order === 0);
+  const status = m.mappings.find((x) => x.id === statusId);
   if (!status) throw new Error("Example: no Rental.status mapping");
   Object.assign(status, {
     rule_expression: REWRITTEN_AFTER_SIGN_OFF.rule,

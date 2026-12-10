@@ -47,7 +47,8 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     (Reviewer, their approver; four-eyes is on), both on example.com.
   - **Deliberate gaps:** only a gap a topic names may stay in the seed (Dim Date without an unknown member,
     `CUSTOMER.PHONE → Customer.phone` and `RENTAL.STATUS_CD → Rental.status` In review, the dimensions' surrogate keys
-    and Dim Date's calendar not fed, the CODE table's columns no mapping reads); every other gap the app finds is fixed in
+    and Dim Date's calendar not fed; the CODE table's columns are read since fix/help-1-content, as the status rule's
+    inputs); every other gap the app finds is fixed in
     the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these.
 - **The figures:** a term topic shows its canvas under "In the example", drawn by InfoDocumenter's figure engine (D-82)
   from the example's seed (`src/compose/help-figures.ts`), served by `/help/figure/{topic}`, prerendered once per build,

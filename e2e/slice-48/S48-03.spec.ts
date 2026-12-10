@@ -9,6 +9,8 @@ import { canvasUrl, RETAIL } from "../slice-01a/helpers";
 import { seedId } from "../../src/data/local/seed-model";
 import { signInAs } from "../slice-00/helpers";
 import { E2E_DB } from "../config";
+import { helpPlace } from "../../src/data/example/places";
+import { helpTopic } from "../../src/domain/help/topics";
 import { test, expect, type Page } from "./fixtures";
 import { exampleCanvasUrl } from "./helpers";
 
@@ -131,11 +133,11 @@ test("S48-04: Open in example opens the topic's place in the example window, reu
   await expect(popup).toHaveURL(new RegExp(`${exampleCanvasUrl("Learn: D Mappings", "Topic: Direct copy")}`));
   await expect(popup.getByTestId("text-approved-by")).toHaveText("Approved by Sam Reviewer · 2026-12-08");
   expect(await popup.evaluate(() => document.querySelector("[data-testid=panel-inspector]")?.textContent ?? "")).toContain("CUSTOMER.EMAIL");
-  // the help stays open here; a module's place is the overview, in the same window
+  // the help stays open here; a module's place (fix/help-1-content: InfoCube's is its project's home), in the same window
   await expect(help(page)).toBeVisible();
   await topic(page, "m_infocube").click();
   await page.getByTestId("button-help-open-in-example").click();
-  await expect(popup).toHaveURL(new RegExp(`${exampleCanvasUrl("Learn: A Getting started", "Overview: logical model")}$`));
+  await expect(popup).toHaveURL(new RegExp(`${helpPlace(helpTopic("m_infocube")).href}$`));
   // the model checks' topic: the Role-playing canvas, where Dim Date's check shows
   await topic(page, "a_show").click();
   await page.getByTestId("button-help-open-in-example").click();

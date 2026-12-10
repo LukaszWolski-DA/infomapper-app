@@ -27,9 +27,12 @@ export const HELP_CHAPTERS = {
 } as const;
 export type HelpChapter = keyof typeof HELP_CHAPTERS;
 
-/** An object of the example a topic selects: a mapping, a dimensional mapping, an attribute, an entity, a relationship. */
+/**
+ * An object of the example a topic selects: a mapping, a dimensional mapping, an attribute, an entity, a relationship,
+ * a source table (fix/help-1-content: `?card=source:`).
+ */
 export interface HelpTarget {
-  t: "map" | "cmap" | "attr" | "entity" | "rel";
+  t: "map" | "cmap" | "attr" | "entity" | "rel" | "table";
   /** The object's key in the example's seed (`exampleId(key)` is its id). */
   key: string;
 }
@@ -83,9 +86,19 @@ export interface HelpTopic {
   notes: readonly HelpNote[];
   /** "Related topics". */
   related: readonly HelpRelated[];
-  /** Where "Open in example" goes: a canvas of the example by its key, and for a term its object. */
-  open: { canvas: string; select?: HelpTarget };
+  /** Where "Open in example" goes (`HelpOpen`). */
+  open: HelpOpen;
 }
+
+/**
+ * Where a topic's "Open in example" goes (fix/help-1-content, step 4), by keys of the example's seed: a canvas, with an
+ * object selected or none; the workspace home on a tab; a project's home; the example's catalog with an item open.
+ */
+export type HelpOpen =
+  | { readonly canvas: string; readonly select?: HelpTarget }
+  | { readonly home: "overview" | "docs" | "baselines" }
+  | { readonly project: string }
+  | { readonly catalog: { readonly kind: "entity"; readonly key: string } };
 
 export const HELP_TOPICS: readonly HelpTopic[] = [
   // ---- A. Getting started ----
@@ -121,7 +134,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "m_baselines", why: "what was signed off" },
       { soon: "Metadata conventions", why: "a workspace's classifications, stereotypes and naming" },
     ],
-    open: { canvas: "overview" },
+    open: { home: "overview" },
   },
   {
     id: "a_projects",
@@ -155,7 +168,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "a_show", why: "bringing an object onto a canvas" },
       { soon: "Frames", why: "grouping cards on a canvas" },
     ],
-    open: { canvas: "overview" },
+    open: { project: "a" },
   },
   {
     id: "a_panels",
@@ -191,7 +204,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { soon: "Attributes and data types", why: "what an entity's panel holds" },
       { soon: "Importing sources", why: "where the Sources tab's tables come from" },
     ],
-    open: { canvas: "overview" },
+    open: { canvas: "overview", select: { t: "entity", key: "entity:rental" } },
   },
   {
     id: "a_nav",
@@ -224,7 +237,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "a_panels", why: "where search and ‹ › stand" },
       { soon: "Dependencies and lineage", why: "following a value from source to report" },
     ],
-    open: { canvas: "overview" },
+    open: { canvas: "overview", select: { t: "attr", key: "attribute:customer.email" } },
   },
   {
     id: "a_show",
@@ -292,7 +305,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "transform", why: "the other way a value is carried" },
       { topic: "m_infocube", why: "on in the example for everyone" },
     ],
-    open: { canvas: "overview" },
+    open: { canvas: "direct", select: { t: "map", key: "mapping:customer.FIRST_NAME>customer.first_name" } },
   },
 
   // ---- C. The logical model ----
@@ -451,8 +464,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The canvas Topic: Transformation opens with the mapping RENTAL.STATUS_CD → Rental.status selected." },
       { do: "Read How the value is carried and Transformation rule.", see: "`Transformation`, with the rule ⟦The LABEL from CODE where CATEGORY = 'RENTAL_STATUS' and CODE = STATUS_CD⟧. Plain words, platform-neutral." },
+      { do: "Read Inputs.", see: "Four: RENTAL.STATUS_CD, and CODE's CATEGORY, CODE and LABEL. Every column the rule reads is an input, so lineage shows CODE too." },
       { do: "Read the Note.", see: "«CODE holds every code list of the booking app; the category picks the right one.» This is why the filter on CATEGORY is in the rule." },
-      { do: "Look at the Status.", see: "`In review`: Alex rewrote the rule after the sign-off, and it waits for Sam's check. One of the example's deliberate gaps." },
+      { do: "Look at the Status.", see: "`In review`: after the sign-off Alex rewrote the rule and added CODE's columns as inputs, and it waits for Sam's check. One of the example's deliberate gaps." },
       { do: "Now click the line from DISTANCE_M to distance_km.", see: "A second transformation, of another kind: a unit conversion, ⟦DISTANCE_M / 1000.0⟧, already `Approved` by Sam Reviewer." },
       { do: "Open Topic: Direct copy and click Customer.created_at; then select Bike Model.bike_type on the overview.", see: "⟦CAST(CREATED_AT AS date)⟧, a timestamp into a date; and a third kind, decoding a one-letter code inside the rule: ⟦CASE TYPE WHEN 'E' THEN 'E-bike' ELSE 'Classic' END⟧." },
     ],
@@ -466,7 +480,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     notes: [
       { title: "A rule in one database's dialect.", text: "The logical model should stay platform-neutral: ⟦NVL⟧ or ⟦ISNULL⟧ ties it to Oracle or SQL Server. Say \"the first non-empty of A and B\", or use standard SQL such as ⟦COALESCE⟧." },
       { title: "A generic code table without its category.", text: "Decoding through CODE without ⟦CATEGORY = 'RENTAL_STATUS'⟧ matches the same code in every list. (The rule signed off in Stage 1 sign-off had exactly this gap; compare the baseline.)" },
-      { title: "A second column named only in the rule's text.", text: "If the rule reads CODE.LABEL but CODE is not an input, lineage and impact analysis miss it. Add every column you read under `Inputs`." },
+      { title: "A second column named only in the rule's text.", text: "If the rule reads CODE.LABEL but CODE is not an input, lineage and impact analysis miss it. Add every column you read under `Inputs`. (The mapping signed off in Stage 1 sign-off had exactly this gap: it read STATUS_CD alone; the live one reads CODE's three columns too.)" },
       { title: "A direct copy that changes type or unit.", text: "A datetime into a date, or metres into kilometres, is a transformation, even if the developer would do it without asking." },
     ],
     related: [
@@ -787,7 +801,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "scd", why: "what a dimension keeps" },
       { topic: "inputs", why: "feeding a star from the logical model" },
     ],
-    open: { canvas: "overview" },
+    open: { project: "g" },
   },
   {
     id: "m_infodoc",
@@ -827,7 +841,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "transform", why: "printed in the source-to-target" },
       { soon: "Documents and presets", why: "documents in full" },
     ],
-    open: { canvas: "overview" },
+    open: { home: "docs" },
   },
   {
     id: "m_baselines",
@@ -847,8 +861,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     walk: [
       { do: "Open the example on this topic.", see: "The `Baselines (1)` tab: Stage 1 sign-off, by Alex Modeller, «Signed off with the operations team on 8 December 2026.»" },
-      { do: "Compare it with Now.", see: "Three changes since the sign-off: Added, the attribute Customer.phone and the mapping CUSTOMER.PHONE → Customer.phone; Changed, the mapping RENTAL.STATUS_CD → Rental.status: «status: Approved → In review, rule (changed)»." },
-      { do: "Filter by \"status\".", see: "Only Rental.status's change: Alex rewrote its rule after the sign-off, so it went back to review." },
+      { do: "Compare it with Now.", see: "Three changes since the sign-off: Added, the attribute Customer.phone and the mapping CUSTOMER.PHONE → Customer.phone; Changed, the mapping into Rental.status: «status: Approved → In review, source columns: RENTAL.STATUS_CD → RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL, rule (changed)»." },
+      { do: "Filter by \"status\".", see: "Only Rental.status's change: after the sign-off Alex added CODE's columns as inputs and rewrote the rule, so it went back to review." },
       { do: "Look at the example's document.", see: "It was made from this baseline, so it does not show the three changes." },
     ],
     rules: [
@@ -867,7 +881,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { soon: "Statuses", why: "what In review after a sign-off means" },
       { soon: "Compare with now", why: "baselines in full" },
     ],
-    open: { canvas: "overview" },
+    open: { home: "baselines" },
   },
   {
     id: "m_infocatalog",
@@ -906,7 +920,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { soon: "Dependencies and lineage", why: "where a value comes from" },
       { soon: "The catalog entry", why: "InfoCatalog in full" },
     ],
-    open: { canvas: "overview" },
+    open: { catalog: { kind: "entity", key: "entity:customer" } },
   },
   {
     id: "m_foureyes",
@@ -950,7 +964,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { soon: "Roles", why: "Owner, Admin, Modeler, Reviewer, Reader" },
       { topic: "m_baselines", why: "what was signed off, and what changed since" },
     ],
-    open: { canvas: "overview" },
+    open: { canvas: "direct", select: { t: "map", key: "mapping:customer.PHONE>customer.phone" } },
   },
   {
     id: "m_dv2",
@@ -989,7 +1003,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { soon: "Classifications", why: "what the reading is built from" },
       { soon: "The Data Vault reading of a table", why: "the reading in full" },
     ],
-    open: { canvas: "overview" },
+    open: { canvas: "direct", select: { t: "table", key: "table:customer" } },
   },
 ];
 
@@ -1126,6 +1140,12 @@ export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; ti
     ],
   },
 };
+
+/** The key of the example's overview among the places: "Open the example" at the help page's foot (D-100). */
+export const EXAMPLE_OVERVIEW_PLACE = "@overview";
+
+/** The canvas a topic's place is on, by its key; null for a place that is no canvas (a home, the catalog). */
+export const topicCanvas = (topic: Pick<HelpTopic, "open">): string | null => ("canvas" in topic.open ? topic.open.canvas : null);
 
 /** The help slice that brings a topic still to come, by its title; null for a title `HELP_SOON` does not list. */
 export function soonSlice(title: string): string | null {

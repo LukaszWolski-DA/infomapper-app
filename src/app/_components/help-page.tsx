@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { HELP_CHAPTERS, HELP_SOON, HELP_TOPICS, helpTopic, soonSlice, type HelpChapter, type HelpRelated, type HelpTopic } from "@/domain/help/topics";
+import { EXAMPLE_OVERVIEW_PLACE, HELP_CHAPTERS, HELP_SOON, HELP_TOPICS, helpTopic, soonSlice, type HelpChapter, type HelpRelated, type HelpTopic } from "@/domain/help/topics";
 import { helpRuns } from "@/domain/help/inline";
 import type { HelpPlace } from "@/data/example/places";
 import { Button } from "@/ui/components/button";
@@ -137,10 +137,10 @@ function HelpOverlay({ topic, places, example }: { topic: HelpTopic; places: Rea
               ))}
             </div>
           ))}
-          {!example && places.a_orgs && (
+          {!example && places[EXAMPLE_OVERVIEW_PLACE] && (
             <div className="mx-2 mt-5 flex flex-col items-start gap-2 rounded-md border border-dashed border-im-line p-2.5 text-small text-im-ink-2" data-testid="help-example-box">
               {HELP_TEXTS.exampleBox}
-              <Button size="sm" onClick={() => open({ href: places.a_orgs!.href, where: "" })} data-testid="button-help-open-example">
+              <Button size="sm" onClick={() => open(places[EXAMPLE_OVERVIEW_PLACE]!)} data-testid="button-help-open-example">
                 {EXAMPLE_WINDOW_TEXTS.openExample}
               </Button>
             </div>

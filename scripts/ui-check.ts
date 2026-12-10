@@ -28,7 +28,7 @@ import { addNewestDemoData } from "../src/compose/seed";
 import { addWideBus } from "../src/modules/infocube/data/wide-bus";
 import { resetDevData } from "../src/data/local/dev-data";
 import { SEED_IDS } from "../src/data/local/seed";
-import { helpPlaces } from "../src/data/example/places";
+import { EXAMPLE_OVERVIEW_PLACE, helpPlaces } from "../src/data/example/places";
 import { uuidv7 } from "../src/domain/ids";
 import { DICTIONARY_DEFAULTS, OVERVIEW_DEFAULTS, READINESS_DEFAULTS } from "../src/modules/infodocumenter/domain/sections";
 import type { DevDb } from "../src/data/local/schema";
@@ -367,7 +367,7 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.getByTestId("popover-help-term").waitFor();
       },
     },
-    { id: "example-overview", path: EXAMPLE_PLACES.a_orgs!.href, ready: NODE },
+    { id: "example-overview", path: EXAMPLE_PLACES[EXAMPLE_OVERVIEW_PLACE]!.href, ready: NODE },
     { id: "example-term", path: EXAMPLE_PLACES.direct!.href, ready: NODE },
     ...(ids.nowhereColumn ? [{ id: "canvas-column-nowhere", path: `${canvas}?row=${ids.nowhereColumn}`, ready: NODE }] : []),
     ...(ids.note ? [{ id: "canvas-note", path: `${canvas}?note=${ids.note}`, ready: NODE }] : []),

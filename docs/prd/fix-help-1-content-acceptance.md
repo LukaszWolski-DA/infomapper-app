@@ -526,3 +526,24 @@ mapping reads them").
 related topics, the app's words; `inline.test.ts`); `ui:check` of the help page (a guide), a term (Direct copy, with its
 figure) and a module (Baselines, a new screen `help-module`) at 1,280, 1,440 and 1,920 px, light and dark: 18 views,
 0 findings, 0 text under 12 px; `e2e/slice-48` locally: 36 passed, 1 skipped (SCREENS only). No full run in this step.
+
+## 15. Step 3 accepted; the status rule's inputs (10 December 2026)
+
+Step 3 accepted by Łukasz, with the related topics' reasons as written.
+
+**Decision (Łukasz, 10 December 2026): option 1.** The live mapping RENTAL.STATUS_CD → Rental.status gets CODE.CATEGORY,
+CODE.CODE and CODE.LABEL as inputs besides STATUS_CD, still In review, changed by Alex after the sign-off. The baseline
+Stage 1 sign-off keeps the old version: STATUS_CD its only input, the rule without the category filter. Compare with Now
+shows that mapping's inputs and rule changed. D2 (its walk-through and third common mistake) and M3 follow.
+
+**Built:** `REWRITTEN_AFTER_SIGN_OFF.addedInputs` (`src/data/example/seed.ts`: three inputs at `EXAMPLE_CHANGED_AT`, by
+Alex), the baseline without them (`addExampleBaseline`), both committed files rebuilt. Compare with Now now says, for the
+mapping (its item named by all four inputs, "RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL → Rental.status"):
+«status: Approved → In review, source columns: RENTAL.STATUS_CD → RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL,
+rule (changed)». D2's walk-through gains "Read Inputs" (four), its Status line and third mistake name the change; M3's
+steps 2 and 3 quote Compare.
+
+**What relied on the gap:** `tests/example-seed.test.ts`'s deliberate gaps (CODE's three columns as unread; now none, and
+the status mapping's line names its four inputs) and the baseline test (the changed fields now `status`,
+`source_columns`, `rule`); `docs/help/README.md`'s list of deliberate gaps. No topic and no e2e spec named it. D-100's text
+("the CODE table's columns no mapping reads") gets a note at the closing.
