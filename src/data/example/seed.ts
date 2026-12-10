@@ -1,9 +1,12 @@
 // The help's example, InfoMapper's part (slice 48, step 2a; prototype 13b's `bikeModel()`): the organization "Example",
-// the workspace "Example – Bike rental" (four-eyes on, Data Vault 2.0 mode off), its two made-up people, the logical
-// model (four concepts, five entities with their keys, foreign key copies and one calculated attribute), the sources
+// the workspace "Example – Bike rental" (four-eyes on; Data Vault 2.0 mode on since fix/help-1-content), its two made-up
+// people, the logical model (four concepts, five entities with their keys, business keys, foreign key copies and one
+// calculated attribute), the sources
 // BOOKING and FLEET with their classifications and two declared keys, the mappings (written by Alex Modeller, the approved
 // ones approved by Sam Reviewer), the requirements BR-1 to BR-3, the four "Learn: …" projects and their canvases with the
-// logical, source and requirement cards in one row (H3.1). InfoCube's part is `addExampleStar`
+// logical, source and requirement cards in one row (H3.1). Fix/help-1-content: Customer.phone with its mapping and
+// Rental.status's rewritten rule are Alex's changes after the baseline "Stage 1 sign-off" (`EXAMPLE_CHANGED_AT`; the
+// baseline itself is `addExampleBaseline`, `src/compose/example-seed.ts`). InfoCube's part is `addExampleStar`
 // (`src/modules/infocube/data/example.ts`); `buildExampleDb` (`src/compose/example-seed.ts`) joins them.
 //
 // The viewer is not in the seed: every signed-in person reads the example as a Reader, added when it is read (step 2b).
@@ -15,27 +18,32 @@ import { plainTextPair } from "@/domain/model/plain-text";
 import type { BuiltinStereotypeCode } from "@/domain/model/stereotypes";
 import type { DevDb } from "../local/schema";
 import { addBuiltinClassifications, addBuiltinStereotypes, addSeedClassificationLink } from "../local/seed-model";
-import { EXAMPLE_APPROVED_AT, EXAMPLE_AT, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId, type ExampleCanvas, type ExampleProject } from "./ids";
+import { EXAMPLE_APPROVED_AT, EXAMPLE_AT, EXAMPLE_CHANGED_AT, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId, type ExampleCanvas, type ExampleProject } from "./ids";
 
 const AT = EXAMPLE_AT;
 const ALEX = EXAMPLE_PEOPLE.alex.id;
 const SAM = EXAMPLE_PEOPLE.sam.id;
 const WS = EXAMPLE_IDS.workspace;
 
-type Flags = string; // "PK", "FK", "PII", "BK", "TECH", and "NN" (a column marked Not needed), combined with spaces
+type Flags = string; // "PK", "FK", "PII", "BK" (a column's classification, an attribute's flag), "TECH", and "NN" (a column marked Not needed), combined with spaces
 const has = (flags: Flags | undefined, flag: string) => (flags ?? "").split(" ").includes(flag);
 
 /** A row's standard columns, written by Alex (or `by`). */
-const std = (key: string, by: string = ALEX) => ({
+const std = (key: string, by: string = ALEX, at: string = AT) => ({
   id: exampleId(key),
   workspace_id: WS,
   version: 1,
-  created_at: AT,
+  created_at: at,
   created_by: by,
-  updated_at: AT,
+  updated_at: at,
   updated_by: by,
   deleted_at: null,
 });
+
+/** What Alex added after the baseline "Stage 1 sign-off" (B1): Customer.phone and its mapping, at `EXAMPLE_CHANGED_AT`. */
+export const ADDED_AFTER_SIGN_OFF = { attribute: "attribute:customer.phone", mapping: "mapping:customer.PHONE>customer.phone" } as const;
+/** The mapping whose rule Alex rewrote after the sign-off, and its rule as it was signed off (without the category filter). */
+export const REWRITTEN_AFTER_SIGN_OFF = { mapping: "mapping:rental.STATUS_CD>rental.status", rule: "The LABEL from CODE where CODE = STATUS_CD" } as const;
 
 const CONCEPTS: [key: string, name: string, color: string, description: string][] = [
   ["cust", "Customer", "#2F7DD1", "People who rent bikes: their account and contact data."],
@@ -54,12 +62,12 @@ const ENTITIES: [key: string, concept: string, name: string, stereotype: Builtin
 
 /** The prototype's attributes, its types in the app's words (Integer → integer, Date → date, …). */
 const ATTRIBUTES: Record<string, [name: string, type: LogicalType, flags?: Flags][]> = {
-  customer: [["customer_id", "integer", "PK"], ["customer_number", "string"], ["first_name", "string", "PII"], ["last_name", "string", "PII"], ["email", "string", "PII"], ["phone", "string", "PII"], ["home_district", "string"], ["created_at", "date"]],
-  station: [["station_id", "integer", "PK"], ["station_code", "string"], ["station_name", "string"], ["district", "string"]],
-  bikemodel: [["model_code", "string", "PK"], ["model_name", "string"], ["bike_type", "string"]],
-  bike: [["serial_number", "string", "PK"], ["model_code", "string", "FK"], ["purchase_date", "date"]],
+  customer: [["customer_id", "integer", "PK"], ["customer_number", "string", "BK"], ["first_name", "string", "PII"], ["last_name", "string", "PII"], ["email", "string", "PII"], ["phone", "string", "PII"], ["home_district", "string"], ["created_at", "date"]],
+  station: [["station_id", "integer", "PK"], ["station_code", "string", "BK"], ["station_name", "string"], ["district", "string"]],
+  bikemodel: [["model_code", "string", "PK BK"], ["model_name", "string"], ["bike_type", "string"]],
+  bike: [["serial_number", "string", "PK BK"], ["model_code", "string", "FK"], ["purchase_date", "date"]],
   rental: [
-    ["rental_id", "integer", "PK"], ["rental_number", "string"], ["customer_id", "integer", "FK"], ["serial_number", "string", "FK"], ["start_station_id", "integer", "FK"], ["end_station_id", "integer", "FK"],
+    ["rental_id", "integer", "PK"], ["rental_number", "string", "BK"], ["customer_id", "integer", "FK"], ["serial_number", "string", "FK"], ["start_station_id", "integer", "FK"], ["end_station_id", "integer", "FK"],
     ["start_time", "datetime"], ["end_time", "datetime"], ["duration_min", "integer"], ["price", "decimal"], ["distance_km", "decimal"], ["status", "string"],
   ],
 };
@@ -211,7 +219,7 @@ export function addExampleModel(db: DevDb): void {
     client_name: "Example",
     description: "The help's example: one bike rental model, the same for everyone and read-only. It grows with the app.",
     doc_language: "en",
-    dv2_mode: false,
+    dv2_mode: true,
     four_eyes: true,
     infocube: false,
     infodoc: false,
@@ -244,8 +252,9 @@ export function addExampleModel(db: DevDb): void {
     db.entity.push({ ...std(`entity:${key}`), concept_id: id(`concept:${concept}`), name, alias: null, model_level: "logical", stereotype, definition_html: text.html, definition_text: text.text });
     ATTRIBUTES[key]!.forEach(([attr, type, flags], i) => {
       const definition = plainTextPair(ATTRIBUTE_DEFINITIONS[`${key}.${attr}`]);
+      const attributeKey = `attribute:${key}.${attr}`;
       db.attribute.push({
-        ...std(`attribute:${key}.${attr}`),
+        ...std(attributeKey, ALEX, attributeKey === ADDED_AFTER_SIGN_OFF.attribute ? EXAMPLE_CHANGED_AT : AT),
         entity_id: id(`entity:${key}`),
         name: attr,
         alias: null,
@@ -257,7 +266,7 @@ export function addExampleModel(db: DevDb): void {
         type_scale: null,
         is_primary_key: has(flags, "PK"),
         is_foreign_key: has(flags, "FK"),
-        is_business_key: false,
+        is_business_key: has(flags, "BK"),
         is_pii: has(flags, "PII"),
         is_nullable: !has(flags, "PK") && !has(flags, "FK"),
         definition_html: definition.html,
@@ -334,9 +343,13 @@ export function addExampleModel(db: DevDb): void {
     const key = `mapping:${table}.${column}>${entity}.${attr}`;
     const text = plainTextPair(note);
     const approved = status === "approved";
+    const added = key === ADDED_AFTER_SIGN_OFF.mapping;
+    // approved by Sam, then the rule rewritten by Alex after the sign-off: back to review (D-51), its third version
+    const rewritten = key === REWRITTEN_AFTER_SIGN_OFF.mapping ? { version: 3, updated_at: EXAMPLE_CHANGED_AT, updated_by: ALEX } : {};
     db.mapping.push({
-      ...std(key),
+      ...std(key, ALEX, added ? EXAMPLE_CHANGED_AT : AT),
       ...(approved ? { version: 2, updated_at: EXAMPLE_APPROVED_AT, updated_by: SAM } : {}),
+      ...rewritten,
       attribute_id: id(`attribute:${entity}.${attr}`),
       kind: rule ? "transform" : "direct",
       rule_expression: rule ?? null,
@@ -347,7 +360,7 @@ export function addExampleModel(db: DevDb): void {
       approved_at: approved ? EXAMPLE_APPROVED_AT : null,
       review_reason: null,
     });
-    db.mapping_input.push({ ...std(`${key}#0`), mapping_id: id(key), source_column_id: id(`column:${table}.${column}`), sort_order: 0 });
+    db.mapping_input.push({ ...std(`${key}#0`, ALEX, added ? EXAMPLE_CHANGED_AT : AT), mapping_id: id(key), source_column_id: id(`column:${table}.${column}`), sort_order: 0 });
   }
 
   for (const [key, from, to, label, fromRole] of RELATIONSHIPS) {

@@ -5,11 +5,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { exampleGaps } from "@/compose/example-gaps";
-import { buildExampleDb, EXAMPLE_DB_FILE, exampleDbText } from "@/compose/example-seed";
-import { EXAMPLE_IDS, EXAMPLE_PEOPLE } from "@/data/example/ids";
+import { buildExample, buildExampleDb, EXAMPLE_BASELINES_FILE, EXAMPLE_DB_FILE, exampleBaselinesText, exampleDbText } from "@/compose/example-seed";
+import { baselineContentOfRows } from "@/compose/baselines";
+import { compareBaselines } from "@/domain/baseline/compare";
+import { baselineSummary } from "@/domain/baseline/content";
+import { EXAMPLE_BASELINE, EXAMPLE_CHANGED_AT, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId } from "@/data/example/ids";
 import { lastContentEditor } from "@/domain/model/mapping-rules";
 
-const db = buildExampleDb();
+const { db, baselines } = buildExample();
 const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
 const { alex, sam } = EXAMPLE_PEOPLE;
 
@@ -17,6 +20,8 @@ describe("the example's seed", () => {
   it("is the committed file (run npm run example:build after changing the seed)", () => {
     const committed = readFileSync(path.resolve(EXAMPLE_DB_FILE), "utf8").replace(/\r\n/g, "\n");
     expect(committed).toBe(exampleDbText(db));
+    const contents = readFileSync(path.resolve(EXAMPLE_BASELINES_FILE), "utf8").replace(/\r\n/g, "\n");
+    expect(contents).toBe(exampleBaselinesText(baselines));
   });
 
   it("builds the same rows every time (fixed ids and times)", () => {
@@ -29,12 +34,42 @@ describe("the example's seed", () => {
     for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 
-  it("is one workspace of its own organization: four-eyes on, InfoCube on with its licence, Data Vault 2.0 mode off", () => {
+  it("is one workspace of its own organization: four-eyes on, InfoCube and InfoDocumenter on with their licences, Data Vault 2.0 mode on", () => {
     expect(db.organization.map((o) => [o.id, o.name])).toEqual([[EXAMPLE_IDS.organization, "Example"]]);
     expect(db.workspace).toHaveLength(1);
     const [w] = db.workspace;
-    expect(w).toMatchObject({ id: EXAMPLE_IDS.workspace, name: "Example – Bike rental", four_eyes: true, infocube: true, infodoc: false, dv2_mode: false, catalog_shown: false, archived_at: null, doc_language: "en" });
-    expect(db.organization_licence.map((l) => l.module)).toEqual(["infocube"]);
+    expect(w).toMatchObject({ id: EXAMPLE_IDS.workspace, name: "Example – Bike rental", four_eyes: true, infocube: true, infodoc: true, dv2_mode: true, catalog_shown: false, archived_at: null, doc_language: "en" });
+    expect(db.organization_licence.map((l) => l.module)).toEqual(["infocube", "infodoc"]);
+  });
+
+  // fix/help-1-content, decision (a) 1 and B5
+  it("flags the business keys whose source columns are classified Business key", () => {
+    const names = db.attribute.filter((a) => a.is_business_key).map((a) => `${db.entity.find((e) => e.id === a.entity_id)!.name}.${a.name}`);
+    expect(names.sort()).toEqual(["Bike Model.model_code", "Bike.serial_number", "Customer.customer_number", "Rental.rental_number", "Station.station_code"]);
+  });
+
+  // fix/help-1-content, decision (a) 2 and B1
+  it("holds the baseline Stage 1 sign-off, taken before Alex's two changes: Customer.phone added, Rental.status's rule rewritten", () => {
+    expect(db.baseline.map((b) => [b.name, b.created_by, b.created_at, b.note])).toEqual([[EXAMPLE_BASELINE.name, alex.id, EXAMPLE_BASELINE.at, EXAMPLE_BASELINE.note]]);
+    const content = baselines[db.baseline[0]!.id]!;
+    expect(db.baseline[0]).toMatchObject(baselineSummary(content));
+    const changes = compareBaselines(content, baselineContentOfRows(db, EXAMPLE_IDS.workspace)!);
+    expect(changes.map((c) => [c.kind, c.change, c.label])).toEqual([
+      ["attribute", "added", "Customer.phone"],
+      ["mapping", "added", "CUSTOMER.PHONE → Customer.phone"],
+      ["mapping", "changed", "RENTAL.STATUS_CD → Rental.status"],
+    ]);
+    const status = db.mapping.find((m) => m.id === exampleId("mapping:rental.STATUS_CD>rental.status"))!;
+    expect(status).toMatchObject({ status: "review", approved_by: null, updated_by: alex.id, updated_at: EXAMPLE_CHANGED_AT, version: 3 });
+    expect(content.model.mappings.find((m) => m.id === status.id)).toMatchObject({ status: "approved", approved_by: sam.id, rule_expression: "The LABEL from CODE where CODE = STATUS_CD" });
+    expect(db.attribute.find((a) => a.id === exampleId("attribute:customer.phone"))).toMatchObject({ created_at: EXAMPLE_CHANGED_AT, created_by: alex.id });
+  });
+
+  // fix/help-1-content, decision (a) 3
+  it("holds one shared document, Data dictionary for the business, by Alex, on the baseline", () => {
+    expect(db.document_definition.map((d) => [d.name, d.author_id, d.shared, d.preset, d.source_kind, d.baseline_id])).toEqual([
+      ["Data dictionary for the business", alex.id, true, "dictionary", "baseline", db.baseline[0]!.id],
+    ]);
   });
 
   it("has the two made-up people on example.com: Alex Modeller a Modeler, Sam Reviewer a Reviewer; no viewer", () => {
