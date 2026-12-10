@@ -6,6 +6,7 @@ import path from "node:path";
 import { test } from "@playwright/test";
 import { PEOPLE, signIn, workspaceId } from "./helpers";
 
+import { chooseOption } from "../choose";
 const LOCAL = ["localhost", "127.0.0.1", "::1", "[::1]"];
 const writesHere = (() => {
   const url = process.env.INFOMAPPER_DATABASE_URL;
@@ -23,7 +24,7 @@ test("slice 33 screens (online)", async ({ page, browser }) => {
   await page.goto(`/w/${ws}?tab=people`);
   const box = page.getByTestId("box-invite-person");
   await box.getByTestId("input-invite-email").fill(`jan.kowalski.${Date.now()}@example.com`);
-  await box.getByTestId("select-invite-role").selectOption("reviewer");
+  await chooseOption(box.getByTestId("select-invite-role"), "reviewer");
   await box.getByTestId("button-create-invitation").click();
   const dialog = page.getByTestId("dialog-link");
   await dialog.waitFor();

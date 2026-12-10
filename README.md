@@ -145,6 +145,12 @@ the mark "Catalog" in the results and a Catalog section in an item's Markdown.
 Slice 43 gives a concept its definition (D-95): written from the concept's ⋯ menu in the Model tab in the shared rich
 text dialog, one Undo step; the tooltip on the concept's name; InfoDocumenter's Model overview and data dictionary print
 it, and Model readiness's first check lists the concepts without one; InfoCatalog shows it as a concept's Definition.
+Slice 49 is Design 3 (D-102, D-103, AD-47): one drop-down for every list (descriptions, colour squares, search by name),
+segments for small fixed choices; denser details panels with a head (the kind and the name) and ‹ › that step back and
+forward through what you selected, also across canvases; the object browser's tabs in one row with "More ▾", tree heads
+and one fold toggle; one path at the top, ending where you are, and no crumbs under it; the homes' Settings in one
+column and the project home with Canvases first and compact checks; the bus matrix on the whole screen; and no text
+under 12 px, measured by `npm run ui:check`.
 Acceptance:
 [slice 0](docs/prd/slice-00-acceptance.md), [slice 1a](docs/prd/slice-01a-acceptance.md),
 [slice 1b](docs/prd/slice-01b-acceptance.md), [slice 2a](docs/prd/slice-02a-acceptance.md),
@@ -152,7 +158,7 @@ Acceptance:
 [slice 2c](docs/prd/slice-02c-acceptance.md), [slice 3a](docs/prd/slice-03a-acceptance.md), [slice 3b](docs/prd/slice-03b-acceptance.md), [slice 4a](docs/prd/slice-04a-acceptance.md), [slice 4p](docs/prd/slice-04p-acceptance.md), [slice 4b-1](docs/prd/slice-04b1-acceptance.md), [slice 4b-2](docs/prd/slice-04b2-acceptance.md), [slice 5a](docs/prd/slice-05a-acceptance.md), [slice 6a](docs/prd/slice-06a-acceptance.md), [slice 6b](docs/prd/slice-06b-acceptance.md), [slice 7a](docs/prd/slice-07a-acceptance.md), [slice 7b](docs/prd/slice-07b-acceptance.md), [slice 7c](docs/prd/slice-07c-acceptance.md), [slice 8](docs/prd/slice-08-acceptance.md), [slice 9](docs/prd/slice-09-acceptance.md), [slice 10a](docs/prd/slice-10a-acceptance.md), [slice 10b](docs/prd/slice-10b-acceptance.md), [slice 10c](docs/prd/slice-10c-acceptance.md), [slice 11](docs/prd/slice-11-acceptance.md), [slice 12a](docs/prd/slice-12a-acceptance.md), [slice 12b](docs/prd/slice-12b-acceptance.md), [slice 13](docs/prd/slice-13-acceptance.md), [slice 14a](docs/prd/slice-14a-acceptance.md), [slice 14b](docs/prd/slice-14b-acceptance.md), [slice 15](docs/prd/slice-15-acceptance.md) (15a to 15d), [slice 16](docs/prd/slice-16-acceptance.md), [slice 17](docs/prd/slice-17-acceptance.md), [slice 18](docs/prd/slice-18-acceptance.md), [slice 19](docs/prd/slice-19-acceptance.md), [slice 20](docs/prd/slice-20-acceptance.md), [slice 21](docs/prd/slice-21-acceptance.md), [slice 22](docs/prd/slice-22-acceptance.md), [slice 23](docs/prd/slice-23-acceptance.md), [slice 24](docs/prd/slice-24-acceptance.md), [slice 25](docs/prd/slice-25-acceptance.md), [slice 26](docs/prd/slice-26-acceptance.md), [slice 27](docs/prd/slice-27-acceptance.md), [slice 28](docs/prd/slice-28-acceptance.md), [slice 29](docs/prd/slice-29-acceptance.md), [slice 30](docs/prd/slice-30-acceptance.md), [slice 31](docs/prd/slice-31-acceptance.md), [slice 32](docs/prd/slice-32-acceptance.md), [slice 33](docs/prd/slice-33-acceptance.md), [slice 34](docs/prd/slice-34-acceptance.md), [slice 35](docs/prd/slice-35-acceptance.md), [slice 36](docs/prd/slice-36-acceptance.md), [slice 37](docs/prd/slice-37-acceptance.md),
 [slice 38](docs/prd/slice-38-acceptance.md), [slice 39](docs/prd/slice-39-acceptance.md),
 [slice 40](docs/prd/slice-40-acceptance.md), [slice 41](docs/prd/slice-41-acceptance.md), [slice 42](docs/prd/slice-42-acceptance.md),
-[slice 43](docs/prd/slice-43-acceptance.md).
+[slice 43](docs/prd/slice-43-acceptance.md), [slice 49](docs/prd/slice-49-acceptance.md).
 
 ## Getting started
 

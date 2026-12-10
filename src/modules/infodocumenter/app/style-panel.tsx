@@ -117,13 +117,16 @@ export function StylePanel({
         {(f) => (
         <Choice version={version} stored={style.language ?? workspaceLanguage} save={(v) => save({ language: v })}>
           {(value, pick) => (
-            <Select id={f.id} aria-describedby={f.hintId} data-testid="select-style-language" value={value} disabled={readOnly} onChange={(e) => pick(e.currentTarget.value as DocLanguage)} className={selectClass}>
-              {(Object.keys(T.languages) as DocLanguage[]).map((l) => (
-                <option key={l} value={l}>
-                  {T.languages[l]}
-                </option>
-              ))}
-            </Select>
+            // slice 49 (S49-01): a fixed choice of three as segments
+            <Seg
+              testId="seg-style-language"
+              labelledBy={f.labelId}
+              describedBy={f.hintId}
+              value={value}
+              disabled={readOnly}
+              onChange={(v) => pick(v)}
+              options={(Object.keys(T.languages) as DocLanguage[]).map((l) => [l, T.languages[l]] as const)}
+            />
           )}
         </Choice>
         )}
@@ -171,13 +174,16 @@ export function StylePanel({
         {(f) => (
         <Choice version={version} stored={style.keepRows} save={(v) => save({ keepRows: v })}>
           {(value, pick) => (
-            <Select id={f.id} aria-describedby={f.hintId} data-testid="select-style-keepRows" value={value} disabled={readOnly} onChange={(e) => pick(Number(e.currentTarget.value) as DocumentStyle["keepRows"])} className={selectClass}>
-              {KEEP_ROWS.map((n) => (
-                <option key={n} value={n}>
-                  {T.keepRowsChoices[n]}
-                </option>
-              ))}
-            </Select>
+            <Select
+              id={f.id}
+              aria-describedby={f.hintId}
+              data-testid="select-style-keepRows"
+              value={String(value)}
+              disabled={readOnly}
+              onValueChange={(v) => pick(Number(v) as DocumentStyle["keepRows"])}
+              className={selectClass}
+              options={KEEP_ROWS.map((n) => ({ value: String(n), label: T.keepRowsChoices[n] ?? String(n) }))}
+            />
           )}
         </Choice>
         )}
@@ -186,13 +192,16 @@ export function StylePanel({
         {(f) => (
         <Choice version={version} stored={style.smallestPt} save={(v) => save({ smallestPt: v })}>
           {(value, pick) => (
-            <Select id={f.id} aria-describedby={f.hintId} data-testid="select-style-smallestPt" value={value} disabled={readOnly} onChange={(e) => pick(Number(e.currentTarget.value) as DocumentStyle["smallestPt"])} className={selectClass}>
-              {SMALLEST_PT.map((n) => (
-                <option key={n} value={n}>
-                  {n} pt
-                </option>
-              ))}
-            </Select>
+            // slice 49 (S49-01): a fixed choice of four as segments
+            <Seg
+              testId="seg-style-smallestPt"
+              labelledBy={f.labelId}
+              describedBy={f.hintId}
+              value={String(value)}
+              disabled={readOnly}
+              onChange={(v) => pick(Number(v) as DocumentStyle["smallestPt"])}
+              options={SMALLEST_PT.map((n) => [String(n), `${n} pt`] as const)}
+            />
           )}
         </Choice>
         )}
@@ -202,7 +211,7 @@ export function StylePanel({
           <div key={k}>
             <Check version={version} testId={`check-style-${k}`} label={label} stored={style[k]} disabled={readOnly} onSave={(v) => save({ [k]: v })} />
             {hints[k] && (
-              <div className="ml-6 mt-0.5 text-[11.5px] text-im-ink-3" data-testid={`hint-style-${k}`}>
+              <div className="ml-6 mt-0.5 text-[12px] text-im-ink-3" data-testid={`hint-style-${k}`}>
                 {hints[k]}
               </div>
             )}
@@ -230,7 +239,7 @@ export function StylePanel({
           )}
         </Field>
       ))}
-      <p className="m-0 mt-2 text-[11.5px] text-im-ink-3">{T.fieldsHint}</p>
+      <p className="m-0 mt-2 text-[12px] text-im-ink-3">{T.fieldsHint}</p>
       </Fold>
     </div>
   );

@@ -237,12 +237,12 @@ function Row({ c, onRemove, ...p }: ConventionsProps & { c: Classification; onRe
             <span data-testid="classification-name">{c.name}</span>
           )}
           {dv && (
-            <span className="whitespace-nowrap rounded-lg bg-im-hover px-1.5 text-[10.5px] text-im-ink-2" data-testid="chip-data-vault">
+            <span className="whitespace-nowrap rounded-lg bg-im-hover px-1.5 text-[12px] text-im-ink-2" data-testid="chip-data-vault">
               Data Vault 2.0{p.dataVault ? "" : " · hidden while the mode is off"}
             </span>
           )}
           {!isBuiltin(c) && (
-            <span className="whitespace-nowrap rounded-lg bg-im-logical-soft px-1.5 text-[10.5px] text-im-logical" data-testid="chip-own">
+            <span className="whitespace-nowrap rounded-lg bg-im-logical-soft px-1.5 text-[12px] text-im-logical" data-testid="chip-own">
               own
             </span>
           )}
@@ -268,7 +268,7 @@ function Row({ c, onRemove, ...p }: ConventionsProps & { c: Classification; onRe
           key={fieldKey(c.id, "definition")}
           version={c.version}
           value={c.definition ?? ""}
-          rows={2}
+          grow
           readOnly={!p.editable}
           placeholder={p.editable ? "What it means, when to use it" : undefined}
           aria-label="Definition"

@@ -26,6 +26,17 @@ export const C360_HOME = `/w/${RETAIL}/p/${C360}`;
 export const checksSection = (page: Page) => page.getByTestId("section-checks");
 export const checkGroup = (page: Page, id: string) => checksSection(page).locator(`[data-testid="check-group"][data-group="${id}"]`);
 export const checkLines = (page: Page, id: string) => checkGroup(page, id).getByTestId("check-line");
+/**
+ * Slice 49 (S49-04, T6): a group of Model checks or Model consistency is one line until opened (High open at first);
+ * opens the group when it is shut, so its lines can be clicked.
+ */
+export async function openGroup(group: Locator): Promise<void> {
+  // a click before the page has hydrated is lost: try again until the group shows open
+  await expect(async () => {
+    if ((await group.getAttribute("data-open")) !== "true") await group.getByTestId("check-fold").click();
+    await expect(group).toHaveAttribute("data-open", "true", { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+}
 /** Each group's id and count, in the order shown. */
 export const groupCounts = (page: Page): Promise<[string, number][]> =>
   checksSection(page)

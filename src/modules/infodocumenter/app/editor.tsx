@@ -483,25 +483,16 @@ export function DocumentEditor(props: EditorProps) {
         <Select
           size="sm"
           aria-label="Preview pages"
-          title={PREVIEW_TEXTS.modeTitle}
           data-testid="select-preview-mode"
           value={mode}
-          onChange={(e) => setMode(e.currentTarget.value as PreviewMode)}
+          fit
+          onValueChange={(v) => setMode(v as PreviewMode)}
           className={selectClass}
-        >
-          {PREVIEW_TEXTS.modes.map(([v, label]) => (
-            <option key={v} value={v}>
-              {label}
-            </option>
-          ))}
-        </Select>
-        <Select size="sm" aria-label="Preview zoom" data-testid="select-preview-zoom" value={zoom} onChange={(e) => setZoom(e.currentTarget.value as PreviewZoom)} className={selectClass}>
-          {PREVIEW_TEXTS.zooms.map(([v, label]) => (
-            <option key={v} value={v}>
-              {label}
-            </option>
-          ))}
-        </Select>
+          // slice 49 (B3): each mode's line from what was the field's title
+          options={PREVIEW_TEXTS.modes.map(([value, label]) => ({ value, label, description: PREVIEW_TEXTS.modeDescriptions[value] }))}
+        />
+        {/* slice 49 (B3): a fixed choice of three as segments */}
+        <Seg testId="seg-preview-zoom" ariaLabel="Preview zoom" value={zoom} onChange={setZoom} options={PREVIEW_TEXTS.zooms} />
         {/* slice 36 (B3.5, F17): nothing is printed or exported from a baseline that is gone, nor before the source's model came */}
         <button
           type="button"
@@ -554,9 +545,9 @@ export function DocumentEditor(props: EditorProps) {
             className={`${rowClass} block w-full text-left`}
           >
             <b className="block text-[13px]">Document</b>
-            <span className="text-[11.5px] text-im-ink-3">{EDITOR_TEXTS.documentLine}</span>
+            <span className="text-[12px] text-im-ink-3">{EDITOR_TEXTS.documentLine}</span>
           </button>
-          <h3 className="mb-1 mt-3.5 px-1 text-[11.5px] font-semibold uppercase tracking-wide text-im-ink-3">{EDITOR_TEXTS.sections}</h3>
+          <h3 className="mb-1 mt-3.5 px-1 text-[12px] font-semibold uppercase tracking-wide text-im-ink-3">{EDITOR_TEXTS.sections}</h3>
           {doc.sections.map((s, i) => (
             <SectionRow
               key={s.id}
@@ -593,7 +584,7 @@ export function DocumentEditor(props: EditorProps) {
                     >
                       <b className="text-[12.5px]">{sectionName(t.type, t.name)}</b>
                       {t.module && <Chip>{t.module}</Chip>}
-                      <span className="block text-[11.5px] text-im-ink-3">{t.available || !t.module ? t.description : EDITOR_TEXTS.offLine(t.module)}</span>
+                      <span className="block text-[12px] text-im-ink-3">{t.available || !t.module ? t.description : EDITOR_TEXTS.offLine(t.module)}</span>
                     </button>
                   ))}
                 </div>
@@ -769,21 +760,14 @@ function ModelState({
           data-testid="select-model-state"
           value={value}
           disabled={disabled}
-          onChange={(e) => choice.choose(e.currentTarget.value)}
+          onValueChange={(v) => choice.choose(v)}
           className="px-2"
-        >
-          {gone && (
-            <option value="" disabled data-testid="option-source-gone">
-              {EDITOR_TEXTS.goneOption}
-            </option>
-          )}
-          <option value="live">{EDITOR_TEXTS.modelState}</option>
-          {baselines.map((b) => (
-            <option key={b.id} value={b.id}>
-              {EDITOR_TEXTS.baselineOption(b.name, minute(b.created_at))}
-            </option>
-          ))}
-        </Select>
+          options={[
+            ...(gone ? [{ value: "", label: EDITOR_TEXTS.goneOption, disabled: true }] : []),
+            { value: "live", label: EDITOR_TEXTS.modelState },
+            ...baselines.map((b) => ({ value: b.id, label: EDITOR_TEXTS.baselineOption(b.name, minute(b.created_at)) })),
+          ]}
+        />
       )}
     </Field>
   );
@@ -845,12 +829,12 @@ function SectionRow({
       </span>
       {type?.module && <Chip>{type.module}</Chip>}
       {off && (
-        <span className="rounded bg-im-warn-soft px-1.5 text-[11px] text-im-warn" title={EDITOR_TEXTS.off(type.module ?? "")} data-testid="tag-section-off">
+        <span className="rounded bg-im-warn-soft px-1.5 text-[12px] text-im-warn" title={EDITOR_TEXTS.off(type.module ?? "")} data-testid="tag-section-off">
           off
         </span>
       )}
       {!type && (
-        <span className="text-[11px] text-im-ink-3" title={EDITOR_TEXTS.unknown}>
+        <span className="text-[12px] text-im-ink-3" title={EDITOR_TEXTS.unknown}>
           ?
         </span>
       )}
@@ -956,7 +940,7 @@ function SectionPanel({
         sizeTexts={{ sizes: FIGURE_TEXTS.sizes, orientations: FIGURE_TEXTS.orientations }}
       />
     );
-  else if (type.note) body = <p className="m-0 mt-3 text-[11.5px] text-im-ink-3">{type.note}</p>;
+  else if (type.note) body = <p className="m-0 mt-3 text-[12px] text-im-ink-3">{type.note}</p>;
   const name = type ? sectionName(type.type, type.name) : s.type;
   return (
     <div data-testid="panel-section" data-section={s.type}>
@@ -964,7 +948,7 @@ function SectionPanel({
         {name}
         {type?.module && <Chip>{type.module}</Chip>}
       </h3>
-      {type && <p className="m-0 mt-1 text-[11.5px] text-im-ink-3">{type.description}</p>}
+      {type && <p className="m-0 mt-1 text-[12px] text-im-ink-3">{type.description}</p>}
       {/* the type's own options first (slice 28, finding 11); a double-click focuses their first field (Q-C) */}
       <div data-de-props>{body}</div>
       <div className="mt-4 border-t border-im-line pt-1" data-testid="section-heading-options">
@@ -985,7 +969,7 @@ function SectionPanel({
         </Field>
         <div className="mt-3">
           <Check version={version} testId="check-section-new-page" label={EDITOR_TEXTS.newPage} stored={s.newPage} disabled={readOnly || compact} onSave={(v) => save({ newPage: v })} />
-          {compact && <div className="mt-1 text-[11.5px] text-im-ink-3">{EDITOR_TEXTS.compactRunsOn}</div>}
+          {compact && <div className="mt-1 text-[12px] text-im-ink-3">{EDITOR_TEXTS.compactRunsOn}</div>}
         </div>
       </div>
     </div>

@@ -57,7 +57,7 @@ export function ProjectLabels({ workspaceId, projectId, labels, editable }: { wo
           <Link href={l.href} className="min-w-0 flex-1 truncate hover:underline" data-testid="link-project-label">
             {l.name}
           </Link>
-          <span className="whitespace-nowrap text-[11.5px] text-im-ink-3">
+          <span className="whitespace-nowrap text-[12px] text-im-ink-3">
             {l.items} item{l.items === 1 ? "" : "s"}
           </span>
           {(l.live || editable) && (

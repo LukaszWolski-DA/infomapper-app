@@ -22,6 +22,7 @@ import {
   WHOLE_CO,
 } from "./helpers";
 
+import { expectChosen } from "../choose";
 // S14A-08 (items 10, 14, N3, F8): choice fields after a refusal show the newest stored value with the toast, not the
 // earlier one: a note's colour (Anna chose green; this page's pink is refused) and a frame's kind (Anna made it a concept
 // frame; this page's "Source system" is refused).
@@ -57,6 +58,6 @@ test("S14A-08: a frame's kind refused: the panel shows Anna's kind, with the toa
   await kind.getByRole("button", { name: "Source system" }).click();
   await expectToast(page, STALE);
   await expect(kind.getByRole("button", { name: "Concept" })).toHaveAttribute("aria-pressed", "true");
-  await expect(panel.getByTestId("select-frame-concept")).toHaveValue(customer.id);
+  await expectChosen(panel.getByTestId("select-frame-concept"), customer.id);
   expect((await frameRow(area)).kind).toBe("concept");
 });

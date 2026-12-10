@@ -171,7 +171,7 @@ export function Toolbox({ items, at, onClose }: { items: ToolboxItem[]; at: { x:
                       <span className={`min-w-0 flex-1 truncate ${r.kind === "src" ? "font-mono text-xs" : ""} ${r.kind === "new" ? "font-medium text-im-logical" : ""}`}>
                         {r.label}
                       </span>
-                      <span className="flex-none text-[11px] text-im-ink-3">{r.meta}</span>
+                      <span className="flex-none text-[12px] text-im-ink-3">{r.meta}</span>
                     </button>
                   ))
                 ) : (

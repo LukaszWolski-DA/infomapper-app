@@ -47,7 +47,7 @@ export function ClassificationsSection({ target }: { target: Target }) {
           if (!list.length) return null;
           return (
             <div key={group} className="mb-2" data-testid="classification-group">
-              <div className="mb-1 text-[11.5px] text-im-ink-3">{group}</div>
+              <div className="mb-1 text-small text-im-ink-3">{group}</div>
               <div className="flex flex-wrap gap-1.5">
                 {list.map((c) => (
                   <button

@@ -27,6 +27,7 @@ import {
 } from "./helpers";
 import { savesSettled } from "../settle";
 
+import { chooseOption, expectChosen, expectChosenLabel, expectOptions, optionsOf } from "../choose";
 const DEFINITION = "Joins two objects and takes its identity from both, e.g. an order line.";
 
 test("S24-03: rename Link and define it: one undo step each; the names change, the code does not", async ({ page }) => {
@@ -67,13 +68,14 @@ test("S24-03: rename Link and define it: one undo step each; the names change, t
   // the panel's select: value the code, text the name, the definition under it and on each option
   await openEntityFromTree(page, "Order Line");
   const select = page.getByTestId("select-entity-stereotype");
-  await expect(select).toHaveValue("link");
-  await expect(select.locator("option:checked")).toHaveText("Association");
-  await expect(select.locator("option")).toHaveText(["Object", "Association", "Dictionary", "Context", "Informative"]);
-  await expect(select.locator('option[value="link"]')).toHaveAttribute("title", DEFINITION);
+  await expectChosen(select, "link");
+  await expectChosenLabel(select, "Association");
+  await expectOptions(select, ["Object", "Association", "Dictionary", "Context", "Informative"]);
+  // slice 49 (S49-01): the definition is the option's line under its name
+  expect((await optionsOf(select)).find((o) => o.value === "link")?.description).toBe(DEFINITION);
   await expect(page.getByTestId("text-entity-stereotype-definition")).toHaveText(DEFINITION);
   // choosing another writes its code and shows its definition
-  await select.selectOption("context");
+  await chooseOption(select, "context");
   await expect.poll(async () => (await storedEntity("Order Line")).stereotype).toBe("context");
   await expect(page.getByTestId("text-entity-stereotype-definition")).toHaveText("Describes another object in a given context or over time, e.g. a role or a changing set of attributes.");
 });

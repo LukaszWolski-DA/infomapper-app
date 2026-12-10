@@ -3,7 +3,7 @@
 import type { WorkspaceRole } from "@/domain/types";
 
 // the domain's people commands name roles in their texts the same way (slice 8)
-export { ROLE_LABEL } from "@/domain/commands/people";
+export { ROLE_DESCRIPTION, ROLE_LABEL } from "@/domain/commands/people";
 
 export const ROLE_CAN: Record<WorkspaceRole, string> = {
   owner: "You can do everything here, including deleting or transferring the workspace.",

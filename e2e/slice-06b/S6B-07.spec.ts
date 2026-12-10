@@ -17,8 +17,8 @@ test("S6B-07: the buttons follow the tab's history, keep their state through a r
   await expect(forwardButton(tab)).toHaveAccessibleName("Forward");
   expect(await buttonsEnabled(tab)).toEqual([false, false]);
 
-  // a breadcrumb to the project home: Back enabled, Forward not
-  await tab.getByTestId("breadcrumb").filter({ hasText: "Customer 360" }).click();
+  // the project home's tab (slice 49: the row has no crumbs): Back enabled, Forward not
+  await tab.getByTestId("tab-home").click();
   await expectAt(tab, projectPath());
   await expect.poll(() => buttonsEnabled(tab)).toEqual([true, false]);
 

@@ -3,6 +3,7 @@
 import { expect, test } from "./fixtures";
 import { changeDb, changeRoleAs, closeLinkDialog, DWH, expectGone, expectToast, inviteInBox, openPeople, pendingRow, SEED_IDS, signInAs, storedInvitations } from "./helpers";
 
+import { expectOptions } from "../choose";
 const LINK = /^http:\/\/(localhost|127\.0\.0\.1):\d+\/invite\/[A-Za-z0-9_-]{43}$/;
 
 test("S33-01: an Owner invites: the link dialog with Copy, shown once; only the hash is stored; the pending row with its expiry", async ({ page }) => {
@@ -10,7 +11,7 @@ test("S33-01: an Owner invites: the link dialog with Copy, shown once; only the 
   await openPeople(page, SEED_IDS.wsRetailDwh);
   const box = page.getByTestId("box-invite-person");
   await expect(box).toContainText("You get a link to copy and send yourself (e-mail, Teams). It works once, for 7 days. The person sets their own password.");
-  await expect(box.getByTestId("select-invite-role").locator("option")).toHaveText(["Admin", "Modeler", "Reviewer", "Reader"]);
+  await expectOptions(box.getByTestId("select-invite-role"), ["Admin", "Modeler", "Reviewer", "Reader"]);
 
   const link = await inviteInBox(page, "jan.kowalski@example.com", "reviewer");
   const dialog = page.getByTestId("dialog-link");
@@ -101,7 +102,7 @@ test("S33-01: an Admin invites too; modelers, reviewers and readers see no Invit
   await expect(page.getByTestId("box-invite-person")).toBeVisible();
   await expect(pendingRow(page, "pending@example.com")).toBeVisible();
   // an invitation never gives Owner
-  await expect(page.getByTestId("select-invite-role").locator("option")).toHaveText(["Admin", "Modeler", "Reviewer", "Reader"]);
+  await expectOptions(page.getByTestId("select-invite-role"), ["Admin", "Modeler", "Reviewer", "Reader"]);
   await inviteInBox(page, "by.anna@example.com", "admin");
   await expect(page.getByTestId("text-link-for")).toHaveText(`Send it to by.anna@example.com. They join ${DWH} as Admin.`);
   await closeLinkDialog(page);

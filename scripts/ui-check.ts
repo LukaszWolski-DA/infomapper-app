@@ -10,6 +10,7 @@
 //
 //   npm run ui:check -- --label before            # .data/ui-check/before-<yyyymmdd-hhmm>/
 //   npm run ui:check -- --label after --only canvas,editor --widths 1440 --themes light
+//   npm run ui:check -- --label left-min --only canvas --left-width 200   (slice 49: the left panel at a width)
 //   npm run ui:check -- --url http://127.0.0.1:3001 --label demo    # against a running server (its data, not ours)
 //   npm run ui:check -- --compare <before folder> <after folder> [--slice 38]   # slice-<n>-before-and-after.html: the summary, the findings
 //                                                                    left with their slice, each screen before and after
@@ -24,6 +25,7 @@ import net from "node:net";
 import path from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { addNewestDemoData } from "../src/compose/seed";
+import { addWideBus } from "../src/modules/infocube/data/wide-bus";
 import { resetDevData } from "../src/data/local/dev-data";
 import { SEED_IDS } from "../src/data/local/seed";
 import { helpPlaces } from "../src/data/example/places";
@@ -32,6 +34,7 @@ import { DICTIONARY_DEFAULTS, OVERVIEW_DEFAULTS, READINESS_DEFAULTS } from "../s
 import type { DevDb } from "../src/data/local/schema";
 import { GROUPS, describe, isCutWithoutEllipsis, kinds, overlaps, pastTheEdge, smallTargets, spilling, crowdedTexts, coversOver, shownText, type Control, type Cover, type KindCount, type TextBox, type TextPart } from "./lib/ui-check-rules";
 
+import { chooseOption } from "../e2e/choose";
 const PORT = 3400;
 const HOST = "127.0.0.1";
 const DATA = path.resolve(".data", "ui-check-db.json");
@@ -59,6 +62,9 @@ const ALL_VIEWS: readonly View[] = [
 
 // ---------- the data ----------
 interface Ids {
+  /** Slice 49 (step 8): a frame on "Customer & orders" and a live label, for their panels (null without one). */
+  frame: string | null;
+  label: string | null;
   ws: string;
   project: string;
   canvas: string;
@@ -187,6 +193,8 @@ function idsOf(db: DevDb): Ids {
     email: attributeOf(db, entity, "email"),
     noEntry: attributeOf(db, entity, "last_order_id"),
     crm: named(db, "source_system", "CRM", ws).id,
+    frame: (rows(db, "frame").find((f) => f.canvas_id === canvas && f.deleted_at === null)?.id as string) ?? null,
+    label: (rows(db, "label").find((l) => l.workspace_id === ws && l.deleted_at === null)?.id as string) ?? null,
     crmTable: named(db, "source_table", "customers", ws).id,
     crmColumn: rows(db, "source_column").find((c) => c.source_table_id === named(db, "source_table", "customers", ws).id && c.deleted_at === null)!.id,
     salesMapping: (() => {
@@ -278,13 +286,21 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       },
     },
     { id: "project-home", path: `${w}/p/${ids.project}`, ready: '[data-testid="page-project-home"]' },
+    // slice 49, before the merge: the star's project (Order management) too, whose "Other projects" lies below the fold
+    { id: "project-home-star", path: `${w}/p/${ids.starProject}`, ready: '[data-testid="page-project-home"]' },
     { id: "canvas", path: canvas, ready: NODE },
     ...leftTabs.map((tab) => ({
       id: `canvas-left-${tab.replace(/^tab-/, "")}`,
       path: canvas,
       ready: NODE,
       minWidth: 1001,
-      then: (page: Page) => page.locator(`[data-testid="panel-left"] [data-testid="${tab}"]`).click(),
+      // slice 49 (S49-03): a tab that does not fit the row is chosen from "More ▾"
+      then: async (page: Page) => {
+        const inRow = page.locator(`[data-testid="panel-left"] [data-testid="${tab}"]`);
+        if (await inRow.count()) return inRow.click();
+        await page.locator('[data-testid="panel-left"] [data-testid="button-tabs-more"]').click();
+        await page.getByTestId(`menu-item-${tab}`).click();
+      },
     })),
     { id: "canvas-entity", path: `${canvas}?card=entity:${ids.entity}`, ready: NODE },
     { id: "canvas-attribute", path: `${canvas}?row=${ids.attribute}`, ready: NODE },
@@ -294,6 +310,10 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     // slice 47: "Show on canvas" in the column's and the relationship's panels, and disabled for a column on no canvas
     { id: "canvas-column", path: `${canvas}?row=${ids.crmColumn}`, ready: NODE },
     { id: "canvas-relationship", path: `${canvas}?rel=${ids.relationship}`, ready: NODE },
+    // slice 49 (step 8): the frame's (by `?frame=`), the label's and the source system's panels
+    ...(ids.frame ? [{ id: "canvas-frame", path: `${canvas}?frame=${ids.frame}`, ready: NODE }] : []),
+    ...(ids.label ? [{ id: "canvas-label", path: `${canvas}?label=${ids.label}`, ready: NODE }] : []),
+    { id: "canvas-system", path: `${canvas}?system=${ids.crm}`, ready: NODE },
     // slice 48, step 5: the help page (a guide, a term with its figure), the "?" pop-overs (a term, a module) and the
     // example's own window (its bar, its overview, a term's object selected)
     {
@@ -622,8 +642,8 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         if (what === "dialog") {
           await page.getByTestId("button-catalog-add-condition").click();
           const d = page.getByTestId("dialog-catalog-condition");
-          await d.getByTestId("select-condition-layer").selectOption("requirement");
-          await d.getByTestId("select-condition-field").selectOption("kind");
+          await chooseOption(d.getByTestId("select-condition-layer"), "requirement");
+          await chooseOption(d.getByTestId("select-condition-field"), "kind");
           await d.locator('[data-testid="check-condition-value"][data-value="dq_rule"]').check();
         }
       },
@@ -946,6 +966,53 @@ function judged(got: Collected): Control[] {
 }
 
 /** Runs in the page as plain JavaScript (a string, so no build helper is serialised into it). */
+/**
+ * Slice 49 (step 8, the 12 px rule as a measurement): every visible text under 12 px, by its element's computed font
+ * size. Left out, as the other checks leave them out: what scales with the canvas's zoom (React Flow's viewport: cards,
+ * lines, their pills), generated documents, and text something else lies over (a dialog, a drawer, a pop-over). Each entry: a short selector (the nearest test id, then the element),
+ * the size and the text (60 characters).
+ */
+interface SmallText {
+  selector: string;
+  size: number;
+  text: string;
+}
+const SMALL_TEXT = String.raw`(() => {
+  const EXEMPT = ".react-flow__viewport, .pagedjs_pages, .dpages, [data-testid=document-host], [data-testid=document-quick-box]";
+  const out = [];
+  const seen = new Set();
+  const modals = [...document.querySelectorAll('[aria-modal="true"], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const text = n.textContent.replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    const el = n.parentElement;
+    if (!el || seen.has(el) || el.closest(EXEMPT) || el.closest("script, style, noscript, template")) continue;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (!(size < 11.95)) continue;
+    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const r = range.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || el.closest("[inert]")) continue;
+    // the whole page, not only the window (slice 49, before the merge: the project home's "Other projects" lay below
+    // the fold and its "canvas" at 11.5 px was never read): text the person reaches by scrolling counts too
+    const inWindow = r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+    if (inWindow) {
+      // under a dialog, a drawer, a pop-over or an overlay: not what the screen shows (as the covers rule of the checks)
+      const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+      const hit = document.elementFromPoint(x, y);
+      if (hit && !el.contains(hit) && !hit.contains(el)) continue;
+    } else if (modals.some((m) => !m.contains(el))) continue; // below the fold behind an open modal dialog
+    seen.add(el);
+    const owner = el.closest("[data-testid]");
+    const own = el.tagName.toLowerCase() + (el.getAttribute("data-testid") ? "[data-testid=" + el.getAttribute("data-testid") + "]" : "");
+    const selector = owner && owner !== el ? "[data-testid=" + owner.getAttribute("data-testid") + "] " + own : own;
+    out.push({ selector, size: Math.round(size * 10) / 10, text: el.textContent.replace(/\s+/g, " ").trim().slice(0, 60) });
+  }
+  return out;
+})()`;
+
 const COLLECT = String.raw`(() => {
   const SEL = 'button, a[href], input:not([type="hidden"]), select, textarea, [role="tab"], [role="button"], summary, [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]';
   const EXEMPT = [[".react-flow__node", "canvas card (scales with zoom)"], [".pagedjs_pages, .dpages, [data-testid=document-host], [data-testid=document-quick-box]", "generated document"], [".react-flow__attribution", "a library's link (React Flow's attribution, kept as its licence asks)"]];
@@ -973,6 +1040,8 @@ const COLLECT = String.raw`(() => {
   const kindOf = (e) => {
     const t = e.tagName.toLowerCase(), type = (e.getAttribute("type") || "text").toLowerCase(), role = e.getAttribute("role");
     if (t === "select") return ["select", "select"];
+    // slice 49 (AD-47): the shared drop-down is a button with the combobox role
+    if (role === "combobox" && t === "button") return ["select", "button[combobox]"];
     if (t === "textarea") return ["field", "textarea"];
     if (t === "input") return type === "checkbox" || type === "radio" ? ["check", "input[" + type + "]"] : type === "button" || type === "submit" ? ["button", "input[" + type + "]"] : ["field", "input[" + type + "]"];
     if (role === "tab") return ["tab", t + "[tab]"];
@@ -987,8 +1056,8 @@ const COLLECT = String.raw`(() => {
   };
   // fix/ui-check-cover: the surfaces that hide the page under them, in document order (a portal, later, lies over the
   // rest): a side panel open over the canvas, a drawer while its scrim shows (the element after a shown "-scrim"), an
-  // open pop-over
-  const coverEls = [...document.querySelectorAll('aside[data-overlay="true"], [data-radix-popper-content-wrapper]'),
+  // open pop-over (slice 49: the app's own picker too, a role dialog shown, src/ui/pick-popover.tsx)
+  const coverEls = [...document.querySelectorAll('aside[data-overlay="true"], [data-radix-popper-content-wrapper], [role="dialog"][data-shown="true"]'),
     ...[...document.querySelectorAll('[data-testid$="-scrim"]')].filter((n) => getComputedStyle(n).display !== "none").map((n) => n.nextElementSibling).filter(Boolean)]
     .filter((n) => shown(n) && n.getBoundingClientRect().width > 0.5)
     .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
@@ -1107,6 +1176,8 @@ interface Result {
   cut: Collected["cut"];
   pageWider: number;
   tabRows?: Collected["tabRows"];
+  /** Slice 49: visible text under 12 px. */
+  smallText: SmallText[];
   error?: string;
 }
 
@@ -1140,6 +1211,7 @@ async function check(page: Page, base: string, screen: Screen, view: View, dir: 
     await page.mouse.move(view.width - 2, view.height - 2);
     const collected = (await page.evaluate(COLLECT)) as Collected;
     const got = { ...collected, controls: judged(collected) };
+    const smallText = (await page.evaluate(SMALL_TEXT)) as SmallText[];
     await page.screenshot({ path: path.join(dir, file) });
     return {
       screen: screen.id,
@@ -1154,9 +1226,10 @@ async function check(page: Page, base: string, screen: Screen, view: View, dir: 
       cut: got.cut.filter((c) => isCutWithoutEllipsis(c.box)),
       pageWider: Math.max(0, got.scrollWidth - got.innerWidth),
       tabRows: got.tabRows,
+      smallText,
     };
   } catch (e) {
-    return { screen: screen.id, view, file: "", controls: [], overlaps: [], spills: [], crowded: [], past: [], small: [], cut: [], pageWider: 0, error: e instanceof Error ? e.message.split("\n")[0] : String(e) };
+    return { screen: screen.id, view, file: "", controls: [], overlaps: [], spills: [], crowded: [], past: [], small: [], cut: [], pageWider: 0, smallText: [], error: e instanceof Error ? e.message.split("\n")[0] : String(e) };
   }
 }
 
@@ -1183,6 +1256,14 @@ function report(results: readonly Result[], label: string, started: Date): strin
   for (const r of results.filter((x) => x.view.width === 1440 && x.view.theme === "light")) {
     const by = Object.entries(GROUPS).map(([g, ks]) => `${g} ${kinds(r.controls.filter((c) => ks.includes(c.kind))).length}`);
     lines.push(`- **${r.screen}:** ${by.join(", ")}`);
+  }
+  // slice 49 (step 8): the 12 px rule, measured
+  const small = results.filter((r) => r.smallText.length);
+  lines.push("", "## Text under 12 px", "", `${results.reduce((n, r) => n + r.smallText.length, 0)} texts on ${small.length} of ${results.length} screen views (the canvas's zoomed viewport and generated documents left out).`, "");
+  for (const r of small) {
+    lines.push(`### ${r.screen}, ${viewName(r.view)}`, "");
+    for (const s of r.smallText) lines.push(`- ${s.size} px \`${s.selector}\`: "${s.text.replace(/\|/g, "\\|")}"`);
+    lines.push("");
   }
   lines.push("", "## Findings", "");
   for (const r of results) {
@@ -1371,6 +1452,15 @@ async function main() {
     richEntry(d, named(d, "workspace", "Retail Co – DWH").id);
     // slice 43: a document with Overview, dictionary and readiness, where Customer's definition shows
     conceptDocument(d, named(d, "workspace", "Retail Co – DWH").id);
+    // slice 49 (step 8): a free frame far from the cards of "Customer & orders", for the frame panel's screen
+    {
+      const ws = named(d, "workspace", "Retail Co – DWH").id;
+      const canvas = named(d, "canvas", "Customer & orders", ws).id;
+      const at = new Date().toISOString();
+      d.frame.push({ id: uuidv7(), workspace_id: ws, version: 1, created_at: at, created_by: SEED_IDS.userLukasz, updated_at: at, updated_by: SEED_IDS.userLukasz, deleted_at: null, canvas_id: canvas, name: "Checked frame", kind: "free", concept_id: null, source_system_id: null, color: null, x: -1600, y: -1200, width: 360, height: 220, collapsed: false });
+    }
+    // slice 49 (S49-06): `--wide-bus` adds 30 dimensions and 8 facts to the star's workspace, for the bus matrix's screen
+    if (process.argv.includes("--wide-bus")) addWideBus(d as Parameters<typeof addWideBus>[0], { workspaceId: named(d, "workspace", "Retail Co – DWH").id, authorId: SEED_IDS.userAnna });
     // slice 39: InfoMate holds InfoCatalog's licence in the check's own file, for the landing zone and the search
     const at = new Date().toISOString();
     const owner = SEED_IDS.userLukasz;
@@ -1394,6 +1484,9 @@ async function main() {
     for (const view of views) {
       const context = await browser.newContext({ viewport: { width: view.width, height: view.height }, colorScheme: "light", locale: "en-GB", timezoneId: "Europe/Warsaw" });
       await context.addCookies([{ name: "im-theme", value: view.theme, url: base + "/" }]);
+      // slice 49 (S49-03): `--left-width <px>` draws the canvas pages with the left panel at that width (200 to 520)
+      const leftWidth = arg("left-width");
+      if (leftWidth) await context.addCookies([{ name: `im-panels.${SEED_IDS.userLukasz}`, value: `l1.r1.${Number(leftWidth)}.340`, url: base + "/" }]);
       const page = await signIn(context, base);
       // the tabs the pages show (the workspace home's and the left panel's), read once per view
       await page.goto(`${base}/w/${ids.ws}`);
@@ -1402,12 +1495,20 @@ async function main() {
       await page.goto(`${base}/w/${ids.ws}/p/${ids.project}/c/${ids.canvas}`);
       await page.locator(".react-flow__node").first().waitFor({ timeout: 120_000 });
       const leftTabs = await page.locator('[data-testid="panel-left"] [role="tab"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid") ?? "").filter(Boolean));
+      // slice 49 (S49-03): the tabs in "More ▾" too, when the left panel is too narrow for all of them
+      const more = page.locator('[data-testid="panel-left"] [data-testid="button-tabs-more"]');
+      if (await more.count()) {
+        await more.click();
+        const inMenu = await page.locator('[data-testid^="menu-item-tab-"]').evaluateAll((els) => els.map((e) => (e.getAttribute("data-testid") ?? "").replace(/^menu-item-/, "")));
+        leftTabs.push(...inMenu);
+        await page.keyboard.press("Escape");
+      }
       for (const screen of screens(ids, wsTabs, leftTabs)) {
         if (only && !only.some((o) => screen.id.startsWith(o))) continue;
         if (screen.minWidth && view.width < screen.minWidth) continue;
         const r = await check(page, base, screen, view, dir);
         results.push(r);
-        console.log(`${r.screen} ${viewName(view)}: ${r.error ? `error: ${r.error}` : `${r.controls.length} controls, ${r.overlaps.length} overlaps, ${r.spills.length} spill, ${r.crowded.length} crowded, ${r.past.length} past, ${r.small.length} small, ${r.cut.length} cut`}`);
+        console.log(`${r.screen} ${viewName(view)}: ${r.error ? `error: ${r.error}` : `${r.controls.length} controls, ${r.overlaps.length} overlaps, ${r.spills.length} spill, ${r.crowded.length} crowded, ${r.past.length} past, ${r.small.length} small, ${r.cut.length} cut, ${r.smallText.length} text under 12 px`}`);
       }
       await context.close();
     }

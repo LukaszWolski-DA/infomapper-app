@@ -615,14 +615,10 @@ export function CatalogPage({ user, organization, organizations, view: first, se
             data-testid="select-catalog-organization"
             className="w-auto max-w-[240px] max-[601px]:max-w-[110px]"
             value={organization.id}
-            onChange={(e) => window.location.assign(addressOf({ org: e.currentTarget.value, q: "", scope: null, kind: ALL_TAB, item: null, filters: [], conditions: [], tab: "search", table: DEFAULT_TABLE }))}
-          >
-            {organizations.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </Select>
+            fit
+            onValueChange={(org) => window.location.assign(addressOf({ org, q: "", scope: null, kind: ALL_TAB, item: null, filters: [], conditions: [], tab: "search", table: DEFAULT_TABLE }))}
+            options={organizations.map((o) => ({ value: o.id, label: o.name }))}
+          />
         )}
       </PlatformBar>
       <main data-testid="page-catalog" data-tab={tab} data-table={tab === "lineage" && tableView ? tableKey("lineage", tableView.state.table) : undefined} data-organization={organization.id} data-query={state.q} data-kind={state.kind} data-scope={state.scope ?? ""} data-filters={state.filters.join("|")} data-conditions={state.conditions.join(";")} data-item={picked ?? ""} data-window={win.open ? (win.pinned ? "pinned" : "open") : undefined} className={cn("mx-auto w-full max-w-[1100px] px-6 pb-16 pt-9 max-[601px]:px-4", item && !win.open && DRAWER_ROOM)}>
@@ -676,14 +672,10 @@ export function CatalogPage({ user, organization, organizations, view: first, se
                 data-testid="select-catalog-scope"
                 className="w-auto max-w-[320px]"
                 value={state.scope ?? ""}
-                onChange={(e) => change({ scope: e.currentTarget.value || null })}
-              >
-                {scopeOptions(organization).map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </Select>
+                fit
+                onValueChange={(v) => change({ scope: v || null })}
+                options={scopeOptions(organization)}
+              />
             </div>
             {panel && view.facets && (
               <>

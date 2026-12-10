@@ -15,17 +15,19 @@ const fitOf = (page: Page) =>
   page.getByTestId("editor-right").evaluate((panel) => {
     const c = document.createElement("canvas").getContext("2d")!;
     const cut: string[] = [];
-    for (const s of panel.querySelectorAll("select")) {
-      if (!(s as HTMLElement).offsetParent) continue;
+    // slice 49 (AD-47): the shared drop-down; its chosen label is `data-label`
+    for (const s of panel.querySelectorAll<HTMLElement>('[data-slot="select"]')) {
+      if (!s.offsetParent) continue;
       const cs = getComputedStyle(s);
       c.font = `${cs.fontSize} ${cs.fontFamily}`;
       // the text, the padding and the arrow (about 20 px)
-      const need = c.measureText(s.options[s.selectedIndex]?.text ?? "").width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 20;
-      if (need > s.getBoundingClientRect().width) cut.push(`${s.dataset.testid}: ${s.options[s.selectedIndex]?.text}`);
+      const need = c.measureText(s.dataset.label ?? "").width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 20;
+      if (need > s.getBoundingClientRect().width) cut.push(`${s.dataset.testid}: ${s.dataset.label}`);
     }
     const wraps: string[] = [];
     for (const g of panel.querySelectorAll('[role="group"]')) {
-      const buttons = [...g.querySelectorAll(":scope > button")] as HTMLElement[];
+      // a segment group's buttons; the drop-downs (slice 49, `data-slot="select"`) are buttons too, but no segments
+      const buttons = [...g.querySelectorAll(':scope > button:not([data-slot="select"])')] as HTMLElement[];
       if (buttons.length && buttons[0]!.offsetParent && new Set(buttons.map((b) => Math.round(b.getBoundingClientRect().top))).size > 1) wraps.push((g as HTMLElement).dataset.testid ?? "?");
     }
     return { cut, wraps };
@@ -56,11 +58,13 @@ test("S28-07: figure selects show their whole choice; every segment group is on 
     await expect(page.locator(`[data-testid="panel-section"][data-section="${type}"]`)).toBeVisible();
     expect(await fitOf(page), type).toEqual({ cut: [], wraps: [] });
   }
-  // Diagrams: view and orientation on one row, the size on its own; the entry has its padding (F6)
+  // Diagrams: since slice 49 the view's two segments, the orientation's drop-down and the size's each on a row of their
+  // own; the entry has its padding (F6)
   await rowOfType(page, "diagrams").click();
   const entry = page.getByTestId("figure-entry").first();
-  await expect(entry.getByTestId("figure-row-view").locator("select")).toHaveCount(2);
-  await expect(entry.getByTestId("figure-row-size").locator("select")).toHaveCount(1);
+  await expect(entry.getByTestId("figure-row-view").getByTestId("seg-figure-view")).toHaveCount(1);
+  await expect(entry.getByTestId("figure-row-orientation").locator('[data-slot="select"]')).toHaveCount(1);
+  await expect(entry.getByTestId("figure-row-size").locator('[data-slot="select"]')).toHaveCount(1);
   expect(await entry.evaluate((el) => getComputedStyle(el).paddingLeft)).toBe("8px");
   // the dictionary's Layout and the long texts with their short labels, the full sentence in the hint
   await rowOfType(page, "dict").click();

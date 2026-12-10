@@ -10,8 +10,10 @@
 // sources…” (item 20); a table missing from source struck through with a dot, a table with missing columns with the
 // dot (item 33); each system's open button selects the system and opens its panel.
 
+import { LeftTabs } from "./left-tabs";
 import { newCardHeight } from "@/canvas/geometry";
-import { useCallback, useContext, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
+import { Chip } from "@/ui/components/chip";
 import { TAB_DIALOGS } from "@/compose/tab-dialogs";
 import { createConceptAction, createEntityAction, renameConceptAction, setConceptDefinitionAction } from "@/app/_actions/model";
 import { RichTextEditDialog } from "@/ui/rich-text/rich-text-edit-dialog";
@@ -36,7 +38,6 @@ import {
 import { buttonVariants } from "@/ui/components/button";
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { inputVariants } from "@/ui/components/input";
-import { tabsListVariants, tabVariants } from "@/ui/components/tabs";
 import { useToast } from "@/ui/components/toast";
 import { cn } from "@/ui/lib/utils";
 import { DeleteConceptDialog } from "./delete-concept-dialog";
@@ -163,8 +164,12 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
     writePreference(PROJECT_ONLY_KEY, on ? "1" : "0");
     setProjectOnly(on);
   };
-  /** Collapse all and expand all: every group of the open tab. */
+  /** Fold or open every group of the open tab (the toggle, Alt+click on a head; slice 49, S49-03). */
   const foldAll = (fold: boolean) => {
+    if (searching) {
+      toast("Clear the search to fold groups.");
+      return;
+    }
     const next = new Set(shut);
     for (const k of allGroups(tree, tab)) {
       if (fold) next.add(k);
@@ -172,6 +177,15 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
     }
     saveShut(next);
   };
+  /** A head's click: its own group, or with Alt every group, as that head goes (folds all when it was open). */
+  const onHead = (key: string) => (e: MouseEvent) => {
+    if (e.altKey) {
+      e.preventDefault();
+      foldAll(isOpen(shut, key, q));
+    } else fold(key);
+  };
+  const groupsHere = allGroups(tree, tab);
+  const allShut = groupsHere.length > 0 && groupsHere.every((k) => shut.has(k));
 
   /**
    * A click: show the card that is here, else place the element in a free spot of the view. An entity found by one of
@@ -238,7 +252,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
           const opened = isOpen(shut, key, q);
           return (
             <div key={c.id} data-testid="tree-concept" data-concept-id={c.id}>
-              <div className="group/head sticky top-0 z-[2] flex items-center bg-im-surface">
+              <div className="group/head sticky top-0 z-[2] relative flex items-center bg-im-surface">
                 {renaming === c.id ? (
                   <NameInput
                     initial={c.name}
@@ -252,7 +266,8 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                       open={opened}
                       count={items.length}
                       dot={<i className="size-2 flex-none rounded-[2px]" style={{ background: c.color }} />}
-                      onClick={() => fold(key)}
+                      name={c.name}
+                      onClick={onHead(key)}
                       onDoubleClick={editable ? () => setRenaming(c.id) : undefined}
                       testId="tree-concept-head"
                       title={conceptTip(c, editable)}
@@ -260,7 +275,9 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                       {c.name}
                     </GroupHead>
                     {editable && (
-                      <>
+                      // slice 49 (Łukasz's step 4 answer): over the count, shown on the head's hover; they take no room
+                      // from the name while hidden
+                      <span className={HEAD_TOOLS}>
                         <button
                           type="button"
                           className={addClass}
@@ -305,7 +322,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
-                      </>
+                      </span>
                     )}
                   </>
                 )}
@@ -325,7 +342,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                     />
                   ))
                 ) : (
-                  <div className="py-1 pl-[30px] pr-3 pb-2 text-xs text-im-ink-3">
+                  <div className={cn("py-1 pr-3 pb-2 text-small text-im-ink-3", TREE_CHILD)}>
                     No entities yet.{editable ? " Use + to add one." : ""}
                   </div>
                 ))}
@@ -375,13 +392,13 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
       const key = systemGroup(s.id);
       return (
         <div key={s.id} data-testid="tree-system" data-system-id={s.id}>
-          <div className="group/head sticky top-0 z-[2] flex items-center bg-im-surface">
-            <GroupHead open={isOpen(shut, key, q)} count={total} dot={<i className="size-2 flex-none rounded-[2px] bg-im-physical" />} onClick={() => fold(key)} testId="tree-system-head">
+          <div className="group/head sticky top-0 z-[2] relative flex items-center bg-im-surface">
+            <GroupHead open={isOpen(shut, key, q)} count={total} dot={<i className="size-2 flex-none rounded-[2px] bg-im-physical" />} name={s.name} onClick={onHead(key)} testId="tree-system-head">
               {s.name}
               {/* its open changes to resolve (slice 7b, item 22): one element per system */}
               {s.openChanges > 0 && (
                 <span
-                  className="ml-1 inline-grid h-4 min-w-4 place-items-center rounded-lg bg-im-warn px-1 text-[10.5px] font-semibold text-im-surface"
+                  className="ml-1 inline-grid h-4 min-w-4 place-items-center rounded-lg bg-im-warn px-1 text-small font-semibold text-im-surface"
                   title={`${s.openChanges} change${s.openChanges === 1 ? "" : "s"} to resolve`}
                   data-testid="tree-system-changes"
                 >
@@ -390,41 +407,39 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
               )}
             </GroupHead>
             {/* the system's panel: counts, re-import, changes to resolve and its imports (slice 7a, items 33, 38; 7b) */}
-            <button
-              type="button"
-              className={addClass}
-              title={`Open ${s.name}: imports and changes to resolve`}
-              aria-label={`Open ${s.name}`}
-              data-testid="button-open-system"
-              onClick={() => {
-                closeLeftOverlay();
-                openDetails();
-                ui.select({ t: "element", kind: "source_system", id: s.id });
-              }}
-            >
-              <DotsIcon />
-            </button>
+            <span className={HEAD_TOOLS}>
+              <button
+                type="button"
+                className={addClass}
+                title={`Open ${s.name}: imports and changes to resolve`}
+                aria-label={`Open ${s.name}`}
+                data-testid="button-open-system"
+                onClick={() => {
+                  closeLeftOverlay();
+                  openDetails();
+                  ui.select({ t: "element", kind: "source_system", id: s.id });
+                }}
+              >
+                <DotsIcon />
+              </button>
+            </span>
           </div>
           {isOpen(shut, key, q) &&
             schemas.map(({ name, items }) => {
               const sub = schemaGroup(s.id, name);
               return (
                 <div key={name}>
-                  <button
-                    type="button"
-                    className={`sticky top-7 z-[1] flex min-h-target w-full items-center gap-1.5 bg-im-surface py-[5px] pl-[18px] pr-1.5 pb-[3px] text-left font-mono text-[11px] text-im-ink-3 hover:text-im-ink`}
-                    aria-expanded={isOpen(shut, sub, q)}
-                    data-testid="tree-schema-head"
-                    onClick={() => fold(sub)}
-                  >
-                    <Chevron open={isOpen(shut, sub, q)} />
-                    <span>{name}</span>
-                    <span className="ml-auto font-sans">{items.length}</span>
-                  </button>
+                  {/* a schema, one step in (slice 49: a head as every group's, its name in mono) */}
+                  <div className="sticky top-7 z-[1] flex bg-im-surface">
+                    <GroupHead open={isOpen(shut, sub, q)} count={items.length} dot={null} name={name} onClick={onHead(sub)} testId="tree-schema-head" level={1} mono>
+                      {name}
+                    </GroupHead>
+                  </div>
                   {isOpen(shut, sub, q) &&
                     items.map(({ item: t, hint }) => (
                       <TreeItem
                         key={t.id}
+                        indent={TREE_CHILD_2}
                         kind="src"
                         name={t.name}
                         hint={hint}
@@ -478,7 +493,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
         const key = requirementGroup(kind);
         return (
           <div key={kind} data-testid="tree-req-group" data-kind={kind}>
-            <GroupHead open={isOpen(shut, key, q)} count={items.length} dot={<ReqDot />} onClick={() => fold(key)} sticky testId="tree-req-head">
+            <GroupHead open={isOpen(shut, key, q)} count={items.length} dot={<ReqDot />} name={KIND_NAMES[kind]} onClick={onHead(key)} sticky testId="tree-req-head">
               {KIND_NAMES[kind]}
             </GroupHead>
             {isOpen(shut, key, q) &&
@@ -502,26 +517,32 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                       : undefined
                   }
                   onDragEnd={editable ? () => (requirementDrag.current = null) : undefined}
-                  title={
+                  title={`${
                     editable
                       ? "Click for details. Drag onto an entity, attribute, mapping, table or column to link it, or onto empty canvas to place its card."
                       : r.presence === "here"
                         ? "Its card is on this canvas. Click for details."
                         : "Click for details."
-                  }
+                  }\n${coverageTitle(r.covered, r.total, r.parts)}`}
                   data-testid="tree-req"
                   data-key={r.key}
                   data-presence={r.presence}
-                  className="flex min-h-target w-full items-center gap-2 rounded-md py-[5px] pl-3.5 pr-2 text-left hover:bg-im-hover"
+                  className={cn("flex min-h-target w-full items-center gap-2 rounded-md py-[5px] pr-2 text-left hover:bg-im-hover", TREE_CHILD)}
                 >
                   {/* its card's presence (slice 4b-2, J; prototype .oncanvas), as the Model tab's items */}
                   <span className={`size-[7px] flex-none rounded-full ${r.presence === "here" ? "bg-im-req" : r.presence === "elsewhere" ? "shadow-[inset_0_0_0_1.5px_var(--im-ink-3)]" : "opacity-0"}`} />
                   <span className="flex flex-none items-center gap-1 text-im-req">
                     <KindIcon kind={r.kind} />
-                    <span className="font-mono text-[11.5px]">{r.key}</span>
+                    <span className="font-mono text-small">{r.key}</span>
                   </span>
-                  <span className="min-w-0 flex-1 truncate">{r.name}</span>
-                  <CoverageBar ok={r.covered} total={r.total} parts={r.parts} testId="bar-req-coverage" />
+                  {/* slice 49 (Łukasz, 10 December 2026): the coverage bar after the name, whole or hidden; below a panel of
+                      about 240 px always hidden, the coverage then in the row's tooltip and the requirement's panel */}
+                  <span className={NAME_LINE}>
+                    <span className={NAME_FIRST}>{r.name}</span>
+                    <span className={cn(EXTRA, "flex h-5 items-center @max-[228px]/tree:hidden")}>
+                      <CoverageBar ok={r.covered} total={r.total} parts={r.parts} testId="bar-req-coverage" />
+                    </span>
+                  </span>
                   <span className="sr-only">{coverageTitle(r.covered, r.total, r.parts)}</span>
                 </button>
               ))}
@@ -615,7 +636,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
           const count = groups.reduce((n, g) => n + g.items.length, 0);
           return (
             <div key={sec.key} data-testid="tree-tab-section" data-section={sec.key}>
-              <GroupHead open={opened} count={filtering ? count : sec.total} dot={<span className={`im-mark ${sec.mark}`} aria-hidden />} onClick={() => fold(key)} sticky testId="tree-section-head">
+              <GroupHead open={opened} count={filtering ? count : sec.total} dot={<span className={`im-mark ${sec.mark}`} aria-hidden />} name={sec.title} onClick={onHead(key)} sticky testId="tree-section-head">
                 {sec.title}
               </GroupHead>
               {opened &&
@@ -624,9 +645,9 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                     const sub = tabConceptGroup(sec.key, c.id);
                     return (
                       <div key={c.id} data-testid="tree-concept" data-concept-id={c.id}>
-                        {/* a concept inside a group, one step in (prototype cubeTree's sub-heads) */}
-                        <div className="flex items-center pl-3">
-                          <GroupHead open={isOpen(shut, sub, q)} count={items.length} dot={<i className="size-2 flex-none rounded-[2px]" style={{ background: c.color }} />} onClick={() => fold(sub)} testId="tree-concept-head">
+                        {/* a concept inside a group, one step in (prototype cubeTree's sub-heads; slice 49: 16 px) */}
+                        <div className="flex items-center">
+                          <GroupHead open={isOpen(shut, sub, q)} count={items.length} dot={<i className="size-2 flex-none rounded-[2px]" style={{ background: c.color }} />} name={c.name} onClick={onHead(sub)} testId="tree-concept-head" level={1}>
                             {c.name}
                           </GroupHead>
                         </div>
@@ -634,6 +655,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                           items.map(({ item: e, hint, hitId }) => (
                             <TreeItem
                               key={e.id}
+                              indent={TREE_CHILD_2}
                               kind="ent"
                               name={e.name}
                               hint={hint}
@@ -647,7 +669,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                     );
                   })
                 ) : (
-                  <div className="py-1 pl-[30px] pr-3 pb-2 text-xs text-im-ink-3" data-testid="text-section-empty">
+                  <div className={cn("py-1 pr-3 pb-2 text-small text-im-ink-3", TREE_CHILD)} data-testid="text-section-empty">
                     {sec.empty}
                     {editable ? sec.emptyCreate : ""}
                   </div>
@@ -662,29 +684,15 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
   const moduleTab = tree.tabs.find((t) => t.id === tab);
   const content = moduleTab ? moduleTree(moduleTab) : tab === "model" ? modelTree() : tab === "sources" ? sourceTree() : requirementTree();
   const tabIds: string[] = ["model", "sources", "requirements", ...tree.tabs.map((t) => t.id)];
+  const tabSpecs = tabIds.map((id) => {
+    const m = tree.tabs.find((x) => x.id === id);
+    return { id, name: m?.name ?? TAB_NAMES[id] ?? id, title: m?.title };
+  });
 
   return (
     <>
-      <div className={cn(tabsListVariants({ density: "panel" }), "px-3 pt-2.5")} role="tablist">
-        {tabIds.map((t) => {
-          const moduleOne = tree.tabs.find((x) => x.id === t);
-          return (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              data-testid={`tab-${t}`}
-              title={moduleOne?.title}
-              onClick={() => setTab(t)}
-              // at their natural width, 14 px apart (slice 37, F8): four tabs fit a 264 px panel; more scroll sideways
-              className={tabVariants({ density: "panel" })}
-            >
-              {moduleOne?.name ?? TAB_NAMES[t]}
-            </button>
-          );
-        })}
-      </div>
+      {/* slice 49 (S49-03): one row filling the panel, the rest in "More ▾", the chosen tab always in the row */}
+      <LeftTabs tabs={tabSpecs} chosen={tab} onChoose={setTab} />
       <div className="relative m-2.5">
         <svg viewBox="0 0 16 16" className="pointer-events-none absolute left-[9px] top-2 size-4 fill-none stroke-im-ink-3 stroke-[1.6]" aria-hidden>
           <circle cx="7" cy="7" r="4.5" />
@@ -711,18 +719,23 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
           Only on this canvas
         </label>
         <span className="flex-1" />
-        <button type="button" className={barButton} title="Collapse all groups" aria-label="Collapse all groups" data-testid="button-collapse-all" onClick={() => foldAll(true)}>
+        {/* slice 49 (S49-03, LF-16): one toggle; it folds every group and, once all are folded, opens them */}
+        <button
+          type="button"
+          className={barButton}
+          title={`${allShut ? "Open all groups" : "Fold all groups"} (or Alt+click a group)`}
+          aria-label={allShut ? "Open all groups" : "Fold all groups"}
+          data-testid="button-fold-all"
+          data-to={allShut ? "open" : "fold"}
+          onClick={() => foldAll(!allShut)}
+        >
           <svg viewBox="0 0 16 16" className={barIcon} aria-hidden>
-            <path d="M4 6l4-3 4 3M4 13l4-3 4 3" />
-          </svg>
-        </button>
-        <button type="button" className={barButton} title="Expand all groups" aria-label="Expand all groups" data-testid="button-expand-all" onClick={() => foldAll(false)}>
-          <svg viewBox="0 0 16 16" className={barIcon} aria-hidden>
-            <path d="M4 3l4 3 4-3M4 10l4 3 4-3" />
+            <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
+            <path d={allShut ? "M5.5 8h5M8 5.5v5" : "M5.5 8h5"} />
           </svg>
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-4" data-testid="tree">
+      <div className="@container/tree min-h-0 flex-1 overflow-auto px-1.5 pb-4" data-testid="tree">
         {content ?? (
           <p className="p-3 text-im-ink-3">
             {searching ? `Nothing matches “${q}”.` : canvasOnly ? "Nothing of this kind on this canvas yet." : "Nothing here yet."}
@@ -730,7 +743,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
         )}
       </div>
       {tab !== "requirements" && (
-        <div className="border-t border-im-line px-3 py-2.5 text-[11.5px] text-im-ink-3">
+        <div className="border-t border-im-line px-3 py-2.5 text-[12px] text-im-ink-3">
           Drag onto the canvas, or click to add. A filled dot means it is on this canvas, a ring means it is on another one.
         </div>
       )}
@@ -766,58 +779,103 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
 // slice 37 (step 3b): the shared look; "+" and "⋯" show on the head's hover, 24 px in a head of at least 28
 const addClass = cn(
   iconButtonVariants({ size: "xs" }),
-  "mr-1 text-[15px] leading-none text-im-ink-3 opacity-0 hover:text-im-logical focus-visible:opacity-100 group-hover/head:opacity-100 data-[state=open]:opacity-100",
+  "mr-1 text-[15px] leading-none text-im-ink-3 hover:text-im-logical",
 );
+/**
+ * Slice 49 (Łukasz's step 4 answer): a head's "+" and "⋯" lie over its count chip on the right, on the surface, shown on
+ * the head's hover or focus (or with their menu open); they take no room from the name. A mouse reaches them only over
+ * the head, where they show; the keyboard shows them on focus.
+ */
+const HEAD_TOOLS =
+  "absolute right-0 top-1/2 flex -translate-y-1/2 items-center bg-im-surface opacity-0 group-hover/head:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100";
+
+/**
+ * Slice 49 (Łukasz's step 4 answer): a name and an extra after it (a stereotype, a type, a "cols" count, a coverage
+ * bar) on one line that wraps and clips: the name comes first and takes the room; the extra never shrinks, so when it
+ * does not fit whole beside the name it wraps to the hidden second line. Never shown cut.
+ */
+const NAME_LINE = "flex h-5 min-w-0 flex-1 flex-wrap items-center overflow-hidden";
+const NAME_FIRST = "min-w-0 max-w-full flex-[1_1_auto] truncate leading-5";
+const EXTRA = "ml-auto flex-none pl-2 leading-5";
+
 const barButton = iconButtonVariants();
 const barIcon = "size-4 fill-none stroke-current stroke-[1.6]";
 const smallButton = buttonVariants({ size: "sm" });
 
+/** Slice 49 (S49-03, LF-16): the fold arrow, 16 px in a 20 px square, darker with a background on the head's hover. */
 const Chevron = ({ open }: { open: boolean }) => (
-  <svg
-    viewBox="0 0 16 16"
-    aria-hidden
-    className={`size-2.5 flex-none fill-none stroke-current stroke-[1.8] transition-transform duration-100 ${open ? "" : "-rotate-90"}`}
-  >
-    <path d="M4 6l4 4 4-4" />
-  </svg>
+  <span className="grid size-5 flex-none place-items-center rounded-sm text-im-ink-2 group-hover/fold:bg-im-hover group-hover/fold:text-im-ink">
+    <svg viewBox="0 0 16 16" aria-hidden className={`size-4 fill-none stroke-current stroke-[1.6] transition-transform duration-100 ${open ? "" : "-rotate-90"}`}>
+      <path d="M4.5 6.5l3.5 3.5 3.5-3.5" />
+    </svg>
+  </span>
 );
 
+/**
+ * Slice 49 (S49-03, LF-3, LF-4): the tree's indents. A head's colour square stands 32 px from its row's left edge (6 px
+ * padding, the 20 px arrow, a 6 px gap); its children's dots 16 px further (`TREE_CHILD`, 48 px); a head one level down
+ * (a schema, a concept inside a Cube group) is itself 16 px in, its children at 64 px (`TREE_CHILD_2`).
+ */
+const TREE_CHILD = "pl-12";
+const TREE_CHILD_2 = "pl-16";
+
+/** The head's tooltip line for folding (slice 49, S49-03: one toggle, Alt+click on a head). */
+export const foldLine = (name: string, open: boolean) => `${open ? "Fold" : "Open"} ${name}. Alt+click: all groups.`;
+
+/**
+ * A group's head (slice 49, S49-03): 13 px semibold `ink` with its colour square, the count as a chip, the 16 px arrow;
+ * a click folds or opens the group, Alt+click every group (`onClick` gets the event), and the tooltip says both after
+ * any title of its own (a concept's definition). `level` 1 is a head one step in (a schema, a concept in a Cube group).
+ */
 function GroupHead({
   open,
   count,
   dot,
+  name,
   children,
   onClick,
   onDoubleClick,
   sticky,
   testId,
   title,
+  level = 0,
+  mono,
 }: {
   open: boolean;
   count: number;
   dot: ReactNode;
+  /** The group's name for the tooltip's line. */
+  name: string;
   children: ReactNode;
-  onClick: () => void;
+  onClick: (e: MouseEvent) => void;
   onDoubleClick?: () => void;
   sticky?: boolean;
   testId: string;
-  /** The browser's tooltip (slice 43: a concept's definition). */
+  /** The browser's tooltip (slice 43: a concept's definition); the fold line follows it. */
   title?: string;
+  level?: 0 | 1;
+  mono?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-expanded={open}
       data-testid={testId}
-      title={title}
+      title={title ? `${title}\n${foldLine(name, open)}` : foldLine(name, open)}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
-      className={`flex min-h-target min-w-0 flex-1 items-center gap-[7px] bg-im-surface px-1.5 pb-[5px] pt-2 text-left text-[11.5px] text-im-ink-3 hover:text-im-ink ${sticky ? "sticky top-0 z-[2] w-full" : ""}`}
+      className={cn(
+        "group/fold flex min-h-target min-w-0 flex-1 items-center gap-1.5 bg-im-surface py-1 pr-1.5 text-left text-[13px] font-semibold text-im-ink",
+        level === 1 ? "pl-[22px]" : "pl-1.5",
+        sticky && "sticky top-0 z-[2] w-full",
+      )}
     >
       <Chevron open={open} />
       {dot}
-      <span className="min-w-0 truncate">{children}</span>
-      <span className="ml-auto text-[11px] tabular-nums text-im-ink-3">{count}</span>
+      <span className={cn("min-w-0 flex-1 truncate", mono && "font-mono text-xs")}>{children}</span>
+      <Chip className="h-[20px] flex-none px-1.5 tabular-nums" data-testid="tree-count">
+        {count}
+      </Chip>
     </button>
   );
 }
@@ -832,6 +890,7 @@ const PRESENCE_TITLE: Record<Presence, string> = {
 const MISSING_TITLE = { table: "Missing from source. ", columns: "Some columns are missing from source. ", retired: "Retired, historical. " } as const;
 
 function TreeItem({
+  indent = TREE_CHILD,
   kind,
   name,
   hint,
@@ -841,6 +900,8 @@ function TreeItem({
   dragData,
   onClick,
 }: {
+  /** Slice 49 (S49-03): 16 px right of its head's colour square. */
+  indent?: string;
   kind: "ent" | "src";
   name: string;
   hint: string | null;
@@ -872,20 +933,25 @@ function TreeItem({
       data-testid="tree-item"
       data-presence={presence}
       data-missing={missing ?? undefined}
-      className="flex min-h-target w-full cursor-grab items-center gap-2 rounded-md py-[5px] pl-3.5 pr-2 text-left hover:bg-im-hover"
+      className={cn("flex min-h-target w-full cursor-grab items-center gap-2 rounded-md py-[5px] pr-2 text-left hover:bg-im-hover", indent)}
     >
       <span className={`size-[7px] flex-none rounded-full ${dot}`} />
       <span className="min-w-0 flex-1">
-        {/* the strike-through is a class on the name's own span; only a missing mark adds an element (the dot) */}
-        <span
-          className={`block truncate ${kind === "src" ? "font-mono text-xs" : ""} ${missing === "table" ? "line-through decoration-im-warn" : missing === "retired" ? "text-im-ink-3 line-through decoration-im-ink-3" : ""}`}
-        >
-          {name}
-          {(missing === "table" || missing === "columns") && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-im-warn align-middle" aria-label="missing from source" data-testid="dot-missing" />}
+        {/* slice 49: the name takes the line; the stereotype or type after it shows whole or not at all (`NAME_LINE`) */}
+        <span className={NAME_LINE}>
+          {/* the strike-through is a class on the name's own span; only a missing mark adds an element (the dot) */}
+          <span
+            className={`${NAME_FIRST} ${kind === "src" ? "font-mono text-xs" : ""} ${missing === "table" ? "line-through decoration-im-warn" : missing === "retired" ? "text-im-ink-3 line-through decoration-im-ink-3" : ""}`}
+          >
+            {name}
+            {(missing === "table" || missing === "columns") && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-im-warn align-middle" aria-label="missing from source" data-testid="dot-missing" />}
+          </span>
+          <span className={cn(EXTRA, "text-small text-im-ink-3")} data-testid="tree-item-meta">
+            {meta}
+          </span>
         </span>
-        {hint && <span className="block truncate text-[11px] text-im-ink-3">{hint}</span>}
+        {hint && <span className="block truncate text-small text-im-ink-3">{hint}</span>}
       </span>
-      <span className="flex-none text-[11px] text-im-ink-3">{meta}</span>
     </button>
   );
 }

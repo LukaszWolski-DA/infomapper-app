@@ -6,7 +6,8 @@
 // import, from the left panel or from a system's panel, the Sources tab shows (slice 7a, item 28). Since slice 17
 // (D-72) no concept is remembered: outside a concept frame a new entity's concept is chosen in a picker.
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { LEFT_TAB_KEY } from "@/ui/tabs-fit";
 
 /** InfoMapper's three tabs, or a module's tab by its id (slice 15a, E6). */
 export type LeftTab = "model" | "sources" | "requirements" | (string & {});
@@ -41,13 +42,32 @@ const PanelsCtx = createContext<PanelsApi>({
 export const usePanels = () => useContext(PanelsCtx);
 
 export function PanelsProvider({ children }: { children: ReactNode }) {
-  const [leftTab, setLeftTab] = useState<LeftTab>("model");
+  const [leftTab, setShownTab] = useState<LeftTab>("model");
+  // slice 49 (T4): the chosen tab is remembered in this browser, read after mount (localStorage is the browser's)
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem(LEFT_TAB_KEY);
+    } catch {
+      // not remembered
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a browser-only preference, read after mount
+    if (saved) setShownTab(saved);
+  }, []);
+  const setLeftTab = useCallback((tab: LeftTab) => {
+    setShownTab(tab);
+    try {
+      window.localStorage.setItem(LEFT_TAB_KEY, tab);
+    } catch {
+      // not remembered
+    }
+  }, []);
   const [nameFocus, setNameFocus] = useState<string | null>(null);
   const [ruleFocus, setRuleFocus] = useState<string | null>(null);
   const [mergeFocus, setMergeFocus] = useState<string | null>(null);
   const api = useMemo(
     () => ({ leftTab, setLeftTab, nameFocus, setNameFocus, ruleFocus, setRuleFocus, mergeFocus, setMergeFocus }),
-    [leftTab, nameFocus, ruleFocus, mergeFocus],
+    [leftTab, setLeftTab, nameFocus, ruleFocus, mergeFocus],
   );
   return <PanelsCtx.Provider value={api}>{children}</PanelsCtx.Provider>;
 }

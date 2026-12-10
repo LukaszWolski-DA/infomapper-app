@@ -10,6 +10,7 @@ import { redoButton, undoButton } from "../slice-12a/helpers";
 import { item } from "../slice-02b/helpers";
 import type { Locator } from "@playwright/test";
 
+import { chooseOption } from "../choose";
 // A fix outside any slice (fix/relationship-ends; Łukasz, 7 November 2026): deleting an entity's attributes one by one
 // made its card shorter, but the end of a relationship line on the card's bottom edge stayed where it was until a click
 // on the canvas. A relationship line ends on a card's bottom (or top) edge when the cards lie one above the other, so it
@@ -151,7 +152,7 @@ test("a source table that grows under the Mapped filter moves the source line's 
   const column = m.sourceColumns.find((c) => c.source_table_id === table.id && c.deleted_at === null && !mappedColumns.has(c.id))!;
   const before = await bottomOf(page, "order_header");
   await clickVisible(rowNamed(page, "Sales Order", "order_date"));
-  await page.getByTestId("select-add-source-column").selectOption(column.id);
+  await chooseOption(page.getByTestId("select-add-source-column"), column.id);
   await expect.poll(() => bottomOf(page, "order_header")).toBeGreaterThan(before);
   await expectOnBottom(page, line, "order_header", "end");
 });

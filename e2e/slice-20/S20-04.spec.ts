@@ -13,10 +13,11 @@ test("S20-04: the panels' box, its items and where they lead", async ({ page }) 
   await openCanvas(page, canvasUrl(), WHOLE_CO);
   await hydrated(page);
 
-  // the entity: its attributes' lines, right after the kind line, orange (a High line)
+  // the entity: its attributes' lines, right after the kind line and (since slice 49, S49-02) the panel's title, orange
+  // (a High line)
   await openEntity(page, "Customer");
-  const kindThenBox = await page.getByTestId("panel-entity").evaluate((p) => p.children[1]?.getAttribute("data-testid"));
-  expect(kindThenBox).toBe("box-model-checks");
+  const kindTitleBox = await page.getByTestId("panel-entity").evaluate((p) => [...p.children].slice(1, 3).map((c) => c.getAttribute("data-testid")));
+  expect(kindTitleBox).toEqual(["panel-title", "box-model-checks"]);
   await expect(checksBox(page)).toHaveAttribute("data-high", "true");
   // (a feed not yet covered is listed in its mapping's panel only, PRD item 6)
   await expect(boxItems(page)).toHaveText(["Keys copied the wrong way. Customer.last_order_id: copy of Sales Order.order_id, but Customer is the one side of “places”"]);

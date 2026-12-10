@@ -2,6 +2,7 @@ import { clickVisible } from "../canvas-click";
 import { expect, test } from "./fixtures";
 import { canvasUrl, card, expectToast, loadModel, openCanvas, SEED_IDS, signInAs, store, treeItem } from "./helpers";
 
+import { chooseOption } from "../choose";
 test("S1A-10: deleting Customer shows the impact dialog (8 attributes, mappings with the approved count, 2 relationships, canvases, projects); confirming removes it everywhere. A concept with entities is deleted only after moving them", async ({ page }) => {
   const model = await loadModel();
   const customer = model.entities.find((e) => e.name === "Customer")!;
@@ -46,7 +47,7 @@ test("S1A-10: deleting Customer shows the impact dialog (8 attributes, mappings 
   await page.getByRole("menuitem", { name: "Delete concept…" }).click();
   const confirm = page.getByTestId("dialog-delete-concept");
   await expect(confirm).toContainText("Customer holds 1 entity: Customer Address. Entities are not deleted with a concept; move them first.");
-  await confirm.getByTestId("select-move-to").selectOption({ label: "Sales" });
+  await chooseOption(confirm.getByTestId("select-move-to"), { label: "Sales" });
   await confirm.getByTestId("button-confirm-delete-concept").click();
   await expectToast(page, "Moved the entities to Sales and deleted Customer.");
   await expect(page.getByTestId("tree-concept-head").filter({ hasText: /^Customer/ })).toHaveCount(0);

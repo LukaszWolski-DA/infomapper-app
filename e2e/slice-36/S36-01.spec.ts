@@ -9,7 +9,9 @@ import {
   changeDb,
   chosenText,
   DEMO_BASELINE,
+  documentFromBaseline,
   expectVersion,
+  formUrl,
   laidOut,
   liveEntity,
   marginContent,
@@ -25,12 +27,15 @@ import {
   takeBaseline,
 } from "./helpers";
 
+import { chooseOption } from "../choose";
 test.use({ seed: "full" });
 
 const NOTE = "Tables and diagrams come from the baseline as it was taken. Label canvases are not drawn from a baseline.";
 const HINT = "A baseline gives the same document every time; the live model always shows today.";
 
-test("S36-01: New document from it, the model as it was taken, the footer, the switch at any time", async ({ page }) => {
+// Slice 49 (Łukasz's step 2a answer): one test became two, the switch at any time on its own, so each stays well inside
+// the 60 s budget with the design system's drop-down (each choice opens its list; the editor lays out its pages after it).
+test("S36-01: New document from it, the model as it was taken, the footer", async ({ page }) => {
   await signInAs(page, "Łukasz");
   await openBaselines(page);
   await rowNamed(page, STAGE_1).getByTestId("button-baseline-new-document").click();
@@ -67,17 +72,30 @@ test("S36-01: New document from it, the model as it was taken, the footer, the s
   expect(dictionary).not.toContain("Client");
   await expect(page.getByTestId("button-print")).toBeEnabled();
   await expect(page.getByTestId("button-markdown")).toBeEnabled();
+});
+
+test("S36-01: the switch at any time: the list, the live model, another baseline and back, the draft mark", async ({ page }) => {
+  // a document from the first baseline, made as "New document from it" makes it; the live model renamed afterwards
+  const id = await documentFromBaseline(DEMO_BASELINE.id);
+  const name = `Documentation of “${STAGE_1}”`;
+  const stored = (await storedDocument(name))!;
+  expect(stored.id).toBe(id);
+  await changeDb((db) => {
+    liveEntity(db, "Customer").name = "Client";
+  });
 
   // the list: the live model, then each baseline newest first
   const second = await takeBaseline("Stage 2 sign-off");
-  await page.reload();
+  await signInAs(page, "Łukasz");
+  await page.goto(formUrl(id));
+  await expect(page.getByTestId("page-document-editor")).toBeVisible();
   await exactPages(page);
   const options = await optionTexts(modelState(page));
   expect(options[0]).toBe("Live model (changes as people work)");
   expect(options.slice(1).map((o) => o.replace(/ \(.*\)$/, ""))).toEqual(["Baseline “Stage 2 sign-off”", `Baseline “${STAGE_1}”`]);
 
   // switched to the live model: today's model, no note, the live footer
-  await modelState(page).selectOption("live");
+  await chooseOption(modelState(page), "live");
   await expectVersion(page, stored.version + 1);
   await expect.poll(() => sectionText(page, "Requirements and coverage"), { timeout: 30_000 }).toContain("REQ-105");
   await expect(page.getByTestId("note-baseline")).toHaveCount(0);
@@ -85,11 +103,11 @@ test("S36-01: New document from it, the model as it was taken, the footer, the s
   expect(await sectionText(page, "Data dictionary")).toContain("Client");
 
   // to another baseline, then back to the first
-  await modelState(page).selectOption(second);
+  await chooseOption(modelState(page), second);
   await expectVersion(page, stored.version + 2);
   await expect.poll(() => marginContent(page, 1, "bottom-left"), { timeout: 30_000 }).toContain("Baseline “Stage 2 sign-off” of");
   await expect.poll(() => sectionText(page, "Data dictionary")).toContain("Client");
-  await modelState(page).selectOption(DEMO_BASELINE.id);
+  await chooseOption(modelState(page), DEMO_BASELINE.id);
   await expectVersion(page, stored.version + 3);
   await expect.poll(() => sectionText(page, "Requirements and coverage"), { timeout: 30_000 }).not.toContain("REQ-105");
   expect((await storedDocument(name))!).toMatchObject({ source_kind: "baseline", baseline_id: DEMO_BASELINE.id });

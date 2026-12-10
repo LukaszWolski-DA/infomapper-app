@@ -2,6 +2,7 @@ import { clickVisible } from "../canvas-click";
 import { expect, test } from "./fixtures";
 import { attributeOf, canvasUrl, expectAttributeShown, groupsOf, openCanvas, pasteAs, rawAttribute, rowNamed, signInAs } from "./helpers";
 
+import { chooseOption } from "../choose";
 // Following (item 6, F2, F5): the original's type and Personal data reach its copies and a copy of a copy in one change
 // group; one undo restores all; in a copy's panel they are read-only, its own fields are not.
 
@@ -22,7 +23,7 @@ test("S10C-03: the original's type and Personal data reach every copy in one ste
   const panel = page.getByTestId("panel-attribute");
 
   // the type: one change group for the three
-  await panel.getByTestId("select-attribute-type").selectOption("string");
+  await chooseOption(panel.getByTestId("select-attribute-type"), "string");
   await expect.poll(all).toEqual(["string()", "string()", "string()"]);
   const last = async (id: string) => (await groupsOf(id)).at(-1)!.group;
   expect(new Set([await last(original.id), await last(c1), await last(c2)]).size).toBe(1);

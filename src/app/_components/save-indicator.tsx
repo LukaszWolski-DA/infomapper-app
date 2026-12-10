@@ -77,7 +77,7 @@ export function ServerBadge({ server }: { server: ServerKind }) {
       data-testid="badge-server"
       data-server={server.kind}
       title={t.title}
-      className="inline-flex h-[22px] flex-none cursor-default items-center gap-1.5 whitespace-nowrap rounded-[11px] border border-im-line px-2 text-[11.5px] text-im-ink-2"
+      className="inline-flex h-[22px] flex-none cursor-default items-center gap-1.5 whitespace-nowrap rounded-[11px] border border-im-line px-2 text-[12px] text-im-ink-2"
     >
       <i className={cn("inline-block size-[7px] rounded-full", server.kind === "online" ? "bg-im-physical" : "bg-im-ink-3")} />
       <span className="max-[1501px]:hidden">{t.label}</span>

@@ -199,17 +199,14 @@ function FactSection({ entity, row, cube }: { entity: Entity; row: CubeEntity; c
             id="f-base"
             value={baseChoice.value}
             disabled={!p.editable}
-            onChange={(e) => baseChoice.choose(e.target.value)}
+            onValueChange={(v) => baseChoice.choose(v)}
             data-testid="select-cube-base"
-          >
-            <option value="">{NOT_AN_AGGREGATE}</option>
-            {/* a base no longer offered (made meanwhile) still shows as chosen */}
-            {[...(base && !choices.includes(base) ? [base] : []), ...choices].map((id) => (
-              <option key={id} value={id}>
-                {cube.nameOf(id)}
-              </option>
-            ))}
-          </Select>
+            options={[
+              { value: "", label: NOT_AN_AGGREGATE },
+              // a base no longer offered (made meanwhile) still shows as chosen
+              ...[...(base && !choices.includes(base) ? [base] : []), ...choices].map((id) => ({ value: id, label: cube.nameOf(id) })),
+            ]}
+          />
           {base && (
             <p className={sentenceClass} data-testid="text-cube-base">
               It summarises{" "}
@@ -270,7 +267,7 @@ function FactSection({ entity, row, cube }: { entity: Entity; row: CubeEntity; c
                         the dimension's name and its key stay whole on the first; this row only, the shared row unchanged */}
                     {k.key && noMatch(k) && (
                       <div
-                        className="-mt-1 truncate px-2 pb-1 text-right text-[11.5px] text-im-ink-3"
+                        className="-mt-1 truncate px-2 pb-1 text-right text-small text-im-ink-3"
                         title={UNKNOWN_TEXTS.noMatchTitle(k.key.name, cube.nameOf(k.dimensionId))}
                         data-testid="mark-cube-no-match"
                       >
@@ -492,7 +489,7 @@ function UnknownMember({
                       <span className="truncate" title={a.name}>
                         {a.name}
                       </span>
-                      <span className="text-[11px] text-im-ink-3">
+                      <span className="text-small text-im-ink-3">
                         {typeWord(a)}
                         {a.is_primary_key ? " · PK" : ""}
                       </span>
@@ -514,7 +511,7 @@ function UnknownMember({
                     </div>
                   </div>
                   {bad && (
-                    <p className="mb-0.5 text-[11.5px] text-im-warn" data-testid="text-cube-unknown-bad">
+                    <p className="mb-0.5 text-small text-im-warn" data-testid="text-cube-unknown-bad">
                       {bad}
                     </p>
                   )}
@@ -657,15 +654,9 @@ function KeySection({ r, fact, dimension, cube }: { r: Relationship; fact: Uuid;
             value={choice.value}
             disabled={!p.editable}
             data-testid="select-cube-key"
-            onChange={(e) => choice.choose(e.target.value)}
-          >
-            <option value="">None</option>
-            {options.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => choice.choose(v)}
+            options={[{ value: "", label: "None" }, ...options.map((a) => ({ value: a.id, label: a.name }))]}
+          />
         </Field>
         {!key && p.editable && (
           <div className="mt-2">

@@ -4,13 +4,14 @@ import { createFromSwitcher } from "../slice-00/helpers";
 import { expect, test } from "./fixtures";
 import { closeLinkDialog, expectToast, inviteInBox, joinByLink, openPeople, personRow, SEED_IDS, signInAs } from "./helpers";
 
+import { expectChosen } from "../choose";
 const DWH = "Retail Co – DWH";
 
 test("S8-08: inviting a new person: the link, Join with a name; they land signed in and see only their workspace", async ({ page, browser }) => {
   await signInAs(page, "Łukasz");
   await openPeople(page, SEED_IDS.wsRetailDwh);
   const box = page.getByTestId("box-invite-person");
-  await expect(box.getByTestId("select-invite-role")).toHaveValue("modeler");
+  await expectChosen(box.getByTestId("select-invite-role"), "modeler");
 
   await box.getByTestId("button-create-invitation").click();
   await expect(box.getByTestId("message-field")).toHaveText("Enter an e-mail address.");

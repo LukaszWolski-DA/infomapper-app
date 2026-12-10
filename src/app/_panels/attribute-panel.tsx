@@ -20,10 +20,10 @@ import type { UpdateAttributeInput } from "@/domain/commands/attribute";
 import { copiesBelow, copiesStopFollowing } from "@/domain/model/copies";
 import { attributeCopiesImpact } from "@/domain/model/impact";
 import { checkMappingTypes } from "@/domain/model/type-check";
-import { LOGICAL_TYPES, type Attribute, type LogicalType } from "@/domain/types";
+import { LOGICAL_TYPE_DESCRIPTION, LOGICAL_TYPES, type Attribute, type LogicalType } from "@/domain/types";
 import { useToast } from "@/ui/components/toast";
 import { RichTextField } from "@/ui/rich-text/rich-text-field";
-import { Actions, attributeDeleteParts, ConfirmDelete, Field, Flag, GroupedSelect, Hint, fieldKey, Kind, Li, Note, Fold, LongList, TextField, TypeDot, useChoice, useDraft, DraftLine, type FieldSave } from "./fields";
+import { Actions, attributeDeleteParts, ConfirmDelete, Field, Flag, columnGroups, Hint, fieldKey, Kind, Li, Note, Fold, LongList, TextField, TypeDot, useChoice, useDraft, DraftLine, type FieldSave } from "./fields";
 import { OtherEndButton, ShowOnCanvas, tableEnds, useOtherEnd } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { inputVariants } from "@/ui/components/input";
@@ -138,7 +138,7 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
   const position = siblings.findIndex((x) => x.id === a.id) + 1;
   return (
     <div data-testid="panel-attribute" data-version={a.version}>
-      <Kind action={<ShowOnCanvas target={{ t: "attribute", id: a.id }} />}>
+      <Kind action={<ShowOnCanvas target={{ t: "attribute", id: a.id }} />} title={a.name}>
         Attribute of{" "}
         <button
           type="button"
@@ -215,14 +215,9 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
             disabled={!followEditable}
             className="min-w-[120px] flex-1 basis-[120px]"
             data-testid="select-attribute-type"
-            onChange={(e) => dataType.choose(e.target.value as LogicalType)}
-          >
-            {LOGICAL_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => dataType.choose(v as LogicalType)}
+            options={LOGICAL_TYPES.map((t) => ({ value: t, label: t, description: LOGICAL_TYPE_DESCRIPTION[t] }))}
+          />
           {a.data_type === "string" && (
             <ParamField key={fieldKey(a.id, "length")} version={a.version} label="Length" value={a.type_length} disabled={!followEditable} onSave={(n) => saveType({ length: n })} testId="input-type-length" />
           )}
@@ -236,12 +231,12 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
         {a.data_type === "custom" && (
           <div className="mt-2">
             <TextField key={fieldKey(a.id, "custom")} version={a.version} value={a.custom_type ?? ""} readOnly={!followEditable} onSave={(customType) => saveType({ customType })} testId="input-type-custom" mono />
-            <div className="mt-1 text-[11.5px] text-im-ink-3">The type’s name, e.g. uuid.</div>
+            <div className="mt-1 text-small text-im-ink-3">The type’s name, e.g. uuid.</div>
           </div>
         )}
         {/* the type and Personal data are the original's while it is a copy (slice 10c, item 6) */}
         {follows && (
-          <div className="mt-1.5 text-[11.5px] text-im-ink-3" data-testid="hint-follows">
+          <div className="mt-1.5 text-small text-im-ink-3" data-testid="hint-follows">
             Follows {follows}.
           </div>
         )}
@@ -325,13 +320,7 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
         )}
         {p.editable && (
           <Field label="Add a source column" htmlFor="f-addc">
-            <GroupedSelect
-              id="f-addc"
-              placeholder="Choose a column…"
-              groups={columnOptions(ix, p.tablesHere, mappedColumns)}
-              onPick={(id) => void addColumn(id)}
-              testId="select-add-source-column"
-            />
+            <Select value="" id="f-addc" placeholder="Choose a column…" options={columnGroups(columnOptions(ix, p.tablesHere, mappedColumns))} onValueChange={(id) => void addColumn(id)} data-testid="select-add-source-column" />
           </Field>
         )}
       </Fold>
@@ -418,7 +407,7 @@ function ParamField({
       disabled={disabled}
       data-testid={testId}
       // 84 px, not the input's usual full width (which made the type's parameters run out of the panel)
-      className={`${inputVariants().replace("w-full", "w-[84px]")} flex-none`}
+      className={`${inputVariants({ size: "sm" }).replace("w-full", "w-[84px]")} flex-none`}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();
         keyDown(e);

@@ -19,6 +19,7 @@ import {
   toasts,
 } from "./helpers";
 
+import { chooseOption, optionsOf } from "../choose";
 // Every kind of panel that saves with a row's version (Q1): a second save of the same row right after the first is
 // stored, without a toast. Each case starts both saves before the page shows the first one's version.
 
@@ -56,8 +57,8 @@ test("S9-04: entity: the name, then the stereotype", async ({ page }) => {
   await clickVisible(card(page, "Customer").getByTestId("card-name"));
   await typeAndLeave(page.getByTestId("input-entity-name"), "Client");
   const stereotype = page.getByTestId("select-entity-stereotype");
-  const next = await stereotype.locator("option:not(:checked)").first().getAttribute("value");
-  await stereotype.selectOption(next!);
+  const next = (await optionsOf(stereotype)).find((o) => !o.selected)?.value;
+  await chooseOption(stereotype, next!);
   await expect.poll(async () => (await loadModel()).entities.find((e) => e.name === "Client")?.stereotype).toBe(next);
   expect(await toasts(page)).toEqual([]);
 });

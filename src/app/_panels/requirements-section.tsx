@@ -103,10 +103,10 @@ export function RequirementsSection({ target }: { target: TraceTarget }) {
       <button type="button" className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left" onClick={() => p.goRequirement(r.id)} title="Click to open the requirement.">
         <span className="flex flex-none items-center gap-1 text-im-req">
           <KindIcon kind={r.kind} />
-          <span className="font-mono text-[11.5px]">{r.key}</span>
+          <span className="font-mono text-small">{r.key}</span>
         </span>
         <span className="min-w-0 flex-1 truncate">{r.name}</span>
-        {viaText && <span className="whitespace-nowrap text-[11.5px] text-im-ink-3">{viaText}</span>}
+        {viaText && <span className="whitespace-nowrap text-small text-im-ink-3">{viaText}</span>}
       </button>
       {p.editable && (
         <button

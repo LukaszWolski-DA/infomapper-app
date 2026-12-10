@@ -293,3 +293,18 @@ export function thumbnailDrawing(t: Thumbnail): ThumbnailDrawing | null {
   }
   return { width: Math.max(1, Math.round(bw * s)), height: Math.max(1, Math.round(bh * s)), paths: [...groups.values()] };
 }
+
+/**
+ * Slice 49 (S49-04, LF-19): the canvas a project's tile draws: its first canvas in tab order that no other project
+ * shares, else its first canvas; a project without canvases draws none. `links`: each project's canvases in tab order.
+ */
+export function ownFirstCanvases(links: readonly (readonly [string, readonly string[]])[]): Map<string, string> {
+  const projectsOf = new Map<string, number>();
+  for (const [, canvases] of links) for (const c of new Set(canvases)) projectsOf.set(c, (projectsOf.get(c) ?? 0) + 1);
+  const out = new Map<string, string>();
+  for (const [projectId, canvases] of links) {
+    const own = canvases.find((c) => projectsOf.get(c) === 1) ?? canvases[0];
+    if (own) out.set(projectId, own);
+  }
+  return out;
+}

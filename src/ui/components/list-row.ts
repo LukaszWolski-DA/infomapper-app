@@ -6,4 +6,4 @@
 /** The name: its own width, at most 65 % of the row, then cut. */
 export const ROW_NAME_WINS = "min-w-0 max-w-[65%] flex-[0_1_auto] truncate"
 /** The physical names: the rest of the row, right-aligned, cut with an ellipsis. */
-export const ROW_PHYSICAL = "min-w-0 flex-[1_1_0] truncate whitespace-nowrap pl-2 text-right text-[11.5px] text-im-ink-3"
+export const ROW_PHYSICAL = "min-w-0 flex-[1_1_0] truncate whitespace-nowrap pl-2 text-right text-small text-im-ink-3"

@@ -46,7 +46,7 @@ export function StatusBar({
   return (
     <footer
       data-testid="bar-status"
-      className="flex h-7 flex-none items-center gap-[18px] overflow-hidden whitespace-nowrap border-t border-im-line bg-im-surface px-3 text-[11.5px] text-im-ink-3 [&_b]:font-medium [&_b]:text-im-ink-2"
+      className="flex h-7 flex-none items-center gap-[18px] overflow-hidden whitespace-nowrap border-t border-im-line bg-im-surface px-3 text-[12px] text-im-ink-3 [&_b]:font-medium [&_b]:text-im-ink-2"
     >
       <span data-testid="status-mapped">
         Mapped attributes on canvas{" "}

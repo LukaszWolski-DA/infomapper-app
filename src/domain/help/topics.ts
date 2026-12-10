@@ -78,7 +78,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     short: "A workspace has one model; projects group canvases, and every canvas shows a part of that one model.",
     problem: "One model serves many audiences and questions. Each needs to see only its part, without copies that drift apart.",
     how: [
-      "Switch project with the third name in the top bar; its menu also opens the project home or creates a project.",
+      "Open a project from its tile on the workspace home, or make one with New project. There the top bar's path ends at the workspace.",
+      "On a project's pages the path ends at the project: its name's menu switches project, opens the project home or creates a project.",
       "A canvas shows cards of the model. The same entity can be on many canvases and is still one entity: a change shows everywhere.",
       "Only what this project uses, in the object browser, narrows the list to the project's canvases.",
     ],
@@ -93,9 +94,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     short: "Left, the object browser by Model, Sources, Requirements and Cube; right, the details of what is selected; at the bottom, the model's figures.",
     problem: "A model with hundreds of objects needs one place to find them and one place to read and change them.",
     how: [
+      "The object browser's tabs stand in one row; those that do not fit wait under More ▾. The browser remembers the tab you chose.",
       "Search names and fields at the top of the object browser; Only on this canvas narrows the list further.",
+      "Fold or open every group with the box above the list, or Alt+click a group's head.",
       "A filled dot means the object is on this canvas, a ring that it is on another one. Drag it onto the canvas, or click to add it.",
-      "Select anything to see its details on the right. With nothing selected, the right panel shows the canvas's mapping coverage and model checks.",
+      "Select anything to see its details on the right, under its kind and its name. With nothing selected, the right panel shows the canvas's mapping coverage and model checks.",
     ],
     example: "In the example the object browser shows four concepts (Customer, Rental, Fleet, Stations) with their five entities.",
     open: { canvas: "overview" },
@@ -110,6 +113,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     how: [
       "Type in Search names and fields; the list keeps the matches under their concepts.",
       "Back (Alt ←) and Forward (Alt →), at the left of the bar above the canvas, step through where you have been.",
+      "‹ and › at the right of the details panel's head go to the object selected before and forward again, also on another canvas; their tooltip names it. They are the panel's own steps: the browser's Back does not change them.",
       "Each window has its own Back and Forward: the example's window does not change your work's.",
     ],
     example: "In the example, type email: the Model tab finds Customer with its attribute email, the Sources tab the table CUSTOMER with its column EMAIL.",

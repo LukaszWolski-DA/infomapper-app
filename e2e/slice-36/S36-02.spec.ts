@@ -26,6 +26,7 @@ import {
 } from "./helpers";
 import { DEMO_DOCUMENT_NAMES } from "../slice-25/helpers";
 
+import { chooseOption } from "../choose";
 test.use({ seed: "full" });
 
 const HEADING = `Changes since “${STAGE_1}”`;
@@ -154,7 +155,7 @@ test("S36-02: a chosen baseline, the document's language, its scope, and nothing
 
   // Stage 1 chosen: the older state is the start, every change since it
   await page.locator('[data-testid="editor-section"][data-section="changes"]').click();
-  await page.getByTestId("select-changes-against").selectOption(DEMO_BASELINE.id);
+  await chooseOption(page.getByTestId("select-changes-against"), DEMO_BASELINE.id);
   await expect.poll(() => changesRows(page, `Zmiany od “${STAGE_1}”`), { timeout: 30_000 }).toContain("Encja | Item | nazwa: Product → Item");
 
   // only the document's scope: a concept without Customer leaves its changes out

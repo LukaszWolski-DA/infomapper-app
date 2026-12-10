@@ -12,6 +12,7 @@
 // source's, read-only ("From the source:", P9), as a table's. In Data Vault 2.0 mode the table panel shows its Data Vault
 // reading after its relationships (item 21, AD-08): hints only.
 
+import { Select } from "@/ui/components/select";
 import { useContext, useRef, useState } from "react";
 import { deleteSourceTableAction } from "@/app/_actions/model";
 import { markColumnNeededAction } from "@/app/_actions/source-change";
@@ -22,7 +23,7 @@ import { formatColumnType } from "@/domain/model/type-check";
 import type { SourceColumn, SourceRelationship, SourceTable } from "@/domain/types";
 import { STATUS_LABEL } from "./attribute-panel";
 import { ClassificationsSection, DataVaultReading, SourceNote } from "./classifications";
-import { Actions, Field, Fold, GroupedSelect, Hint, Kind, Li, LongList, TypeDot } from "./fields";
+import { Actions, Field, Fold, columnGroups, Hint, Kind, Li, LongList, TypeDot } from "./fields";
 import { entityEnds, OtherEndButton, ShowOnCanvas, useOtherEnd } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
@@ -104,7 +105,7 @@ export function SourceTablePanel({ table: t, cardId }: { table: SourceTable; car
 
   return (
     <div data-testid="panel-source-table">
-      <Kind action={<ShowOnCanvas target={{ t: "table", id: t.id }} />}>
+      <Kind action={<ShowOnCanvas target={{ t: "table", id: t.id }} />} title={t.name} mono>
         <span data-testid="source-table-kind">
           {KIND_OF[t.object_type](t)} of{" "}
           {system ? (
@@ -116,7 +117,6 @@ export function SourceTablePanel({ table: t, cardId }: { table: SourceTable; car
           )}
         </span>
       </Kind>
-      <h2 className="font-mono text-[15px] font-semibold leading-tight">{t.name}</h2>
       <p className="mt-1 font-mono text-im-ink-3" data-testid="source-table-path">
         {t.database_name}.{t.schema_name}
       </p>
@@ -297,17 +297,18 @@ export function SourceColumnPanel({ column: c }: { column: SourceColumn }) {
 
   return (
     <div data-testid="panel-source-column">
-      <Kind action={<ShowOnCanvas target={{ t: "column", id: c.id }} />}>
+      <Kind action={<ShowOnCanvas target={{ t: "column", id: c.id }} />} title={c.name} mono>
         Column of{" "}
+        {/* slice 49: beside the panel's ‹ › the chip gives way (its full name in its title and on the line below) */}
         <button
           type="button"
-          className="rounded-md bg-im-physical-soft px-1.5 py-px font-mono text-im-physical"
+          title={table.name}
+          className="inline-block max-w-full truncate rounded-md bg-im-physical-soft px-1.5 py-px align-bottom font-mono text-im-physical"
           onClick={() => p.goTable(table.id)}
         >
           {table.name}
         </button>
       </Kind>
-      <h2 className="font-mono text-[15px] font-semibold leading-tight">{c.name}</h2>
       <p className="mt-1 font-mono text-im-ink-3">
         {tablePath(p.ix, table)}.{table.name}
       </p>
@@ -390,13 +391,7 @@ export function SourceColumnPanel({ column: c }: { column: SourceColumn }) {
               mapAt.current = { x: r.left, y: r.bottom };
             }}
           >
-            <GroupedSelect
-              id="f-adda"
-              placeholder="Choose an attribute…"
-              groups={attributeOptions(p.ix, p.entitiesHere)}
-              onPick={(attributeId) => p.mapColumn(c.id, attributeId, mapAt.current)}
-              testId="select-map-to-attribute"
-            />
+            <Select value="" id="f-adda" placeholder="Choose an attribute…" options={columnGroups(attributeOptions(p.ix, p.entitiesHere))} onValueChange={(attributeId) => p.mapColumn(c.id, attributeId, mapAt.current)} data-testid="select-map-to-attribute" />
           </div>
         </Field>
       )}

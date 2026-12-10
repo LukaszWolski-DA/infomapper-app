@@ -24,7 +24,13 @@ export const inputVariants = cva(FIELD_LOOK, {
   defaultVariants: { size: "md" },
 })
 
-export const textareaVariants = cva(`${FIELD_LOOK} min-h-[76px] resize-y px-2.5 py-1.5 text-body`)
+export const textareaVariants = cva(`${FIELD_LOOK} min-h-[76px] resize-y py-1.5`, {
+  variants: {
+    // slice 49 (S49-02): `sm` is a details panel's text, 12.5 px
+    size: { md: "px-2.5 text-body", sm: "px-2 text-[12.5px] leading-5" },
+  },
+  defaultVariants: { size: "md" },
+})
 
 /** A field that reads as text until hovered or focused (the top bar's zoom, step 4): 28 px, its edge only when focused. */
 export const QUIET_FIELD =

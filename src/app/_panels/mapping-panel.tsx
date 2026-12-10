@@ -7,6 +7,7 @@
 // sends it back to review (D-51); the server says so and the panel shows it. Slice 1b: “Split into separate
 // mappings” and “Merge mappings” with the attribute's other mappings, which needs a rule (D-49).
 
+import { Select } from "@/ui/components/select";
 import { useContext, useEffect, useRef, useState } from "react";
 import {
   addMappingInputAction,
@@ -30,7 +31,7 @@ import { useToast } from "@/ui/components/toast";
 import { guard, release } from "@/ui/leave-guard";
 import { dropParkedInput, parkedInputOf, parkInput, takeParkedInput } from "@/ui/parked-inputs";
 import { STATUS_LABEL } from "./attribute-panel";
-import { Actions, Field, fieldKey, Fold, parkedAway, GroupedSelect, Kind, Li, List, LongList, Note, Seg, TextArea, TypeDot, useDraft, DraftLine } from "./fields";
+import { Actions, Field, fieldKey, Fold, parkedAway, columnGroups, Kind, Li, List, LongList, Note, Seg, TextArea, TypeDot, useDraft, DraftLine } from "./fields";
 import { entityEnds, ShowOnCanvas, tableEnds, useOtherEnd } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
@@ -326,7 +327,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
           data-testid="trace-input"
           data-end={inputEnd?.kind}
         >
-          <small className="block text-[10.5px] opacity-80">{inputs.length > 1 ? `${inputs.length} inputs` : firstTable}</small>
+          <small className="block text-small opacity-80">{inputs.length > 1 ? `${inputs.length} inputs` : firstTable}</small>
           <b className="block truncate font-mono text-xs font-medium">
             {inputs.map((i) => ix.column.get(i.source_column_id)?.name).join(", ")}
           </b>
@@ -342,7 +343,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
           data-testid="trace-target"
           data-end={targetEnd?.kind}
         >
-          <small className="block text-[10.5px] opacity-80">{attribute ? ix.entity.get(attribute.entity_id)?.name : ""}</small>
+          <small className="block text-small opacity-80">{attribute ? ix.entity.get(attribute.entity_id)?.name : ""}</small>
           <b className="block truncate font-medium">{attribute?.name}</b>
         </button>
       </div>
@@ -357,7 +358,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
             const problem = check.problems.find((x) => x.source_column_id === i.source_column_id);
             return (
               <div key={i.id} className="flex items-center gap-1.5 rounded-md px-2 py-1 hover:bg-im-hover" data-testid="mapping-input">
-                <span className="w-4 flex-none text-right text-[11px] tabular-nums text-im-ink-3">{index + 1}</span>
+                <span className="w-4 flex-none text-right text-small tabular-nums text-im-ink-3">{index + 1}</span>
                 <button
                   type="button"
                   className="min-w-0 flex-1 truncate text-left font-mono text-xs disabled:cursor-default"
@@ -368,12 +369,12 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
                 >
                   {columnLabel(ix, i.source_column_id)}
                 </button>
-                <span className={`flex-none font-mono text-[11px] ${problem ? "text-im-warn" : "text-im-ink-3"}`} title={problem?.message}>
+                <span className={`flex-none font-mono text-small ${problem ? "text-im-warn" : "text-im-ink-3"}`} title={problem?.message}>
                   {c ? formatColumnType(c) : ""}
                 </span>
                 {/* a retired input is historical, until the day its column left the source (slice 7b, Q10) */}
                 {c && untilOf(c) && (
-                  <span className="flex-none text-[11px] text-im-ink-3" title="Retired: historical" data-testid="input-until">
+                  <span className="flex-none text-small text-im-ink-3" title="Retired: historical" data-testid="input-until">
                     until {untilOf(c)}
                   </span>
                 )}
@@ -401,7 +402,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
           })}
           {pending && (
             <div className="flex items-center gap-1.5 rounded-md border border-dashed border-im-line px-2 py-1" data-testid="mapping-input-pending">
-              <span className="w-4 flex-none text-right text-[11px] text-im-ink-3">{inputs.length + 1}</span>
+              <span className="w-4 flex-none text-right text-small text-im-ink-3">{inputs.length + 1}</span>
               <button
                 type="button"
                 className="min-w-0 flex-1 truncate text-left font-mono text-xs"
@@ -411,18 +412,13 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
               >
                 {columnLabel(ix, pending)}
               </button>
-              <span className="text-[11px] text-im-ink-3">not saved yet</span>
+              <span className="text-small text-im-ink-3">not saved yet</span>
             </div>
           )}
         </List>
         {p.editable && !pending && (
           <div className="mt-2">
-            <GroupedSelect
-              placeholder="Add an input…"
-              groups={columnOptions(ix, p.tablesHere, new Set(inputs.map((i) => i.source_column_id)))}
-              onPick={addInput}
-              testId="select-add-input"
-            />
+            <Select value="" placeholder="Add an input…" options={columnGroups(columnOptions(ix, p.tablesHere, new Set(inputs.map((i) => i.source_column_id))))} onValueChange={addInput} data-testid="select-add-input" />
           </div>
         )}
       </Fold>
@@ -440,7 +436,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
           readOnly={!p.editable}
           placeholder={`e.g. CAST(${first?.name ?? "column"} AS date), a lookup, or plain words`}
           data-testid="input-mapping-rule"
-          className={cn(textareaVariants(), "font-mono text-xs")}
+          className={cn(textareaVariants({ size: "sm" }), "font-mono text-xs")}
           onBlur={(e) => {
             // a transformation chosen and its rule left empty: nothing to save, and the hint goes
             if (wantsRule && !pending && !e.currentTarget.value.trim()) setWantsRule(false);
@@ -534,7 +530,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
                   }}
                 />
                 <span className="min-w-0 flex-1 truncate font-mono text-xs">{inputsLabel(ix, o.id)}</span>
-                <span className="text-[11.5px] text-im-ink-3">{STATUS_LABEL[o.status]}</span>
+                <span className="text-small text-im-ink-3">{STATUS_LABEL[o.status]}</span>
               </label>
             ))}
           </List>
@@ -545,7 +541,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
               defaultValue={m.rule_expression ?? ""}
               placeholder="e.g. COALESCE(crm_email, web_email)"
               data-testid="input-merge-rule"
-              className={cn(textareaVariants(), "font-mono text-xs")}
+              className={cn(textareaVariants({ size: "sm" }), "font-mono text-xs")}
             />
           </Field>
           <Note warn>The merged mapping is a transformation and goes to review; it needs a rule.</Note>

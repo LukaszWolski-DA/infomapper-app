@@ -39,8 +39,9 @@ function subscribe(onChange: () => void): () => void {
   return () => nav.removeEventListener("currententrychange", changed);
 }
 
+// slice 49 (AD-47): the shared drop-down is a `<button role="combobox">`, its keys its own as a native select's were
 const isTextField = (el: Element | null): el is HTMLElement =>
-  el instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+  el instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable || el.getAttribute("role") === "combobox");
 
 /** A focused text field loses the focus, so it saves its edit before the navigation removes it. */
 export function blurTextField(): void {

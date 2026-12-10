@@ -78,7 +78,8 @@ describe("the panel's model index", () => {
   it("offers columns of tables on this canvas first, and leaves out excluded ones", () => {
     const groups = columnOptions(ix, new Set([ids.crmCustomer]), new Set([ids.colEmail]));
     expect(groups.map((g) => g.label)).toEqual(["CRM / customer"]);
-    expect(groups[0]!.columns.map((c) => c.label)).toEqual(["cust_id  int", "first_name  varchar(50)"]);
+    // slice 49 (Łukasz, 9 December 2026): the name is the label a search matches, the type its detail
+    expect(groups[0]!.columns.map((c) => [c.label, c.detail])).toEqual([["cust_id", "int"], ["first_name", "varchar(50)"]]);
   });
 });
 

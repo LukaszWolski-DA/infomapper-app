@@ -28,12 +28,12 @@ test("S9-09: a renaming and a description on the home are undone from a canvas, 
   await expect.poll(async () => toasts(page)).toContain("Redone: Change project description");
 
   await openCanvas(page, canvasUrl());
-  await expect(page.getByTestId("nav-breadcrumbs")).toContainText("Customer 360 – 2026");
+  await expect(page.getByTestId("switcher-project")).toContainText("Customer 360 – 2026");
   await page.keyboard.press("Control+z");
   await expect.poll(async () => (await loadProject()).description).toBe("One view of the customer across CRM and the web shop.");
   await page.keyboard.press("Control+z");
   await expect.poll(async () => (await loadProject()).name).toBe("Customer 360");
   await expect.poll(async () => toasts(page)).toContainEqual(expect.stringContaining("Undone: Rename project"));
-  await expect(page.getByTestId("nav-breadcrumbs")).not.toContainText("2026");
-  await expect(page.getByTestId("nav-breadcrumbs")).toContainText("Customer 360");
+  await expect(page.getByTestId("switcher-project")).not.toContainText("2026");
+  await expect(page.getByTestId("switcher-project")).toContainText("Customer 360");
 });

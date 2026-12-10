@@ -6,6 +6,7 @@ import { writeInfoCubeOff } from "../slice-22/helpers";
 import { expect, test } from "./fixtures";
 import { changeDb, DEMO_DOCUMENT_NAMES, formUrl, laidOut, openEditor, RETAIL, rowOfType, sectionText, setSections, signInAs, storedDocument, viewUrl } from "./helpers";
 
+import { chooseOption } from "../choose";
 test.use({ seed: "full" });
 
 const SHARED = DEMO_DOCUMENT_NAMES.shared;
@@ -20,7 +21,7 @@ test("S26-07: the dictionary's three layouts and long definitions, chosen in the
   await signInAs(page, "Łukasz");
   await openEditor(page, formUrl((await storedDocument(SHARED))!.id));
   // real pages after every change: a slow layout on the dev server would otherwise show the quick sheet (Auto)
-  await page.getByTestId("select-preview-mode").selectOption("exact");
+  await chooseOption(page.getByTestId("select-preview-mode"), "exact");
   const host = page.getByTestId("document-host");
   // under each row
   await expect(host.locator("tr.ddr td").filter({ hasText: "Where we write to the customer." })).toHaveCount(1);
@@ -30,8 +31,8 @@ test("S26-07: the dictionary's three layouts and long definitions, chosen in the
   // slice 28 (findings 4, 8): the Layout by its short labels ("Definition as a column", "One block per attribute",
   // "Definition under each row" before)
   await page.getByTestId("seg-dict-layout").getByRole("button", { name: "Column", exact: true }).click();
-  await expect(page.getByTestId("select-dict-definitionWidth")).toBeVisible();
-  await page.getByTestId("select-dict-definitionWidth").selectOption("50");
+  await expect(page.getByTestId("seg-dict-definitionWidth")).toBeVisible();
+  await chooseOption(page.getByTestId("seg-dict-definitionWidth"), "50");
   await expect.poll(async () => (await storedDocument(SHARED))!.sections[0]!.options.definitionWidth).toBe(50);
   await expect(host.locator("table.dt.fixed col").nth(2)).toHaveAttribute("style", /width: 50%/);
   await expect(host.locator("tr.ddr")).toHaveCount(0);
@@ -43,7 +44,7 @@ test("S26-07: the dictionary's three layouts and long definitions, chosen in the
 
   // long definitions to the end of the section
   await page.getByTestId("seg-dict-layout").getByRole("button", { name: "Under row", exact: true }).click();
-  await page.getByTestId("select-dict-longDefinitions").selectOption("300");
+  await chooseOption(page.getByTestId("select-dict-longDefinitions"), "300");
   await expect(host.locator(".dref").filter({ hasText: "→ note 1" })).toHaveCount(1);
   await expect(host.locator("h3.dh3").filter({ hasText: "Definitions in full" })).toHaveCount(1);
   await expect(host.locator("ol.dnotes li").first()).toContainText("Customer.email");

@@ -178,7 +178,7 @@ body.im-rq-linking, body.im-rq-linking * { cursor: crosshair !important }
 /* ---------- Overview (prototype .mini) ---------- */
 .im-canvas .overview { margin: 12px; width: 216px; background: var(--im-surface); border-radius: 8px; overflow: hidden; user-select: none;
   box-shadow: 0 0 0 1px var(--im-card-line), 0 6px 16px -10px var(--im-shadow) }
-.im-canvas .overview-h { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 4px 0 10px; font-size: 11.5px; color: var(--im-ink-2); border-bottom: 1px solid var(--im-card-line) }
+.im-canvas .overview-h { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 4px 0 10px; font-size: 12px; color: var(--im-ink-2); border-bottom: 1px solid var(--im-card-line) }
 .im-canvas .overview.closed .overview-h { border-bottom: 0 }
 .im-canvas .overview-z { margin-left: auto; color: var(--im-ink-3); font-variant-numeric: tabular-nums }
 /* slice 37 (S37-03): the toggle reaches 24 px; its margin keeps it where it was (22 × 20 before) */

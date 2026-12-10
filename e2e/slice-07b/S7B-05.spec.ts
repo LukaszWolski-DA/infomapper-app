@@ -6,6 +6,7 @@ import { addMappingInput, setMappingStatus } from "../../src/domain/commands/map
 import { expect, test } from "./fixtures";
 import { asPerson, card, changeOf, column, crmChanges, expectToast, loadModel, openSystem, SEED_IDS, treeItem } from "./helpers";
 
+import { chooseOption } from "../choose";
 const { userLukasz: LUKASZ, userAnna: ANNA } = SEED_IDS;
 
 test("S7B-05: moving a combined mapping's input and a direct mapping onto present columns", async ({ page }) => {
@@ -33,9 +34,9 @@ test("S7B-05: moving a combined mapping's input and a direct mapping onto presen
   await c.getByTestId("change-action-move").click();
   const form = c.getByTestId("form-move");
   // onto a column the mapping already reads: the form says the input is removed (question 8)
-  await form.getByTestId("select-move-target").selectOption({ label: "fname · nvarchar(50)" });
+  await chooseOption(form.getByTestId("select-move-target"), { label: "fname" });
   await expect(form.getByTestId("move-step")).toContainText("Customer.first_name already reads fname; the input from segment is removed.");
-  await form.getByTestId("select-move-target").selectOption({ label: "customer_segment · varchar(3)" });
+  await chooseOption(form.getByTestId("select-move-target"), { label: "customer_segment" });
   await expect(form.getByTestId("move-step")).toHaveText("Customer.first_name (approved), goes back to review; rule COALESCE(fname, customer_segment)");
   await expect(form).toContainText("Moved approved mappings go back to review; the old column is retired.");
   await form.getByTestId("button-move").click();
@@ -55,7 +56,7 @@ test("S7B-05: moving a combined mapping's input and a direct mapping onto presen
   // a direct mapping with a rule: created_ts onto created_on
   const d = card(page, "column_left", "dbo.customers.created_ts");
   await d.getByTestId("change-action-move").click();
-  await d.getByTestId("select-move-target").selectOption({ label: "created_on · datetime2(7)" });
+  await chooseOption(d.getByTestId("select-move-target"), { label: "created_on" });
   await expect(d.getByTestId("move-step")).toHaveText("Customer.created_at (in review); rule CAST(created_on AS date)");
   await d.getByTestId("button-move").click();
   await expectToast(page, "Mappings moved to customers.created_on: dbo.customers.created_ts");

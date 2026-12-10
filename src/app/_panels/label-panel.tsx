@@ -109,7 +109,7 @@ export function LabelPanel({ label }: { label: Label }) {
 
   return (
     <div data-testid="panel-label">
-      <Kind>Working label</Kind>
+      <Kind title={label.name}>Working label</Kind>
       <Field label="Name" htmlFor="f-ln">
         <TextField key={fieldKey(label.id, "name")} version={label.version} id="f-ln" value={label.name} required readOnly={!p.editable} onSave={rename} testId="input-label-name" keep={{ key: fieldKey(label.id, "name"), field: "Name", object: label.name }} />
       </Field>

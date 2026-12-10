@@ -2,10 +2,11 @@
 
 // Slice 37 (S37-02, F2): pick one of two to four. `fields.tsx`' `Seg` (prototype .seg; slices 19 and 28) moved here with
 // its props and its semantics unchanged: a `role="group"` of buttons with `aria-pressed` (the e2e specs read both and the
-// group's test id), named by `labelledBy` and described by `describedBy`; `columns={2}` lays the choices out in two
+// group's test id; since slice 49 each button's `data-value` and the group's `data-slot`, read by `e2e/choose.ts`), named by `labelledBy` and described by `describedBy`; `columns={2}` lays the choices out in two
 // columns. The look is the design system's (appendix B's `.im-seg`): the track on `hover`, 28 px with 24 px buttons,
 // the chosen one white with a light shadow.
 import { cn } from "@/ui/lib/utils"
+import { useDensity } from "./density"
 
 export const SEGMENTED_TRACK = "rounded-md bg-im-hover p-0.5 gap-0.5"
 /**
@@ -34,6 +35,8 @@ export function Segmented<V extends string>({
   columns,
   labelledBy,
   describedBy,
+  ariaLabel,
+  titles,
   className,
 }: {
   value: V
@@ -48,17 +51,25 @@ export function Segmented<V extends string>({
   /** The group's name and description, by the ids of its label and hint (slice 28). */
   labelledBy?: string
   describedBy?: string
+  /** Slice 49: the group's name where no label element names it (the top bar's new workspace's language). */
+  ariaLabel?: string
+  /** Slice 49 (T2): a choice's tooltip, e.g. the full name of a short label ("EN": "English"). */
+  titles?: Partial<Record<V, string>>
   /** Layout only (margin, width). */
   className?: string
 }) {
-  const layout = columns === 2 ? "grid grid-cols-2" : "inline-flex"
+  // slice 49 (S49-02): in a details panel a segmented control fills the panel's width, its buttons sharing it equally
+  const fill = useDensity() === "panel"
+  const layout = columns === 2 ? "grid grid-cols-2" : fill ? "flex w-full" : "inline-flex"
   return (
-    <div className={cn(layout, SEGMENTED_TRACK, className)} role="group" aria-labelledby={labelledBy} aria-describedby={describedBy} data-testid={testId}>
+    <div className={cn(layout, SEGMENTED_TRACK, className)} role="group" aria-labelledby={labelledBy} aria-label={ariaLabel} aria-describedby={describedBy} data-slot="segmented" data-testid={testId}>
       {options.map(([v, label]) => (
         <button
           key={v}
           type="button"
           aria-pressed={v === value}
+          data-value={v}
+          title={titles?.[v]}
           disabled={disabled || disabledValues?.includes(v)}
           onClick={() => v !== value && onChange(v)}
           className={SEGMENTED_BUTTON}

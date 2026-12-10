@@ -31,6 +31,7 @@ import {
 } from "./helpers";
 import type { Page } from "./fixtures";
 
+import { chooseOption } from "../choose";
 const VIEW = { x: -450, y: 0, zoom: 0.5 };
 const HOME = `/w/${RETAIL}/p/${SEED_IDS.projOrderManagement}`;
 /** Everything the direct calls could change: labels, links, pins and notes. */
@@ -80,7 +81,7 @@ test("S3A-13: as Piotr (reviewer) notes can be written and labels only read; as 
   ids.unpinNote = await captureActionId(o, () => menuItem(o, "Unpin (make it a free note)").click());
   await expect.poll(async () => (await noteWithText(DEMO_NOTES.pinned))!.pin_canvas_item_id).toBeNull();
   await click(o, await notePoint(o, DEMO_NOTES.pinned));
-  ids.pinNote = await captureActionId(o, () => o.getByTestId("select-note-pin").selectOption({ label: "order_line" }).then(() => undefined));
+  ids.pinNote = await captureActionId(o, () => chooseOption(o.getByTestId("select-note-pin"), { label: "order_line" }).then(() => undefined));
   await expect.poll(async () => (await noteWithText(DEMO_NOTES.pinned))!.pin_canvas_item_id).not.toBeNull();
   await click(o, await notePoint(o, "Owner note"));
   ids.deleteNote = await captureActionId(o, () => key(o, "Delete"));

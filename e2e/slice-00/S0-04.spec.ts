@@ -1,11 +1,14 @@
 import { expect, test } from "./fixtures";
-import { createFromSwitcher, expectToast, signInAs } from "./helpers";
+import { expectToast, signInAs } from "./helpers";
 
 test("S0-04: Łukasz creates project Finance and canvas Invoices; Finance has First canvas and Invoices as tiles and tabs", async ({ page }) => {
   await signInAs(page, "Łukasz");
 
-  // create project "Finance" and open it
-  await createFromSwitcher(page, "switcher-project", "input-new-project", "Finance");
+  // create project "Finance" and open it: on the workspace home from its "New project" tile (slice 49, B8: the bar has
+  // no project switcher there)
+  await page.getByTestId("tile-new-project").click();
+  await page.getByTestId("input-new-project-tile").fill("Finance");
+  await page.getByTestId("input-new-project-tile").press("Enter");
   await expectToast(page, "Created the project Finance.");
   // since slice 9 the name is a field for editors (D-59)
   await expect(page.getByTestId("page-project-home").getByTestId("field-project-name")).toHaveValue("Finance");
@@ -39,7 +42,10 @@ test("S0-04: Łukasz creates project Finance and canvas Invoices; Finance has Fi
 
 test("S0-04: a canvas can be renamed from its tile menu and by double-clicking its tab", async ({ page }) => {
   await signInAs(page, "Łukasz");
-  await createFromSwitcher(page, "switcher-project", "input-new-project", "Rename check");
+  // slice 49 (B8): from the workspace home's "New project" tile
+  await page.getByTestId("tile-new-project").click();
+  await page.getByTestId("input-new-project-tile").fill("Rename check");
+  await page.getByTestId("input-new-project-tile").press("Enter");
   await expect(page.getByTestId("tile-canvas-name")).toHaveText(["First canvas"]);
 
   await page.getByTestId("tile-canvas").hover();
@@ -55,5 +61,6 @@ test("S0-04: a canvas can be renamed from its tile menu and by double-clicking i
   await page.getByTestId("input-canvas-name").press("Enter");
   await expectToast(page, "Renamed the canvas to Big picture.");
   await expect(page.getByTestId("tab-canvas-name")).toHaveText(["Big picture"]);
-  await expect(page.getByTestId("nav-breadcrumbs")).toContainText("Big picture");
+  // slice 49: the open canvas is the chosen tab (the path ends at the project; the second row has no crumbs)
+  await expect(page.getByTestId("tab-canvas").filter({ hasText: "Big picture" })).toHaveAttribute("aria-selected", "true");
 });

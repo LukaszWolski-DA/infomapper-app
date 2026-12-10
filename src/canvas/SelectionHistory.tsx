@@ -18,6 +18,7 @@ import { helpHistory } from "@/ui/help-store";
 import { canvasReady } from "./canvas-ready";
 import { jumpRecorder, type JumpRecorder } from "./jump-history";
 import { CanvasUiCtx, type PlaceGone } from "./context";
+import { selectionOrigin } from "./selection-origin";
 import type { Selection } from "./line-data";
 
 const GONE: Record<Exclude<PlaceGone, { text: string }>, string> = {
@@ -35,7 +36,8 @@ const GONE: Record<Exclude<PlaceGone, { text: string }>, string> = {
 };
 
 // slice 20: `entity`, `rel` and `ext` from the project home's model checks
-const ARRIVAL = ["card", "label", "req", "note", "map", "row", "system", "entity", "rel", "ext"];
+// slice 49: `frame` from the details panel's ‹ ›
+const ARRIVAL = ["card", "label", "req", "note", "map", "row", "system", "entity", "rel", "ext", "frame"];
 
 /** The place a selection stands for, or null when it is not one (nothing, several items, a bundle). */
 const placeOf = (canvasId: string, sel: Selection): Place | null => (!sel || sel.t === "multi" || sel.t === "bundle" ? null : { canvasId, sel });
@@ -51,7 +53,7 @@ export function SelectionHistory({
   canvasId: string;
   labelIds: readonly string[];
   /** Slice 20: an arrival address whose object is gone, said once with the places' words. */
-  arrivalGone?: { t: "element" | "rel"; id: string } | { t: "ext"; text: string };
+  arrivalGone?: { t: "element" | "rel" | "frame"; id: string } | { t: "ext"; text: string };
 }) {
   const ui = useContext(CanvasUiCtx);
   const toast = useToast();
@@ -157,6 +159,8 @@ export function SelectionHistory({
     const { ui, toast, labelIds } = latest.current;
     const target: Selection = place?.sel as Selection ?? null;
     if (!same(ui.selection, target)) applying.current = true;
+    // slice 49 (B9): the details panel's ‹ › history never takes a step from the browser's Back and Forward
+    selectionOrigin.fromHistory(target);
     if (!target) {
       if (place?.view) ui.showPlace(null, place.view);
       else ui.select(null);

@@ -26,6 +26,7 @@ import {
 import { readDb, writeDb } from "../../src/data/local/file";
 import { E2E_DB } from "../config";
 
+import { chooseOption } from "../choose";
 test.beforeEach(async () => {
   await grantCatalogLicence();
 });
@@ -144,7 +145,7 @@ test("S40-03: a scope change keeps the values the new scope has and drops the ot
   await tick(page, "gap", "gap:nodef", ["gap:nodef"]);
   await tick(page, "system", "system:crm", ["gap:nodef", "system:crm"]);
   const lighthouse = (await readDb(E2E_DB)).workspace.find((w) => w.name === "Lighthouse programme")!.id;
-  await scopeSelect(page).selectOption(lighthouse);
+  await chooseOption(scopeSelect(page), lighthouse);
   // the new workspace has no source system: System's value goes; its entity has no definition, so that one stays
   await expectFilters(page, ["gap:nodef"]);
   await expect(page).not.toHaveURL(/system%3Acrm/);

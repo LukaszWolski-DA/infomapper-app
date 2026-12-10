@@ -12,6 +12,7 @@ import { E2E_DB } from "../config";
 import { composedStore, DEMO_BASELINE, RETAIL, SEED_IDS } from "../slice-35/helpers";
 import { laidOut } from "../slice-25/helpers";
 
+import { chooseOption, optionLabels } from "../choose";
 export { compareDialog, composedStore, deleteDialog, DEMO_BASELINE, expectToast, minute, openBaselines, openCompare, RETAIL, rowNamed, SEED_IDS, signInAs } from "../slice-35/helpers";
 export { docRow, docsUrl, formUrl, laidOut, marginContent, openFold, pagesOf, sectionText, storedDocument, storedDocuments, viewUrl } from "../slice-25/helpers";
 export { openEditor, preview, rowOfType } from "../slice-26/helpers";
@@ -23,22 +24,20 @@ export const ANNA = SEED_IDS.userAnna;
 export const STAGE_1 = DEMO_BASELINE.name;
 
 export const modelState = (page: Page): Locator => page.getByTestId("select-model-state");
-/** The text of a select's chosen option. */
-export const chosenText = (select: Locator): Promise<string> => select.evaluate((el) => (el as HTMLSelectElement).selectedOptions[0]?.textContent ?? "");
-/** A select's options' texts. */
-export const optionTexts = (select: Locator): Promise<string[]> => select.evaluate((el) => [...(el as HTMLSelectElement).options].map((o) => o.textContent ?? ""));
+/** The text of a drop-down's chosen option (slice 49: the shared drop-down's `data-label`). */
+export const chosenText = async (select: Locator): Promise<string> => (await select.getAttribute("data-label")) ?? "";
+/** A drop-down's options' texts, read from its open list (slice 49, `e2e/choose.ts`). */
+export const optionTexts = (select: Locator): Promise<string[]> => optionLabels(select);
 
 /**
  * Real pages after every change ("Exact pages", S26-07's way), chosen once the page has hydrated: a choice made before
  * it is lost (the mode is the session's, read after hydration). Then the first layout.
  */
 export async function exactPages(page: Page): Promise<void> {
-  const mode = page.getByTestId("select-preview-mode");
-  await expect(async () => {
-    await mode.selectOption("auto");
-    await mode.selectOption("exact");
-    expect(await page.evaluate(() => sessionStorage.getItem("infomapper:document-preview"))).toBe("exact");
-  }).toPass({ timeout: 20_000 });
+  // slice 49: the drop-down opens only once the page has hydrated, and `chooseOption` presses until it does, so one
+  // choice is enough (the native select took a choice before hydration and lost it: "auto" and "exact" again and again)
+  await chooseOption(page.getByTestId("select-preview-mode"), "exact");
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("infomapper:document-preview"))).toBe("exact");
   await expect(page.getByTestId("document-pages")).toHaveAttribute("data-shown", "pages", { timeout: 30_000 });
   await laidOut(page);
 }

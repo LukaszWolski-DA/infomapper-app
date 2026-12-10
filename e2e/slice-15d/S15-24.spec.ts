@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import { attrId, conceptRows, cubeMappingId, hydrated, ids, liveCubeMappings, openAttribute, openEntity, openStar, signInAs, undoButton } from "./helpers";
 
+import { chooseOption } from "../choose";
 // S15-24 (section 0, "Before 15d"; D14, D-70): "Fed from concepts" in a fact's and a dimension's panel, where a logical
 // entity has "Feeding sources": the concepts of the logical entities that feed it, each with how many of its attributes
 // they feed (mappings in any status), in the concepts' order; nothing for an entity without feeds. A new feed from
@@ -29,7 +30,7 @@ test("S15-24: Fed from concepts on Fact Sales, Dim Customer and Dim Date; a new 
   const before = (await liveCubeMappings()).length;
   await openAttribute(page, "Dim Date", "day_of_week");
   const { attribute } = await ids();
-  await page.getByTestId("select-add-logical-attribute").selectOption(attribute("Product", "product_name").id);
+  await chooseOption(page.getByTestId("select-add-logical-attribute"), attribute("Product", "product_name").id);
   await expect.poll(async () => (await liveCubeMappings()).length).toBe(before + 1);
   await openEntity(page, "Dim Date");
   await expect.poll(() => conceptRows(page)).toEqual([{ text: "Product 1 attribute", title: "From Product (mappings in any status)" }]);

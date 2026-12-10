@@ -73,7 +73,7 @@ export function DeleteEntityDialog({ entity: e, onClose }: { entity: Entity; onC
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="gap-0 border-im-line bg-im-surface text-[13px] text-im-ink" data-testid="dialog-delete-entity">
-        <div className="mb-1.5 text-[11.5px] text-im-ink-3">{p.ix.conceptName.get(e.concept_id) ?? ""} · entity</div>
+        <div className="mb-1.5 text-[12px] text-im-ink-3">{p.ix.conceptName.get(e.concept_id) ?? ""} · entity</div>
         <DialogTitle className="text-base font-semibold">Delete {e.name} from the model?</DialogTitle>
         <DialogDescription asChild>
           <div className="mt-2 text-[13px] text-im-ink-2">
@@ -84,7 +84,7 @@ export function DeleteEntityDialog({ entity: e, onClose }: { entity: Entity; onC
             {impact ? (
               <table className="mt-3 w-full border-collapse text-left" data-testid="table-entity-impact">
                 <thead>
-                  <tr className="border-b border-im-line text-[11.5px] text-im-ink-3">
+                  <tr className="border-b border-im-line text-[12px] text-im-ink-3">
                     <th className="py-1 font-normal">What</th>
                     <th className="py-1 font-normal">What happens</th>
                   </tr>

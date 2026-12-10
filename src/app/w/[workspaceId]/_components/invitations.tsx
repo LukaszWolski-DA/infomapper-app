@@ -8,7 +8,7 @@
 import { useState, type FormEvent } from "react";
 import { createInvitationAction, createResetLinkAction, renewInvitationAction, revokeInvitationAction } from "@/app/_actions/people";
 import { useAction } from "@/app/_components/use-action";
-import { ROLE_LABEL } from "@/app/_lib/roles";
+import { ROLE_DESCRIPTION, ROLE_LABEL } from "@/app/_lib/roles";
 import type { InvitationRole } from "@/domain/types";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/ui/components/dialog";
 import { useToast } from "@/ui/components/toast";
@@ -117,7 +117,8 @@ export function InvitePersonBox({ workspaceId, ready, notReadyText }: { workspac
         You get a link to copy and send yourself (e-mail, Teams). It works once, for 7 days. The person sets their own password.
       </p>
       <form onSubmit={invite} noValidate className="flex flex-wrap items-start gap-2">
-        <label className="block min-w-[240px] flex-1">
+        {/* slice 49 (S49-04, LF-23): the e-mail about 360 px wide, the role and the button after it */}
+        <label className="block min-w-[240px] flex-[0_1_360px]">
           <input
             data-testid="input-invite-email"
             disabled={!ready}
@@ -134,13 +135,7 @@ export function InvitePersonBox({ workspaceId, ready, notReadyText }: { workspac
             </span>
           )}
         </label>
-        <Select size="sm" data-testid="select-invite-role" disabled={!ready} aria-label="Role" className={inputClass} value={role} onChange={(e) => setRole(e.target.value as InvitationRole)}>
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {ROLE_LABEL[r]}
-            </option>
-          ))}
-        </Select>
+        <Select size="sm" fit data-testid="select-invite-role" disabled={!ready} aria-label="Role" className={inputClass} value={role} onValueChange={(v) => setRole(v as InvitationRole)} options={ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r], description: ROLE_DESCRIPTION[r] }))} />
         <button type="submit" data-testid="button-create-invitation" className={primaryClass} disabled={pending || !ready} title={ready ? undefined : notReadyText}>
           Create invitation link
         </button>

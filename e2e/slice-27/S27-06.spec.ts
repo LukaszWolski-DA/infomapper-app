@@ -21,6 +21,7 @@ import {
   viewUrl,
 } from "./helpers";
 
+import { chooseOption, expectOptions, optionLabels } from "../choose";
 const DOC = DEMO_DOCUMENT_NAMES.shared;
 
 /** The list of figures as laid out: each line's text, its page number and the page its figure starts on. */
@@ -67,7 +68,7 @@ test("S27-06: figures numbered across sections; the list of figures after the co
 
   // the quick sheet: the same list, without page numbers
   await openEditor(page, formUrl(doc.id));
-  await page.getByTestId("select-preview-mode").selectOption("quick");
+  await chooseOption(page.getByTestId("select-preview-mode"), "quick");
   const quick = page.locator('[data-testid="document-quick-box"] .dlof a');
   await expect(quick).toHaveText(["1First", "2Second", "3Customer & orders", "4Order lines & products"]);
   // no page numbers there, in the list as in the contents (no "0": Paged.js's rewritten rule reaches the quick sheet)
@@ -80,7 +81,7 @@ test("S27-06: the smallest names in the style, 5 to 8 pt; a figure whose names f
   const doc = (await storedDocument(DOC))!;
   await signInAs(page, "Łukasz");
   await openEditor(page, formUrl(doc.id));
-  await page.getByTestId("select-preview-mode").selectOption("exact");
+  await chooseOption(page.getByTestId("select-preview-mode"), "exact");
   await page.locator('[data-testid="editor-section"][data-section="diagrams"]').click();
   const line = page.getByTestId("text-figure-summary");
   // 75 %: names at 7 pt; the document's 6 pt: no warning
@@ -89,19 +90,19 @@ test("S27-06: the smallest names in the style, 5 to 8 pt; a figure whose names f
 
   // the style's choices and its hint
   await page.getByTestId("row-editor-document").click();
-  const select = page.getByTestId("select-style-smallestPt");
-  await expect(select.locator("option")).toHaveText(["5 pt", "6 pt", "7 pt", "8 pt"]);
+  const select = page.getByTestId("seg-style-smallestPt");
+  await expectOptions(select, ["5 pt", "6 pt", "7 pt", "8 pt"]);
   const n = await layouts(page);
-  await select.selectOption("8");
+  await chooseOption(select, "8");
   await expectLayouts(page, n + 1);
   await expect.poll(async () => (await storedDocument(DOC))!.style.smallestPt).toBe(8);
 
   // 7 pt under the document's 8 pt: the warning; Diagrams' own 7 pt: none
   await page.locator('[data-testid="editor-section"][data-section="diagrams"]').click();
   await expect(line).toContainText(" · smaller than 8 pt: try one figure per frame, A3 paper, or the page outline on the canvas");
-  await expect(page.getByTestId("select-diagrams-warnPt").locator("option").first()).toHaveText("Document's (8 pt)");
+  await expect.poll(async () => (await optionLabels(page.getByTestId("select-diagrams-warnPt")))[0]).toBe("Document's (8 pt)");
   const k = await layouts(page);
-  await page.getByTestId("select-diagrams-warnPt").selectOption("7");
+  await chooseOption(page.getByTestId("select-diagrams-warnPt"), "7");
   await expectLayouts(page, k + 1);
   await expect(line).not.toContainText("smaller than");
 });

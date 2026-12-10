@@ -2,6 +2,7 @@ import { callActionDirectly, captureActionId } from "../slice-00/helpers";
 import { expect, test } from "./fixtures";
 import { expectToast, openPeople, personRow, SEED_IDS, signInAs } from "./helpers";
 
+import { chooseOption, expectChosen, expectOptions } from "../choose";
 const ROLES = ["Owner", "Admin", "Modeler", "Reviewer", "Reader"];
 
 test("S8-09: changing a role: the select and its toast; your own row is text; an owner gives Owner", async ({ page }) => {
@@ -13,14 +14,14 @@ test("S8-09: changing a role: the select and its toast; your own row is text; an
   await expect(own.getByTestId("button-remove-person")).toHaveCount(0);
 
   const anna = personRow(page, "Anna Nowak").getByTestId("select-person-role");
-  await expect(anna.locator("option")).toHaveText(ROLES);
-  await anna.selectOption("reviewer");
+  await expectOptions(anna, ROLES);
+  await chooseOption(anna, "reviewer");
   await expectToast(page, "Anna Nowak is now Reviewer.");
-  await expect(anna).toHaveValue("reviewer");
-  await anna.selectOption("owner");
+  await expectChosen(anna, "reviewer");
+  await chooseOption(anna, "owner");
   await expectToast(page, "Anna Nowak is now Owner.");
   await page.reload();
-  await expect(personRow(page, "Anna Nowak").getByTestId("select-person-role")).toHaveValue("owner");
+  await expectChosen(personRow(page, "Anna Nowak").getByTestId("select-person-role"), "owner");
 });
 
 test("S8-09: an admin offers no Owner and sees owners as text; the server refuses giving or changing Owner", async ({ page }) => {
@@ -28,7 +29,7 @@ test("S8-09: an admin offers no Owner and sees owners as text; the server refuse
   await signInAs(page, "Łukasz");
   await openPeople(page, SEED_IDS.wsRetailDwh);
   const changeRole = await captureActionId(page, async () => {
-    await personRow(page, "Anna Nowak").getByTestId("select-person-role").selectOption("admin");
+    await chooseOption(personRow(page, "Anna Nowak").getByTestId("select-person-role"), "admin");
   });
   await expectToast(page, "Anna Nowak is now Admin.");
 
@@ -40,8 +41,8 @@ test("S8-09: an admin offers no Owner and sees owners as text; the server refuse
   await expect(owner.getByTestId("button-remove-person")).toHaveCount(0);
   await expect(personRow(page, "Anna Nowak").getByTestId("text-person-role")).toHaveText("Admin");
   const piotr = personRow(page, "Piotr Wiśniewski").getByTestId("select-person-role");
-  await expect(piotr.locator("option")).toHaveText(ROLES.slice(1));
-  await piotr.selectOption("modeler");
+  await expectOptions(piotr, ROLES.slice(1));
+  await chooseOption(piotr, "modeler");
   await expectToast(page, "Piotr Wiśniewski is now Modeler.");
 
   const call = (userId: string, role: string) => callActionDirectly(page, changeRole, [{ workspaceId: SEED_IDS.wsRetailDwh, userId, role }]);

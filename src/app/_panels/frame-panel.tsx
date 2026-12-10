@@ -96,7 +96,7 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
 
   return (
     <div data-testid="panel-frame">
-      <Kind>Frame on this canvas</Kind>
+      <Kind title={f.name}>Frame on this canvas</Kind>
       <Field label="Name" htmlFor="f-fn">
         <TextField
           key={fieldKey(f.id, "name")}
@@ -122,16 +122,9 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
             value={concept.value}
             disabled={!p.editable}
             data-testid="select-frame-concept"
-            onChange={(e) => concept.choose(e.target.value)}
-          >
-            {[...ix.model.concepts]
-              .sort((a, b) => a.sort_order - b.sort_order)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-          </Select>
+            onValueChange={(v) => concept.choose(v)}
+            options={[...ix.model.concepts].sort((a, b) => a.sort_order - b.sort_order).map((c) => ({ value: c.id, label: c.name, dot: c.color }))}
+          />
         </Field>
       )}
       {f.kind === "source_system" && (
@@ -142,14 +135,9 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
             value={system.value}
             disabled={!p.editable}
             data-testid="select-frame-system"
-            onChange={(e) => system.choose(e.target.value)}
-          >
-            {ix.model.sourceSystems.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => system.choose(v)}
+            options={ix.model.sourceSystems.map((s) => ({ value: s.id, label: s.name }))}
+          />
         </Field>
       )}
       {f.kind === "free" && (
@@ -170,7 +158,7 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
           </div>
         </Field>
       )}
-      <p className="mt-3 text-im-ink-2" data-testid="text-frame-kind">
+      <p className="mt-1.5 text-small text-im-ink-3" data-testid="text-frame-kind">
         {EXPLAIN[f.kind]}
       </p>
 
@@ -206,7 +194,7 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
                 return (
                   <div key={m.id} className="flex items-center gap-2 rounded-md px-2 py-1.5" data-testid="frame-misplaced">
                     <span className="min-w-0 flex-1 truncate">
-                      {entity.name} <span className="text-[11.5px] text-im-ink-3">is in {now}</span>
+                      {entity.name} <span className="text-small text-im-ink-3">is in {now}</span>
                     </span>
                     {p.editable && frameConcept && (
                       <button type="button" className={buttonVariants({ size: "sm" })} onClick={() => moveToFrameConcept(entity.id)} data-testid="button-frame-move-entity">

@@ -29,6 +29,7 @@ import {
 } from "./helpers";
 import { DEMO_DOCUMENT_NAMES } from "../slice-25/helpers";
 
+import { chooseOption } from "../choose";
 test.use({ seed: "full" });
 
 const MISSING = "This document points to a baseline that no longer exists.";
@@ -74,7 +75,7 @@ test("S36-05: the delete dialog counts the documents; such a document says its b
   // another source: it works as before
   await page.goto(formUrl(mine));
   await laidOut(page);
-  await modelState(page).selectOption("live");
+  await chooseOption(modelState(page), "live");
   await expect(page.getByTestId("document-host")).toContainText("Data dictionary", { timeout: 30_000 });
   await expect(page.getByTestId("button-print")).toBeEnabled();
   await expect(page.getByTestId("button-markdown")).toBeEnabled();

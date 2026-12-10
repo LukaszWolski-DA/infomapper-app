@@ -94,7 +94,11 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
 
   return (
     <div data-testid="panel-entity">
-      <Kind action={<ShowOnCanvas target={{ t: "entity", id: e.id }} />}>Entity</Kind>
+      {/* slice 49 (Łukasz, 10 December 2026): the kind line names the stored stereotype ("Entity · Object"); a fact or a
+          dimension has its role instead of a stereotype, its line stays "Entity" */}
+      <Kind action={<ShowOnCanvas target={{ t: "entity", id: e.id }} />} title={e.name}>
+        {!role && e.stereotype ? `Entity · ${stereotypes.name(e.stereotype)}` : "Entity"}
+      </Kind>
       {/* slice 20 (PRD item 6): its own model checks and its attributes' */}
       <ChecksBox of={{ t: "entity", id: e.id }} />
       <Field label="Name" htmlFor="f-en">
@@ -107,7 +111,7 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
         {role ? (
           // a fact or dimension has its role, not a stereotype (slice 15a, D-67, Q4): read only
           <Field label="Role">
-            <div className="flex min-h-8 items-center py-1.5" data-testid="text-entity-role">
+            <div className="flex min-h-7 items-center py-1" data-testid="text-entity-role">
               <span className="flex items-center gap-1 font-semibold" title={role.title}>
                 <span className={`im-mark ${role.mark}`} aria-hidden />
                 {role.text}
@@ -122,19 +126,9 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
             value={stereotype.value}
             disabled={!p.editable}
             data-testid="select-entity-stereotype"
-            onChange={(x) => stereotype.choose(x.target.value)}
-          >
-            {stereotypeOptions.map((s) => (
-              <option key={s.code} value={s.code} title={s.definition ?? undefined}>
-                {s.name}
-              </option>
-            ))}
-          </Select>
-          {stereotypeDefinition && (
-            <div className="mt-1 text-[11.5px] leading-[1.35] text-im-ink-3" data-testid="text-entity-stereotype-definition">
-              {stereotypeDefinition}
-            </div>
-          )}
+            onValueChange={(v) => stereotype.choose(v)}
+            options={stereotypeOptions.map((s) => ({ value: s.code, label: s.name, description: s.definition ?? undefined }))}
+          />
         </Field>
         )}
         <Field label="Concept" htmlFor="f-ec">
@@ -144,16 +138,17 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
             value={concept.value}
             disabled={!p.editable}
             data-testid="select-entity-concept"
-            onChange={(x) => concept.choose(x.target.value)}
-          >
-            {ix.model.concepts.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => concept.choose(v)}
+            options={ix.model.concepts.map((c) => ({ value: c.id, label: c.name, dot: c.color }))}
+          />
         </Field>
       </div>
+      {/* slice 49 (S49-02, LF-8): the stereotype's description under both fields, the panel's full width */}
+      {!role && stereotypeDefinition && (
+        <div className="mt-1.5 text-small text-im-ink-3" data-testid="text-entity-stereotype-definition">
+          {stereotypeDefinition}
+        </div>
+      )}
       <RichTextField
         key={fieldKey(e.id, "definition")}
         label="Definition"

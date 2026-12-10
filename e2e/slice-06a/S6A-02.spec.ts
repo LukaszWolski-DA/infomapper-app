@@ -43,8 +43,11 @@ test("S6A-02: a chip's × does what its switch does, and the chips are reached w
   await expect(page.getByTestId("layer-fade")).toHaveCount(1);
   await expect(noteEl(page, DEMO_NOTES.resolved)).toHaveCount(0);
 
-  // Tab from the last breadcrumb reaches the first chip's ×; Enter turns Focus off
-  await page.getByTestId("breadcrumb").last().focus();
+  // Tab from what stands before the chips (slice 49: Back and Forward, the row has no crumbs; else the canvas tabs'
+  // "New canvas") reaches the first chip's ×; Enter turns Focus off
+  const enabledNav = page.getByTestId("nav-history").locator("button:enabled");
+  if (await enabledNav.count()) await enabledNav.last().focus();
+  else await page.getByTestId("button-new-canvas").focus();
   await page.keyboard.press("Tab");
   await expect(chipOff(page, "focus")).toBeFocused();
   await page.keyboard.press("Enter");

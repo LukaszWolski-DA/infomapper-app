@@ -27,6 +27,7 @@ import {
   unknownOnOf,
   writeInfoCubeOff,
 } from "./helpers";
+import { openGroup } from "../slice-20/helpers";
 import { savesSettled } from "../settle";
 
 const UNKVAL = "Dim Customer.customer_keyunknown member: “abc” is not an Integer";
@@ -82,6 +83,7 @@ test("S22-05: a value that does not fit and a dimension without an unknown membe
   await expect(checkGroup(page, "nounk")).toContainText("A fact row whose key is empty or has no match finds no row. Turn on the dimension's unknown member, or say in its description why not.");
 
   // a line opens its object on the project's canvas that shows it
+  await openGroup(checkGroup(page, "unkval"));
   await checkLines(page, "unkval").click();
   await expect(page.getByTestId("panel-attribute")).toBeVisible();
   await expectMark(rowType(page, "Dim Customer", "customer_key"), "high");

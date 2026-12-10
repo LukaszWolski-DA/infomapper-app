@@ -13,15 +13,16 @@ import { CHECK_TEXTS } from "@/domain/model/checks";
 import { useToast } from "@/ui/components/toast";
 import { cn } from "@/ui/lib/utils";
 import { buttonVariants } from "@/ui/components/button";
+import { Chip } from "@/ui/components/chip";
+import { CheckFold } from "./check-fold";
 
 const lineClass = "flex min-h-target w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-im-hover";
-const groupClass = "mb-2 rounded-lg border border-im-line bg-im-surface px-2.5 py-2";
 const LIMIT = 20;
 
 const Line = ({ line }: { line: HomeCheckLine }) => (
   <Link href={line.href} className={lineClass} data-testid="check-line" data-open={line.open}>
     <span className="min-w-0 flex-1 truncate font-mono text-xs">{line.name}</span>
-    <span className="min-w-0 truncate text-[11.5px] text-im-ink-3">{line.detail}</span>
+    <span className="min-w-0 truncate text-small text-im-ink-3">{line.detail}</span>
   </Link>
 );
 
@@ -40,15 +41,27 @@ function Group({ group, workspaceId, projectId }: { group: HomeCheckGroup; works
     setShown(true);
   };
   return (
-    <div className={`${groupClass} ${group.high ? "border-l-[3px] border-l-im-warn" : ""}`} data-testid="check-group" data-group={group.id} data-severity={group.high ? "high" : "normal"}>
-      <div className="mb-1 flex items-center gap-2">
-        <span className={`rounded px-1.5 text-[11px] font-medium ${group.high ? "bg-im-warn text-im-surface" : "bg-im-hover text-im-ink-2"}`}>{group.high ? CHECK_TEXTS.high : CHECK_TEXTS.normal}</span>
-        {group.module && <span className="rounded bg-im-hover px-1.5 text-[11px] font-medium text-im-ink-2" data-testid="check-module">{group.module}</span>}
-        <b className="font-semibold" data-testid="check-title">
-          {group.title}
-        </b>
-        <span className="text-im-ink-3">{group.count}</span>
-      </div>
+    // slice 49 (S49-04, LF-27): one line, its hint and lines once opened; High open at first
+    <CheckFold
+      projectId={projectId}
+      id={`checks:${group.id}`}
+      high={group.high}
+      data-testid="check-group"
+      data-group={group.id}
+      data-severity={group.high ? "high" : "normal"}
+      header={
+        <>
+          <span className={`rounded px-1.5 text-small font-medium ${group.high ? "bg-im-warn text-im-surface" : "bg-im-hover text-im-ink-2"}`}>{group.high ? CHECK_TEXTS.high : CHECK_TEXTS.normal}</span>
+          {group.module && <span className="rounded bg-im-hover px-1.5 text-small font-medium text-im-ink-2" data-testid="check-module">{group.module}</span>}
+          <b className="min-w-0 flex-1 truncate font-semibold" data-testid="check-title">
+            {group.title}
+          </b>
+          <Chip className="h-[20px] flex-none px-1.5 tabular-nums" data-testid="check-count">
+            {group.count}
+          </Chip>
+        </>
+      }
+    >
       <p className="mb-1.5 mt-0.5 text-xs text-im-ink-3" data-testid="check-hint">
         {group.hint}
       </p>
@@ -62,17 +75,17 @@ function Group({ group, workspaceId, projectId }: { group: HomeCheckGroup; works
           {shown ? CHECK_TEXTS.showFirst : CHECK_TEXTS.showAll(group.count)}
         </button>
       )}
-    </div>
+    </CheckFold>
   );
 }
 
 export function ProjectChecks({ checks, workspaceId, projectId }: { checks: HomeChecks; workspaceId: string; projectId: string }) {
   return (
     <section className="mt-6 scroll-mt-4" id="model-checks" data-testid="section-checks">
-      <h3 className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold text-im-ink-2">
+      <h3 className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold text-im-ink">
         {CHECK_TEXTS.title}
         {checks.count > 0 && (
-          <span className="rounded-full bg-im-warn px-1.5 text-[11px] font-semibold text-im-surface" data-testid="checks-badge">
+          <span className="rounded-full bg-im-warn px-1.5 text-small font-semibold text-im-surface" data-testid="checks-badge">
             {checks.count}
           </span>
         )}

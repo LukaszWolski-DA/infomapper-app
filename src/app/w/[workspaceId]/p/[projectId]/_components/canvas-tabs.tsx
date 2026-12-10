@@ -4,6 +4,7 @@
 // rename, ⋯ for options) and "New canvas". The rename keeps what was typed until its answer (slice 14b, D-66): after a
 // refusal the field stays with slice 13's line on one row inside the tab (F4).
 
+import { Chip } from "@/ui/components/chip";
 import { CANVAS_TAB, CANVAS_TAB_ON, tabsListVariants } from "@/ui/components/tabs";
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { BUTTON_LAYOUT, buttonVariants } from "@/ui/components/button";
@@ -110,9 +111,10 @@ export function CanvasTabs({
                 </span>
               </>
             )}
-            <span className="text-[10.5px] font-normal tabular-nums text-im-ink-3" data-testid="tab-canvas-count">
+            {/* slice 49 (S49-04, LF-29): the count as a chip close to the name */}
+            <Chip className="-ml-0.5 h-[18px] px-1.5 font-normal tabular-nums" data-testid="tab-canvas-count">
               {canvas.cards}
-            </span>
+            </Chip>
             {view.canEdit ? (
               <CanvasMenu
                 view={view}

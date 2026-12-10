@@ -26,6 +26,15 @@ export const ROLE_LABEL: Record<WorkspaceRole, string> = {
   reader: "Reader",
 };
 
+/** What each role may do, one line under it in the role drop-downs (slice 49, Łukasz's B1, 9 December 2026). */
+export const ROLE_DESCRIPTION: Record<WorkspaceRole, string> = {
+  owner: "Edits and approves; everything, incl. delete and transfer.",
+  admin: "Edits and approves; invites people, changes roles and settings.",
+  modeler: "Edits the model, canvases and notes; cannot approve.",
+  reviewer: "Reads, comments and approves.",
+  reader: "Reads only.",
+};
+
 /** The last owner keeps the role (item 11, 12); the local adapter checks it again inside its write (step 5's answer). */
 export const LAST_OWNER = (workspace: string) => `${workspace} needs at least one owner.`;
 export const OWN_ROLE_MESSAGE = "You cannot change your own role.";

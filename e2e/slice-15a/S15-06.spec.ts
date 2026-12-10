@@ -32,7 +32,8 @@ test("S15-06: the Model tab lists logical entities only; the Cube tab facts then
   // the search looks in this tab's level only
   await page.getByTestId("input-tree-search").fill("customer");
   // a fact's attribute matches too, as in the Model tab
-  await expect(tree.getByTestId("tree-item")).toHaveText([/^Fact Orders\s*attribute customer_key/, /^Fact Sales\s*attribute customer_key/, /^Dim Customer\s*SCD 2$/]);
+  // slice 49: the item's type (whole or hidden) comes before the search's hint under the name
+  await expect(tree.getByTestId("tree-item")).toHaveText([/^Fact Orders.*attribute customer_key/, /^Fact Sales.*attribute customer_key/, /^Dim Customer\s*SCD 2$/]);
   await page.getByTestId("tab-model").click();
   await expect(tree.getByTestId("tree-item").first()).toContainText("Customer");
   expect((await tree.getByTestId("tree-item").allInnerTexts()).some((n) => n.includes("Dim Customer"))).toBe(false);

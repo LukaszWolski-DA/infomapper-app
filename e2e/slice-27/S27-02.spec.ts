@@ -20,6 +20,7 @@ import {
   svgOf,
 } from "./helpers";
 
+import { chooseOption, chosenValue, expectChosen, expectOptions } from "../choose";
 const DOC = DEMO_DOCUMENT_NAMES.shared;
 
 const stored = async () => ((await storedDocument(DOC))!.sections[0]!.options.figures as Record<string, unknown>[])[0]!;
@@ -37,7 +38,7 @@ test("S27-02: Adjusted's rows, line kinds and status marks against As on the can
   await signInAs(page, "Łukasz");
   // the exact pages after every change (the demo's layouts are near Auto's threshold on a busy runner)
   await openEditor(page, formUrl((await storedDocument(DOC))!.id));
-  await page.getByTestId("select-preview-mode").selectOption("exact");
+  await chooseOption(page.getByTestId("select-preview-mode"), "exact");
   await page.locator('[data-testid="editor-section"][data-section="figure"]').click();
   const entry = figureEntries(page).first();
   const asOnCanvas = await svgOf(page, (await figureImages(page))[0]!.src);
@@ -45,20 +46,20 @@ test("S27-02: Adjusted's rows, line kinds and status marks against As on the can
   expect(asOnCanvas).toContain(">REQ-104</text>");
   await expect(entry.getByTestId("select-figure-rows")).toHaveCount(0);
 
-  const adjusted = await choose(page, () => entry.getByTestId("select-figure-view").selectOption("custom"));
+  const adjusted = await choose(page, () => chooseOption(entry.getByTestId("seg-figure-view"), "custom"));
   expect(await stored()).toMatchObject({ view: "custom" });
   expect(adjusted).not.toContain(">REQ-104</text>");
-  await expect(entry.getByTestId("select-figure-rows")).toHaveValue("canvas");
+  await expectChosen(entry.getByTestId("select-figure-rows"), "canvas");
   // "Dimensional" only while InfoCube is on (D7): the demo's documents have it off
   await expect(entry.getByTestId("check-figure-line-cube")).toHaveCount(0);
 
-  const all = await choose(page, () => entry.getByTestId("select-figure-rows").selectOption("all"));
-  const keys = await choose(page, () => entry.getByTestId("select-figure-rows").selectOption("keys"));
-  const none = await choose(page, () => entry.getByTestId("select-figure-rows").selectOption("none"));
+  const all = await choose(page, () => chooseOption(entry.getByTestId("select-figure-rows"), "all"));
+  const keys = await choose(page, () => chooseOption(entry.getByTestId("select-figure-rows"), "keys"));
+  const none = await choose(page, () => chooseOption(entry.getByTestId("select-figure-rows"), "none"));
   expect(rowNames(all)).toBeGreaterThan(rowNames(keys));
   expect(rowNames(keys)).toBeGreaterThan(0);
   expect(rowNames(none)).toBe(0);
-  await choose(page, () => entry.getByTestId("select-figure-rows").selectOption("all"));
+  await choose(page, () => chooseOption(entry.getByTestId("select-figure-rows"), "all"));
 
   const noRel = await choose(page, () => entry.getByTestId("check-figure-line-rel").uncheck());
   expect(noRel).not.toContain('<g class="rel">');
@@ -74,7 +75,7 @@ test("S27-02: Adjusted's rows, line kinds and status marks against As on the can
   expect(await stored()).toMatchObject({ view: "custom", rows: "all", lines: { rel: false, map: false, src: false, cube: true }, status: false });
 
   // back to As on the canvas: the canvas's own rows, lines and marks again
-  const back = await choose(page, () => entry.getByTestId("select-figure-view").selectOption("canvas"));
+  const back = await choose(page, () => chooseOption(entry.getByTestId("seg-figure-view"), "canvas"));
   expect(back).toBe(asOnCanvas);
 });
 
@@ -82,20 +83,20 @@ test("S27-02: the sizes and orientations; only a size in parts cuts, and every p
   await figuresOnly(DOC, [newFigure("f1", await canvasId("Customer & orders"))]);
   await signInAs(page, "Łukasz");
   await openEditor(page, formUrl((await storedDocument(DOC))!.id));
-  await page.getByTestId("select-preview-mode").selectOption("exact");
+  await chooseOption(page.getByTestId("select-preview-mode"), "exact");
   await page.locator('[data-testid="editor-section"][data-section="figure"]').click();
   const entry = figureEntries(page).first();
   const size = entry.getByTestId("select-figure-size"), orientation = entry.getByTestId("select-figure-orientation");
-  await expect(size.locator("option")).toHaveText(["Whole, as large as fits", "Whole, upright", "Page width, in parts", "100 %, in parts", "75 %, in parts", "50 %, in parts"]);
-  await expect(orientation.locator("option")).toHaveText(["As the document", "Portrait", "Landscape, turned"]);
+  await expectOptions(size, ["Whole, as large as fits", "Whole, upright", "Page width, in parts", "100 %, in parts", "75 %, in parts", "50 %, in parts"]);
+  await expectOptions(orientation, ["As the document", "Portrait", "Landscape, turned"]);
 
   const set = async (s: string, o: string) => {
     const n = await layouts(page);
-    const changed = (await size.inputValue()) !== s || (await orientation.inputValue()) !== o;
-    if ((await size.inputValue()) !== s) await size.selectOption(s);
-    if ((await orientation.inputValue()) !== o) {
+    const changed = (await chosenValue(size)) !== s || (await chosenValue(orientation)) !== o;
+    if ((await chosenValue(size)) !== s) await chooseOption(size, s);
+    if ((await chosenValue(orientation)) !== o) {
       await expect.poll(async () => (await stored()).size).toBe(s);
-      await orientation.selectOption(o);
+      await chooseOption(orientation, o);
     }
     await expect.poll(async () => [(await stored()).size, (await stored()).orientation]).toEqual([s, o]);
     if (changed) await expect.poll(() => layouts(page)).toBeGreaterThan(n);

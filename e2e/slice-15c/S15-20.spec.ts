@@ -16,6 +16,7 @@ import {
 } from "./helpers";
 import { savesSettled } from "../settle";
 
+import { chooseOption } from "../choose";
 // S15-20 (B-4, X2, X5, O12; prototype `insCmap`): the dimensional mapping's panel. On segment_code's approved direct
 // copy: the note alone keeps the approval; a second input makes it a transformation, sends it back to review with
 // D-51's notice and puts the cursor in the rule. On net_amount: × removes one of its three inputs (none on a last
@@ -44,7 +45,7 @@ test("S15-20: the note keeps the approval; a second input, × , the kind, the ru
 
   // a second input: a transformation, back to review, the cursor in the rule (X2)
   const number = await attributeIdOf("Customer", "customer_number");
-  await panel.getByTestId("select-add-cube-input").selectOption(number);
+  await chooseOption(panel.getByTestId("select-add-cube-input"), number);
   await expect.poll(async () => [(await cubeMappingRow(segment))?.kind, (await cubeMappingRow(segment))?.status]).toEqual(["transform", "review"]);
   expect(await cubeInputsOf(segment)).toEqual([await attributeIdOf("Customer", "segment_code"), number]);
   await expect(panel.getByTestId("cube-input")).toHaveText(["Customer.segment_code×", "Customer.customer_number×"]);
@@ -89,7 +90,7 @@ test("S15-20: the note keeps the approval; a second input, × , the kind, the ru
   await expectCubePanelAt(page, city);
 
   // the target re-pointed (X5): its toast, one undo
-  await cityPanel.getByTestId("select-cube-target").selectOption(attrId("cust.country_name"));
+  await chooseOption(cityPanel.getByTestId("select-cube-target"), attrId("cust.country_name"));
   await expect.poll(async () => (await cubeMappingRow(city))?.attribute_id).toBe(attrId("cust.country_name"));
   await expect.poll(() => toasts(page)).toContain("Re-pointed to Dim Customer.country_name");
   await savesSettled(page);

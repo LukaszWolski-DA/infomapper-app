@@ -15,9 +15,9 @@ test("S0-07: in an archived workspace all writes are refused; after the owner un
   await expect(page.getByTestId("banner-archived")).toContainText("This workspace is archived. Everything is read-only.");
   await expect(page.getByTestId("badge-archived")).toHaveText("Archived · read-only");
   await expect(page.getByTestId("tile-new-project")).toHaveCount(0);
-  await page.getByTestId("switcher-project").click();
+  // slice 49 (B8): the workspace home's bar has no project switcher, so nothing there offers a new project
+  await expect(page.getByTestId("switcher-project")).toHaveCount(0);
   await expect(page.getByTestId("input-new-project")).toHaveCount(0);
-  await page.keyboard.press("Escape");
   await page.goto(`/w/${bank}?tab=settings`);
   await expect(page.getByTestId("input-workspace-name")).toBeDisabled();
 

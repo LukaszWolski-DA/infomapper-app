@@ -89,18 +89,22 @@ test("S6A-08: a collapsed frame's chip × costs what “Expand all” costs", as
 });
 
 test("S6A-08: a chip folding into “+{n}” and coming back adds no canvas or miniature commit", async ({ page }) => {
-  // the default 1,280 px window: with three chips on, the row folds; Focus's chip makes it fold again (which chips stay
-  // depends on their widths: since slice 6b the Back and Forward buttons take room too), and going restores the row
+  // since slice 49 the row has no crumbs: three chips on (Mappings only, Resolved notes hidden, Hand tool) at 1,280 px,
+  // then the window narrowed to 1,144 px (a 540 px canvas column): the three fit; Focus's chip (Focus is in the
+  // toolbar's "More" there) makes the row fold, and going restores the row
   await signInAs(page, "Łukasz");
   await openCanvas(page, canvasUrl(), WHOLE_CO);
   await page.locator('[data-testid="switch-layer"] [data-layer="mappings"]').click();
   await page.getByTestId("checkbox-show-resolved").uncheck();
   await page.getByTestId("button-tool-hand").click();
+  await page.setViewportSize({ width: 1144, height: 770 });
   await expect(page.getByTestId("button-view-show-all")).toBeVisible();
-  await expect(chip(page, "more")).toBeVisible();
+  await expect.poll(() => chipTexts(page)).toEqual(["Mappings only", "Resolved notes hidden", "Hand tool"]);
   const before = await chipTexts(page);
+  await page.getByTestId("button-more-tools").click();
+  await expect(page.getByTestId("more-focus")).toBeVisible();
   const on = await commitsOf(page, async () => {
-    await page.getByTestId("button-focus").click();
+    await page.getByTestId("more-focus").click();
     await expect(chip(page, "focus")).toBeVisible();
     await expect.poll(async () => (await chipTexts(page))[0]).toBe("Focus");
     await expect(chip(page, "more")).toBeVisible();
@@ -109,6 +113,7 @@ test("S6A-08: a chip folding into “+{n}” and coming back adds no canvas or m
   const off = await commitsOf(page, async () => {
     await chipOff(page, "focus").click();
     await expect(chip(page, "focus")).toHaveCount(0);
+    await expect(chip(page, "more")).toHaveCount(0);
     await expect.poll(() => chipTexts(page)).toEqual(before);
   });
   expect(off).toEqual({ canvas: 0, miniature: 0 });

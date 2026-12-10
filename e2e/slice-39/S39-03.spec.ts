@@ -24,6 +24,7 @@ import {
   signInTo,
 } from "./helpers";
 
+import { chooseOption, expectChosen, optionLabels } from "../choose";
 test.beforeEach(async ({ page }) => {
   await grantCatalogLicence();
   await signInTo(page, "Łukasz");
@@ -139,7 +140,7 @@ test("S39-03: the kind tabs: All first with every count, a tab narrows the rows,
   await expect(kindTab(page, "facts")).toBeVisible();
   for (const k of ["dimensions", "measures", "keys", "cube-mappings"]) await expect(kindTab(page, k)).toBeVisible();
   // only where it is on: Bank X alone has no InfoCube tabs
-  await scopeSelect(page).selectOption(SEED_IDS.wsBankX);
+  await chooseOption(scopeSelect(page), SEED_IDS.wsBankX);
   await expect(page).toHaveURL(new RegExp(`[?&]scope=${SEED_IDS.wsBankX}`));
   await expect(kindTab(page, "facts")).toHaveCount(0);
 });
@@ -147,7 +148,7 @@ test("S39-03: the kind tabs: All first with every count, a tab narrows the rows,
 test("S39-03: the scope: the whole organization with a Workspace column, or one workspace; archived ones marked", async ({ page }) => {
   await page.goto(catalogUrl({ q: "customer" }));
   await expect(resultRows(page).first()).toBeVisible();
-  const options = await scopeSelect(page).locator("option").allTextContents();
+  const options = await optionLabels(scopeSelect(page));
   expect(options).toEqual(["Whole organization (2 workspaces)", "Workspace: Bank X – Risk DWH · Archived", "Workspace: Retail Co – DWH"]);
   await expect(page.getByRole("columnheader", { name: "Workspace" })).toBeVisible();
   await expect(resultRows(page).first().getByTestId("text-result-workspace")).toHaveText(/Retail Co – DWH|Bank X – Risk DWH/);
@@ -155,13 +156,13 @@ test("S39-03: the scope: the whole organization with a Workspace column, or one 
   const bank = resultRows(page).and(page.locator(`[data-workspace="${SEED_IDS.wsBankX}"]`)).first();
   if (await bank.count()) await expect(bank.getByTestId("text-result-marks")).toContainText("Archived");
 
-  await scopeSelect(page).selectOption(RETAIL);
+  await chooseOption(scopeSelect(page), RETAIL);
   await expect(page).toHaveURL(new RegExp(`[?&]scope=${RETAIL}`));
   await expect(page.getByRole("columnheader", { name: "Workspace" })).toHaveCount(0);
   await expect(resultRows(page).first().getByTestId("text-result-workspace")).toHaveCount(0);
   expect(new Set(await resultRows(page).evaluateAll((rows) => rows.map((r) => r.getAttribute("data-workspace"))))).toEqual(new Set([RETAIL]));
   await page.reload();
-  await expect(scopeSelect(page)).toHaveValue(RETAIL);
+  await expectChosen(scopeSelect(page), RETAIL);
 });
 
 test("S39-03: marks: Personal data and a status; the empty field offers examples and Browse all", async ({ page }) => {

@@ -230,6 +230,12 @@ and its topics too, or put the label back.
   InfoCatalog 3 (D-99's "Not in this slice"; slice 48, step 1).
 - **Help 2, "An Informative entity (a report)":** the example's "City Mobility Report" changes with the idea "A report
   entity reads attributes of several entities" (`docs/ideas.md`), if it is built first.
+- **Help 3, "The bus matrix":** since slice 49 it opens on the whole screen (an overlay with "← Back" and Esc),
+  dimensions upright in 32 px columns, a crosshair on hover (D-102); the topic describes that layout.
+- **Slice 49 (D-102, D-103)** changed three guides of Help 1: "Projects and canvases" (one path at the top: a project
+  from its tile on the workspace home), "The panels and the object browser" (the tabs' "More ▾", the fold toggle and
+  Alt+click, the panel's head) and "Search, Back and Forward" (the details panel's ‹ ›, apart from the browser's Back).
+  The Baselines tab's "?" is a 16 px icon 4 px after its label; its registry entry is unchanged.
 - **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
   (Help 2: Weather and the City Mobility Report; Help 3: the four new facts; Help 4: documents, a baseline, labels, the
   second import file; Help 5: catalog entries).

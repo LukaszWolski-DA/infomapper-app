@@ -24,6 +24,7 @@ import {
   svgOf,
 } from "./helpers";
 
+import { chooseOption } from "../choose";
 const DOC = DEMO_DOCUMENT_NAMES.shared;
 const host = (page: Page) => page.getByTestId("document-host");
 /**
@@ -62,7 +63,7 @@ test("S27-04: Diagrams is made with the scope's canvases; their names, the legen
   const id = (await storedDocument(DOC))!.id;
   await signInAs(page, "Łukasz");
   await openEditor(page, formUrl(id));
-  await page.getByTestId("select-preview-mode").selectOption("exact");
+  await chooseOption(page.getByTestId("select-preview-mode"), "exact");
   const n = await layouts(page);
   await page.getByTestId("button-add-section").click();
   await page.locator('[data-testid="button-add-section-type"][data-type="diagrams"]').click();
@@ -127,7 +128,7 @@ test("S27-04: a Figure section between two others starts on the same page; Model
   const id = (await storedDocument(DOC))!.id;
   await signInAs(page, "Łukasz");
   await openEditor(page, formUrl(id));
-  await page.getByTestId("select-preview-mode").selectOption("exact");
+  await chooseOption(page.getByTestId("select-preview-mode"), "exact");
   await expect(pageFigures(page)).toHaveCount(2);
 
   // the Figure section follows "Before" on its page; "After" starts a new page after it

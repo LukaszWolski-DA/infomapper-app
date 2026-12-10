@@ -19,8 +19,8 @@ test("S12A-02: a rename undone on the home: the field, the breadcrumbs and the s
   await expectToast(page, "Undone: Rename project");
   await expect.poll(async () => (await loadProject()).name).toBe("Customer 360");
   await expect(name).toHaveValue("Customer 360");
-  await expect(page.getByTestId("nav-breadcrumbs")).toContainText("Customer 360");
-  await expect(page.getByTestId("nav-breadcrumbs")).not.toContainText("2026");
+  await expect(page.getByTestId("switcher-project")).toContainText("Customer 360");
+  await expect(page.getByTestId("switcher-project")).not.toContainText("2026");
   await expect(page.getByTestId("switcher-project")).toHaveText("Customer 360");
 
   // right after it, a new rename goes through (the undo's version reached `rowSaves`)

@@ -2,6 +2,7 @@ import { setClassification } from "../../src/domain/commands/classification";
 import { expect, test } from "./fixtures";
 import { asPerson, expectToast, imports, loadModel, openWizard, reviewFile, reviewRow, sample, SEED_IDS } from "./helpers";
 
+import { chooseOption, expectChosen } from "../choose";
 const snapshot = async () => {
   const m = await loadModel();
   return {
@@ -38,7 +39,7 @@ test("S7A-09: nothing is written before “Import into”; Cancel and Esc write 
 test("S7A-09: P8: a change to the system between review and import writes nothing; the review refreshes, says so, keeps the choices that still apply", async ({ page }) => {
   await openWizard(page);
   await reviewFile(page, { existing: "CRM" }, "crm.csv", sample("crm_snapshot_2026-10-20.csv"));
-  await page.locator('[data-testid="select-rename"][data-key="crmprod|dbo|customers|created_ts"]').selectOption("created_on");
+  await chooseOption(page.locator('[data-testid="select-rename"][data-key="crmprod|dbo|customers|created_ts"]'), "created_on");
   // meanwhile someone changes a column the import reads (slice 7c: clears its Business key; the comment is the source's, P9)
   const m = await loadModel();
   const custNo = m.sourceColumns.find((c) => c.name === "cust_no" && m.sourceTables.find((t) => t.id === c.source_table_id)!.name === "customers")!;
@@ -52,7 +53,7 @@ test("S7A-09: P8: a change to the system between review and import writes nothin
   expect(await imports()).toEqual([]);
   // the review shows the current state and keeps the rename choice
   await expect(reviewRow(page, "cust_no")).toContainText("The file says Business key; your classifications are kept.");
-  await expect(page.locator('[data-testid="select-rename"][data-key="crmprod|dbo|customers|created_ts"]')).toHaveValue("created_on");
+  await expectChosen(page.locator('[data-testid="select-rename"][data-key="crmprod|dbo|customers|created_ts"]'), "created_on");
   await page.getByTestId("button-wizard-import").click();
   await expectToast(page, /^Imported into CRM: /, 15_000);
   expect(await imports()).toHaveLength(1);

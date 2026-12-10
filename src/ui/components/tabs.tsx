@@ -13,6 +13,8 @@ export const tabsListVariants = cva(
       density: {
         page: "gap-5 border-b border-im-line",
         panel: "gap-3.5",
+        // slice 49 (S49-03, LF-1): the left panel's tabs fill its width in one row (the rest in "More ▾"), no scroll
+        left: "gap-0.5 overflow-hidden border-b border-im-line max-[600px]:pr-0 max-[600px]:[mask-image:none]",
         // slice 38 (B8): the canvas tabs' strip, 38 px, its tabs standing on its bottom line
         canvas: "h-[38px] flex-none items-end gap-0.5 overflow-y-hidden bg-im-surface px-2 [background:linear-gradient(var(--im-line),var(--im-line))_bottom/100%_1px_no-repeat,var(--im-surface)]",
         // slice 41 (the prototype's `.pf-tabs`): a page's views in a bar, a track whose selected tab is raised
@@ -30,6 +32,8 @@ export const tabVariants = cva(
       density: {
         page: "h-10 text-body",
         panel: "h-[30px] text-small",
+        // slice 49 (S49-03): a share of the row each, never narrower than its name, 12.5 px
+        left: "-mb-px h-8 min-w-max flex-1 justify-center px-1 text-[12.5px]",
         bar: "h-7 rounded-[6px] px-3 text-small text-im-ink-2 shadow-none! aria-selected:bg-im-surface aria-selected:shadow-[0_1px_2px_var(--im-shadow)]! max-[700px]:px-2",
       },
     },

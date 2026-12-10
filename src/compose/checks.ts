@@ -54,5 +54,12 @@ export function extEntities(view: ModuleView, model: Pick<WorkspaceModel, "attri
   return [...new Set([entityOf(m.attribute_id), ...inputs.map((i) => entityOf(i.attribute_id))].filter((e): e is string => !!e))];
 }
 
+/** Slice 49 (the details panel's ‹ ›): the attribute a module's object feeds, to name it; null when it is gone. */
+export function extTargetAttribute(view: ModuleView, kind: string, id: string): string | null {
+  if (kind !== CHECK_MAPPING_KIND) return null;
+  const rows = view.data.infocube as CubeCheckRows | undefined;
+  return rows?.cubeMappings.find((x) => x.id === id && x.deleted_at === null)?.attribute_id ?? null;
+}
+
 /** What a module says when its object named by an arrival address is gone; null for a kind no module has. */
 export const extGoneText = (kind: string): string | null => (kind === CHECK_MAPPING_KIND ? CUBE_MAPPING_GONE : null);

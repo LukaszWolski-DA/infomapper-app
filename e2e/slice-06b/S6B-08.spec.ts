@@ -8,7 +8,7 @@ import { altArrow, canvasUrl, expectAt, grip, openCanvas, panelWidth, projectPat
 test("S6B-08: Alt+←/→ walk the history outside text fields, one step per press", async ({ page }) => {
   await signInAs(page, "Łukasz");
   await openCanvas(page, canvasUrl(), WHOLE_CO);
-  await page.getByTestId("breadcrumb").filter({ hasText: "Customer 360" }).click();
+  await page.getByTestId("tab-home").click(); // slice 49: the project home's tab, the row has no crumbs
   await expectAt(page, projectPath());
 
   // on a home page and on the canvas, one step each

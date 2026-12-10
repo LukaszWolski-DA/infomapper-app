@@ -13,6 +13,8 @@ import { projectHref, workspaceHref } from "@/app/_lib/paths";
 import { ROLE_LABEL } from "@/app/_lib/roles";
 import { loadShell } from "@/app/_lib/shell";
 import { thumbnailHrefs } from "@/app/_lib/thumbnails";
+import { ownFirstCanvases } from "@/domain/model/thumbnail";
+import { Chip } from "@/ui/components/chip";
 import { workspaceStats } from "@/app/_panels/stats";
 import { getDataStore } from "@/data";
 import { buildRequirementIndex } from "@/domain/model/requirement-index";
@@ -110,13 +112,14 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
   const requirementIndex = buildRequirementIndex(requirements, requirementLinks, model, feeds);
   const counts = new Map(shell.projects.map((p) => [p.id, p.canvasCount]));
 
-  // Each project tile shows its first canvas's thumbnail, in tab order (slice 12b, P8; prototype renderWsHome): the
-  // first canvases' rows only, one index for the page; on the Overview tab only
+  // Each project tile shows a thumbnail (slice 12b, P8; prototype renderWsHome): since slice 49 (S49-04, LF-19) its first
+  // canvas in tab order that no other project shares, else its first canvas; one index for the page; on the Overview
+  // tab only. The projects' whole lists of canvases are read anyway, so the rule costs no read.
   const firstCanvas = new Map<string, string>();
   let thumbnails = new Map<string, string | null>();
   if (tab === "overview") {
     const [links, canvases, items, frames, notes, labels, labelLinks] = await Promise.all([
-      Promise.all(projects.map(async (p) => [p.id, (await store.canvases.listLinksOfProject(workspaceId, p.id))[0]?.canvas_id] as const)),
+      Promise.all(projects.map(async (p) => [p.id, (await store.canvases.listLinksOfProject(workspaceId, p.id)).map((l) => l.canvas_id)] as const)),
       store.canvases.list(workspaceId),
       store.canvasItems.list(workspaceId),
       store.frames.list(workspaceId),
@@ -124,7 +127,7 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
       store.labels.list(workspaceId),
       store.labels.listLinks(workspaceId),
     ]);
-    for (const [projectId, canvasId] of links) if (canvasId) firstCanvas.set(projectId, canvasId);
+    for (const [projectId, canvasId] of ownFirstCanvases(links)) firstCanvas.set(projectId, canvasId);
     const shown = canvases.filter((c) => [...firstCanvas.values()].includes(c.id));
     // a fact's or a dimension's rows count their feeds, as on the canvas (slice 15c, C12)
     thumbnails = thumbnailHrefs(workspaceId, shown, { items, frames, notes }, { model, requirements, labels, labelLinks, rowFeeds });
@@ -198,8 +201,9 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
                 >
                   {label}
                 </Link>
-                {/* slice 48 (step 4b): the help's "?" right after the Baselines tab, outside its link */}
-                {key === "baselines" && <HelpTerm term="baselines" label={label} className="-ml-2 self-center" />}
+                {/* slice 48 (step 4b): the help's "?" right after the Baselines tab, outside its link; slice 49 (AC-7): a 16 px
+                    icon 4 px after "Baselines (n)", its 24 px target starting where the text ends (the row's 20 px gap taken back) */}
+                {key === "baselines" && <HelpTerm term="baselines" label={label} className="-ml-5 self-center" large />}
               </Fragment>
             ))}
           </div>
@@ -250,7 +254,7 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
                         {firstCanvas.has(p.id) && <CanvasThumbnail href={thumbnails.get(firstCanvas.get(p.id)!) ?? null} />}
                       </span>
                       <span className="block truncate px-3 pb-0.5 pt-2.5 text-[13.5px] font-semibold">{p.name}</span>
-                      <span className="block px-3 pb-3 text-[11.5px] text-im-ink-3">
+                      <span className="block px-3 pb-3 text-[12px] text-im-ink-3">
                         {n} canvas{n === 1 ? "" : "es"}
                         {p.description ? `. ${p.description}` : ""}
                       </span>
@@ -286,10 +290,11 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
                         key={w.id}
                         href={workspaceHref(w.id)}
                         data-testid="item-other-workspace"
-                        className="flex min-h-target items-baseline gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-im-hover"
+                        className="flex min-h-target items-center gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-im-hover"
                       >
-                        <span className="min-w-0 flex-1 truncate">{w.name}</span>
-                        {w.archived && <span className="flex-none text-[11.5px] text-im-ink-3">archived</span>}
+                        {/* slice 49 (S49-04, LF-21): the mark as a chip right after the name */}
+                        <span className="min-w-0 truncate">{w.name}</span>
+                        {w.archived && <Chip className="flex-none">archived</Chip>}
                       </Link>
                     ))}
                   </div>
@@ -339,7 +344,7 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
                   {people.map(({ user, role, guestFrom }) => (
                     <tr key={user.id} data-testid="row-person">
                       <Td className="[overflow-wrap:anywhere]">
-                        <span className="mr-2 inline-grid size-7 place-items-center rounded-full bg-im-logical-soft text-[11px] font-semibold text-im-logical">
+                        <span className="mr-2 inline-grid size-7 place-items-center rounded-full bg-im-logical-soft text-[12px] font-semibold text-im-logical">
                           {initials(user.display_name)}
                         </span>
                         {user.display_name} <span className="text-im-ink-3">{user.email}</span>
@@ -517,7 +522,7 @@ function Badge({ children, className, testId }: { children: ReactNode; className
     <span
       data-testid={testId}
       className={
-        "inline-flex h-[22px] items-center rounded-[11px] px-[9px] align-middle text-[11.5px] font-medium " +
+        "inline-flex h-[22px] items-center rounded-[11px] px-[9px] align-middle text-[12px] font-medium " +
         (className ?? "bg-im-hover text-im-ink-2")
       }
     >
@@ -548,11 +553,12 @@ const Stat = ({ children, warn, testId }: { children: ReactNode; warn?: boolean;
     {children}
   </span>
 );
+// slice 49 (S49-04): a section's heading on a home, 13 px semibold `ink`, as a panel's
 const H3 = ({ children }: { children: ReactNode }) => (
-  <h3 className="mb-2.5 mt-[26px] text-[13px] font-semibold text-im-ink-2">{children}</h3>
+  <h3 className="mb-2.5 mt-[26px] text-[13px] font-semibold text-im-ink">{children}</h3>
 );
 const Th = ({ children }: { children: ReactNode }) => (
-  <th className="border-b border-im-line px-2.5 py-2 text-left text-[11.5px] font-semibold text-im-ink-3">{children}</th>
+  <th className="border-b border-im-line px-2.5 py-2 text-left text-small font-semibold text-im-ink-3">{children}</th>
 );
 const Td = ({ children, className }: { children: ReactNode; className?: string }) => (
   <td className={"border-b border-im-line px-2.5 py-2 " + (className ?? "text-left")}>{children}</td>

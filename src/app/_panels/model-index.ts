@@ -125,7 +125,8 @@ export const feedingSourceCards = (ix: ModelIndex, entityId: Uuid): { sourceTabl
 
 export interface ColumnGroup {
   label: string;
-  columns: { id: Uuid; label: string }[];
+  /** `label` is the column's or attribute's name, the one a search matches; `detail` its type, shown after it in grey. */
+  columns: { id: Uuid; label: string; detail?: string }[];
 }
 
 /** Columns to pick from (“Add a source column”, inputs): tables on this canvas first, the others marked (prototype colOptions). */
@@ -134,7 +135,7 @@ export function columnOptions(ix: ModelIndex, tablesHere: ReadonlySet<Uuid>, exc
   return tables
     .map((t) => ({
       label: `${ix.systemName.get(t.source_system_id) ?? "?"} / ${t.name}${tablesHere.has(t.id) ? "" : " (not on canvas)"}`,
-      columns: (ix.columnsOf.get(t.id) ?? []).filter((c) => !exclude.has(c.id)).map((c) => ({ id: c.id, label: `${c.name}  ${formatColumnType(c)}` })),
+      columns: (ix.columnsOf.get(t.id) ?? []).filter((c) => !exclude.has(c.id)).map((c) => ({ id: c.id, label: c.name, detail: formatColumnType(c) })),
     }))
     .filter((g) => g.columns.length > 0);
 }
@@ -146,7 +147,7 @@ export function attributeOptions(ix: ModelIndex, entitiesHere: ReadonlySet<Uuid>
   return entities
     .map((e) => ({
       label: `${e.name}${entitiesHere.has(e.id) ? "" : " (not on canvas)"}`,
-      columns: (ix.attributesOf.get(e.id) ?? []).map((a) => ({ id: a.id, label: `${a.name}  ${formatAttributeType(a)}` })),
+      columns: (ix.attributesOf.get(e.id) ?? []).map((a) => ({ id: a.id, label: a.name, detail: formatAttributeType(a) })),
     }))
     .filter((g) => g.columns.length > 0);
 }

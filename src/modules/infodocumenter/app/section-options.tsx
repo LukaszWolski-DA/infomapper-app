@@ -21,7 +21,7 @@ import {
   SOURCE_COLUMNS,
   TRACE_COLUMNS,
 } from "../domain/sections";
-import { Check as UiCheck } from "@/ui/components/check";
+import { CHECK_LABEL, Check as UiCheck } from "@/ui/components/check";
 import { Select } from "@/ui/components/select";
 
 type Answer = ReturnType<ReturnType<typeof useAction>["saveRow"]>;
@@ -49,7 +49,8 @@ type FieldSpec =
   | { kind: "check"; key: string; label: string }
   | { kind: "checks"; key: string; label?: string; items: Pairs; hint?: string }
   | { kind: "seg"; key: string; label: string; items: Pairs; hints?: Readonly<Record<string, string>> }
-  | { kind: "select"; key: string; label: string; items: readonly (readonly [number, string])[]; hint?: string }
+  /** Slice 49 (S49-01): `segments` draws a fixed choice of two to four as segments; the value saved is the number. */
+  | { kind: "select"; key: string; label: string; items: readonly (readonly [number, string])[]; hint?: string; segments?: true }
   /** Slice 36: a select of ids, "" for null (a changes section's "Compared with"); a stored id not offered shows `gone`. */
   | { kind: "choice"; key: string; label: string; items: Pairs; gone: string; hint?: string }
   | { kind: "text"; key: string; label: string; placeholder: string; hint: string }
@@ -192,7 +193,7 @@ const SPECS: Record<string, Spec> = {
         cards: "One block per attribute: properties on one line, the definition as a paragraph. Reads well for the business.",
       },
     },
-    o.layout === "column" && { kind: "select", key: "definitionWidth", label: "Width of the definition column", items: DEFINITION_WIDTHS.map((w) => [w, `${w} %`] as const) },
+    o.layout === "column" && { kind: "select", key: "definitionWidth", label: "Width of the definition column", items: DEFINITION_WIDTHS.map((w) => [w, `${w} %`] as const), segments: true },
     {
       kind: "select",
       key: "longDefinitions",
@@ -290,7 +291,7 @@ const SPECS: Record<string, Spec> = {
       hint: "The definition check follows ISO/IEC 11179's advice: a definition says what the thing is, in more words than its name.",
     },
     { kind: "check", key: "list", label: "List the open items under the summary" },
-    { kind: "select", key: "max", label: "Items listed per check", items: [5, 10, 25, 100].map((n) => [n, String(n)] as const) },
+    { kind: "select", key: "max", label: "Items listed per check", items: [5, 10, 25, 100].map((n) => [n, String(n)] as const), segments: true },
   ],
   conv: (_o, cx) => [
     { kind: "check", key: "notation", label: "Relationship notation (follows the document's notation)" },
@@ -361,7 +362,7 @@ export function SectionOptions(props: {
             );
           case "label":
             return (
-              <div key={`${id}-${i}`} className="mb-1 mt-3 text-[11.5px] text-im-ink-3" data-testid={`label-${type}`}>
+              <div key={`${id}-${i}`} className="mb-1 mt-3 text-[12px] text-im-ink-3" data-testid={`label-${type}`}>
                 {f.text}
               </div>
             );
@@ -402,23 +403,30 @@ export function SectionOptions(props: {
               <Field key={`${id}-${i}`} label={f.label} hint={f.hint}>
                 {(ids) => (
                 <Choice version={version} stored={Number(o[f.key])} save={(v) => save({ [f.key]: v })}>
-                  {(value, pick) => (
+                  {(value, pick) =>
+                    f.segments ? (
+                      <Seg
+                        testId={`seg-${type}-${f.key}`}
+                        labelledBy={ids.labelId}
+                        describedBy={ids.hintId}
+                        value={String(value)}
+                        options={f.items.map(([v, l]) => [String(v), l] as const)}
+                        disabled={readOnly}
+                        onChange={(v) => pick(Number(v))}
+                      />
+                    ) : (
                     <Select
                       id={ids.id}
                       aria-describedby={ids.hintId}
                       data-testid={`select-${type}-${f.key}`}
-                      value={value}
+                      value={String(value)}
                       disabled={readOnly}
-                      onChange={(e) => pick(Number(e.currentTarget.value))}
+                      onValueChange={(v) => pick(Number(v))}
                       className="px-2"
-                    >
-                      {f.items.map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </Select>
-                  )}
+                      options={f.items.map(([v, l]) => ({ value: String(v), label: l }))}
+                    />
+                    )
+                  }
                 </Choice>
                 )}
               </Field>
@@ -435,20 +443,13 @@ export function SectionOptions(props: {
                         data-testid={`select-${type}-${f.key}`}
                         value={value}
                         disabled={readOnly}
-                        onChange={(e) => pick(e.currentTarget.value)}
+                        onValueChange={(v) => pick(v)}
                         className="px-2"
-                      >
-                        {value && !f.items.some(([v]) => v === value) && (
-                          <option value={value} disabled>
-                            {f.gone}
-                          </option>
-                        )}
-                        {f.items.map(([v, l]) => (
-                          <option key={v} value={v}>
-                            {l}
-                          </option>
-                        ))}
-                      </Select>
+                        options={[
+                          ...(value && !f.items.some(([v]) => v === value) ? [{ value, label: f.gone, disabled: true }] : []),
+                          ...f.items.map(([v, l]) => ({ value: v, label: l })),
+                        ]}
+                      />
                     )}
                   </Choice>
                 )}
@@ -476,7 +477,7 @@ export function SectionOptions(props: {
             );
           case "hint":
             return (
-              <p key={`${id}-${i}`} className="m-0 mt-3 text-[11.5px] text-im-ink-3">
+              <p key={`${id}-${i}`} className="m-0 mt-3 text-[12px] text-im-ink-3">
                 {f.text}
               </p>
             );
@@ -521,13 +522,13 @@ export function ModuleOptions(props: {
             return <Check version={version} key={i} testId={`check-${type}-${f.key}`} label={f.label} stored={!!o[f.key]} disabled={readOnly} onSave={(v) => save({ [f.key]: v })} />;
           case "label":
             return (
-              <div key={i} className="mb-1 mt-3 text-[11.5px] text-im-ink-3">
+              <div key={i} className="mb-1 mt-3 text-[12px] text-im-ink-3">
                 {f.text}
               </div>
             );
           case "hint":
             return (
-              <p key={i} className="m-0 mt-1 text-[11.5px] text-im-ink-3">
+              <p key={i} className="m-0 mt-1 text-[12px] text-im-ink-3">
                 {f.text}
               </p>
             );
@@ -551,17 +552,12 @@ export function ModuleOptions(props: {
                       id={ids.id}
                       aria-describedby={ids.hintId}
                       data-testid={`select-${type}-${f.key}`}
-                      value={value}
+                      value={String(value)}
                       disabled={readOnly}
-                      onChange={(e) => pick(Number(e.currentTarget.value))}
+                      onValueChange={(v) => pick(Number(v))}
                       className="px-2"
-                    >
-                      {f.items.map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </Select>
+                      options={f.items.map(([v, l]) => ({ value: String(v), label: l }))}
+                    />
                   )}
                 </Choice>
                 )}
@@ -586,15 +582,10 @@ export function ModuleOptions(props: {
                           data-testid={`select-${type}-${key}`}
                           value={value}
                           disabled={readOnly}
-                          onChange={(e) => pick(e.currentTarget.value)}
+                          onValueChange={(v) => pick(v)}
                           className="min-w-0 px-2"
-                        >
-                          {items.map(([v, l]) => (
-                            <option key={v} value={v}>
-                              {l}
-                            </option>
-                          ))}
-                        </Select>
+                          options={items.map(([v, l]) => ({ value: v, label: l }))}
+                        />
                       )}
                     </Choice>
                   ))}
@@ -606,7 +597,7 @@ export function ModuleOptions(props: {
             return (
               <div key={i} data-testid="placed-figure-lines">
                 {placedLines.map((l, k) => (
-                  <div key={k} className="mt-1 text-[11.5px] text-im-ink-3" data-testid="text-placed-figure">
+                  <div key={k} className="mt-1 text-[12px] text-im-ink-3" data-testid="text-placed-figure">
                     <b>{l.label}</b>: {l.summary}
                   </div>
                 ))}
@@ -657,7 +648,7 @@ function ListChecks({
   return (
     <div className="grid grid-cols-2 gap-1" role="group" aria-labelledby={labelledBy} data-testid={testId}>
       {all.map(([k, label]) => (
-        <label key={k} className="flex items-center gap-2">
+        <label key={k} className={CHECK_LABEL}>
           <input
             type="checkbox"
             data-testid={`${testId}-${k}`}
@@ -678,7 +669,7 @@ function ListChecks({
 /** Slice 28 (item 2, Q-B): why an option that is on shows nothing in this document. */
 function OptionHint({ text, testId }: { text: string; testId: string }) {
   return (
-    <div className="mt-1 rounded bg-im-hover px-2 py-1 text-[11.5px] text-im-ink-2" role="note" data-testid={testId}>
+    <div className="mt-1 rounded bg-im-hover px-2 py-1 text-[12px] text-im-ink-2" role="note" data-testid={testId}>
       {text}
     </div>
   );

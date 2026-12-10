@@ -51,7 +51,7 @@ for (const scheme of ["light", "dark"] as const) {
     await hydrated(page);
     await page.getByTestId("form-workspace-settings").screenshot({ path: path.join(OUT, `settings-${scheme}.png`) });
     await page.getByTestId("switcher-workspace").click();
-    await expect(page.getByTestId("select-new-workspace-language")).toBeVisible();
+    await expect(page.getByTestId("seg-new-workspace-language")).toBeVisible();
     await page.screenshot({ path: path.join(OUT, `new-workspace-${scheme}.png`), clip: { x: 0, y: 0, width: 640, height: 420 } });
   });
 }

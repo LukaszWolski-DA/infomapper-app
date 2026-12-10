@@ -184,6 +184,18 @@ export type ModelLevel = (typeof MODEL_LEVELS)[number];
 export const LOGICAL_TYPES = ["string", "integer", "decimal", "boolean", "date", "datetime", "json", "custom"] as const;
 export type LogicalType = (typeof LOGICAL_TYPES)[number];
 
+/** What each data type holds, one line under it in the Data type drop-down (slice 49, Łukasz's B1, 9 December 2026). */
+export const LOGICAL_TYPE_DESCRIPTION: Record<LogicalType, string> = {
+  string: "Text of any length.",
+  integer: "Whole numbers, e.g. a count or a key.",
+  decimal: "Numbers with a fraction, e.g. an amount or a rate.",
+  boolean: "Yes or no.",
+  date: "A calendar day, without a time.",
+  datetime: "A day and a time of day, e.g. when an order was placed.",
+  json: "A structured document stored as one value.",
+  custom: "A platform's own type, named in the field below.",
+};
+
 export const CARDINALITY_MAX = ["1", "n"] as const;
 export type CardinalityMax = (typeof CARDINALITY_MAX)[number];
 export type CardinalityMin = 0 | 1;

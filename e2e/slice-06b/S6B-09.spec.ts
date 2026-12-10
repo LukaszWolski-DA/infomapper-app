@@ -25,14 +25,15 @@ test("S6B-09: the buttons never fold, nothing in the row is cut off, and their s
         height: Math.round(r.height),
         outside: items.filter((e) => e.getBoundingClientRect().right > r.right + 0.5).map((e) => e.dataset.testid),
         backRight: box("[data-testid='button-forward']").right,
-        crumbLeft: box("ol").left,
+        // slice 49: the row has no crumbs; the buttons stand before the view's chips
+        crumbLeft: Math.min(r.right, ...[...row.querySelectorAll<HTMLElement>("[data-testid^='chip-']")].filter((e) => e.offsetParent !== null).map((e) => e.getBoundingClientRect().left)),
         backWidth: Math.round(box("[data-testid='button-back']").width),
       };
     });
     expect(s.height, `${width}`).toBe(32);
     expect(s.outside, `${width}`).toEqual([]);
     expect(s.backWidth, `${width}`).toBe(24);
-    expect(s.backRight, `${width}: buttons before the breadcrumbs`).toBeLessThanOrEqual(s.crumbLeft);
+    expect(s.backRight, `${width}: buttons before the chips`).toBeLessThanOrEqual(s.crumbLeft);
   }
 
   // a button's state change: an entry pushed without a URL enables Back, with no commit

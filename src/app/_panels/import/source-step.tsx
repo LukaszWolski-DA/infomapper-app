@@ -224,7 +224,7 @@ export function SourceStep({
               <input type="radio" name="import-channel" className="mt-1" checked={on} disabled={off} onChange={() => k !== "dbt" && set({ channel: k })} data-testid={`radio-channel-${k}`} />
               <span>
                 <b className="block">{title}</b>
-                <small className="block text-im-ink-3">{what}</small>
+                <small className="block text-[12px] text-im-ink-3">{what}</small>
               </span>
             </label>
           );
@@ -250,15 +250,16 @@ export function SourceStep({
       <>
         <label className="mb-2 block max-w-[320px]">
           <span className="mb-1 block text-[11.5px] text-im-ink-3">Database</span>
-          <Select value={s.vendor} onChange={(e) => set({ vendor: e.target.value as Vendor })} data-testid="select-vendor">
-            {(Object.keys(VENDORS) as Vendor[]).map((k) => (
-              <option key={k} value={k}>
-                {VENDORS[k].name}
-              </option>
-            ))}
-            <option disabled>Snowflake (later)</option>
-            <option disabled>Databricks (later)</option>
-          </Select>
+          <Select
+            value={s.vendor}
+            onValueChange={(v) => set({ vendor: v as Vendor })}
+            data-testid="select-vendor"
+            options={[
+              ...(Object.keys(VENDORS) as Vendor[]).map((k) => ({ value: k, label: VENDORS[k].name })),
+              { value: "snowflake", label: "Snowflake (later)", disabled: true },
+              { value: "databricks", label: "Databricks (later)", disabled: true },
+            ]}
+          />
         </label>
         <CodeBox
           head={

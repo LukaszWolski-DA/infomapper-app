@@ -4,6 +4,7 @@
 import { expect, test } from "./fixtures";
 import { act, card, changeOf, column, crmChanges, expectToast, loadChanges, loadModel, openSystem, table, treeItem } from "./helpers";
 
+import { chooseOption } from "../choose";
 test("S7B-07: map, not needed and back, none of it needed, decide column by column", async ({ page }) => {
   await crmChanges();
   const model = await loadModel();
@@ -14,7 +15,7 @@ test("S7B-07: map, not needed and back, none of it needed, decide column by colu
   const consent = card(page, "new_column", "dbo.customers.consent_flag");
   await consent.getByTestId("change-action-map").click();
   await expect(consent.getByTestId("form-map")).toContainText("The mapping starts as a draft.");
-  await consent.getByTestId("select-map-attribute").selectOption(firstName.id);
+  await chooseOption(consent.getByTestId("select-map-attribute"), firstName.id);
   await consent.getByTestId("button-map").click();
   await expectToast(page, "Mapped to Customer.first_name (draft): dbo.customers.consent_flag");
   const consentFlag = await column("customers", "consent_flag");

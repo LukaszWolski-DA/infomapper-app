@@ -74,3 +74,7 @@ export async function bankConcept(): Promise<string> {
   return id;
 }
 export const bankCanvasUrl = () => `/w/${SEED_IDS.wsBankX}/p/${SEED_IDS.projBankFirst}/c/${SEED_IDS.canvasBankFirst}`;
+
+/** Slice 49 (S49-03): a concept head's tooltip is its own text, then the fold line ("Fold {name}. Alt+click: all groups."). */
+export const withFold = (tip: string, open = true): string => `${tip}
+${open ? "Fold" : "Open"} ${tip.split(":")[0]}. Alt+click: all groups.`;

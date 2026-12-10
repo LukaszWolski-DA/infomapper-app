@@ -7,6 +7,7 @@ import { createLocalDataStore } from "../../src/data/local/store";
 import type { WorkspaceModel } from "../../src/domain/types";
 import { E2E_DB } from "../config";
 
+import { chooseOption, optionsOf } from "../choose";
 export { SEED_IDS };
 export { clickVisible } from "../canvas-click";
 export { callActionDirectly, captureActionId, expectToast, newSession, signInAs } from "../slice-00/helpers";
@@ -89,14 +90,11 @@ export const rowMiddle = (cardBox: Box, rowBox: Box, zoom: number) => (rowBox.y 
 /** The header's middle, where the line of a hidden row ends (prototype: 27 px below the card's top). */
 export const HEADER_MIDDLE = 27;
 
-/** Picks an option of a native select by the start of its text. */
+/** Picks an option of a drop-down by the start of its text (slice 49: the shared drop-down, `e2e/choose.ts`). */
 export async function pickOption(select: Locator, startsWith: string) {
-  const value = await select.evaluate(
-    (el, s) => [...(el as HTMLSelectElement).options].find((o) => o.text.startsWith(s))?.value ?? "",
-    startsWith,
-  );
+  const value = (await optionsOf(select)).find((o) => o.label.startsWith(startsWith))?.value ?? "";
   expect(value, `option starting with "${startsWith}"`).not.toBe("");
-  await select.selectOption(value);
+  await chooseOption(select, value);
 }
 
 /**

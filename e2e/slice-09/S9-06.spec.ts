@@ -21,7 +21,7 @@ test("S9-06: the project's name: Enter saves it everywhere, in one change group;
   const groups = await groupsOf(C360);
   expect(groups).toHaveLength(1);
   expect(groups[0]!.after).toMatchObject({ name: "Customer 360 – 2026" });
-  await expect(page.getByTestId("nav-breadcrumbs")).toContainText("Customer 360 – 2026");
+  await expect(page.getByTestId("switcher-project")).toContainText("Customer 360 – 2026");
   await expect(page.getByTestId("switcher-project")).toHaveText("Customer 360 – 2026");
   expect(await toasts(page)).toEqual([]);
 
@@ -47,7 +47,7 @@ test("S9-06: no length rule, and another project's name is fine", async ({ page 
   await expect.poll(async () => (await loadProject()).name).toBe(long);
   // the save's refresh replaces the field (keyed by its stored value): the breadcrumbs show the long name in the same
   // render, so the second name is typed into the new field, not into the one the refresh removes
-  await expect(page.getByTestId("nav-breadcrumbs")).toContainText(long);
+  await expect(page.getByTestId("switcher-project")).toContainText(long);
   await expect(name).toHaveValue(long);
   await name.fill("Order management");
   await name.press("Enter");

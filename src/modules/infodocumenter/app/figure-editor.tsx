@@ -15,6 +15,7 @@ import { cn } from "@/ui/lib/utils";
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { buttonVariants } from "@/ui/components/button";
 import { Select } from "@/ui/components/select";
+import { Segmented } from "@/ui/components/segmented";
 
 type Answer = ReturnType<ReturnType<typeof useAction>["saveRow"]>;
 
@@ -118,28 +119,23 @@ export function FigureEditor(props: {
   const groupId = useId();
   return (
     <div className="de-wrap mt-3" role="group" aria-labelledby={`${groupId}-label`} data-testid="figure-editor">
-      <div id={`${groupId}-label`} className="mb-1 text-[11.5px] text-im-ink-3">
+      <div id={`${groupId}-label`} className="mb-1 text-[12px] text-im-ink-3">
         {label}
       </div>
-      {hint && <div className="mb-1.5 mt-[-2px] text-[11.5px] text-im-ink-3">{hint}</div>}
+      {hint && <div className="mb-1.5 mt-[-2px] text-[12px] text-im-ink-3">{hint}</div>}
       {figures.map((f, i) => {
         const name = figureEditorName(f, sources);
         const sel = <K extends "view" | "size" | "orientation" | "rows">(key: K, items: readonly (readonly [string, string])[]) => (
           <Select
-              size="sm"
+            size="sm"
             data-testid={`select-figure-${key}`}
             aria-label={FIGURE_TEXTS.names[key]}
             className={selectClass}
             value={f[key]}
             disabled={readOnly}
-            onChange={(e) => change(i, { [key]: e.currentTarget.value } as Partial<FigureEntry>)}
-          >
-            {items.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </Select>
+            onValueChange={(v) => change(i, { [key]: v } as Partial<FigureEntry>)}
+            options={items.map(([value, label]) => ({ value, label }))}
+          />
         );
         return (
           // slice 28 (F6): each class a whole word of its own; `p-2${…}` was one token for Tailwind's scanner, never generated
@@ -161,9 +157,21 @@ export function FigureEditor(props: {
             </div>
             {f.on ? (
               <>
-                {/* slice 28 (F2): view and orientation on one row, the size on its own (its longest choice needs the width) */}
+                {/* slice 28 (F2): the size on its own row (its longest choice needs the width); slice 49: the view's two segments
+                    on their own row too, since the orientation beside them no longer shows its whole choice at 340 px */}
                 <div className="mt-1.5 flex gap-1" data-testid="figure-row-view">
-                  {sel("view", FIGURE_TEXTS.views)}
+                  {/* slice 49 (S49-01): View, a fixed choice of two, as segments; Orientation and Rows stay drop-downs (B4) */}
+                  <Segmented
+                    testId="seg-figure-view"
+                    ariaLabel={FIGURE_TEXTS.names.view}
+                    value={f.view}
+                    disabled={readOnly}
+                    onChange={(v) => change(i, { view: v } as Partial<FigureEntry>)}
+                    options={FIGURE_TEXTS.views}
+                    className="flex-none"
+                  />
+                </div>
+                <div className="mt-1 flex gap-1" data-testid="figure-row-orientation">
                   {sel("orientation", FIGURE_TEXTS.orientations)}
                 </div>
                 <div className="mt-1 flex gap-1" data-testid="figure-row-size">
@@ -199,27 +207,29 @@ export function FigureEditor(props: {
                   />
                 </div>
                 {summaries.get(f.id) && (
-                  <div className="mt-1 text-[11.5px] text-im-ink-3" data-testid="text-figure-summary">
+                  <div className="mt-1 text-[12px] text-im-ink-3" data-testid="text-figure-summary">
                     {summaries.get(f.id)}
                   </div>
                 )}
               </>
             ) : (
-              <div className="mt-1 text-[11.5px] text-im-ink-3">{FIGURE_TEXTS.off}</div>
+              <div className="mt-1 text-[12px] text-im-ink-3">{FIGURE_TEXTS.off}</div>
             )}
           </div>
         );
       })}
-      {!figures.length && <div className="text-[11.5px] text-im-ink-3">{FIGURE_TEXTS.none}</div>}
+      {!figures.length && <div className="text-[12px] text-im-ink-3">{FIGURE_TEXTS.none}</div>}
       {!readOnly && sources.length > 0 && (
         <div className="mt-2 flex gap-1.5">
-          <Select size="sm" data-testid="select-figure-add" aria-label={FIGURE_TEXTS.add} className={selectClass} value={pick} onChange={(e) => setPick(Number(e.currentTarget.value))}>
-            {sources.map((s, k) => (
-              <option key={`${s.canvasId}|${s.frameId ?? ""}`} value={k}>
-                {s.frameId ? ` › ${s.name}` : s.name}
-              </option>
-            ))}
-          </Select>
+          <Select
+            size="sm"
+            data-testid="select-figure-add"
+            aria-label={FIGURE_TEXTS.add}
+            className={selectClass}
+            value={String(pick)}
+            onValueChange={(v) => setPick(Number(v))}
+            options={sources.map((s, k) => ({ value: String(k), label: s.frameId ? ` › ${s.name}` : s.name }))}
+          />
           <button
             type="button"
             data-testid="button-figure-add"

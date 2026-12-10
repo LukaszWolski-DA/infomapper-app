@@ -70,15 +70,10 @@ export function DeleteConceptDialog({
                   <span className="mb-1 block text-xs text-im-ink-2">Move them to</span>
                   <Select
                     value={moveTo}
-                    onChange={(e) => setMoveTo(e.target.value)}
+                    onValueChange={setMoveTo}
                     data-testid="select-move-to"
-                  >
-                    {others.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.name}
-                      </option>
-                    ))}
-                  </Select>
+                    options={others.map((o) => ({ value: o.id, label: o.name, dot: o.color }))}
+                  />
                 </label>
               </>
             )}

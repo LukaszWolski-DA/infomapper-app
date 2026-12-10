@@ -18,6 +18,7 @@ import {
   undoButton,
 } from "./helpers";
 
+import { expectChosen } from "../choose";
 // RP-04 (R-1, R-3): the third relationship's role "Payment date", then Add key: payment_date_key (Integer, a foreign
 // key, not nullable) after the fact's last key, linked; the hints are gone. One undo removes the attribute and the link,
 // the role stays; redo brings both back.
@@ -48,7 +49,7 @@ test("RP-04: role Payment date, Add key → payment_date_key after the last key,
   expect(await added()).toMatchObject({ data_type: "integer", is_foreign_key: true, is_primary_key: false, is_nullable: false });
   expect(await salesOrder()).toEqual(["date_key", "ship_date_key", "customer_key", "product_key", "payment_date_key", "order_number", "quantity", "unit_price", "discount_pct", "net_amount"]);
   expect(await keyOf(third)).toBe((await added())!.id);
-  await expect(page.getByTestId("select-cube-key")).toHaveValue((await added())!.id);
+  await expectChosen(page.getByTestId("select-cube-key"), (await added())!.id);
   await openEntity(page, "Fact Sales");
   await expect(hintsOk(page)).toBeVisible();
 

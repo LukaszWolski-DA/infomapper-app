@@ -43,7 +43,7 @@ export function InfoCatalogBox({ workspaceId, workspaceName, version, on, organi
     return answer;
   }, version);
   return (
-    <div className="mt-4 rounded-lg border border-im-line px-3 py-2.5" data-testid="box-infocatalog">
+    <div className="rounded-lg border border-im-line px-3 py-2.5" data-testid="box-infocatalog">
       <h4 className="m-0 mb-1 flex items-center gap-1.5 text-[13.5px] font-semibold">
         <CatalogIcon />
         InfoCatalog

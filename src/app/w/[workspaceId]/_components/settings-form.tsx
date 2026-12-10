@@ -13,7 +13,7 @@
 
 import { DATA_VAULT_MODE_TEXT, dataVaultOffMessage } from "@/domain/model/classifications";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { CONVENTIONS_TAB, workspaceHref } from "@/app/_lib/paths";
 import { DOC_LANGUAGE_OPTIONS } from "@/ui/doc-languages";
 import type { DocLanguage } from "@/domain/types";
@@ -26,7 +26,7 @@ import { NAME_REQUIRED } from "@/domain/validation";
 import { useToast } from "@/ui/components/toast";
 import { cn } from "@/ui/lib/utils";
 import { inputVariants, textareaVariants } from "@/ui/components/input";
-import { Select } from "@/ui/components/select";
+import { Segmented } from "@/ui/components/segmented";
 import { HelpTerm } from "@/ui/help-term";
 
 
@@ -100,9 +100,11 @@ export function SettingsForm({
 
   const dis = !editable;
   return (
-    <div className="mt-3.5 grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-5" data-testid="form-workspace-settings">
-      <div className="rounded-lg bg-im-surface px-4 py-3.5 shadow-[0_0_0_1px_var(--im-line)]">
-        <h4 className="m-0 mb-1 text-[13.5px] font-semibold">General</h4>
+    // slice 49 (S49-04, LF-22, B10): one column of at most 760 px: General, Modules, Methodology, Process, Model
+    // conventions; every setting, "?" and right as before (Archive on the Overview, Organization access in People)
+    <div className="mt-3.5 flex max-w-[760px] flex-col gap-4" data-testid="form-workspace-settings">
+      <div className={BOX}>
+        <h4 className={BOX_TITLE}>General</h4>
         <p className="m-0 mb-2.5 text-[12.5px] text-im-ink-2">Shown on the workspace and in generated documents.</p>
         <Field label="Name">
           <input
@@ -152,24 +154,31 @@ export function SettingsForm({
           />
           <DraftLine mark={descriptionMark} onUse={descriptionTake} onKeep={descriptionKeep} />
         </Field>
-        <Field label="Documentation language">
-          <Select
-            data-testid="select-workspace-language"
-            value={language.value}
-            disabled={dis}
-            onChange={(e) => language.choose(e.currentTarget.value as DocLanguage)}
-          >
-            {LANGUAGES.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <GroupField label="Documentation language">
+          {(labelledBy) => (
+            <Segmented
+              testId="seg-workspace-language"
+              labelledBy={labelledBy}
+              value={language.value}
+              disabled={dis}
+              onChange={(v) => language.choose(v)}
+              options={LANGUAGES}
+            />
+          )}
+        </GroupField>
       </div>
 
-      <div className="rounded-lg bg-im-surface px-4 py-3.5 shadow-[0_0_0_1px_var(--im-line)]">
-        <h4 className="m-0 mb-1 text-[13.5px] font-semibold">Methodology</h4>
+      {modules && (
+        <div className={BOX} data-testid="box-modules">
+          <h4 className={BOX_TITLE}>Modules</h4>
+          <p className="m-0 text-[12.5px] text-im-ink-2">Turned on per workspace by an Owner or an Admin, with the organization&apos;s licence.</p>
+          {/* the modules' own boxes side by side where they fit */}
+          <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3">{modules}</div>
+        </div>
+      )}
+
+      <div className={BOX}>
+        <h4 className={BOX_TITLE}>Methodology</h4>
         <p className="m-0 mb-2.5 text-[12.5px] text-im-ink-2" data-testid="text-methodology">
           {DATA_VAULT_MODE_TEXT}
         </p>
@@ -180,8 +189,10 @@ export function SettingsForm({
           </label>
           <HelpTerm term="dataVault" label="Data Vault 2.0 mode" />
         </div>
-        {modules}
-        <h4 className="m-0 mb-1 mt-4 text-[13.5px] font-semibold">Process</h4>
+      </div>
+
+      <div className={BOX} data-testid="box-process">
+        <h4 className={BOX_TITLE}>Process</h4>
         <p className="m-0 mb-2.5 text-[12.5px] text-im-ink-2">
           Four-eyes: the author of a change to a mapping or requirement cannot approve it. Every approval is logged
           either way (AD-06).
@@ -195,8 +206,8 @@ export function SettingsForm({
         </div>
       </div>
 
-      <div className="rounded-lg bg-im-surface px-4 py-3.5 shadow-[0_0_0_1px_var(--im-line)]" data-testid="box-model-conventions">
-        <h4 className="m-0 mb-1 text-[13.5px] font-semibold">Model conventions</h4>
+      <div className={BOX} data-testid="box-model-conventions">
+        <h4 className={BOX_TITLE}>Model conventions</h4>
         <p className="m-0 text-[12.5px] text-im-ink-2">
           {MODEL_CONVENTIONS_TEXT}{" "}
           <Link
@@ -274,10 +285,27 @@ function ConceptColourLine({ workspaceId, concept, editable }: { workspaceId: st
   );
 }
 
+/** A settings section's box and its title (slice 49: 13 px semibold `ink`, the type hierarchy's section heading). */
+const BOX = "rounded-lg bg-im-surface px-4 py-3.5 shadow-[0_0_0_1px_var(--im-line)]";
+const BOX_TITLE = "m-0 mb-1 text-[13px] font-semibold text-im-ink";
+
+/** A field whose control is a group (segments, slice 49): its label names the group, and a click on it chooses nothing. */
+function GroupField({ label, children }: { label: string; children: (labelledBy: string) => React.ReactNode }) {
+  const id = useId();
+  return (
+    <div className="mt-3">
+      <span id={id} className="mb-1 block text-small text-im-ink-3">
+        {label}
+      </span>
+      {children(id)}
+    </div>
+  );
+}
+
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="mt-3 block">
-      <span className="mb-1 block text-[11.5px] text-im-ink-3">{label}</span>
+      <span className="mb-1 block text-small text-im-ink-3">{label}</span>
       {children}
     </label>
   );

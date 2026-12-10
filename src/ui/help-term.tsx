@@ -21,15 +21,18 @@ export const HELP_TERM_TEXTS = {
   infocube: "InfoCube",
 } as const;
 
-const QUESTION = (
-  <svg viewBox="0 0 16 16" aria-hidden className="size-3.5 fill-none stroke-current stroke-[1.4] [stroke-linecap:round]">
+const question = (large?: boolean) => (
+  <svg viewBox="0 0 16 16" aria-hidden className={cn(large ? "size-4" : "size-3.5", "fill-none stroke-current stroke-[1.4] [stroke-linecap:round]")}>
     <circle cx="8" cy="8" r="6.2" />
     <path d="M6.3 6.2a1.8 1.8 0 113 1.4c-.7.5-1.3.9-1.3 1.8M8 11.3v.2" />
   </svg>
 );
 
-/** The "?" for the label `label` registered under `term`; nothing while the label does not read as registered. */
-export function HelpTerm({ term, label, className }: { term: HelpTermKey; label: string; className?: string }) {
+/**
+ * The "?" for the label `label` registered under `term`; nothing while the label does not read as registered. `large`
+ * (slice 49, AC-7: the Baselines tab's): a 16 px icon in the same 24 px target.
+ */
+export function HelpTerm({ term, label, className, large }: { term: HelpTermKey; label: string; className?: string; large?: boolean }) {
   const topics = termTopics(term, label);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -56,7 +59,7 @@ export function HelpTerm({ term, label, className }: { term: HelpTermKey; label:
         data-term={term}
         className={cn(iconButtonVariants({ size: "xs" }), "-my-1 align-middle text-im-ink-3 enabled:hover:bg-im-logical-soft enabled:hover:text-im-logical data-[state=open]:bg-im-logical-soft data-[state=open]:text-im-logical", className)}
       >
-        {QUESTION}
+        {question(large)}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
@@ -72,7 +75,7 @@ export function HelpTerm({ term, label, className }: { term: HelpTermKey; label:
           {topics.map((t, i) => (
             <div key={t.id} className={cn("px-2.5 py-2", i > 0 && "border-t border-im-line")} data-testid="help-term-topic" data-topic={t.id}>
               <b className="font-semibold">{t.title}</b>
-              {t.cube && <span className="ml-1.5 rounded-sm bg-im-map-soft px-1.5 text-[10px] font-semibold text-im-map">{HELP_TERM_TEXTS.infocube}</span>}
+              {t.cube && <span className="ml-1.5 rounded-sm bg-im-map-soft px-1.5 text-[12px] font-semibold text-im-map">{HELP_TERM_TEXTS.infocube}</span>}
               <p className="mb-1.5 mt-1 leading-[1.45] text-im-ink-2">{t.short}</p>
               <button
                 type="button"

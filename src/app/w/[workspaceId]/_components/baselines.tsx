@@ -265,7 +265,7 @@ function WsModal({ subtitle, title, testId, onClose, footer, children }: { subti
         >
           <div className="flex items-start gap-2.5 border-b border-im-line px-4 pb-2.5 pt-3.5">
             <div className="min-w-0 flex-1">
-              <div className="text-[11.5px] text-im-ink-3" data-testid="text-dialog-subtitle">
+              <div className="text-[12px] text-im-ink-3" data-testid="text-dialog-subtitle">
                 {subtitle}
               </div>
               <DialogPrimitive.Title className="text-[15px] font-semibold">{title}</DialogPrimitive.Title>
@@ -506,14 +506,13 @@ function CompareDialog({
           <label htmlFor="cmp-with" className={label}>
             Compared with
           </label>
-          <Select id="cmp-with" value={other} onChange={(e) => setOther(e.target.value)} data-testid="select-compare-with">
-            <option value="now">Now (the live model)</option>
-            {others.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name} ({minute(x.created_at)})
-              </option>
-            ))}
-          </Select>
+          <Select
+            id="cmp-with"
+            value={other}
+            onValueChange={setOther}
+            data-testid="select-compare-with"
+            options={[{ value: "now", label: "Now (the live model)" }, ...others.map((x) => ({ value: x.id, label: `${x.name} (${minute(x.created_at)})` }))]}
+          />
         </div>
         <div className="min-w-0 flex-[1_1_200px]">
           <label htmlFor="cmp-q" className={label}>
@@ -525,14 +524,13 @@ function CompareDialog({
           <label htmlFor="cmp-kind" className={label}>
             Kind
           </label>
-          <Select id="cmp-kind" value={kind} onChange={(e) => setKind(e.target.value as ItemKind | "")} data-testid="select-compare-kind">
-            <option value="">All kinds</option>
-            {ITEM_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {W.kinds[k]}
-              </option>
-            ))}
-          </Select>
+          <Select
+            id="cmp-kind"
+            value={kind}
+            onValueChange={(v) => setKind(v as ItemKind | "")}
+            data-testid="select-compare-kind"
+            options={[{ value: "", label: "All kinds" }, ...ITEM_KINDS.map((k) => ({ value: k, label: W.kinds[k] }))]}
+          />
         </div>
       </div>
       <div data-testid="compare-list" aria-busy={!shown}>
@@ -564,7 +562,7 @@ function CompareDialog({
                     <thead>
                       <tr>
                         {["Kind", "Item", "What changed"].map((h) => (
-                          <th key={h} className="border-b border-im-line px-2 py-1.5 text-left align-top text-[11.5px] font-semibold text-im-ink-3">
+                          <th key={h} className="border-b border-im-line px-2 py-1.5 text-left align-top text-[12px] font-semibold text-im-ink-3">
                             {h}
                           </th>
                         ))}

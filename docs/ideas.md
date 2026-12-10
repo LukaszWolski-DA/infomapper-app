@@ -1668,3 +1668,7 @@ its lineage reaches the columns, not the logical entities it is built from. The 
 attributes of other entities, through relationships, so lineage and impact analysis show the report's logical inputs.
 The help example's 'City Mobility Report' (Help 2) changes with it. Not: reports built on facts and dimensions (done in
 the DWH or the reporting tool).
+- **InfoCatalog's type at 12 px** (slice 49, before the merge): ui:check's whole-page reading finds InfoCatalog's
+  screens (the results' heads and kinds, the drawer's headings and lineage, the lineage table's small lines and chips,
+  `src/ui/components/drawer.tsx`, `data-table.tsx`) at 10.5 to 11.5 px; D-102's rule was measured on slice 49's screens
+  only. A later design slice brings them to 12 px and adds InfoCatalog to the rule.

@@ -124,18 +124,13 @@ export function NotePanel({ noteId }: { noteId: Uuid }) {
                 id="f-np"
                 value=""
                 data-testid="select-note-pin"
-                onChange={(e) => {
-                  const t = view.targets.find((x) => `${x.kind}:${x.id}` === e.target.value);
+                placeholder="Choose a card or frame…"
+                onValueChange={(v) => {
+                  const t = view.targets.find((x) => `${x.kind}:${x.id}` === v);
                   if (t) ui.pinNote(n.id, t.kind === "card" ? { cardId: t.id } : { frameId: t.id });
                 }}
-              >
-                <option value="">Choose a card or frame…</option>
-                {view.targets.map((t) => (
-                  <option key={`${t.kind}:${t.id}`} value={`${t.kind}:${t.id}`}>
-                    {t.label}
-                  </option>
-                ))}
-              </Select>
+                options={view.targets.map((t) => ({ value: `${t.kind}:${t.id}`, label: t.label }))}
+              />
             </Field>
           )}
         </>

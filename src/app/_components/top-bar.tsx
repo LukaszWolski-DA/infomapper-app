@@ -12,9 +12,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { DocLanguage } from "@/domain/types";
-import { DOC_LANGUAGE_LABEL, DOC_LANGUAGE_OPTIONS } from "@/ui/doc-languages";
+import { DOC_LANGUAGE_LABEL, DOC_LANGUAGE_OPTIONS, DOC_LANGUAGE_SHORT } from "@/ui/doc-languages";
 import { cn } from "@/ui/lib/utils";
 import {
   DropdownMenu,
@@ -31,6 +31,7 @@ import { ThemeChoice } from "./theme-choice";
 import { ChangePasswordDialog } from "./change-password";
 import type { ActionResult } from "../_lib/run-command";
 import type { ShellData } from "../_lib/shell";
+import type { Trail } from "./breadcrumbs";
 import { projectHref, workspaceHref } from "../_lib/paths";
 import { ROLE_CAN, ROLE_LABEL } from "../_lib/roles";
 import { NewOrganizationDialog } from "./new-organization-dialog";
@@ -38,7 +39,7 @@ import { OrganizationSettingsDialog } from "./organization-settings";
 import { ORGANIZATION_SETTINGS_TEXTS, SETTINGS_PARAM, SETTINGS_VALUE } from "@/compose/organization-settings";
 import { SavePair } from "./save-indicator";
 import { PanelToggle } from "./side-panels";
-import { Select } from "@/ui/components/select";
+import { Segmented } from "@/ui/components/segmented";
 import { inputVariants } from "@/ui/components/input";
 import { MENU_CONTENT, MENU_ITEM, MENU_LABEL, MENU_SEPARATOR } from "@/ui/components/menu";
 import { toolButtonVariants } from "@/ui/components/tool-button";
@@ -52,7 +53,23 @@ import { openHelp } from "@/ui/help-store";
  * `savePair`: the save indicator and the server badge (slice 30), before the details panel's button, else before the
  * user indicator; off on a page that draws them in a bar of its own (the document editor, F16).
  */
-export function TopBar({ shell, tools, panelToggles = false, savePair = true }: { shell: ShellData; tools?: ReactNode; panelToggles?: boolean; savePair?: boolean }) {
+export function TopBar({
+  shell,
+  tools,
+  panelToggles = false,
+  savePair = true,
+  trail,
+}: {
+  shell: ShellData;
+  tools?: ReactNode;
+  panelToggles?: boolean;
+  savePair?: boolean;
+  /** Slice 49 (B7): a workspace page's own parts after the workspace (Documentation › the document). */
+  trail?: Trail;
+}) {
+  // slice 49 (S49-04, B8): one path, ending where the person is; on a workspace's own pages it ends at the workspace (or
+  // its trail), without a project and without the project switcher
+  const onWorkspace = shell.page === "workspace";
   return (
     <header
       data-testid="bar-top"
@@ -71,8 +88,27 @@ export function TopBar({ shell, tools, panelToggles = false, savePair = true }: 
       {shell.example ? <PathName testId="path-organization">{shell.organization.name}</PathName> : <OrganizationSwitcher shell={shell} />}
       <PathSep />
       {shell.example ? <PathName testId="path-workspace">{shell.workspace.name}</PathName> : <WorkspaceSwitcher shell={shell} />}
-      <PathSep />
-      <ProjectSwitcher shell={shell} />
+      {!onWorkspace && (
+        <>
+          <PathSep />
+          <ProjectSwitcher shell={shell} />
+        </>
+      )}
+      {onWorkspace &&
+        trail?.map((part, i) => (
+          <Fragment key={part.href + i}>
+            <PathSep />
+            <Link
+              href={part.href}
+              title={part.label}
+              data-testid="path-trail"
+              aria-current={i === trail.length - 1 ? "page" : undefined}
+              className="min-w-[56px] max-w-[280px] flex-initial truncate rounded-md px-2 py-1 text-sm font-medium hover:bg-im-hover max-[1501px]:max-w-[240px] max-[1501px]:px-1.5 max-[1001px]:min-w-[44px]"
+            >
+              {part.label}
+            </Link>
+          </Fragment>
+        ))}
       {shell.example && (
         <span data-testid="mark-example" title={EXAMPLE_WINDOW_TEXTS.markTitle} className={cn(chipVariants({ tone: "sel" }), "ml-1 block min-w-[72px] shrink-[20] truncate leading-[22px] max-[1201px]:hidden")}>
           {EXAMPLE_WINDOW_TEXTS.mark}
@@ -150,7 +186,7 @@ function OpenExampleItem({ href }: { href: string }) {
   return (
     <DropdownMenuItem className={itemClass} data-testid="menu-item-open-example" onSelect={() => openExampleWindow(href, toast)}>
       <span className="min-w-0 flex-1 truncate">{EXAMPLE_WINDOW_TEXTS.openExample}</span>
-      <kbd className="text-[10.5px] font-normal text-im-ink-3">{EXAMPLE_WINDOW_TEXTS.newWindow}</kbd>
+      <kbd className="text-[12px] font-normal text-im-ink-3">{EXAMPLE_WINDOW_TEXTS.newWindow}</kbd>
     </DropdownMenuItem>
   );
 }
@@ -202,7 +238,7 @@ function MenuLink({
               <Lock className="size-3" aria-hidden />
             </span>
           )}
-          {hint && <kbd className="text-[10.5px] font-normal text-im-ink-3">{hint}</kbd>}
+          {hint && <kbd className="text-[12px] font-normal text-im-ink-3">{hint}</kbd>}
           {current && <span className="font-semibold text-im-logical">✓</span>}
         </span>
       </Link>
@@ -256,7 +292,7 @@ function OrganizationSwitcher({ shell }: { shell: ShellData }) {
               <DropdownMenuSeparator className={MENU_SEPARATOR} />
               <DropdownMenuItem className={itemClass} data-testid="menu-item-organization-settings" onSelect={() => setSettings(true)}>
                 <span className="min-w-0 flex-1 truncate">{ORGANIZATION_SETTINGS_TEXTS.menu}</span>
-                <kbd className="max-w-[45%] truncate text-[10.5px] font-normal text-im-ink-3">{shell.organization.name}</kbd>
+                <kbd className="max-w-[45%] truncate text-[12px] font-normal text-im-ink-3">{shell.organization.name}</kbd>
               </DropdownMenuItem>
             </>
           )}
@@ -368,23 +404,18 @@ function NewWorkspaceField({ organizationId }: { organizationId: string }) {
         create={(name) => createWorkspaceAction({ organizationId, name, docLanguage: language })}
         success={(name) => `Created the workspace ${name}.`}
       />
-      <Select
-        size="sm"
-        aria-label={DOC_LANGUAGE_LABEL}
-        title={DOC_LANGUAGE_LABEL}
-        data-testid="select-new-workspace-language"
-        value={language}
-        onChange={(e) => setLanguage(e.currentTarget.value as DocLanguage)}
-        // keep the menu's type-ahead and its arrow keys out of the select
-        onKeyDown={(e) => e.stopPropagation()}
-        className="mb-0.5 mt-1 w-auto flex-none text-xs"
-      >
-        {DOC_LANGUAGE_OPTIONS.map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </Select>
+      {/* slice 49 (T2): three short segments, the full name as each one's title; the menu's type-ahead and arrow keys
+          stay out of them */}
+      <div className="mb-0.5 mt-1 flex-none" onKeyDown={(e) => e.stopPropagation()}>
+        <Segmented
+          testId="seg-new-workspace-language"
+          ariaLabel={DOC_LANGUAGE_LABEL}
+          value={language}
+          onChange={setLanguage}
+          options={DOC_LANGUAGE_SHORT}
+          titles={Object.fromEntries(DOC_LANGUAGE_OPTIONS)}
+        />
+      </div>
     </div>
   );
 }
@@ -455,7 +486,7 @@ function UserIndicator({ shell }: { shell: ShellData }) {
       >
         <span
           className={cn(
-            "grid size-6 place-items-center rounded-full text-[11px] font-semibold text-white",
+            "grid size-6 place-items-center rounded-full text-[12px] font-semibold text-white",
             standing === "full" && "bg-im-logical",
             standing === "review" && "bg-im-review-strong",
             standing === "none" && "bg-im-warn",

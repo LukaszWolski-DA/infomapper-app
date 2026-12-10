@@ -23,7 +23,7 @@ export function ProjectNotes({ notes }: { notes: (ProjectNote & { href: string }
             <NoteIcon />
           </span>
           <span className="min-w-0 flex-1 truncate">{firstLine(n.text) || "Empty note"}</span>
-          <span className="whitespace-nowrap text-[11.5px] text-im-ink-3">
+          <span className="whitespace-nowrap text-[12px] text-im-ink-3">
             {n.canvasName}
             {n.pinName ? `, on ${n.pinName}` : ""}
           </span>

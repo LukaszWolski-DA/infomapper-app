@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { changeOrganizationPasswordAction, previewOrganizationPasswordAction } from "@/app/_actions/organization";
 import { changeRoleAction, previewRemovePersonAction, removePersonAction } from "@/app/_actions/people";
 import { useAction } from "@/app/_components/use-action";
-import { ROLE_LABEL } from "@/app/_lib/roles";
+import { ROLE_DESCRIPTION, ROLE_LABEL } from "@/app/_lib/roles";
 import type { RemovePersonPreview } from "@/domain/commands/people";
 import type { WorkspaceRole } from "@/domain/types";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/ui/components/dialog";
@@ -44,14 +44,10 @@ export function RoleSelect({ workspaceId, userId, name, role, ownerOffered }: { 
       className={inputClass}
       value={role}
       disabled={pending}
-      onChange={(e) => void run(() => changeRoleAction({ workspaceId, userId, role: e.target.value }), (v) => v.toast)}
-    >
-      {roles.map((r) => (
-        <option key={r} value={r}>
-          {ROLE_LABEL[r]}
-        </option>
-      ))}
-    </Select>
+      fit
+      onValueChange={(role) => void run(() => changeRoleAction({ workspaceId, userId, role }), (v) => v.toast)}
+      options={roles.map((r) => ({ value: r, label: ROLE_LABEL[r], description: ROLE_DESCRIPTION[r] }))}
+    />
   );
 }
 

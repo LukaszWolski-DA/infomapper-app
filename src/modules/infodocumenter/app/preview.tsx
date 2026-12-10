@@ -43,8 +43,12 @@ const lookKey = (tree: DocumentTree) => {
 };
 
 export const PREVIEW_TEXTS = {
-  modeTitle:
-    "Auto: real pages while they lay out quickly, otherwise the quick sheet until you update them. Exact: real pages after every change. Quick: one sheet per page break, at once.",
+  /** Slice 49 (B3): each mode's line in its drop-down, from what was the field's title. */
+  modeDescriptions: {
+    auto: "Real pages while they lay out quickly, otherwise the quick sheet until you update them.",
+    exact: "Real pages after every change.",
+    quick: "One sheet per page break, at once.",
+  },
   modes: [
     ["auto", "Auto"],
     ["exact", "Exact pages"],

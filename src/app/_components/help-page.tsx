@@ -118,13 +118,13 @@ function HelpOverlay({ topic, places, example }: { topic: HelpTopic; places: Rea
                   className={cn(MENU_ITEM, "w-full", t.id === topic.id && "bg-im-logical-soft font-semibold text-im-logical hover:bg-im-logical-soft")}
                 >
                   <span className="min-w-0 flex-1">{t.title}</span>
-                  {t.cube && <span className="flex-none rounded-sm bg-im-map-soft px-1.5 text-[10px] font-semibold text-im-map">{HELP_TEXTS.infocube}</span>}
+                  {t.cube && <span className="flex-none rounded-sm bg-im-map-soft px-1.5 text-[12px] font-semibold text-im-map">{HELP_TEXTS.infocube}</span>}
                 </button>
               ))}
               {HELP_SOON[c]?.titles.map((title) => (
                 <button key={title} type="button" disabled title={HELP_TEXTS.comesWith(HELP_SOON[c]!.slice)} data-testid="help-soon" className={cn(MENU_ITEM, "w-full text-im-ink-3")}>
                   <span className="min-w-0 flex-1">{title}</span>
-                  <span className="flex-none rounded-sm bg-im-hover px-1.5 text-[10px]">{HELP_SOON[c]!.slice}</span>
+                  <span className="flex-none rounded-sm bg-im-hover px-1.5 text-[12px]">{HELP_SOON[c]!.slice}</span>
                 </button>
               ))}
             </div>

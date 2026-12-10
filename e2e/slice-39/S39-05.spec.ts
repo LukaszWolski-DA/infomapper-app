@@ -44,7 +44,9 @@ test("S39-05: an entity opens on the first canvas that shows it, selected and ce
   await expectInView(page, "Customer");
   await expect(back(page)).toBeVisible();
   // another page of the same workspace keeps the way back
-  await page.getByTestId("breadcrumb").filter({ hasText: "Retail Co – DWH" }).click();
+  // slice 49: the workspace's home from its menu in the top bar's path (the row has no crumbs)
+  await page.getByTestId("switcher-workspace").click();
+  await page.getByRole("menuitem", { name: "Workspace home" }).click();
   await expect(page.getByTestId("page-workspace-home")).toBeVisible();
   await expect(back(page)).toBeVisible();
   await back(page).click();
