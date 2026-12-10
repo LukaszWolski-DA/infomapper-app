@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { canvasUrl, RETAIL } from "../slice-01a/helpers";
 import { seedId } from "../../src/data/local/seed-model";
 import { signInAs } from "../slice-00/helpers";
+import { hydrated } from "../slice-09/helpers";
 import { E2E_DB } from "../config";
 import { helpPlace } from "../../src/data/example/places";
 import { helpTopic } from "../../src/domain/help/topics";
@@ -145,8 +146,12 @@ test("S48-04: Open in example opens the topic's place in the example window, reu
   await expect(popup.getByTestId("mark-example")).toBeVisible();
   expect(page.context().pages()).toHaveLength(2);
 
-  // inside the example: Help works, its example box is not offered, and Open in example loads the place there
+  // inside the example: Help works, its example box is not offered, and Open in example loads the place there. The window
+  // has just loaded a page: a click before hydration is lost (fix/help-1-content's closing run), so wait for it, and for
+  // the help itself before asking what it does not show
+  await hydrated(popup);
   await popup.getByTestId("button-help").click();
+  await expect(help(popup)).toBeVisible();
   await expect(popup.getByTestId("help-example-box")).toHaveCount(0);
   await topic(popup, "calc").click();
   await popup.getByTestId("button-help-open-in-example").click();
