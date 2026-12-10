@@ -265,7 +265,7 @@ function WsModal({ subtitle, title, testId, onClose, footer, children }: { subti
         >
           <div className="flex items-start gap-2.5 border-b border-im-line px-4 pb-2.5 pt-3.5">
             <div className="min-w-0 flex-1">
-              <div className="text-[11.5px] text-im-ink-3" data-testid="text-dialog-subtitle">
+              <div className="text-[12px] text-im-ink-3" data-testid="text-dialog-subtitle">
                 {subtitle}
               </div>
               <DialogPrimitive.Title className="text-[15px] font-semibold">{title}</DialogPrimitive.Title>
@@ -562,7 +562,7 @@ function CompareDialog({
                     <thead>
                       <tr>
                         {["Kind", "Item", "What changed"].map((h) => (
-                          <th key={h} className="border-b border-im-line px-2 py-1.5 text-left align-top text-[11.5px] font-semibold text-im-ink-3">
+                          <th key={h} className="border-b border-im-line px-2 py-1.5 text-left align-top text-[12px] font-semibold text-im-ink-3">
                             {h}
                           </th>
                         ))}

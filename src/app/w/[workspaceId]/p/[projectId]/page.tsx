@@ -182,7 +182,7 @@ export default async function ProjectHomePage({ params }: PageProps<"/w/[workspa
                         className="flex min-h-target items-baseline gap-2 rounded-md px-2 py-1.5 text-[13px] hover:bg-im-hover"
                       >
                         <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                        <span className="flex-none text-[11.5px] text-im-ink-3">
+                        <span className="flex-none text-[12px] text-im-ink-3">
                           {p.canvasCount} canvas{p.canvasCount === 1 ? "" : "es"}
                         </span>
                       </Link>

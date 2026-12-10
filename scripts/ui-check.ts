@@ -286,6 +286,8 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       },
     },
     { id: "project-home", path: `${w}/p/${ids.project}`, ready: '[data-testid="page-project-home"]' },
+    // slice 49, before the merge: the star's project (Order management) too, whose "Other projects" lies below the fold
+    { id: "project-home-star", path: `${w}/p/${ids.starProject}`, ready: '[data-testid="page-project-home"]' },
     { id: "canvas", path: canvas, ready: NODE },
     ...leftTabs.map((tab) => ({
       id: `canvas-left-${tab.replace(/^tab-/, "")}`,
@@ -979,6 +981,7 @@ const SMALL_TEXT = String.raw`(() => {
   const EXEMPT = ".react-flow__viewport, .pagedjs_pages, .dpages, [data-testid=document-host], [data-testid=document-quick-box]";
   const out = [];
   const seen = new Set();
+  const modals = [...document.querySelectorAll('[aria-modal="true"], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const text = n.textContent.replace(/\s+/g, " ").trim();
@@ -991,15 +994,21 @@ const SMALL_TEXT = String.raw`(() => {
     const range = document.createRange();
     range.selectNodeContents(n);
     const r = range.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) continue;
-    // under a dialog, a drawer, a pop-over or an overlay: not what the screen shows (as the covers rule of the checks)
-    const hit = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
-    if (hit && !el.contains(hit) && !hit.contains(el)) continue;
+    if (r.width < 1 || r.height < 1 || el.closest("[inert]")) continue;
+    // the whole page, not only the window (slice 49, before the merge: the project home's "Other projects" lay below
+    // the fold and its "canvas" at 11.5 px was never read): text the person reaches by scrolling counts too
+    const inWindow = r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+    if (inWindow) {
+      // under a dialog, a drawer, a pop-over or an overlay: not what the screen shows (as the covers rule of the checks)
+      const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+      const hit = document.elementFromPoint(x, y);
+      if (hit && !el.contains(hit) && !hit.contains(el)) continue;
+    } else if (modals.some((m) => !m.contains(el))) continue; // below the fold behind an open modal dialog
     seen.add(el);
     const owner = el.closest("[data-testid]");
     const own = el.tagName.toLowerCase() + (el.getAttribute("data-testid") ? "[data-testid=" + el.getAttribute("data-testid") + "]" : "");
     const selector = owner && owner !== el ? "[data-testid=" + owner.getAttribute("data-testid") + "] " + own : own;
-    out.push({ selector, size: Math.round(size * 10) / 10, text: text.slice(0, 60) });
+    out.push({ selector, size: Math.round(size * 10) / 10, text: el.textContent.replace(/\s+/g, " ").trim().slice(0, 60) });
   }
   return out;
 })()`;

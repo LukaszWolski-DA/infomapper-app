@@ -1267,6 +1267,12 @@ Short and in click order. KB is changed only by Łukasz's own clicks; Claude nev
 17. Open an existing document, make a version as before (Print / PDF or Markdown) and compare it with one made before
     the slice: the same.
 
+### Łukasz's approvals (10 December 2026)
+
+Approved by Łukasz on 10 December 2026: D-102, D-103 and AD-47 as written in `docs/decisions.md`; React Flow's
+attribution link stays as the second exception to the 12 px rule (beside the drag grip "⋮⋮"). No `pg:backup` is needed
+before this merge (no migration; Łukasz's decision).
+
 ## 22. Step 8: the closing (10 December 2026)
 
 **First, the fault in step 7:** the bus matrix's grain and the head "grain" were bare `<small>` elements, which the
@@ -1342,3 +1348,16 @@ out, upright text); README (slice 49); `docs/help/README.md`. `docs/prd/slice-49
    of their own until this step.
 3. **ui:check's covers** missed the app's own picker, so it reported words run together that no one sees.
 4. **The Baselines "?"** needed its icon size as an option of the shared "?" (`large`), not a change of every "?".
+
+**Before the merge (10 December 2026): a fault Claude found on the demo.** On Order management's project home "1
+canvas" in "Other projects" was 11.5 px (`getComputedStyle`, outside the canvas's viewport); now 12 px. **Why ui:check
+missed it:** its small-text measurement read only the text inside the window, and "Other projects" lies below the fold
+of the project home's second column. It now reads the whole page: text the person reaches by scrolling counts, left out
+only behind an open modal dialog (inside the window the covers rule stays), and it names the element's whole text. The
+star's project home (Order management) is a screen of its own (`project-home-star`). Proof on both project homes at
+1,440 px light: with the old size put back, 1 text under 12 px on each; with the fix, 0. Over every screen at 1,440 px
+light the whole-page reading found, outside InfoCatalog and the two exceptions, the Baselines Compare dialog's subtitle
+and table heads (11.5 px) and the help page's chips "Help n" and "InfoCube" (10 px, also in a "?"'s pop-over), screens
+step 8's list had not opened; all now 12 px, 0 at 1,280, 1,440 and 1,920 px light and dark. InfoCatalog's screens
+(slices 39 to 45, never on this slice's list) keep their 11 and 11.5 px type: `docs/ideas.md`. Only styles, ui:check
+and docs changed after `650dfa4`, so its full run still counts (Łukasz's rule for this merge).

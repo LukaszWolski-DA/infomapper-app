@@ -75,7 +75,7 @@ export function HelpTerm({ term, label, className, large }: { term: HelpTermKey;
           {topics.map((t, i) => (
             <div key={t.id} className={cn("px-2.5 py-2", i > 0 && "border-t border-im-line")} data-testid="help-term-topic" data-topic={t.id}>
               <b className="font-semibold">{t.title}</b>
-              {t.cube && <span className="ml-1.5 rounded-sm bg-im-map-soft px-1.5 text-[10px] font-semibold text-im-map">{HELP_TERM_TEXTS.infocube}</span>}
+              {t.cube && <span className="ml-1.5 rounded-sm bg-im-map-soft px-1.5 text-[12px] font-semibold text-im-map">{HELP_TERM_TEXTS.infocube}</span>}
               <p className="mb-1.5 mt-1 leading-[1.45] text-im-ink-2">{t.short}</p>
               <button
                 type="button"
