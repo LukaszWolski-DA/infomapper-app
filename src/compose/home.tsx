@@ -1,7 +1,7 @@
 // The modules' tabs on the workspace home (slice 25, step 1's F10): each module's tab while it is shown, after
 // Overview. InfoDocumenter's Documentation tab is the first (step 4): shown while InfoDocumenter is on, to every member.
 
-import { getDataStore, type DataStore } from "@/data";
+import { getDataStore, isExampleWorkspace, type DataStore } from "@/data";
 import { checkPermission, type WorkspaceAccess } from "@/domain/permissions";
 import type { ModuleHomeTab } from "@/ui/home-tabs";
 import { DocumentationTab, TAB_TEXTS } from "@/modules/infodocumenter/app/tab";
@@ -33,8 +33,10 @@ const DOCUMENTATION: HomeTabSource = {
           // slice 36: the sign-off preset is greyed out while the workspace has no live baseline
           hasBaseline={baselines.length > 0}
           // slice 29 (Q5): nothing is offered on a server that takes no writes
-          canCreate={createRefusal(access) === null}
-          canShare={checkPermission(access, "model.edit") === null && checkPermission(access, "module.own_objects") === null}
+          // fix/help-1-content (B8): nothing is made or shared in the help's example
+          canCreate={!isExampleWorkspace(access.workspace.id) && createRefusal(access) === null}
+          everyoneReads={isExampleWorkspace(access.workspace.id)}
+          canShare={!isExampleWorkspace(access.workspace.id) && checkPermission(access, "model.edit") === null && checkPermission(access, "module.own_objects") === null}
         />
       ),
     };

@@ -3,6 +3,8 @@
 // Compare dialog and the delete dialog's documents' line come through here, as plain data and server actions the tab
 // draws. Without a module that offers them the tab is slice 35's.
 
+// the constant alone: this file is also read by the tab, a client component, so it never imports `@/data`
+import { EXAMPLE_WORKSPACE_ID } from "@/data/example/workspace-id";
 import type { DataStore } from "@/data/ports";
 import type { WorkspaceAccess } from "@/domain/permissions";
 import { createChangesDocumentAction, createDocumentFromBaselineAction } from "@/modules/infodocumenter/app/actions";
@@ -39,7 +41,8 @@ export const NO_BASELINE_EXTENSIONS: BaselineExtensions = { rowAction: null, com
 export async function baselineExtensions(store: DataStore, access: WorkspaceAccess): Promise<BaselineExtensions> {
   const counts = await baselineDocumentCounts(store, access.workspace.id);
   const deleteLines = Object.fromEntries(Object.entries(counts).flatMap(([id, n]) => (n ? [[id, BASELINE_TEXTS.documentsLine(n)]] : [])));
-  const makes = createRefusal(access) === null;
+  // fix/help-1-content (B8): no document is made from a baseline of the help's example
+  const makes = access.workspace.id !== EXAMPLE_WORKSPACE_ID && createRefusal(access) === null;
   return {
     rowAction: makes ? { label: BASELINE_TEXTS.newFromIt, testId: "button-baseline-new-document", run: createDocumentFromBaselineAction } : null,
     compareAction: makes ? { label: BASELINE_TEXTS.makeDocument, testId: "button-compare-make-document", title: BASELINE_TEXTS.makeDocumentTitle, run: createChangesDocumentAction } : null,

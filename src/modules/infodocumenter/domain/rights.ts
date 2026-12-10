@@ -85,6 +85,13 @@ export function openRefusal(access: WorkspaceAccess, doc: Doc | null | undefined
   return checkPermission(access, "workspace.view") ?? offRefusal(access) ?? unseen(access, doc);
 }
 
+/**
+ * Fix/help-1-content (B8): what the page offers where everyone only reads, the help's example (AD-46): nothing to make,
+ * change, share or delete, whatever the person's role there. Its writes are refused anyway (the reader's refusal); this
+ * keeps the controls from being offered. Opening, printing and Markdown stay.
+ */
+export const READ_ONLY_RIGHTS = { edit: false, share: false, unshare: false, delete: false, duplicate: false } as const;
+
 /** What the page offers on a document the person sees (the tab's buttons and the form, step 4). */
 export function documentRights(access: WorkspaceAccess, doc: Doc): { edit: boolean; share: boolean; unshare: boolean; delete: boolean; duplicate: boolean } {
   const share = own(access) === null && checkPermission(access, "model.edit") === null && canSee(access, doc);

@@ -20,7 +20,7 @@ import { DOCUMENTATION_TAB, documentHref, workspaceHref } from "@/app/_lib/paths
 import type { ShellData } from "@/app/_lib/shell";
 import type { WorkspaceAccess } from "@/domain/permissions";
 import { buildDocument } from "../domain/document";
-import { documentRights } from "../domain/rights";
+import { documentRights, READ_ONLY_RIGHTS } from "../domain/rights";
 import type { DocumentDefinition } from "../domain/types";
 import { DocumentHtml } from "../ui/document-html";
 import { docPanelsCookieName, parseDocPanelsCookie } from "../ui/panels-cookie";
@@ -112,8 +112,10 @@ export async function DocumentEditorPage({ shell, documentId }: { shell: ShellDa
           }}
           baselines={baselines}
           types={types}
-          rights={documentRights(access, doc)}
+          // fix/help-1-content (B8): the help's example offers no document control, and its window keeps no panel widths
+          rights={shell.example ? READ_ONLY_RIGHTS : documentRights(access, doc)}
           archived={access.workspace.archived_at !== null}
+          example={shell.example}
           author={nameOf(people, doc.author_id)}
           authorMember={authorMember !== null}
           projects={projects.map((p) => ({ id: p.id, name: p.name }))}
@@ -152,7 +154,7 @@ export async function DocumentViewPage({ shell, documentId, print }: { shell: Sh
               {doc.name}
             </h1>
             <Link href={documentHref(workspaceId, doc.id)} data-testid="link-document-form" className="text-[12.5px] text-im-ink-2 hover:text-im-ink">
-              {documentRights(access, doc).edit ? "Edit" : "Open"} the recipe
+              {!shell.example && documentRights(access, doc).edit ? "Edit" : "Open"} the recipe
             </Link>
           </div>
           <div hidden id={sourceId}>
