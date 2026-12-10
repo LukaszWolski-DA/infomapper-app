@@ -1026,3 +1026,72 @@ and 4 (1,420).
 Step 4 is accepted.
 - Requirement rows at a narrow panel (Łukasz): below a left panel of about 240 px, a requirement row hides its coverage bar so its name shows; the coverage stays in the row's tooltip and in the requirement's panel. The 16 px indent stays the same in every tree.
 - Two faults found by Claude at a 200 px left panel, fixed first as a small commit with screenshots at 200 px of Model, Cube and Requirements: (1) group head names are cut while space is free (Model "Custo..." and "Refere...", Cube "Dim Custo...", about 60 px empty after the count chip): a head's name takes all the room left after its arrow, square and count chip; (2) an extra that does not fit whole is shown cut (a stereotype as "O..." next to "Customer A..."): an extra after a name (stereotype, type, "cols" count, coverage bar) gives way to the name and is hidden when it does not fit whole; it is never shown cut.
+
+## 18. Step 5: the homes (10 December 2026)
+
+**First, the two faults at a 200 px left panel** (commit `6a2b1dc`, screens in `.data/ui-check/slice-49-left-fix/`): a
+group head's name takes all the room after its arrow, square and count chip (the head's tools lie over its end and show
+on hover, opacity only); an extra after a name (stereotype, type, "cols" count, coverage bar) shows whole or not at all,
+never cut; below a tree about 228 px wide (a left panel of about 240 px) a requirement row hides its coverage bar, which
+stays in the row's tooltip and in the requirement's panel. The 16 px indent is unchanged.
+
+**What changed (S49-04)**
+- **One path** (B7, B8, LF-17): the top bar's path ends where the person is. On the workspace home it ends at the
+  workspace (no project switcher); on a project's pages at the project; on a document's pages "Documentation ›
+  {document}" stand in the path (`path-trail`, links, the last with `aria-current`). The second row
+  (`nav-breadcrumbs`, `breadcrumbs.tsx`) keeps Back, Forward, the catalog's way back and on a canvas the view chips; it
+  has no crumbs. A project is opened from its tile and made from "New project" on the workspace home.
+- **The workspace home:** section headings 13 px semibold ink (both homes); a project tile draws its first canvas no
+  other project shares, else its first (`ownFirstCanvases`, `src/domain/model/thumbnail.ts`, unit test); "Other
+  workspaces" rows with the name first and "archived" as a chip right after it.
+- **Settings** in one column up to 760 px: General; Modules (InfoCube, InfoDocumenter and InfoCatalog side by side
+  where they fit, `box-modules`, with one line on who turns them on); Methodology (Data Vault 2.0); Process (four-eyes
+  only, B10, `box-process`); Model conventions (one line and the link). Archive on Overview and Organization access in
+  People unchanged.
+- **People:** the invite's e-mail field about 360 px (at least 240).
+- **Metadata conventions:** a definition is a one-line field that grows with its text (`TextArea`'s `grow`:
+  `field-sizing: content`, and where the browser lacks it, Firefox, the height set from the text, T5).
+- **The project home:** Canvases first in the left column under the stats, "+ New canvas" and "Add from another
+  project" as small buttons beside the heading (no add tile); then Model consistency and Model checks as compact lists:
+  one line per group (its severity, name and count chip), High groups open, the others opened by a click, the open
+  groups kept per project for the tab (`sessionStorage`, `infomapper:checks-open:{project}`, T6; `check-fold.tsx`). A
+  shut group keeps its lines in the page, hidden. The canvas tabs' counts are chips close to the name.
+
+**Screens** (`.data/ui-check/slice-49-homes/`, the demo at 1,440 px, light; `before/` from `6a2b1dc`, `after/` from
+`b0b126b`): `pair-ws-overview.png`, `pair-ws-settings.png`, `pair-ws-people.png`, `pair-ws-conventions.png`,
+`pair-project-home.png` (each before beside after).
+
+**ui:check** (`s49-step5`: the workspace home, its five tabs and the project home, 1,280 / 1,440 / 1,920 px, light and
+dark): 0 overlaps, spills, words run together, past the edge or cut text; the small targets (a document's name link,
+the module check boxes, a label's pin) are spaced, as before.
+
+**Specs that change** (all on the old crumbs, the workspace home's project switcher or the old layout):
+S0-02, S0-04, S0-06, S0-07, S0-08, S0-11 and slice 0's `createFromSwitcher` (a project from the workspace home's tile);
+S6A-02 (Tab from Back and Forward to the first chip); S6A-06 and S6A-08 (the chips fold in a 540 px column, below);
+S6B-01 (the project from its tile); S6B-07, S6B-08, S6B-08-edit, S6B-10, S6B-browsers (the project home's tab);
+S6B-09 (the buttons before the chips); S7B-13, S7B-14, S7B-15, S20-02, S22-05 (a group opened before its line,
+`openGroup` in slice 20's helpers; S7B-15 counts no button but the groups' folds); S9-06, S9-09, S12A-02 (the project's
+name in its switcher); S12B-08 (the thumbnail rule); S16-10 (a link: the project home's tab); S25-01 (InfoDocumenter's
+box after InfoCube's, beside it); S25-03, S25-07 (`path-trail`); S39-05 (the workspace home from its menu).
+
+**Full runs**
+- https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48501862505 on `b0b126b`: 1,197 passed, **2 failed**
+  (S6A-06, S6A-08: "+{n}" never showed), 17 skipped. Without the crumbs the four chips fit the 676 px row at 1,280 px.
+  Fixed in `6e35a7f`: the specs switch the states at 1,280 px and narrow the window to 1,144 px (a 540 px column); S6A-08
+  turns Focus on from the toolbar's More, where it is at that width.
+- https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48505734161 on `6e35a7f`, twenty parts, about 16
+  minutes: **1,199 passed, 0 failed, 0 flaky, 17 skipped**. Parts (minutes, heap peak MB): 1 9.5 / 1,441; 2 11.7 /
+  1,326; 3 5.6 / 1,184; 4 6.1 / 1,339; 5 11.4 / 1,315; 6 4.6 / 1,524; 7 3.5 / 880; 8 7.0 / 1,387; 9 3.6 / 1,183; 10 5.5
+  / 1,559; 11 4.7 / 1,341; 12 6.7 / 1,207; 13 5.1 / 971; 14 4.9 / 1,223; 15 5.6 / 1,286; 16 8.9 / **1,678**; 17 5.3 /
+  1,553; 18 5.9 / 1,170; 19 2.5 / 801; 20 7.5 / 1,427; no restart; every part under 1,700 MB.
+
+**Where step 1 was wrong or incomplete**
+1. **B8 reaches further than S0-02 and S0-04:** every spec that made or opened a project through the project switcher
+   while on the workspace home (S0-06, S0-07, S0-08, S6B-01 and slice 0's helper), since a new workspace and the sign-in
+   land there.
+2. **The crumbs were a way to navigate in 14 specs**, not only something read; the project home's tab, the switchers'
+   menus and `path-trail` replace them.
+3. **Without the crumbs the view chips fold only in a canvas column under about 586 px**, where the toolbar has already
+   moved Focus into "More" (595 px): "+{n}" is now rarely seen at common widths (S6A-06, S6A-08).
+4. **T6's shut groups** hide lines that seven specs click, and add buttons to a section S7B-15 checked had none.
+5. **The thumbnail rule** changes what S12B-08 read: the two projects no longer share one drawing.
