@@ -90,6 +90,8 @@ export interface CatalogPageProps {
   organization: CatalogOrganization;
   /** Every organization whose catalog the person reads (the select, when more than one). */
   organizations: readonly { id: string; name: string }[];
+  /** Fix/help-1-content (B8): the help's example's catalog: its mark, read only, no way to the person's own catalogs. */
+  example?: boolean;
   view: CatalogView;
   /** `panel` (slice 40): the filters are open, so the answer brings the facets. */
   search: (state: CatalogState & { panel?: boolean }) => Promise<{ ok: true; view: CatalogView } | { ok: false }>;
@@ -121,7 +123,7 @@ const tableKey = (tab: CatalogTabKey, t: TableState) => {
   return p.toString();
 };
 
-export function CatalogPage({ user, organization, organizations, view: first, search, item: firstItem, openItem, table: firstTable, tableAction, entryActions }: CatalogPageProps) {
+export function CatalogPage({ user, organization, organizations, example: helpExample = false, view: first, search, item: firstItem, openItem, table: firstTable, tableAction, entryActions }: CatalogPageProps) {
   const [view, setView] = useState(first);
   const [q, setQ] = useState(first.state.q);
   const asked = useRef(0);
@@ -593,6 +595,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
           </>
         }
         user={user}
+        example={helpExample}
       >
         <div role="tablist" aria-label="Views" data-testid="tabs-catalog-view" className={cn(tabsListVariants({ density: "bar" }), "ml-2 max-[601px]:ml-0")}>
           {(
@@ -607,7 +610,7 @@ export function CatalogPage({ user, organization, organizations, view: first, se
           ))}
         </div>
         {/* slice 44 (S44-03): who writes catalog content in the organization, read only */}
-        <CatalogEditorsButton organizationId={organization.id} organizationName={organization.name} />
+        {!helpExample && <CatalogEditorsButton organizationId={organization.id} organizationName={organization.name} />}
         {many && (
           <Select
             size="bar"

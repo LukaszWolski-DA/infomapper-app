@@ -1,8 +1,9 @@
 // The router in front of the adapter (slice 48, step 2b): a read of the help's example (its workspace, its organization,
 // its made-up people) goes to the example's read-only store, everything else to the adapter as before. A write set that
 // touches the example is refused before the adapter sees it. Reads that list or search across workspaces (a person's
-// organizations and workspaces, the catalog, sign-in's users) stay the adapter's alone, so the example is on nobody's
-// list (H5.1).
+// organizations and workspaces, the catalog's organizations, sign-in's users) stay the adapter's alone, so the example is
+// on nobody's list (H5.1). Fix/help-1-content (Q5): a catalog read whose scope is the example's organization goes to the
+// example, which every signed-in person reads, read-only; the page asks for it only by its address (`catalogReadableFor`).
 //
 // A later port that reads by workspace adds its rule here (`ROUTES`); without one it reads the adapter only, and the
 // example's pages would find nothing there (`tests/example-store.test.ts` checks every port's methods are decided).
@@ -14,16 +15,18 @@ import { EXAMPLE_IDS } from "./ids";
 import { EXAMPLE_USER_IDS, exampleStore, exampleWriteRefusal, isExampleOrganization, isExampleWorkspace } from "./store";
 import type { LocalSchema } from "../local/schema";
 
-type Rule = (first: unknown) => boolean;
+type Rule = (...args: unknown[]) => boolean;
 const byWorkspace: Rule = (id) => isExampleWorkspace(id as Uuid);
 const byOrganization: Rule = (id) => isExampleOrganization(id as Uuid);
 const byUser: Rule = (id) => EXAMPLE_USER_IDS.has(id as Uuid);
+/** A catalog read (`userId, unlocked, scope, …`) of the example's organization. */
+const byCatalogScope: Rule = (_user, _unlocked, scope) => isExampleOrganization((scope as { organizationId?: Uuid } | undefined)?.organizationId);
 /** The adapter's alone: lists, searches and sign-in. */
 const ADAPTER = null;
 
 type Repository = Exclude<keyof DataStore, "snapshot" | "apply">;
 /**
- * Per repository, each method's rule on its first argument: the example's when it holds; `ADAPTER` never; "workspace" for
+ * Per repository, each method's rule on its arguments (the first, but a catalog read's scope): the example's when it holds; `ADAPTER` never; "workspace" for
  * a repository whose every method takes the workspace first.
  */
 export const ROUTES: { [R in Repository]: "workspace" | { [M in keyof DataStore[R]]: Rule | typeof ADAPTER } } = {
@@ -32,7 +35,7 @@ export const ROUTES: { [R in Repository]: "workspace" | { [M in keyof DataStore[
   workspaces: { get: byWorkspace, listForUser: ADAPTER, getMember: byWorkspace, listMembers: byWorkspace },
   invitations: { listOpen: byWorkspace, get: byWorkspace, getByTokenHash: ADAPTER },
   passwordResets: { getByTokenHash: ADAPTER, listOfUser: ADAPTER },
-  catalog: { readable: ADAPTER, read: ADAPTER, organizationSuggestions: ADAPTER, organizationEditors: ADAPTER },
+  catalog: { readable: ADAPTER, read: byCatalogScope, organizationSuggestions: ADAPTER, organizationEditors: ADAPTER },
   baselines: "workspace",
   modules: "workspace",
   projects: "workspace",
@@ -68,7 +71,7 @@ export function withExample(adapter: DataStore, schema: LocalSchema): DataStore 
     const repository: Record<string, (...args: unknown[]) => unknown> = {};
     for (const method of Object.keys(real)) {
       const rule = rules === "workspace" ? byWorkspace : (rules as Record<string, Rule | null>)[method];
-      repository[method] = rule ? (...args: unknown[]) => (rule(args[0]) ? ex[method]!(...args) : real[method]!(...args)) : (...args: unknown[]) => real[method]!(...args);
+      repository[method] = rule ? (...args: unknown[]) => (rule(...args) ? ex[method]!(...args) : real[method]!(...args)) : (...args: unknown[]) => real[method]!(...args);
     }
     routed[name] = repository;
   }

@@ -22,6 +22,6 @@ async function exportFile(request: Request): Promise<Response> {
   if (!session) return new Response(null, { status: 401 });
   const asked = exportRequestOf(new URL(request.url).searchParams);
   if (!asked) return new Response(null, { status: 400 });
-  const readable = await catalogReadableFor(session.user.id, session.unlocked);
+  const readable = await catalogReadableFor(session.user.id, session.unlocked, asked.state.org);
   return catalogExportResponse(session.user.id, session.unlocked, readable, asked);
 }

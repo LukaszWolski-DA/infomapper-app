@@ -34,12 +34,23 @@ describe("the example's seed", () => {
     for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 
-  it("is one workspace of its own organization: four-eyes on, InfoCube and InfoDocumenter on with their licences, Data Vault 2.0 mode on", () => {
+  it("is one workspace of its own organization: four-eyes on, InfoCube, InfoDocumenter and InfoCatalog on with their licences, Data Vault 2.0 mode on", () => {
     expect(db.organization.map((o) => [o.id, o.name])).toEqual([[EXAMPLE_IDS.organization, "Example"]]);
     expect(db.workspace).toHaveLength(1);
     const [w] = db.workspace;
-    expect(w).toMatchObject({ id: EXAMPLE_IDS.workspace, name: "Example – Bike rental", four_eyes: true, infocube: true, infodoc: true, dv2_mode: true, catalog_shown: false, archived_at: null, doc_language: "en" });
-    expect(db.organization_licence.map((l) => l.module)).toEqual(["infocube", "infodoc"]);
+    expect(w).toMatchObject({ id: EXAMPLE_IDS.workspace, name: "Example – Bike rental", four_eyes: true, infocube: true, infodoc: true, dv2_mode: true, catalog_shown: true, archived_at: null, doc_language: "en" });
+    expect(db.organization_licence.map((l) => l.module)).toEqual(["infocube", "infodoc", "infocatalog"]);
+  });
+
+  // fix/help-1-content, decision (a) 4 and B2
+  it("holds catalog entries for Customer, Rental and Station: owner Operations team, steward Sam Reviewer, two examples each", () => {
+    const named = db.catalog_entry.map((e) => [db.entity.find((x) => x.id === e.entity_id)?.name, e.owner_text, e.steward_text, e.examples.length, e.tags, e.created_by]);
+    expect(named).toEqual([
+      ["Customer", "Operations team", "Sam Reviewer", 2, ["customer", "personal-data"], alex.id],
+      ["Rental", "Operations team", "Sam Reviewer", 2, ["rental"], alex.id],
+      ["Station", "Operations team", "Sam Reviewer", 2, ["station"], alex.id],
+    ]);
+    for (const e of db.catalog_entry) expect(e.examples.every((x) => x.made_up)).toBe(true);
   });
 
   // fix/help-1-content, decision (a) 1 and B5

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { STORE_SCHEMA } from "@/compose/tables";
 import { EXAMPLE_IDS, EXAMPLE_PEOPLE } from "@/data/example/ids";
 import { ROUTES, touchesExample, withExample } from "@/data/example/router";
-import { exampleStore } from "@/data/example/store";
+import { exampleCatalogReadable, exampleStore } from "@/data/example/store";
 import { createLocalDataStore } from "@/data/local/store";
 import type { DataStore } from "@/data/ports";
 import type { WriteSet } from "@/domain/changes";
@@ -54,7 +54,7 @@ describe("the router", () => {
     expect((await s.workspaces.get(WS))?.name).toBe("Example – Bike rental");
     expect(await s.workspaces.get(OTHER_WS)).toBe("adapter");
     expect((await s.organizations.get(ORG))?.name).toBe("Example");
-    expect((await s.organizations.listLicences(ORG)).map((l) => l.module)).toEqual(["infocube", "infodoc"]);
+    expect((await s.organizations.listLicences(ORG)).map((l) => l.module)).toEqual(["infocube", "infodoc", "infocatalog"]);
     expect((await s.users.get(EXAMPLE_PEOPLE.sam.id))?.display_name).toBe("Sam Reviewer");
     expect(await s.users.get(SOMEONE)).toBe("adapter");
     expect((await s.model.load(WS)).entities).toHaveLength(10);
@@ -80,6 +80,21 @@ describe("the router", () => {
     expect(calls).toEqual(["organizations.listForUser", "workspaces.listForUser", "users.list", "users.getByEmail", "catalog.readable"]);
     expect(await exampleStore(STORE_SCHEMA).workspaces.listForUser(SOMEONE)).toEqual([]);
     expect(await exampleStore(STORE_SCHEMA).organizations.listForUser(SOMEONE)).toEqual([]);
+  });
+
+  // fix/help-1-content (Q5): the example's catalog is read from the example by its organization, for everyone signed
+  // in, read-only; any other catalog read is the adapter's
+  it("reads the example's catalog from the example, for everyone signed in, read-only", async () => {
+    const { store, calls } = fakeAdapter();
+    const s = withExample(store, STORE_SCHEMA);
+    const read = await s.catalog.read(SOMEONE, new Set(), { organizationId: ORG, workspaceId: null }, ["catalog_entry"]);
+    expect(read?.organization).toMatchObject({ id: ORG, name: "Example", editor: false });
+    expect(read?.organization.workspaces).toEqual([expect.objectContaining({ id: WS, writable: false, hasRole: true })]);
+    expect(read?.snapshots[0]?.modules.catalog_entry).toHaveLength(3);
+    expect(calls).toEqual([]);
+    expect(await s.catalog.read(SOMEONE, new Set(), { organizationId: SOMEONE, workspaceId: null }, [])).toBe("adapter");
+    expect(calls).toEqual(["catalog.read"]);
+    expect((await exampleCatalogReadable(SOMEONE, STORE_SCHEMA)).map((o) => o.id)).toEqual([ORG]);
   });
 
   it("makes every signed-in person a Reader of the example, never a member of its organization", async () => {

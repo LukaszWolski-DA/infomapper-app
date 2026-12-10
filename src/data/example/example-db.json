@@ -65,6 +65,17 @@
       "deleted_at": null,
       "organization_id": "01a0f9e9-4199-7aa1-bc09-0f8849e901a2",
       "module": "infodoc"
+    },
+    {
+      "id": "01a0f9e9-2f50-7930-b294-4e405c0cf348",
+      "version": 1,
+      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null,
+      "organization_id": "01a0f9e9-4199-7aa1-bc09-0f8849e901a2",
+      "module": "infocatalog"
     }
   ],
   "workspace": [
@@ -79,7 +90,7 @@
       "four_eyes": true,
       "infocube": true,
       "infodoc": true,
-      "catalog_shown": false,
+      "catalog_shown": true,
       "naming_conventions": null,
       "archived_at": null,
       "archived_by": null,
@@ -7515,6 +7526,125 @@
       ]
     }
   ],
-  "catalog_entry": [],
+  "catalog_entry": [
+    {
+      "id": "01a0f9e9-12d7-72b1-a842-fc10904b4879",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "concept_id": null,
+      "entity_id": "01a0f9e9-a8c1-7eff-be66-110c5722ce4e",
+      "attribute_id": null,
+      "relationship_id": null,
+      "source_system_id": null,
+      "source_table_id": null,
+      "source_column_id": null,
+      "mapping_id": null,
+      "requirement_id": null,
+      "classification_id": null,
+      "stereotype_id": null,
+      "description": "Someone with an account in the booking app, whether they have ridden yet or not.\nOne customer per customer number: a person who signs up again with another e-mail address is a second customer until support merges the two.",
+      "examples": [
+        {
+          "value": "C-104233 · Maria Lopez · Riverside",
+          "note": "A customer as the booking app shows them",
+          "made_up": true
+        },
+        {
+          "value": "C-209981 · Tom Becker · Old Town",
+          "note": "A customer who has not ridden yet",
+          "made_up": true
+        }
+      ],
+      "tags": [
+        "customer",
+        "personal-data"
+      ],
+      "owner_text": "Operations team",
+      "steward_text": "Sam Reviewer",
+      "version": 1,
+      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null
+    },
+    {
+      "id": "01a0f9e9-eceb-7bad-96a1-d58757b91820",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "concept_id": null,
+      "entity_id": "01a0f9e9-abaa-74fe-9953-c16f059941d3",
+      "attribute_id": null,
+      "relationship_id": null,
+      "source_system_id": null,
+      "source_table_id": null,
+      "source_column_id": null,
+      "mapping_id": null,
+      "requirement_id": null,
+      "classification_id": null,
+      "stereotype_id": null,
+      "description": "One ride: it starts when the bike is taken from a station and ends when it is docked again.\nA ride cancelled within two minutes is kept with its status, so it can be left out of the revenue.",
+      "examples": [
+        {
+          "value": "R-2026-0045121 · Central Station → Harbour · 18 min · 3.40",
+          "note": "A finished ride",
+          "made_up": true
+        },
+        {
+          "value": "R-2026-0045130 · Old Town → Old Town · 1 min · 0.00",
+          "note": "A ride cancelled at once",
+          "made_up": true
+        }
+      ],
+      "tags": [
+        "rental"
+      ],
+      "owner_text": "Operations team",
+      "steward_text": "Sam Reviewer",
+      "version": 1,
+      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null
+    },
+    {
+      "id": "01a0f9e9-a570-7e7f-932e-ce70a7363d0d",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "concept_id": null,
+      "entity_id": "01a0f9e9-c057-7294-be53-e517fe5b0a09",
+      "attribute_id": null,
+      "relationship_id": null,
+      "source_system_id": null,
+      "source_table_id": null,
+      "source_column_id": null,
+      "mapping_id": null,
+      "requirement_id": null,
+      "classification_id": null,
+      "stereotype_id": null,
+      "description": "A docking station where rides start and end. The station code is painted on its first dock and never reused.",
+      "examples": [
+        {
+          "value": "CEN01 · Central Station · Riverside",
+          "note": "A busy station",
+          "made_up": true
+        },
+        {
+          "value": "HAR02 · Harbour · Old Town",
+          "note": "A station by the water",
+          "made_up": true
+        }
+      ],
+      "tags": [
+        "station"
+      ],
+      "owner_text": "Operations team",
+      "steward_text": "Sam Reviewer",
+      "version": 1,
+      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null
+    }
+  ],
   "catalog_editor": []
 }

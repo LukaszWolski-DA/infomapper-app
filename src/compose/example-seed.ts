@@ -1,7 +1,7 @@
 // The help's example "Example – Bike rental" (slice 48, H5.1, H5.4, AD-46 as proposed): one model, the same for everyone,
 // defined in the repository and changed only by slices, never in the app. `buildExample` joins InfoMapper's part
-// (`addExampleModel`), InfoCube's (`addExampleStar`), the baseline "Stage 1 sign-off" (`addExampleBaseline`) and
-// InfoDocumenter's document on it (`addExampleDocument`) into the rows of one data file and checks them by the local
+// (`addExampleModel`), InfoCube's (`addExampleStar`), the baseline "Stage 1 sign-off" (`addExampleBaseline`),
+// InfoDocumenter's document on it (`addExampleDocument`) and InfoCatalog's entries (`addExampleCatalog`) into the rows of one data file and checks them by the local
 // adapter's rules; `npm run example:build` writes the rows to `src/data/example/example-db.json` and the baseline's content
 // to `src/data/example/example-baselines.json`, which the app reads (step 2b; fix/help-1-content, Q4), and
 // `tests/example-seed.test.ts` fails when either file is not what the builder makes now.
@@ -15,6 +15,7 @@ import { SNAPSHOT_SCHEMA } from "@/domain/baseline/upgrade";
 import type { Baseline } from "@/domain/types";
 import { addExampleStar } from "@/modules/infocube/data/example";
 import { addExampleDocument } from "@/modules/infodocumenter/data/example";
+import { addExampleCatalog } from "@/modules/infocatalog/data/example";
 import { baselineContentOfRows } from "./baselines";
 import { DOCUMENT_SECTION_KINDS } from "./documents";
 import { STORE_SCHEMA, type ComposedDb } from "./tables";
@@ -95,6 +96,8 @@ export function buildExample(): ExampleBuild {
   addExampleStar(db);
   const baseline = addExampleBaseline(db);
   addExampleDocument(db, DOCUMENT_SECTION_KINDS.values());
+  // after the baseline: catalog entries are no baseline content (flag "out")
+  addExampleCatalog(db);
   const violation = findViolation(db, undefined, STORE_SCHEMA);
   if (violation) throw new Error(`The example breaks a rule: ${violation.table}: ${violation.detail}`);
   return { db, baselines: { [baseline.row.id]: baseline.content } };

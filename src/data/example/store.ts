@@ -48,8 +48,27 @@ export function exampleStore(schema: LocalSchema): DataStore {
   const contents = baselines as unknown as Readonly<Record<string, unknown>>;
   const reads = localReads(async () => db, schema, async (baselineId) => (baselineId in contents ? structuredClone(contents[baselineId]) : null));
   const workspace = db.workspace.find((w) => isExampleWorkspace(w.id))!;
+  // fix/help-1-content (Q5): the example's catalog for everyone signed in, licence or not, by the catalog's own rules
+  // (`catalogReadable`) over the rows with the person as a member of its organization and the example's Reader: a Reader
+  // writes no catalog content and is no catalog editor, so it reads only. Never stored; the session unlocks the example.
+  const asViewer = (userId: Uuid) =>
+    localReads(
+      async () => ({
+        ...db,
+        organization_member: [...db.organization_member, { organization_id: EXAMPLE_IDS.organization, user_id: userId, role: "member", created_at: EXAMPLE_AT }],
+        workspace_member: [...db.workspace_member, exampleReader(userId)],
+      }),
+      schema,
+      async () => null,
+    ).catalog;
+  const unlocked: ReadonlySet<Uuid> = new Set([EXAMPLE_IDS.organization]);
   const store: DataStore = {
     ...reads,
+    catalog: {
+      ...reads.catalog,
+      readable: (userId) => asViewer(userId).readable(userId, unlocked),
+      read: (userId, _unlocked, scope, tables) => asViewer(userId).read(userId, unlocked, scope, tables),
+    },
     organizations: { ...reads.organizations, listForUser: async () => [] },
     workspaces: {
       ...reads.workspaces,
@@ -62,3 +81,10 @@ export function exampleStore(schema: LocalSchema): DataStore {
   stores.set(schema, store);
   return store;
 }
+
+/**
+ * Fix/help-1-content (Q5): the example's catalog as the person reads it (its organization with its one workspace,
+ * read-only), for the composition's `catalogReadableFor` when an address names the example's organization. The router
+ * keeps `catalog.readable` the adapter's, so the example is on nobody's list.
+ */
+export const exampleCatalogReadable = (userId: Uuid, schema: LocalSchema) => exampleStore(schema).catalog.readable(userId, new Set());
