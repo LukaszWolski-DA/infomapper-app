@@ -10,7 +10,6 @@
 // sources…” (item 20); a table missing from source struck through with a dot, a table with missing columns with the
 // dot (item 33); each system's open button selects the system and opens its panel.
 
-import { ROW_NAME_WINS } from "@/ui/components/list-row";
 import { LeftTabs } from "./left-tabs";
 import { newCardHeight } from "@/canvas/geometry";
 import { useCallback, useContext, useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
@@ -253,7 +252,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
           const opened = isOpen(shut, key, q);
           return (
             <div key={c.id} data-testid="tree-concept" data-concept-id={c.id}>
-              <div className="group/head sticky top-0 z-[2] flex items-center bg-im-surface">
+              <div className="group/head sticky top-0 z-[2] relative flex items-center bg-im-surface">
                 {renaming === c.id ? (
                   <NameInput
                     initial={c.name}
@@ -276,7 +275,9 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                       {c.name}
                     </GroupHead>
                     {editable && (
-                      <>
+                      // slice 49 (Łukasz's step 4 answer): over the count, shown on the head's hover; they take no room
+                      // from the name while hidden
+                      <span className={HEAD_TOOLS}>
                         <button
                           type="button"
                           className={addClass}
@@ -321,7 +322,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
-                      </>
+                      </span>
                     )}
                   </>
                 )}
@@ -391,7 +392,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
       const key = systemGroup(s.id);
       return (
         <div key={s.id} data-testid="tree-system" data-system-id={s.id}>
-          <div className="group/head sticky top-0 z-[2] flex items-center bg-im-surface">
+          <div className="group/head sticky top-0 z-[2] relative flex items-center bg-im-surface">
             <GroupHead open={isOpen(shut, key, q)} count={total} dot={<i className="size-2 flex-none rounded-[2px] bg-im-physical" />} name={s.name} onClick={onHead(key)} testId="tree-system-head">
               {s.name}
               {/* its open changes to resolve (slice 7b, item 22): one element per system */}
@@ -406,20 +407,22 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
               )}
             </GroupHead>
             {/* the system's panel: counts, re-import, changes to resolve and its imports (slice 7a, items 33, 38; 7b) */}
-            <button
-              type="button"
-              className={addClass}
-              title={`Open ${s.name}: imports and changes to resolve`}
-              aria-label={`Open ${s.name}`}
-              data-testid="button-open-system"
-              onClick={() => {
-                closeLeftOverlay();
-                openDetails();
-                ui.select({ t: "element", kind: "source_system", id: s.id });
-              }}
-            >
-              <DotsIcon />
-            </button>
+            <span className={HEAD_TOOLS}>
+              <button
+                type="button"
+                className={addClass}
+                title={`Open ${s.name}: imports and changes to resolve`}
+                aria-label={`Open ${s.name}`}
+                data-testid="button-open-system"
+                onClick={() => {
+                  closeLeftOverlay();
+                  openDetails();
+                  ui.select({ t: "element", kind: "source_system", id: s.id });
+                }}
+              >
+                <DotsIcon />
+              </button>
+            </span>
           </div>
           {isOpen(shut, key, q) &&
             schemas.map(({ name, items }) => {
@@ -514,13 +517,13 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                       : undefined
                   }
                   onDragEnd={editable ? () => (requirementDrag.current = null) : undefined}
-                  title={
+                  title={`${
                     editable
                       ? "Click for details. Drag onto an entity, attribute, mapping, table or column to link it, or onto empty canvas to place its card."
                       : r.presence === "here"
                         ? "Its card is on this canvas. Click for details."
                         : "Click for details."
-                  }
+                  }\n${coverageTitle(r.covered, r.total, r.parts)}`}
                   data-testid="tree-req"
                   data-key={r.key}
                   data-presence={r.presence}
@@ -532,8 +535,14 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                     <KindIcon kind={r.kind} />
                     <span className="font-mono text-small">{r.key}</span>
                   </span>
-                  <span className="min-w-0 flex-1 truncate">{r.name}</span>
-                  <CoverageBar ok={r.covered} total={r.total} parts={r.parts} testId="bar-req-coverage" />
+                  {/* slice 49 (Łukasz, 10 December 2026): the coverage bar after the name, whole or hidden; below a panel of
+                      about 240 px always hidden, the coverage then in the row's tooltip and the requirement's panel */}
+                  <span className={NAME_LINE}>
+                    <span className={NAME_FIRST}>{r.name}</span>
+                    <span className={cn(EXTRA, "flex h-5 items-center @max-[228px]/tree:hidden")}>
+                      <CoverageBar ok={r.covered} total={r.total} parts={r.parts} testId="bar-req-coverage" />
+                    </span>
+                  </span>
                   <span className="sr-only">{coverageTitle(r.covered, r.total, r.parts)}</span>
                 </button>
               ))}
@@ -726,7 +735,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
           </svg>
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-4" data-testid="tree">
+      <div className="@container/tree min-h-0 flex-1 overflow-auto px-1.5 pb-4" data-testid="tree">
         {content ?? (
           <p className="p-3 text-im-ink-3">
             {searching ? `Nothing matches “${q}”.` : canvasOnly ? "Nothing of this kind on this canvas yet." : "Nothing here yet."}
@@ -770,8 +779,25 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
 // slice 37 (step 3b): the shared look; "+" and "⋯" show on the head's hover, 24 px in a head of at least 28
 const addClass = cn(
   iconButtonVariants({ size: "xs" }),
-  "mr-1 text-[15px] leading-none text-im-ink-3 opacity-0 hover:text-im-logical focus-visible:opacity-100 group-hover/head:opacity-100 data-[state=open]:opacity-100",
+  "mr-1 text-[15px] leading-none text-im-ink-3 hover:text-im-logical",
 );
+/**
+ * Slice 49 (Łukasz's step 4 answer): a head's "+" and "⋯" lie over its count chip on the right, on the surface, shown on
+ * the head's hover or focus (or with their menu open); they take no room from the name. A mouse reaches them only over
+ * the head, where they show; the keyboard shows them on focus.
+ */
+const HEAD_TOOLS =
+  "absolute right-0 top-1/2 flex -translate-y-1/2 items-center bg-im-surface opacity-0 group-hover/head:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100";
+
+/**
+ * Slice 49 (Łukasz's step 4 answer): a name and an extra after it (a stereotype, a type, a "cols" count, a coverage
+ * bar) on one line that wraps and clips: the name comes first and takes the room; the extra never shrinks, so when it
+ * does not fit whole beside the name it wraps to the hidden second line. Never shown cut.
+ */
+const NAME_LINE = "flex h-5 min-w-0 flex-1 flex-wrap items-center overflow-hidden";
+const NAME_FIRST = "min-w-0 max-w-full flex-[1_1_auto] truncate leading-5";
+const EXTRA = "ml-auto flex-none pl-2 leading-5";
+
 const barButton = iconButtonVariants();
 const barIcon = "size-4 fill-none stroke-current stroke-[1.6]";
 const smallButton = buttonVariants({ size: "sm" });
@@ -846,8 +872,8 @@ function GroupHead({
     >
       <Chevron open={open} />
       {dot}
-      <span className={cn("min-w-0 truncate", mono && "font-mono text-xs")}>{children}</span>
-      <Chip className="ml-auto h-[20px] flex-none px-1.5 tabular-nums" data-testid="tree-count">
+      <span className={cn("min-w-0 flex-1 truncate", mono && "font-mono text-xs")}>{children}</span>
+      <Chip className="h-[20px] flex-none px-1.5 tabular-nums" data-testid="tree-count">
         {count}
       </Chip>
     </button>
@@ -910,19 +936,21 @@ function TreeItem({
       className={cn("flex min-h-target w-full cursor-grab items-center gap-2 rounded-md py-[5px] pr-2 text-left hover:bg-im-hover", indent)}
     >
       <span className={`size-[7px] flex-none rounded-full ${dot}`} />
-      {/* slice 49 (S49-03): the name wins (up to 65 % of the row, `ROW_NAME_WINS`); the stereotype or type gives way */}
-      <span className={ROW_NAME_WINS}>
-        {/* the strike-through is a class on the name's own span; only a missing mark adds an element (the dot) */}
-        <span
-          className={`block truncate ${kind === "src" ? "font-mono text-xs" : ""} ${missing === "table" ? "line-through decoration-im-warn" : missing === "retired" ? "text-im-ink-3 line-through decoration-im-ink-3" : ""}`}
-        >
-          {name}
-          {(missing === "table" || missing === "columns") && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-im-warn align-middle" aria-label="missing from source" data-testid="dot-missing" />}
+      <span className="min-w-0 flex-1">
+        {/* slice 49: the name takes the line; the stereotype or type after it shows whole or not at all (`NAME_LINE`) */}
+        <span className={NAME_LINE}>
+          {/* the strike-through is a class on the name's own span; only a missing mark adds an element (the dot) */}
+          <span
+            className={`${NAME_FIRST} ${kind === "src" ? "font-mono text-xs" : ""} ${missing === "table" ? "line-through decoration-im-warn" : missing === "retired" ? "text-im-ink-3 line-through decoration-im-ink-3" : ""}`}
+          >
+            {name}
+            {(missing === "table" || missing === "columns") && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-im-warn align-middle" aria-label="missing from source" data-testid="dot-missing" />}
+          </span>
+          <span className={cn(EXTRA, "text-small text-im-ink-3")} data-testid="tree-item-meta">
+            {meta}
+          </span>
         </span>
         {hint && <span className="block truncate text-small text-im-ink-3">{hint}</span>}
-      </span>
-      <span className="min-w-0 flex-[1_1_0] truncate whitespace-nowrap text-right text-small text-im-ink-3" title={meta}>
-        {meta}
       </span>
     </button>
   );
