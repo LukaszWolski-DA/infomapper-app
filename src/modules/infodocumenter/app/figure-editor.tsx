@@ -119,10 +119,10 @@ export function FigureEditor(props: {
   const groupId = useId();
   return (
     <div className="de-wrap mt-3" role="group" aria-labelledby={`${groupId}-label`} data-testid="figure-editor">
-      <div id={`${groupId}-label`} className="mb-1 text-[11.5px] text-im-ink-3">
+      <div id={`${groupId}-label`} className="mb-1 text-[12px] text-im-ink-3">
         {label}
       </div>
-      {hint && <div className="mb-1.5 mt-[-2px] text-[11.5px] text-im-ink-3">{hint}</div>}
+      {hint && <div className="mb-1.5 mt-[-2px] text-[12px] text-im-ink-3">{hint}</div>}
       {figures.map((f, i) => {
         const name = figureEditorName(f, sources);
         const sel = <K extends "view" | "size" | "orientation" | "rows">(key: K, items: readonly (readonly [string, string])[]) => (
@@ -207,18 +207,18 @@ export function FigureEditor(props: {
                   />
                 </div>
                 {summaries.get(f.id) && (
-                  <div className="mt-1 text-[11.5px] text-im-ink-3" data-testid="text-figure-summary">
+                  <div className="mt-1 text-[12px] text-im-ink-3" data-testid="text-figure-summary">
                     {summaries.get(f.id)}
                   </div>
                 )}
               </>
             ) : (
-              <div className="mt-1 text-[11.5px] text-im-ink-3">{FIGURE_TEXTS.off}</div>
+              <div className="mt-1 text-[12px] text-im-ink-3">{FIGURE_TEXTS.off}</div>
             )}
           </div>
         );
       })}
-      {!figures.length && <div className="text-[11.5px] text-im-ink-3">{FIGURE_TEXTS.none}</div>}
+      {!figures.length && <div className="text-[12px] text-im-ink-3">{FIGURE_TEXTS.none}</div>}
       {!readOnly && sources.length > 0 && (
         <div className="mt-2 flex gap-1.5">
           <Select

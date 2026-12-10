@@ -546,7 +546,7 @@ runs (`history-nav.tsx`'s refresh hears traversals inside one document only). So
 canvas deleted since shows it as it was: the canvas page of a deleted project (slice 12a) or a deleted canvas (since
 slice 6b). Any write there is refused as not found, and the view goes on the next action or reload, which goes through
 `loadShell` (the workspace home with "That project no longer exists.", or the project's first canvas with "This canvas
-is no longer in …"). Through the app's own links (tabs, breadcrumbs, tiles) the pages are one document and Back is
+is no longer in …"). Through the app's own links (tabs, the path's menus, tiles; the breadcrumbs until slice 49) the pages are one document and Back is
 checked as D-38 says (S12A-12, S6B-06).
 
 - **Accepted** by Łukasz in slice 12a, step 4. **Later:** `docs/ideas.md`, "Refresh a page restored from the back-forward
@@ -554,12 +554,12 @@ checked as D-38 says (S12A-12, S6B-06).
 
 ### Back right after a save can lose Forward (slice 14b)
 
-Back (the browser's, the breadcrumbs row's button or Alt+←) pressed in the short window after a save's answer reaches
+Back (the browser's, the button under the top bar or Alt+←) pressed in the short window after a save's answer reaches
 the page and before the page it brings is applied keeps the person on the page Back went to, but drops the entry
 Forward led to. The window is a fraction of a second (50 to 150 ms on the e2e dev server, longer on a canvas page), so a
 person meets it only by pressing Back at once after a save, for example right after typing a name and pressing Tab or
 Enter. Back while the save is still on its way, or after its page has been applied, keeps Forward; a link clicked right
-after a save (the Home tab, the breadcrumbs, another canvas tab, the project switcher) always lands where it leads,
+after a save (the Home tab, the path's menus, another canvas tab, the project switcher) always lands where it leads,
 with Back and Forward intact. Next.js applies a save's page with a push of the address the save started from; a
 navigation discards a save whose answer has not arrived, but Back in the window comes too late for that.
 
@@ -949,7 +949,7 @@ The e2e dev server sometimes prints `⨯ Error: The destination stream closed ea
 three times in every full run until step 6; two causes were found and fixed: the proxy wrote preference cookies during
 server actions, which made Next.js refresh the page after every action, and a navigation right after an action cut
 that refresh off (after S0-05, S1A-12, S1A-13). What remains is about once in three full runs, after S0-11, which
-clicks through the breadcrumbs quickly: a navigation that starts while the previous page is still streaming. No test
+clicks through the path's menus or the tabs quickly (the breadcrumbs until slice 49): a navigation that starts while the previous page is still streaming. No test
 fails on it, and the browser behaves as it should.
 
 - **Accepted:** it is the dev server noting that the browser left a page early.
@@ -1524,7 +1524,7 @@ the move; the move is refused as stale; "Phone"'s save is sent and stored.
 ### Navigation inside the app gives no warning (slice 14b, O6)
 
 The browser's warning before a page is left (`src/ui/leave-guard.ts`) comes only with a full navigation: a reload, a
-closed tab, a typed address or another site. A link, the breadcrumbs, the project switcher, Back and Forward between the
+closed tab, a typed address or another site. A link, the path's menus, the project switcher, Back and Forward between the
 app's pages stay in one document and fire no `beforeunload`, so a draft goes with its page without a question, as D-66
 says (and without the "Not saved: … Open it again" toast, as the draft is gone). The browser shows its own fixed text;
 the app adds none.
@@ -2347,3 +2347,16 @@ entries but starts without a selection, and Back onto a jump's entry after a rel
 The canvases a jump compares are the ones the canvas page read: a card another person placed meanwhile counts after the
 next fresh page.
 
+## Design 3 (slice 49, D-102, D-103, AD-47)
+
+- **The details panel's ‹ › history is the browser's** (D-103): kept in its local storage per workspace and person, so
+  another browser, another computer or cleared site data starts with an empty history. Right after the browser's Back
+  or Forward the panel's ‹ may name a step older than what is shown: the two histories are apart on purpose (B9).
+- **A frame or a note on another canvas** is checked only when ‹ opens that canvas: when it was deleted meanwhile, the
+  canvas opens and says "That frame is no longer on this canvas." (a note: its own arrival's toast).
+- **The 12 px rule is measured on the screens ui:check opens** (`npm run ui:check`, "Text under 12 px"): a screen it
+  does not open is not measured. It leaves out what scales with the canvas's zoom (cards, lines, their pills), generated
+  documents and text under a dialog, a drawer or a pop-over. Two texts stay under 12 px by decision: the drag grip "⋮⋮"
+  (11 px) and React Flow's attribution link (9 px, a library's, kept as its licence asks).
+- **Upright text** in the bus matrix's heads and "Used by" is drawn with `writing-mode: vertical-rl` turned 180°; a
+  head's name is cut with an ellipsis after 160 px (its full name in the tooltip).

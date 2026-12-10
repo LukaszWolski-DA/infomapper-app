@@ -211,7 +211,7 @@ export function StylePanel({
           <div key={k}>
             <Check version={version} testId={`check-style-${k}`} label={label} stored={style[k]} disabled={readOnly} onSave={(v) => save({ [k]: v })} />
             {hints[k] && (
-              <div className="ml-6 mt-0.5 text-[11.5px] text-im-ink-3" data-testid={`hint-style-${k}`}>
+              <div className="ml-6 mt-0.5 text-[12px] text-im-ink-3" data-testid={`hint-style-${k}`}>
                 {hints[k]}
               </div>
             )}
@@ -239,7 +239,7 @@ export function StylePanel({
           )}
         </Field>
       ))}
-      <p className="m-0 mt-2 text-[11.5px] text-im-ink-3">{T.fieldsHint}</p>
+      <p className="m-0 mt-2 text-[12px] text-im-ink-3">{T.fieldsHint}</p>
       </Fold>
     </div>
   );

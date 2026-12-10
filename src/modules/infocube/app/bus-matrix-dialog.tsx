@@ -115,7 +115,7 @@ export function BusMatrixDialog({ workspaceId, openEntity, openRelationship, onC
             <thead>
               <tr>
                 <th className="sticky left-0 top-0 z-30 min-w-[220px] max-w-[260px] border-b border-r border-im-line bg-im-surface px-2 py-1.5 text-left align-bottom font-semibold">
-                  {T.fact} <small className="block font-normal text-im-ink-3">{T.grain}</small>
+                  {T.fact} <small className="block text-[12px] font-normal text-im-ink-3">{T.grain}</small>
                 </th>
                 {matrix.dimensions.map((d) => (
                   <th
@@ -144,7 +144,7 @@ export function BusMatrixDialog({ workspaceId, openEntity, openRelationship, onC
                     <button type="button" className={cn(NAME, "block max-w-full")} title={f.name} onClick={() => go(() => openEntity(f.id))} data-testid="bus-open-entity">
                       {f.name}
                     </button>
-                    <small className={`block truncate px-1 ${f.grain ? "text-im-ink-3" : "text-im-warn"}`} title={f.grain ?? undefined}>
+                    <small className={`block truncate px-1 text-[12px] ${f.grain ? "text-im-ink-3" : "text-im-warn"}`} title={f.grain ?? undefined}>
                       {f.grain ?? T.noGrain}
                     </small>
                   </th>

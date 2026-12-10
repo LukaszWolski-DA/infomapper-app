@@ -743,7 +743,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
         )}
       </div>
       {tab !== "requirements" && (
-        <div className="border-t border-im-line px-3 py-2.5 text-[11.5px] text-im-ink-3">
+        <div className="border-t border-im-line px-3 py-2.5 text-[12px] text-im-ink-3">
           Drag onto the canvas, or click to add. A filled dot means it is on this canvas, a ring means it is on another one.
         </div>
       )}

@@ -647,8 +647,35 @@ in slice 39 (D-91, InfoCatalog below).
 
 **Deliberate differences:** the dark values are written under Tailwind's `@variant dark`, not under
 `@media (prefers-color-scheme)` (D-85); the small button's text is 12 px, not 13 px (its width kept, S33-05, S6A-10);
-native selects and check boxes (F9); titles without shortcuts (A4, `docs/ideas.md`); from 1,001 to 1,300 px the top bar's
+native check boxes (F9; native selects until slice 49, AD-47); titles without shortcuts (A4, `docs/ideas.md`); from 1,001 to 1,300 px the top bar's
 tools were 7 px apart in slice 37 (8 px again since slice 38).
+
+## Design 3 (slice 49, D-102, D-103, AD-47)
+
+Slice 49 takes the prototype's Design 3 (`docs/prd/slice-49-design-3.md`) where the PRD asks for it. **Done:**
+- one drop-down for every list (`Select`: a ticked choice, groups, a description per option, a concept's square, search
+  from 10 options by the options' own names), segments for fixed choices of 2–4, no native `<select>` (AD-47);
+- the details panel's density (28 px fields, 13 px section heads with a hairline, counts as chips), its head (the kind
+  line and the stored name under it), its ‹ › (D-103);
+- the left panel's tabs in one row with "More ▾", the trees' heads, 16 px indents, names before extras, one fold toggle
+  and Alt+click;
+- one path at the top, ending where you are; the row under it without crumbs;
+- the homes: headings, Settings in one column, the project home with Canvases first and the checks as compact groups;
+- the bus matrix on the whole screen with upright heads, sticky axes and a crosshair;
+- no text under 12 px, measured by `npm run ui:check` (D-102).
+
+**Deliberate differences:**
+- the tabs have "More ▾" only, not the prototype's switch "Two rows · More ▾" (the PRD);
+- the row under the top bar keeps the canvas's view chips beside Back and Forward (the PRD said Back and Forward only;
+  the chips have no other place);
+- the panel's ‹ › history lives in the browser's local storage per workspace and person, not in memory (D-103);
+- the checks' open groups are kept for the tab (`sessionStorage`), not in memory (T6);
+- segments for every fixed choice of 2–4, not only the documentation languages; Orientation and Rows stay drop-downs (B4);
+- the drop-down's list has no key-help foot, and the canvas tabs' count is 12 px, not 11.5 (no text under 12 px);
+- Settings' Modules hold InfoCatalog's box too (B10);
+- the bus matrix's "Used by" keeps the app's words, upright in its 32 px column; the SCD type follows the name on the
+  same upright line (two lines did not fit 32 px);
+- the drag grip "⋮⋮" stays 11 px, the one agreed exception to the 12 px rule.
 
 ## InfoCatalog (slice 39, D-91)
 

@@ -362,7 +362,7 @@ export function SectionOptions(props: {
             );
           case "label":
             return (
-              <div key={`${id}-${i}`} className="mb-1 mt-3 text-[11.5px] text-im-ink-3" data-testid={`label-${type}`}>
+              <div key={`${id}-${i}`} className="mb-1 mt-3 text-[12px] text-im-ink-3" data-testid={`label-${type}`}>
                 {f.text}
               </div>
             );
@@ -477,7 +477,7 @@ export function SectionOptions(props: {
             );
           case "hint":
             return (
-              <p key={`${id}-${i}`} className="m-0 mt-3 text-[11.5px] text-im-ink-3">
+              <p key={`${id}-${i}`} className="m-0 mt-3 text-[12px] text-im-ink-3">
                 {f.text}
               </p>
             );
@@ -522,13 +522,13 @@ export function ModuleOptions(props: {
             return <Check version={version} key={i} testId={`check-${type}-${f.key}`} label={f.label} stored={!!o[f.key]} disabled={readOnly} onSave={(v) => save({ [f.key]: v })} />;
           case "label":
             return (
-              <div key={i} className="mb-1 mt-3 text-[11.5px] text-im-ink-3">
+              <div key={i} className="mb-1 mt-3 text-[12px] text-im-ink-3">
                 {f.text}
               </div>
             );
           case "hint":
             return (
-              <p key={i} className="m-0 mt-1 text-[11.5px] text-im-ink-3">
+              <p key={i} className="m-0 mt-1 text-[12px] text-im-ink-3">
                 {f.text}
               </p>
             );
@@ -597,7 +597,7 @@ export function ModuleOptions(props: {
             return (
               <div key={i} data-testid="placed-figure-lines">
                 {placedLines.map((l, k) => (
-                  <div key={k} className="mt-1 text-[11.5px] text-im-ink-3" data-testid="text-placed-figure">
+                  <div key={k} className="mt-1 text-[12px] text-im-ink-3" data-testid="text-placed-figure">
                     <b>{l.label}</b>: {l.summary}
                   </div>
                 ))}
@@ -669,7 +669,7 @@ function ListChecks({
 /** Slice 28 (item 2, Q-B): why an option that is on shows nothing in this document. */
 function OptionHint({ text, testId }: { text: string; testId: string }) {
   return (
-    <div className="mt-1 rounded bg-im-hover px-2 py-1 text-[11.5px] text-im-ink-2" role="note" data-testid={testId}>
+    <div className="mt-1 rounded bg-im-hover px-2 py-1 text-[12px] text-im-ink-2" role="note" data-testid={testId}>
       {text}
     </div>
   );

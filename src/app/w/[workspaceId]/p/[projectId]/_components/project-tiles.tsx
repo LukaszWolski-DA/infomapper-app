@@ -59,7 +59,7 @@ export function CanvasTiles({
                   {canvas.name}
                 </span>
               </span>
-              <span className="block px-3 pb-3 text-[11.5px] text-im-ink-3" data-testid="tile-canvas-meta">
+              <span className="block px-3 pb-3 text-[12px] text-im-ink-3" data-testid="tile-canvas-meta">
                 {canvas.cards} card{canvas.cards === 1 ? "" : "s"}
                 {m ? `, ${m} frame${m === 1 ? "" : "s"}` : ""}
                 {also.length ? `. Also in ${also.map((p) => p.name).join(", ")}` : ""}

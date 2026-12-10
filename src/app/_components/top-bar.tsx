@@ -186,7 +186,7 @@ function OpenExampleItem({ href }: { href: string }) {
   return (
     <DropdownMenuItem className={itemClass} data-testid="menu-item-open-example" onSelect={() => openExampleWindow(href, toast)}>
       <span className="min-w-0 flex-1 truncate">{EXAMPLE_WINDOW_TEXTS.openExample}</span>
-      <kbd className="text-[10.5px] font-normal text-im-ink-3">{EXAMPLE_WINDOW_TEXTS.newWindow}</kbd>
+      <kbd className="text-[12px] font-normal text-im-ink-3">{EXAMPLE_WINDOW_TEXTS.newWindow}</kbd>
     </DropdownMenuItem>
   );
 }
@@ -238,7 +238,7 @@ function MenuLink({
               <Lock className="size-3" aria-hidden />
             </span>
           )}
-          {hint && <kbd className="text-[10.5px] font-normal text-im-ink-3">{hint}</kbd>}
+          {hint && <kbd className="text-[12px] font-normal text-im-ink-3">{hint}</kbd>}
           {current && <span className="font-semibold text-im-logical">✓</span>}
         </span>
       </Link>
@@ -292,7 +292,7 @@ function OrganizationSwitcher({ shell }: { shell: ShellData }) {
               <DropdownMenuSeparator className={MENU_SEPARATOR} />
               <DropdownMenuItem className={itemClass} data-testid="menu-item-organization-settings" onSelect={() => setSettings(true)}>
                 <span className="min-w-0 flex-1 truncate">{ORGANIZATION_SETTINGS_TEXTS.menu}</span>
-                <kbd className="max-w-[45%] truncate text-[10.5px] font-normal text-im-ink-3">{shell.organization.name}</kbd>
+                <kbd className="max-w-[45%] truncate text-[12px] font-normal text-im-ink-3">{shell.organization.name}</kbd>
               </DropdownMenuItem>
             </>
           )}
@@ -486,7 +486,7 @@ function UserIndicator({ shell }: { shell: ShellData }) {
       >
         <span
           className={cn(
-            "grid size-6 place-items-center rounded-full text-[11px] font-semibold text-white",
+            "grid size-6 place-items-center rounded-full text-[12px] font-semibold text-white",
             standing === "full" && "bg-im-logical",
             standing === "review" && "bg-im-review-strong",
             standing === "none" && "bg-im-warn",

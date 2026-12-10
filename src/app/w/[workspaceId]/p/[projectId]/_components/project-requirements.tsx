@@ -41,11 +41,11 @@ export function ProjectRequirements({ projectId, requirements, canvases }: { pro
         >
           <span className="flex flex-none items-center gap-1 text-im-req">
             <KindIcon kind={r.kind} />
-            <span className="font-mono text-[11.5px]">{r.key}</span>
+            <span className="font-mono text-[12px]">{r.key}</span>
           </span>
           <span className="min-w-0 flex-1 break-words">{r.name}</span>
           <CoverageBar ok={r.covered} total={r.total} parts={r.parts} />
-          <span className="whitespace-nowrap text-[11.5px] text-im-ink-3" data-testid="text-project-requirement-coverage">
+          <span className="whitespace-nowrap text-[12px] text-im-ink-3" data-testid="text-project-requirement-coverage">
             {r.covered}/{r.total}, {STATUS_NAMES[r.status]}
           </span>
         </button>

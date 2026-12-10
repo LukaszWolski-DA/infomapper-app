@@ -545,9 +545,9 @@ export function DocumentEditor(props: EditorProps) {
             className={`${rowClass} block w-full text-left`}
           >
             <b className="block text-[13px]">Document</b>
-            <span className="text-[11.5px] text-im-ink-3">{EDITOR_TEXTS.documentLine}</span>
+            <span className="text-[12px] text-im-ink-3">{EDITOR_TEXTS.documentLine}</span>
           </button>
-          <h3 className="mb-1 mt-3.5 px-1 text-[11.5px] font-semibold uppercase tracking-wide text-im-ink-3">{EDITOR_TEXTS.sections}</h3>
+          <h3 className="mb-1 mt-3.5 px-1 text-[12px] font-semibold uppercase tracking-wide text-im-ink-3">{EDITOR_TEXTS.sections}</h3>
           {doc.sections.map((s, i) => (
             <SectionRow
               key={s.id}
@@ -584,7 +584,7 @@ export function DocumentEditor(props: EditorProps) {
                     >
                       <b className="text-[12.5px]">{sectionName(t.type, t.name)}</b>
                       {t.module && <Chip>{t.module}</Chip>}
-                      <span className="block text-[11.5px] text-im-ink-3">{t.available || !t.module ? t.description : EDITOR_TEXTS.offLine(t.module)}</span>
+                      <span className="block text-[12px] text-im-ink-3">{t.available || !t.module ? t.description : EDITOR_TEXTS.offLine(t.module)}</span>
                     </button>
                   ))}
                 </div>
@@ -829,12 +829,12 @@ function SectionRow({
       </span>
       {type?.module && <Chip>{type.module}</Chip>}
       {off && (
-        <span className="rounded bg-im-warn-soft px-1.5 text-[11px] text-im-warn" title={EDITOR_TEXTS.off(type.module ?? "")} data-testid="tag-section-off">
+        <span className="rounded bg-im-warn-soft px-1.5 text-[12px] text-im-warn" title={EDITOR_TEXTS.off(type.module ?? "")} data-testid="tag-section-off">
           off
         </span>
       )}
       {!type && (
-        <span className="text-[11px] text-im-ink-3" title={EDITOR_TEXTS.unknown}>
+        <span className="text-[12px] text-im-ink-3" title={EDITOR_TEXTS.unknown}>
           ?
         </span>
       )}
@@ -940,7 +940,7 @@ function SectionPanel({
         sizeTexts={{ sizes: FIGURE_TEXTS.sizes, orientations: FIGURE_TEXTS.orientations }}
       />
     );
-  else if (type.note) body = <p className="m-0 mt-3 text-[11.5px] text-im-ink-3">{type.note}</p>;
+  else if (type.note) body = <p className="m-0 mt-3 text-[12px] text-im-ink-3">{type.note}</p>;
   const name = type ? sectionName(type.type, type.name) : s.type;
   return (
     <div data-testid="panel-section" data-section={s.type}>
@@ -948,7 +948,7 @@ function SectionPanel({
         {name}
         {type?.module && <Chip>{type.module}</Chip>}
       </h3>
-      {type && <p className="m-0 mt-1 text-[11.5px] text-im-ink-3">{type.description}</p>}
+      {type && <p className="m-0 mt-1 text-[12px] text-im-ink-3">{type.description}</p>}
       {/* the type's own options first (slice 28, finding 11); a double-click focuses their first field (Q-C) */}
       <div data-de-props>{body}</div>
       <div className="mt-4 border-t border-im-line pt-1" data-testid="section-heading-options">
@@ -969,7 +969,7 @@ function SectionPanel({
         </Field>
         <div className="mt-3">
           <Check version={version} testId="check-section-new-page" label={EDITOR_TEXTS.newPage} stored={s.newPage} disabled={readOnly || compact} onSave={(v) => save({ newPage: v })} />
-          {compact && <div className="mt-1 text-[11.5px] text-im-ink-3">{EDITOR_TEXTS.compactRunsOn}</div>}
+          {compact && <div className="mt-1 text-[12px] text-im-ink-3">{EDITOR_TEXTS.compactRunsOn}</div>}
         </div>
       </div>
     </div>

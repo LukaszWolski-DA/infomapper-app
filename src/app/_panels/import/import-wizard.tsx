@@ -201,7 +201,7 @@ export function ImportWizard({
                     className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "inline-flex items-center gap-[7px] rounded-full pl-1.5 pr-2.5 text-body disabled:opacity-55", current ? "bg-im-logical-soft text-im-logical" : done ? "text-im-ink-2" : "text-im-ink-3")}
                     data-testid={`wizard-step-${n}`}
                   >
-                    <span className={`inline-grid size-[18px] place-items-center rounded-full border text-[11px] ${done ? "border-im-ink-2 bg-im-ink-2 text-im-surface" : "border-current"}`}>{n}</span>
+                    <span className={`inline-grid size-[18px] place-items-center rounded-full border text-[12px] ${done ? "border-im-ink-2 bg-im-ink-2 text-im-surface" : "border-current"}`}>{n}</span>
                     {label}
                   </button>
                 </li>

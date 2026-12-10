@@ -201,8 +201,9 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
                 >
                   {label}
                 </Link>
-                {/* slice 48 (step 4b): the help's "?" right after the Baselines tab, outside its link */}
-                {key === "baselines" && <HelpTerm term="baselines" label={label} className="-ml-2 self-center" />}
+                {/* slice 48 (step 4b): the help's "?" right after the Baselines tab, outside its link; slice 49 (AC-7): a 16 px
+                    icon 4 px after "Baselines (n)", its 24 px target starting where the text ends (the row's 20 px gap taken back) */}
+                {key === "baselines" && <HelpTerm term="baselines" label={label} className="-ml-5 self-center" large />}
               </Fragment>
             ))}
           </div>
@@ -253,7 +254,7 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
                         {firstCanvas.has(p.id) && <CanvasThumbnail href={thumbnails.get(firstCanvas.get(p.id)!) ?? null} />}
                       </span>
                       <span className="block truncate px-3 pb-0.5 pt-2.5 text-[13.5px] font-semibold">{p.name}</span>
-                      <span className="block px-3 pb-3 text-[11.5px] text-im-ink-3">
+                      <span className="block px-3 pb-3 text-[12px] text-im-ink-3">
                         {n} canvas{n === 1 ? "" : "es"}
                         {p.description ? `. ${p.description}` : ""}
                       </span>
@@ -343,7 +344,7 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
                   {people.map(({ user, role, guestFrom }) => (
                     <tr key={user.id} data-testid="row-person">
                       <Td className="[overflow-wrap:anywhere]">
-                        <span className="mr-2 inline-grid size-7 place-items-center rounded-full bg-im-logical-soft text-[11px] font-semibold text-im-logical">
+                        <span className="mr-2 inline-grid size-7 place-items-center rounded-full bg-im-logical-soft text-[12px] font-semibold text-im-logical">
                           {initials(user.display_name)}
                         </span>
                         {user.display_name} <span className="text-im-ink-3">{user.email}</span>
@@ -521,7 +522,7 @@ function Badge({ children, className, testId }: { children: ReactNode; className
     <span
       data-testid={testId}
       className={
-        "inline-flex h-[22px] items-center rounded-[11px] px-[9px] align-middle text-[11.5px] font-medium " +
+        "inline-flex h-[22px] items-center rounded-[11px] px-[9px] align-middle text-[12px] font-medium " +
         (className ?? "bg-im-hover text-im-ink-2")
       }
     >

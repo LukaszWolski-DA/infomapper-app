@@ -60,7 +60,7 @@ export function DocumentationTab({
         <Link href={documentHref(workspaceId, d.id)} className="font-semibold text-im-ink hover:underline" data-testid="link-document-name">
           {d.name}
         </Link>
-        <div className="text-[11.5px] text-im-ink-3" data-testid="text-document-meta">
+        <div className="text-[12px] text-im-ink-3" data-testid="text-document-meta">
           {metaLine(d, language)} · {createdText("")}
           {/* B5.1 (a): the time it was made, in the browser's time zone */}
           <LocalMinute iso={d.created_at} testId="text-document-created" />

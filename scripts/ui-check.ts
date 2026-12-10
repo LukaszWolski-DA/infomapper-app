@@ -62,6 +62,9 @@ const ALL_VIEWS: readonly View[] = [
 
 // ---------- the data ----------
 interface Ids {
+  /** Slice 49 (step 8): a frame on "Customer & orders" and a live label, for their panels (null without one). */
+  frame: string | null;
+  label: string | null;
   ws: string;
   project: string;
   canvas: string;
@@ -190,6 +193,8 @@ function idsOf(db: DevDb): Ids {
     email: attributeOf(db, entity, "email"),
     noEntry: attributeOf(db, entity, "last_order_id"),
     crm: named(db, "source_system", "CRM", ws).id,
+    frame: (rows(db, "frame").find((f) => f.canvas_id === canvas && f.deleted_at === null)?.id as string) ?? null,
+    label: (rows(db, "label").find((l) => l.workspace_id === ws && l.deleted_at === null)?.id as string) ?? null,
     crmTable: named(db, "source_table", "customers", ws).id,
     crmColumn: rows(db, "source_column").find((c) => c.source_table_id === named(db, "source_table", "customers", ws).id && c.deleted_at === null)!.id,
     salesMapping: (() => {
@@ -303,6 +308,10 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     // slice 47: "Show on canvas" in the column's and the relationship's panels, and disabled for a column on no canvas
     { id: "canvas-column", path: `${canvas}?row=${ids.crmColumn}`, ready: NODE },
     { id: "canvas-relationship", path: `${canvas}?rel=${ids.relationship}`, ready: NODE },
+    // slice 49 (step 8): the frame's (by `?frame=`), the label's and the source system's panels
+    ...(ids.frame ? [{ id: "canvas-frame", path: `${canvas}?frame=${ids.frame}`, ready: NODE }] : []),
+    ...(ids.label ? [{ id: "canvas-label", path: `${canvas}?label=${ids.label}`, ready: NODE }] : []),
+    { id: "canvas-system", path: `${canvas}?system=${ids.crm}`, ready: NODE },
     // slice 48, step 5: the help page (a guide, a term with its figure), the "?" pop-overs (a term, a module) and the
     // example's own window (its bar, its overview, a term's object selected)
     {
@@ -955,6 +964,46 @@ function judged(got: Collected): Control[] {
 }
 
 /** Runs in the page as plain JavaScript (a string, so no build helper is serialised into it). */
+/**
+ * Slice 49 (step 8, the 12 px rule as a measurement): every visible text under 12 px, by its element's computed font
+ * size. Left out, as the other checks leave them out: what scales with the canvas's zoom (React Flow's viewport: cards,
+ * lines, their pills), generated documents, and text something else lies over (a dialog, a drawer, a pop-over). Each entry: a short selector (the nearest test id, then the element),
+ * the size and the text (60 characters).
+ */
+interface SmallText {
+  selector: string;
+  size: number;
+  text: string;
+}
+const SMALL_TEXT = String.raw`(() => {
+  const EXEMPT = ".react-flow__viewport, .pagedjs_pages, .dpages, [data-testid=document-host], [data-testid=document-quick-box]";
+  const out = [];
+  const seen = new Set();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const text = n.textContent.replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    const el = n.parentElement;
+    if (!el || seen.has(el) || el.closest(EXEMPT) || el.closest("script, style, noscript, template")) continue;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (!(size < 11.95)) continue;
+    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const r = range.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) continue;
+    // under a dialog, a drawer, a pop-over or an overlay: not what the screen shows (as the covers rule of the checks)
+    const hit = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+    if (hit && !el.contains(hit) && !hit.contains(el)) continue;
+    seen.add(el);
+    const owner = el.closest("[data-testid]");
+    const own = el.tagName.toLowerCase() + (el.getAttribute("data-testid") ? "[data-testid=" + el.getAttribute("data-testid") + "]" : "");
+    const selector = owner && owner !== el ? "[data-testid=" + owner.getAttribute("data-testid") + "] " + own : own;
+    out.push({ selector, size: Math.round(size * 10) / 10, text: text.slice(0, 60) });
+  }
+  return out;
+})()`;
+
 const COLLECT = String.raw`(() => {
   const SEL = 'button, a[href], input:not([type="hidden"]), select, textarea, [role="tab"], [role="button"], summary, [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]';
   const EXEMPT = [[".react-flow__node", "canvas card (scales with zoom)"], [".pagedjs_pages, .dpages, [data-testid=document-host], [data-testid=document-quick-box]", "generated document"], [".react-flow__attribution", "a library's link (React Flow's attribution, kept as its licence asks)"]];
@@ -1118,6 +1167,8 @@ interface Result {
   cut: Collected["cut"];
   pageWider: number;
   tabRows?: Collected["tabRows"];
+  /** Slice 49: visible text under 12 px. */
+  smallText: SmallText[];
   error?: string;
 }
 
@@ -1151,6 +1202,7 @@ async function check(page: Page, base: string, screen: Screen, view: View, dir: 
     await page.mouse.move(view.width - 2, view.height - 2);
     const collected = (await page.evaluate(COLLECT)) as Collected;
     const got = { ...collected, controls: judged(collected) };
+    const smallText = (await page.evaluate(SMALL_TEXT)) as SmallText[];
     await page.screenshot({ path: path.join(dir, file) });
     return {
       screen: screen.id,
@@ -1165,9 +1217,10 @@ async function check(page: Page, base: string, screen: Screen, view: View, dir: 
       cut: got.cut.filter((c) => isCutWithoutEllipsis(c.box)),
       pageWider: Math.max(0, got.scrollWidth - got.innerWidth),
       tabRows: got.tabRows,
+      smallText,
     };
   } catch (e) {
-    return { screen: screen.id, view, file: "", controls: [], overlaps: [], spills: [], crowded: [], past: [], small: [], cut: [], pageWider: 0, error: e instanceof Error ? e.message.split("\n")[0] : String(e) };
+    return { screen: screen.id, view, file: "", controls: [], overlaps: [], spills: [], crowded: [], past: [], small: [], cut: [], pageWider: 0, smallText: [], error: e instanceof Error ? e.message.split("\n")[0] : String(e) };
   }
 }
 
@@ -1194,6 +1247,14 @@ function report(results: readonly Result[], label: string, started: Date): strin
   for (const r of results.filter((x) => x.view.width === 1440 && x.view.theme === "light")) {
     const by = Object.entries(GROUPS).map(([g, ks]) => `${g} ${kinds(r.controls.filter((c) => ks.includes(c.kind))).length}`);
     lines.push(`- **${r.screen}:** ${by.join(", ")}`);
+  }
+  // slice 49 (step 8): the 12 px rule, measured
+  const small = results.filter((r) => r.smallText.length);
+  lines.push("", "## Text under 12 px", "", `${results.reduce((n, r) => n + r.smallText.length, 0)} texts on ${small.length} of ${results.length} screen views (the canvas's zoomed viewport and generated documents left out).`, "");
+  for (const r of small) {
+    lines.push(`### ${r.screen}, ${viewName(r.view)}`, "");
+    for (const s of r.smallText) lines.push(`- ${s.size} px \`${s.selector}\`: "${s.text.replace(/\|/g, "\\|")}"`);
+    lines.push("");
   }
   lines.push("", "## Findings", "");
   for (const r of results) {
@@ -1382,6 +1443,13 @@ async function main() {
     richEntry(d, named(d, "workspace", "Retail Co – DWH").id);
     // slice 43: a document with Overview, dictionary and readiness, where Customer's definition shows
     conceptDocument(d, named(d, "workspace", "Retail Co – DWH").id);
+    // slice 49 (step 8): a free frame far from the cards of "Customer & orders", for the frame panel's screen
+    {
+      const ws = named(d, "workspace", "Retail Co – DWH").id;
+      const canvas = named(d, "canvas", "Customer & orders", ws).id;
+      const at = new Date().toISOString();
+      d.frame.push({ id: uuidv7(), workspace_id: ws, version: 1, created_at: at, created_by: SEED_IDS.userLukasz, updated_at: at, updated_by: SEED_IDS.userLukasz, deleted_at: null, canvas_id: canvas, name: "Checked frame", kind: "free", concept_id: null, source_system_id: null, color: null, x: -1600, y: -1200, width: 360, height: 220, collapsed: false });
+    }
     // slice 49 (S49-06): `--wide-bus` adds 30 dimensions and 8 facts to the star's workspace, for the bus matrix's screen
     if (process.argv.includes("--wide-bus")) addWideBus(d as Parameters<typeof addWideBus>[0], { workspaceId: named(d, "workspace", "Retail Co – DWH").id, authorId: SEED_IDS.userAnna });
     // slice 39: InfoMate holds InfoCatalog's licence in the check's own file, for the landing zone and the search
@@ -1431,7 +1499,7 @@ async function main() {
         if (screen.minWidth && view.width < screen.minWidth) continue;
         const r = await check(page, base, screen, view, dir);
         results.push(r);
-        console.log(`${r.screen} ${viewName(view)}: ${r.error ? `error: ${r.error}` : `${r.controls.length} controls, ${r.overlaps.length} overlaps, ${r.spills.length} spill, ${r.crowded.length} crowded, ${r.past.length} past, ${r.small.length} small, ${r.cut.length} cut`}`);
+        console.log(`${r.screen} ${viewName(view)}: ${r.error ? `error: ${r.error}` : `${r.controls.length} controls, ${r.overlaps.length} overlaps, ${r.spills.length} spill, ${r.crowded.length} crowded, ${r.past.length} past, ${r.small.length} small, ${r.cut.length} cut, ${r.smallText.length} text under 12 px`}`);
       }
       await context.close();
     }

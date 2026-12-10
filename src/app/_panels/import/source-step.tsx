@@ -224,7 +224,7 @@ export function SourceStep({
               <input type="radio" name="import-channel" className="mt-1" checked={on} disabled={off} onChange={() => k !== "dbt" && set({ channel: k })} data-testid={`radio-channel-${k}`} />
               <span>
                 <b className="block">{title}</b>
-                <small className="block text-im-ink-3">{what}</small>
+                <small className="block text-[12px] text-im-ink-3">{what}</small>
               </span>
             </label>
           );
