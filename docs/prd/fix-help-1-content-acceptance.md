@@ -593,6 +593,14 @@ example's catalog read); `docs/help/README.md` (the seed's parts, the places, th
 `known-limitations.md`: the example window's ‹ › on one canvas, the example's catalog by its address only. S0-10's
 clean-up failure did not happen again (not noted).
 
+**The full run on the final code** (run 48664815784 on `a3b2b4c`, 17 min): 1,213 passed, 0 failed, 0 flaky, 17 skipped.
+The run before it (48661502056 on `e96f025`) had one failure, S48-04 in `S48-03.spec.ts`: the example window had just
+loaded a canvas when the spec clicked `Help`, a click before hydration is lost, and its next check (no example box) also
+held for a help that never opened. The spec now waits for the window's hydration and for the help (a race in the test,
+not the app); S48-03 on its own 3 of 3 (run 48664777575). Heap: part 20 1,757 MB, above 1,700 MB for the first time
+(the run before: 1,532); parts 5 and 10, above it in step 4's run, are back at 1,299 and 1,545, so no part is above it in
+two runs in a row and none is cut (the heap rule). Later commits touch only Markdown in `docs/`.
+
 ## 18. Manual review (Łukasz, on `dev`'s preview after the merge, with KB and the example)
 
 Sign in with your own account and open Kanton Basel (KB); the example opens in its own window from there.
