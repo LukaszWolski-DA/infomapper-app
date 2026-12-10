@@ -7,7 +7,7 @@ import { readDb, writeDb } from "../../src/data/local/file";
 import { SEED_IDS } from "../../src/data/local/seed";
 import { E2E_DB } from "../config";
 import { expect, test } from "./fixtures";
-import { C360_HOME, checkGroup, checkLines, checksSection, demoEntity, groupCounts, hydrated, OM_HOME, signInAs } from "./helpers";
+import { C360_HOME, checkGroup, checkLines, checksSection, demoEntity, groupCounts, hydrated, OM_HOME, openGroup, signInAs } from "./helpers";
 
 /** 21 copies in Customer whose original is gone (test data): 21 lines in "Copies whose original was deleted". */
 async function twentyOneLost(): Promise<void> {
@@ -36,7 +36,8 @@ test("S20-02: the home's section, its lists, the stats' link, the lines' address
   await expect(checkGroup(page, "wrong")).toHaveAttribute("data-severity", "high");
   await expect(checkGroup(page, "under").getByTestId("check-module")).toHaveText("InfoCube");
 
-  // 20 of 21, the rest on "Show all 21", back on "Show the first 20"
+  // 20 of 21, the rest on "Show all 21", back on "Show the first 20" (slice 49, T6: the Normal group opened first)
+  await openGroup(checkGroup(page, "lost"));
   await expect(checkLines(page, "lost")).toHaveCount(20);
   const all = checkGroup(page, "lost").getByTestId("button-checks-all");
   await expect(all).toHaveText("Show all 21");
@@ -56,17 +57,20 @@ test("S20-02: the home's section, its lists, the stats' link, the lines' address
   await expect(checksSection(page)).toBeInViewport();
 
   // a line opens its object: an attribute's row on the first canvas that shows it
+  await openGroup(checkGroup(page, "wrong"));
   await checkLines(page, "wrong").first().click();
   await expect(page).toHaveURL(new RegExp(`/c/${SEED_IDS.canvasCustomerOrders}`));
   await expect(page.getByTestId("panel-attribute")).toBeVisible();
   await expect(page.getByTestId("input-attribute-name")).toHaveValue("last_order_id");
   // a relationship (Country – Customer Address: Country is only on the Sales star)
   await page.goto(OM_HOME);
+  await openGroup(checkGroup(page, "nokey"));
   await checkLines(page, "nokey").first().click();
   await expect(page.getByTestId("panel-relationship")).toBeVisible();
   await expect(page.getByTestId("panel-relationship")).toContainText("Country and Customer Address");
   // a dimensional mapping (its target's card on the Sales star)
   await page.goto(OM_HOME);
+  await openGroup(checkGroup(page, "under"));
   await checkLines(page, "under").filter({ hasText: "Dim Customer.segment_code" }).click();
   await expect(page.getByTestId("panel-cube-mapping")).toBeVisible();
   await expect(page.getByTestId("panel-cube-mapping").getByTestId("box-model-checks")).toBeVisible();

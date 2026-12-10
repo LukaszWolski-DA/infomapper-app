@@ -13,8 +13,11 @@ test("S6B-01: Back and Forward walk the page places, with the buttons, Alt+‚Üê/‚
   // the People tab replaces the entry
   await page.getByTestId("tab-people").click();
   await expectAt(page, `${WS_HOME}?tab=people`);
-  await page.getByTestId("switcher-project").click();
-  await page.getByTestId("menu-item-project").filter({ hasText: "Customer 360" }).click();
+  // slice 49 (B8): the workspace home's bar has no project switcher; the Overview tab (replacing the entry again) and
+  // the project's tile
+  await page.getByTestId("tab-overview").click();
+  await expectAt(page, WS_HOME);
+  await page.getByTestId("tile-project").filter({ hasText: "Customer 360" }).click();
   await expectAt(page, projectPath());
   await page.getByTestId("tile-canvas").filter({ hasText: "Customer & orders" }).click();
   await expectAt(page, new RegExp(`/c/${SEED_IDS.canvasCustomerOrders}$`));
@@ -31,8 +34,8 @@ test("S6B-01: Back and Forward walk the page places, with the buttons, Alt+‚Üê/‚
   await altArrow(page, "ArrowLeft");
   await expectAt(page, projectPath());
   await page.goBack();
-  await expectAt(page, `${WS_HOME}?tab=people`);
-  await expect(page.getByTestId("tab-people")).toHaveAttribute("aria-selected", "true");
+  await expectAt(page, WS_HOME);
+  await expect(page.getByTestId("tab-overview")).toHaveAttribute("aria-selected", "true");
 
   // Forward: the button, Alt+‚Üí
   await forwardButton(page).click();
@@ -45,7 +48,7 @@ test("S6B-01: Back and Forward walk the page places, with the buttons, Alt+‚Üê/‚
   // the tab was not a place: from the workspace home, Back leaves it (to the sign-in page before it)
   await page.goBack();
   await page.goBack();
-  await expectAt(page, `${WS_HOME}?tab=people`);
+  await expectAt(page, WS_HOME);
   await backButton(page).click();
   await expectAt(page, "/sign-in");
 });

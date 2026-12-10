@@ -31,8 +31,7 @@ import {
   THUMBNAIL_REQUIREMENT_HEIGHT,
   THUMBNAIL_SPACE,
   type Thumbnail,
-  type ThumbnailRect,
-} from "./thumbnail";
+  type ThumbnailRect, ownFirstCanvases } from "./thumbnail";
 
 const itemSales = "01900000-0000-7000-8000-00000000c003";
 const itemReq = "01900000-0000-7000-8000-00000000c004";
@@ -258,5 +257,19 @@ describe("thumbnailDrawing (step 2: one path per kind and colour)", () => {
   it("draws a sliver at least one unit wide", () => {
     const t: Thumbnail = { shapes: [{ kind: "frame", color: "#7C8998", x: 0, y: 0, width: 100_000, height: 1 }], bounds: { x: 0, y: 0, width: 100_000, height: 1 } };
     expect(thumbnailDrawing(t)!.paths[0]!.d).toMatch(/v1h/);
+  });
+});
+
+describe("ownFirstCanvases (slice 49, S49-04)", () => {
+  it("draws each project's first canvas no other project shares, else its first", () => {
+    const links = [
+      ["c360", ["co"]],
+      ["om", ["co", "ol", "star"]],
+      ["empty", []],
+    ] as const;
+    expect([...ownFirstCanvases(links)]).toEqual([
+      ["c360", "co"],
+      ["om", "ol"],
+    ]);
   });
 });

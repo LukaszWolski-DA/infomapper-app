@@ -47,6 +47,13 @@ export async function expectToast(page: Page, message: string | RegExp, timeout?
 
 /** Types a name into a switcher's "…, then Enter" field. */
 export async function createFromSwitcher(page: Page, switcher: string, input: string, name: string) {
+  // slice 49 (B8): the workspace home's bar has no project switcher; a project is created from the page's tile there
+  if (switcher === "switcher-project" && (await page.getByTestId("page-workspace-home").count())) {
+    await page.getByTestId("tile-new-project").click();
+    await page.getByTestId("input-new-project-tile").fill(name);
+    await page.getByTestId("input-new-project-tile").press("Enter");
+    return;
+  }
   await page.getByTestId(switcher).click();
   await page.getByTestId(input).fill(name);
   await page.getByTestId(input).press("Enter");

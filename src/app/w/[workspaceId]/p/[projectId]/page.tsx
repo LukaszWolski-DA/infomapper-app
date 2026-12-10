@@ -23,7 +23,7 @@ import { ProjectHeading } from "./_components/project-heading";
 import { ProjectLabels } from "./_components/project-labels";
 import { ProjectNotes } from "./_components/project-notes";
 import { ProjectRequirements } from "./_components/project-requirements";
-import { CanvasTiles } from "./_components/project-tiles";
+import { CanvasAddButtons, CanvasTiles } from "./_components/project-tiles";
 
 /** What `projectLabels` needs to know about the cards on some canvases. */
 function labelContext(model: WorkspaceModel, items: readonly CanvasItem[]): ProjectLabelContext {
@@ -146,21 +146,25 @@ export default async function ProjectHomePage({ params }: PageProps<"/w/[workspa
               right; one column at 1,100 px and less, in the same order */}
           <div data-testid="columns-project-home" className="grid grid-cols-1 items-start gap-x-12 min-[1101px]:grid-cols-[minmax(0,1fr)_420px]">
             <div data-testid="column-project-work" className="min-w-0">
-              <ProjectConsistency consistency={consistency} href={consistencyHref} />
-              <ProjectChecks checks={checks} workspaceId={ws} projectId={view.project.id} />
-              <h3 className="mb-2.5 mt-7 text-[13px] font-semibold text-im-ink-2">Canvases</h3>
+              {/* slice 49 (S49-04, LF-26): Canvases first under the stats, the two add buttons beside the heading (LF-28) */}
+              <div className="mb-2.5 mt-7 flex flex-wrap items-center gap-2">
+                <h3 className="text-[13px] font-semibold text-im-ink">Canvases</h3>
+                <CanvasAddButtons view={view} />
+              </div>
               <CanvasTiles view={view} thumbnails={thumbnails} frames={frameCounts} />
+              <ProjectConsistency consistency={consistency} href={consistencyHref} projectId={view.project.id} />
+              <ProjectChecks checks={checks} workspaceId={ws} projectId={view.project.id} />
             </div>
             <div data-testid="column-project-lists" className="min-w-0">
-              <h3 className="mb-2.5 mt-7 text-[13px] font-semibold text-im-ink-2">Requirements</h3>
+              <h3 className="mb-2.5 mt-7 text-[13px] font-semibold text-im-ink">Requirements</h3>
               <ProjectRequirements
                 projectId={view.project.id}
                 requirements={projectReqs}
                 canvases={view.canvases.map((c) => ({ id: c.id, href: canvasHref(ws, view.project.id, c.id) }))}
               />
-              <h3 className="mb-2.5 mt-7 text-[13px] font-semibold text-im-ink-2">Labels in this project</h3>
+              <h3 className="mb-2.5 mt-7 text-[13px] font-semibold text-im-ink">Labels in this project</h3>
               <ProjectLabels workspaceId={ws} projectId={view.project.id} labels={projectLabelRows} editable={shell.standing === "full"} />
-              <h3 className="mb-2.5 mt-7 text-[13px] font-semibold text-im-ink-2">Open notes</h3>
+              <h3 className="mb-2.5 mt-7 text-[13px] font-semibold text-im-ink">Open notes</h3>
               <ProjectNotes notes={openNotes} />
               {/* slice 38 (B3): what the prototype's right panel said; not shown with one project */}
               {otherProjects.length > 0 && (

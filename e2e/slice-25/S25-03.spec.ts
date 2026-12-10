@@ -53,7 +53,8 @@ test("S25-03: a change is saved with a version and a change event; a stale save 
   const doc = (await storedDocument(DEMO_DOCUMENT_NAMES.shared))!;
   await page.goto(formUrl(doc.id));
   // step 4b: the breadcrumbs name the document under Documentation
-  await expect(page.getByTestId("breadcrumb")).toHaveText(["InfoMate", "Retail Co – DWH", "Documentation", DEMO_DOCUMENT_NAMES.shared]);
+  // slice 49 (B7): the trail in the top bar's path
+  await expect(page.getByTestId("path-trail")).toHaveText(["Documentation", DEMO_DOCUMENT_NAMES.shared]);
   const before = (await documentEvents(doc.id)).length;
   // slice 28 (finding 5): Cover starts folded
   await openFold(page, "fold-document-cover");

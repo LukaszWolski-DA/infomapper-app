@@ -13,9 +13,9 @@ test.describe("without the licence", () => {
     await page.goto(settingsUrl());
     const box = page.getByTestId("box-infodoc");
     await expect(box).toBeVisible();
-    // below InfoCube's box
+    // after InfoCube's box: beside it in the Modules section (slice 49), or below it where they do not fit
     const [cube, doc] = await Promise.all([page.getByTestId("box-infocube").boundingBox(), box.boundingBox()]);
-    expect(doc!.y).toBeGreaterThan(cube!.y);
+    expect(doc!.y > cube!.y || (Math.abs(doc!.y - cube!.y) < 1 && doc!.x > cube!.x)).toBe(true);
     await expect(page.getByTestId("text-infodoc-licence")).toHaveText("InfoMate has no InfoDocumenter licence.");
     await expect(page.getByTestId("checkbox-infodoc")).toBeDisabled();
     await expect(page.getByTestId("checkbox-infodoc")).not.toBeChecked();

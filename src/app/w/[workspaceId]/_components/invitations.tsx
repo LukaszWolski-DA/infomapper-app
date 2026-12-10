@@ -117,7 +117,8 @@ export function InvitePersonBox({ workspaceId, ready, notReadyText }: { workspac
         You get a link to copy and send yourself (e-mail, Teams). It works once, for 7 days. The person sets their own password.
       </p>
       <form onSubmit={invite} noValidate className="flex flex-wrap items-start gap-2">
-        <label className="block min-w-[240px] flex-1">
+        {/* slice 49 (S49-04, LF-23): the e-mail about 360 px wide, the role and the button after it */}
+        <label className="block min-w-[240px] flex-[0_1_360px]">
           <input
             data-testid="input-invite-email"
             disabled={!ready}

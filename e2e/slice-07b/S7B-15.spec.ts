@@ -7,6 +7,7 @@ import { archive } from "../slice-07a/helpers";
 import { callActionDirectly, captureActionId } from "../slice-00/helpers";
 import { expect, test } from "./fixtures";
 import { card, changeOf, crmChanges, expectToast, loadModel, openSystem, RETAIL, SEED_IDS, signInAs } from "./helpers";
+import { openGroup } from "../slice-20/helpers";
 
 test("S7B-15: a reviewer may answer the review only; a reader may only read; the server refuses the rest", async ({ page, browser }) => {
   await crmChanges();
@@ -59,8 +60,11 @@ test("S7B-15: a reviewer sees model consistency and the Changes view, and nothin
   const consistency = page.getByTestId("section-consistency");
   await expect(consistency.getByTestId("consistency-group").and(page.locator('[data-group="review"]'))).toBeVisible();
   await expect(consistency.getByTestId("consistency-group").and(page.locator('[data-group="systems"]'))).toContainText("CRM");
-  await expect(consistency.locator("button, input, select, textarea")).toHaveCount(0);
+  // slice 49 (T6): only the groups' own fold buttons, which open and shut a group and write nothing
+  await expect(consistency.locator("button:not([data-testid='check-fold']), input, select, textarea")).toHaveCount(0);
   // a line opens CRM's panel on the canvas: answering the review only, no model edit
+  // slice 49 (T6): its group opened first (a Normal group is one line until opened)
+  await openGroup(consistency.getByTestId("consistency-group").filter({ has: page.getByTestId("consistency-line").filter({ hasText: "CRM" }) }));
   await consistency.getByTestId("consistency-line").filter({ hasText: "CRM" }).click();
   await expect(page.getByTestId("panel-source-system")).toBeVisible();
   for (const a of ["retire", "move", "delete", "map", "not_needed", "split"]) await expect(page.getByTestId(`change-action-${a}`)).toHaveCount(0);

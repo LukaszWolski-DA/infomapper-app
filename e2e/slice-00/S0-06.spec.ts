@@ -25,10 +25,9 @@ test("S0-06: a reviewer gets no way to create projects or edit settings, and the
   await expect(page.getByTestId("tile-new-project")).toHaveCount(0);
   await expect(page.getByTestId("box-archive")).toHaveCount(0);
 
-  await page.getByTestId("switcher-project").click();
-  await expect(page.getByRole("menuitem").first()).toBeVisible();
+  // slice 49 (B8): the workspace home's bar has no project switcher, so nothing there offers a new project
+  await expect(page.getByTestId("switcher-project")).toHaveCount(0);
   await expect(page.getByTestId("input-new-project")).toHaveCount(0);
-  await page.keyboard.press("Escape");
 
   await page.getByTestId("tab-settings").click();
   for (const id of ["input-workspace-name", "input-workspace-client", "input-workspace-description", "seg-workspace-language", "checkbox-dv2", "checkbox-four-eyes"]) {

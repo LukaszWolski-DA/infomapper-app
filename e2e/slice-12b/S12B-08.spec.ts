@@ -5,15 +5,16 @@ import { asLukasz, CO, OL, OM, RETAIL, SEED_IDS, signInAs, store, thumbnailHref,
 // S12B-08 (PRD P8, item 9; step 1, F8): on the workspace home each project tile shows its first canvas's thumbnail;
 // after the first canvas is removed from the project, the tile shows the next one's.
 
-test("S12B-08: each project tile shows its first canvas; after it leaves the project, the next one", async ({ page }) => {
+// Slice 49 (S49-04, LF-19): a tile draws its project's first canvas that no other project shares, else its first canvas.
+test("S12B-08: each project tile shows its first own canvas, else its first; after a canvas leaves a project, the next one", async ({ page }) => {
   await signInAs(page, "Łukasz");
   await page.goto(WS_HOME);
   const project = (name: string) => page.getByTestId("tile-project").filter({ hasText: name });
   await expect(project("Customer 360").getByTestId("tile-thumbnail")).toHaveCount(1);
+  // Customer 360 has only Customer & orders, which Order management shares: its first canvas
   expect(await thumbnailHref(project("Customer 360"))).toContain(`/thumbnail/${CO}?v=`);
-  expect(await thumbnailHref(project("Order management"))).toContain(`/thumbnail/${CO}?v=`);
-  // the same canvas, the same address: one drawing for both tiles (and for the project homes)
-  expect(await thumbnailHref(project("Order management"))).toBe(await thumbnailHref(project("Customer 360")));
+  // Order management's first canvas no other project shares: Order lines & products
+  expect(await thumbnailHref(project("Order management"))).toContain(`/thumbnail/${OL}?v=`)
 
   const s = store();
   const [canvas, projectRow, canvasLinks, projectLinks] = await Promise.all([s.canvases.get(RETAIL, CO), s.projects.get(RETAIL, OM), s.canvases.listLinksOfCanvas(RETAIL, CO), s.canvases.listLinksOfProject(RETAIL, OM)]);

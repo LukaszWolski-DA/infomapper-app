@@ -139,7 +139,7 @@ test("S6B-10: selection places, the buttons and the background refresh, phase by
       const [x] = twoCards(view);
       await page.mouse.click(x!.at.x, x!.at.y);
       const chosen = await selected(page);
-      await page.getByTestId("breadcrumb").nth(2).click();
+      await page.getByTestId("tab-home").click(); // slice 49: the project home's tab, the row has no crumbs
       await expect(page.getByTestId("area-canvas")).toHaveCount(0);
       await page.waitForTimeout(800);
       let before: { x: number; y: number; zoom: number } | null = null;

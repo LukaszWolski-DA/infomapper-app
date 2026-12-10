@@ -8,7 +8,7 @@
 // object and field (`fieldKey`), never by their stored value.
 
 import { ROW_NAME_WINS, ROW_PHYSICAL } from "@/ui/components/list-row";
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref, type TextareaHTMLAttributes } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref, type TextareaHTMLAttributes } from "react";
 import { buttonVariants } from "@/ui/components/button";
 import { filterChipVariants } from "@/ui/components/chip";
 import { DISCLOSURE_HEADER } from "@/ui/components/disclosure";
@@ -592,11 +592,17 @@ export function TextArea({
   value,
   onSave,
   code,
+  grow,
   ...rest
 }: {
   value: string;
   onSave: FieldSave<string>;
   code?: boolean;
+  /**
+   * Slice 49 (S49-04, LF-24, T5): one line high, growing with its text (CSS `field-sizing: content`); where the browser
+   * has no `field-sizing` (Firefox) the height follows the text on every input and on mount instead.
+   */
+  grow?: boolean;
   keep?: DraftKeep;
   outside?: OutsideDraft;
   prepare?: (text: string) => string | null;
@@ -615,13 +621,30 @@ export function TextArea({
     prepare,
     onType,
   });
+  const grown = useRef<HTMLTextAreaElement | null>(null);
+  // T5's fallback: no `field-sizing` in this browser; the height from the text, read in an effect or an input, never in a commit
+  const fit = useCallback(() => {
+    const el = grown.current;
+    if (!el || !grow || CSS.supports("field-sizing", "content")) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [grow]);
+  useEffect(fit, [fit, value]);
   return (
     <>
       <textarea
         {...props}
-        ref={bind}
+        rows={grow ? 1 : props.rows}
+        ref={(el) => {
+          bind(el);
+          grown.current = el;
+        }}
         defaultValue={initial}
-        className={cn(textareaVariants({ size: density === "panel" ? "sm" : "md" }), code && "font-mono text-xs")}
+        className={cn(textareaVariants({ size: density === "panel" ? "sm" : "md" }), code && "font-mono text-xs", grow && "min-h-0 resize-none [field-sizing:content]")}
+        onInput={(e) => {
+          props.onInput?.(e);
+          fit();
+        }}
         onKeyDown={(e) => {
           props.onKeyDown?.(e);
           keyDown(e);

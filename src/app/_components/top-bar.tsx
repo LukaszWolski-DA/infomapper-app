@@ -12,7 +12,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { DocLanguage } from "@/domain/types";
 import { DOC_LANGUAGE_LABEL, DOC_LANGUAGE_OPTIONS, DOC_LANGUAGE_SHORT } from "@/ui/doc-languages";
 import { cn } from "@/ui/lib/utils";
@@ -31,6 +31,7 @@ import { ThemeChoice } from "./theme-choice";
 import { ChangePasswordDialog } from "./change-password";
 import type { ActionResult } from "../_lib/run-command";
 import type { ShellData } from "../_lib/shell";
+import type { Trail } from "./breadcrumbs";
 import { projectHref, workspaceHref } from "../_lib/paths";
 import { ROLE_CAN, ROLE_LABEL } from "../_lib/roles";
 import { NewOrganizationDialog } from "./new-organization-dialog";
@@ -52,7 +53,23 @@ import { openHelp } from "@/ui/help-store";
  * `savePair`: the save indicator and the server badge (slice 30), before the details panel's button, else before the
  * user indicator; off on a page that draws them in a bar of its own (the document editor, F16).
  */
-export function TopBar({ shell, tools, panelToggles = false, savePair = true }: { shell: ShellData; tools?: ReactNode; panelToggles?: boolean; savePair?: boolean }) {
+export function TopBar({
+  shell,
+  tools,
+  panelToggles = false,
+  savePair = true,
+  trail,
+}: {
+  shell: ShellData;
+  tools?: ReactNode;
+  panelToggles?: boolean;
+  savePair?: boolean;
+  /** Slice 49 (B7): a workspace page's own parts after the workspace (Documentation › the document). */
+  trail?: Trail;
+}) {
+  // slice 49 (S49-04, B8): one path, ending where the person is; on a workspace's own pages it ends at the workspace (or
+  // its trail), without a project and without the project switcher
+  const onWorkspace = shell.page === "workspace";
   return (
     <header
       data-testid="bar-top"
@@ -71,8 +88,27 @@ export function TopBar({ shell, tools, panelToggles = false, savePair = true }: 
       {shell.example ? <PathName testId="path-organization">{shell.organization.name}</PathName> : <OrganizationSwitcher shell={shell} />}
       <PathSep />
       {shell.example ? <PathName testId="path-workspace">{shell.workspace.name}</PathName> : <WorkspaceSwitcher shell={shell} />}
-      <PathSep />
-      <ProjectSwitcher shell={shell} />
+      {!onWorkspace && (
+        <>
+          <PathSep />
+          <ProjectSwitcher shell={shell} />
+        </>
+      )}
+      {onWorkspace &&
+        trail?.map((part, i) => (
+          <Fragment key={part.href + i}>
+            <PathSep />
+            <Link
+              href={part.href}
+              title={part.label}
+              data-testid="path-trail"
+              aria-current={i === trail.length - 1 ? "page" : undefined}
+              className="min-w-[56px] max-w-[280px] flex-initial truncate rounded-md px-2 py-1 text-sm font-medium hover:bg-im-hover max-[1501px]:max-w-[240px] max-[1501px]:px-1.5 max-[1001px]:min-w-[44px]"
+            >
+              {part.label}
+            </Link>
+          </Fragment>
+        ))}
       {shell.example && (
         <span data-testid="mark-example" title={EXAMPLE_WINDOW_TEXTS.markTitle} className={cn(chipVariants({ tone: "sel" }), "ml-1 block min-w-[72px] shrink-[20] truncate leading-[22px] max-[1201px]:hidden")}>
           {EXAMPLE_WINDOW_TEXTS.mark}

@@ -22,9 +22,7 @@ import {
 import { CanvasMenu, DotsIcon, itemClass, menuClass, useNewCanvas } from "./canvas-menu";
 import { cn } from "@/ui/lib/utils";
 import { iconButtonVariants } from "@/ui/components/icon-button";
-import { ADD_TILE } from "@/ui/components/card";
-
-const addTileClass = ADD_TILE;
+import { buttonVariants } from "@/ui/components/button";
 
 export function CanvasTiles({
   view,
@@ -36,8 +34,6 @@ export function CanvasTiles({
   frames: Readonly<Record<string, number>>;
 }) {
   const router = useRouter();
-  const { create, pending } = useNewCanvas(view);
-  const { run } = useAction();
 
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4" data-testid="tiles-canvases">
@@ -94,32 +90,33 @@ export function CanvasTiles({
         );
       })}
 
-      {view.canEdit && (
-        <button type="button" data-testid="tile-new-canvas" className={addTileClass} disabled={pending} onClick={() => void create()}>
-          <span className="flex flex-col items-center gap-1.5">
-            <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-current stroke-[1.5]" aria-hidden>
-              <path d="M8 3.5v9M3.5 8h9" strokeLinecap="round" />
-            </svg>
-            New canvas
-          </span>
-        </button>
-      )}
+    </div>
+  );
+}
 
-      {view.canEdit && view.outside.length > 0 && (
+/**
+ * Slice 49 (S49-04, LF-28): "+ New canvas" and "Add from another project" as small buttons beside the Canvases heading,
+ * no big empty tiles; the same actions and test ids as before.
+ */
+export function CanvasAddButtons({ view }: { view: ProjectView }) {
+  const { create, pending } = useNewCanvas(view);
+  const { run } = useAction();
+  if (!view.canEdit) return null;
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      <button type="button" data-testid="tile-new-canvas" className={buttonVariants({ size: "sm" })} disabled={pending} onClick={() => void create()}>
+        + New canvas
+      </button>
+      {view.outside.length > 0 && (
         <DropdownMenu>
-          <DropdownMenuTrigger className={addTileClass} data-testid="tile-add-canvas">
-            <span className="flex flex-col items-center gap-1.5">
-              <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-current stroke-[1.5]" aria-hidden>
-                <path d="M2.5 8h11M9.5 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              Add a canvas from another project
-            </span>
+          <DropdownMenuTrigger className={buttonVariants({ size: "sm" })} data-testid="tile-add-canvas">
+            Add from another project
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className={menuClass + " min-w-[230px]"} data-testid="menu-add-canvas">
-            <DropdownMenuLabel className="truncate px-2.5 pb-1 pt-1.5 text-[11px] font-semibold text-im-ink-2">
+            <DropdownMenuLabel className="truncate px-2.5 pb-1 pt-1.5 text-small font-semibold text-im-ink-2">
               Add to {view.project.name}
             </DropdownMenuLabel>
-            <p className="mx-2.5 mb-1.5 max-w-[260px] text-[11.5px] text-im-ink-3">
+            <p className="mx-2.5 mb-1.5 max-w-[260px] text-small text-im-ink-3">
               The canvas stays in its other projects too; it is the same canvas, not a copy.
             </p>
             {view.outside.map((c) => (
@@ -135,12 +132,12 @@ export function CanvasTiles({
                 }
               >
                 <span className="truncate">{c.name}</span>
-                <kbd className="text-[10.5px] font-normal text-im-ink-3">{c.projectNames.join(", ")}</kbd>
+                <kbd className="text-small font-normal text-im-ink-3">{c.projectNames.join(", ")}</kbd>
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-    </div>
+    </span>
   );
 }

@@ -174,7 +174,7 @@ function Row({ s, onRemove, ...p }: StereotypesBoxProps & { s: Stereotype; onRem
           key={fieldKey(s.id, "definition")}
           version={s.version}
           value={s.definition ?? ""}
-          rows={2}
+          grow
           readOnly={!p.editable}
           placeholder={p.editable ? "What it means, when to use it" : undefined}
           aria-label="Definition"

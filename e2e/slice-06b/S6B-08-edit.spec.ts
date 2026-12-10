@@ -10,7 +10,7 @@ test("S6B-08: an edit in a focused field is saved when Back leaves the page", as
   await signInAs(page, "Łukasz");
   // the view set first (openCanvas passes through another page), then project home → canvas by links
   await openCanvas(page, canvasUrl(), WHOLE_CO);
-  await page.getByTestId("breadcrumb").filter({ hasText: "Customer 360" }).click();
+  await page.getByTestId("tab-home").click(); // slice 49: the project home's tab, the row has no crumbs
   await expectAt(page, projectPath());
   await page.getByTestId("tile-canvas").filter({ hasText: "Customer & orders" }).click();
   await expect(page.getByTestId("area-canvas")).toHaveAttribute("data-ready", "true");

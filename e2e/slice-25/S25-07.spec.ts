@@ -16,8 +16,9 @@ test("S25-07: title page, contents with matching page numbers, header and footer
   const n = await laidOut(page);
   expect(n).toBeGreaterThanOrEqual(4);
   // step 4b: the breadcrumbs, Documentation's link back to the tab
-  await expect(page.getByTestId("breadcrumb")).toHaveText(["InfoMate", "Retail Co – DWH", "Documentation", DEMO_DOCUMENT_NAMES.shared]);
-  await expect(page.getByTestId("breadcrumb").nth(2)).toHaveAttribute("href", /\?tab=docs$/);
+  // slice 49 (B7): the trail in the top bar's path
+  await expect(page.getByTestId("path-trail")).toHaveText(["Documentation", DEMO_DOCUMENT_NAMES.shared]);
+  await expect(page.getByTestId("path-trail").first()).toHaveAttribute("href", /\?tab=docs$/);
   await expect(page.getByTestId("text-pages")).toHaveText(`${n} pages`);
   await expect(pagesOf(page)).toHaveCount(n);
 

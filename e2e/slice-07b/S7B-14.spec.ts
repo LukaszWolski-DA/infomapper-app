@@ -7,6 +7,7 @@ import type { Page } from "@playwright/test";
 import { counters } from "../slice-04p/helpers";
 import { expect, test } from "./fixtures";
 import { canvasUrl, crmChanges, loadModel, openCanvas, RETAIL, SEED_IDS, signInAs, store } from "./helpers";
+import { openGroup } from "../slice-20/helpers";
 
 import { chooseOption, expectChosen, expectOptions, optionLabels, optionValues } from "../choose";
 const bar = (page: Page) => page.getByTestId("bar-changes");
@@ -103,7 +104,10 @@ test("S7B-14: “Show what it touched on the canvas” from the system panel, re
   await signInAs(page, "Łukasz");
   // the home page has no panel (F16): model consistency's system line opens the system's panel on a canvas
   await page.goto(`/w/${RETAIL}/p/${SEED_IDS.projCustomer360}`);
-  await page.getByTestId("section-consistency").getByTestId("consistency-line").filter({ hasText: "CRM" }).click();
+  // slice 49 (T6): its group opened first (a Normal group is one line until opened)
+  const crmLine = page.getByTestId("section-consistency").getByTestId("consistency-line").filter({ hasText: "CRM" });
+  await openGroup(page.getByTestId("section-consistency").getByTestId("consistency-group").filter({ has: page.getByTestId("consistency-line").filter({ hasText: "CRM" }) }));
+  await crmLine.click();
   await expect(page.getByTestId("panel-source-system")).toBeVisible();
   const entry = page.getByTestId("import-entry").filter({ hasText: "crm_snapshot_2026-10-20.csv" });
   await entry.getByTestId("button-show-touched").click();

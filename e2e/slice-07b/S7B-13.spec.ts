@@ -7,6 +7,7 @@ import { createProject } from "../../src/domain/commands/project";
 import { CONSISTENCY_TEXT } from "../../src/domain/source-changes/consistency";
 import { expect, test } from "./fixtures";
 import { act, asPerson, crmChanges, RETAIL, SEED_IDS, signInAs, today } from "./helpers";
+import { openGroup } from "../slice-20/helpers";
 
 const HOME = `/w/${RETAIL}/p/${SEED_IDS.projCustomer360}`;
 const section = (page: Page) => page.getByTestId("section-consistency");
@@ -49,6 +50,7 @@ test("S7B-13: each line opens its object on a canvas; live after an action (appr
   await page.goto(HOME);
 
   // a mapping: its panel, the address loses the parameter; approving it makes its type conflict high
+  await openGroup(group(page, "conflicts"));
   await line(page, "conflicts", "customers.email_addr → Customer.email").click();
   await expect(page).toHaveURL(/\/c\/[^?]+$/);
   const panel = page.getByTestId("panel-mapping");
@@ -62,12 +64,14 @@ test("S7B-13: each line opens its object on a canvas; live after an action (appr
   await expect(lines(page, "systems")).toHaveText([`CRM${CONSISTENCY_TEXT.toDecide(8)}`]);
 
   // an attribute without an active source: its row on the canvas
+  await openGroup(group(page, "no_source"));
   await line(page, "no_source", "Customer.created_at").click();
   await expect(page.getByTestId("panel-attribute")).toBeVisible();
   await expect(page.getByTestId("panel-attribute")).toContainText("customers.created_ts");
 
   // a system: its panel; retiring the column that left changes the home
   await page.getByTestId("tab-home").click();
+  await openGroup(group(page, "systems"));
   await line(page, "systems", "CRM").click();
   await expect(page.getByTestId("panel-source-system")).toBeVisible();
   await act(page, "column_left", "dbo.customers.created_ts", "retire", "Retired: kept as historical: dbo.customers.created_ts");
@@ -77,6 +81,7 @@ test("S7B-13: each line opens its object on a canvas; live after an action (appr
   await expect(lines(page, "systems")).toHaveText([`CRM${CONSISTENCY_TEXT.toDecide(7)}`]);
 
   // a requirement: its panel, as the Requirements list opens it
+  await openGroup(group(page, "requirements"));
   await lines(page, "requirements").first().click();
   await expect(page.getByTestId("panel-requirement")).toBeVisible();
 });
@@ -102,6 +107,7 @@ test("S7B-13: a reader sees model consistency and opens its lines", async ({ pag
   await signInAs(page, "Kasia Zielińska");
   await page.goto(HOME);
   await expect(group(page, "review")).toBeVisible();
+  await openGroup(group(page, "review"));
   await line(page, "review", "customers.cust_no").click();
   await expect(page.getByTestId("panel-mapping")).toBeVisible();
 });

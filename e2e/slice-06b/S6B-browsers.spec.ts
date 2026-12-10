@@ -19,7 +19,7 @@ test("S6B browsers: page places and a selection place go back and forward", asyn
   await expectSelected(page, "entity:Customer");
 
   // a page place
-  await page.getByTestId("breadcrumb").filter({ hasText: "Customer 360" }).click();
+  await page.getByTestId("tab-home").click(); // slice 49: the project home's tab, the row has no crumbs
   await expectAt(page, projectPath());
   await backButton(page).click();
   await expect(page.getByTestId("area-canvas")).toHaveAttribute("data-ready", "true");

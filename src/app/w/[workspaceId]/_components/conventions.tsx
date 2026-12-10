@@ -268,7 +268,7 @@ function Row({ c, onRemove, ...p }: ConventionsProps & { c: Classification; onRe
           key={fieldKey(c.id, "definition")}
           version={c.version}
           value={c.definition ?? ""}
-          rows={2}
+          grow
           readOnly={!p.editable}
           placeholder={p.editable ? "What it means, when to use it" : undefined}
           aria-label="Definition"

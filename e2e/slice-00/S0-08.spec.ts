@@ -7,7 +7,9 @@ test("S0-08: of two sessions saving settings from the same version, the second i
   await createFromSwitcher(first.page, "switcher-workspace", "input-new-workspace", "Pricing");
   await expectToast(first.page, "Created the workspace Pricing.");
   await expect(first.page.getByTestId("switcher-workspace")).toHaveText("Pricing");
-  await expect(first.page.getByTestId("switcher-project")).toHaveText("First project");
+  // slice 49 (B8): a new workspace opens its home, whose path ends at the workspace
+  await expect(first.page.getByTestId("page-workspace-home")).toBeVisible();
+  await expect(first.page.getByTestId("switcher-project")).toHaveCount(0);
   const settingsUrl = first.page.url().replace(/\?.*$/, "") + "?tab=settings";
 
   const second = await newSession(browser, "Marek Lis");
