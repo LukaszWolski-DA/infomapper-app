@@ -1368,3 +1368,11 @@ and docs changed after `650dfa4`, so its full run still counts (Łukasz's rule f
 not part of this slice. The annotated tag `slice-49` (object `a1b3dd39524a29cb68bd1777f571054985ba25a5`) is on the merge
 commit into `dev`, `3e44d6ab414488e1ebb2067759158ee6640ae1ee` (PR #135). The branch `slice/49-design-3` is deleted on
 GitHub.
+
+**Note (10 December 2026, `fix/s35-04-compare-scroll`):** `5eb22a3` (the 12 px heads of the Compare dialog and the help
+page's chips) was merged into `dev` without a full run of its own, and it broke S35-04 ("a long list scrolls to its last
+row", four variants; the single-file check on `dev`'s `1a5677e` failed 3 of 3, run 48624327065). The cause: the dialog's
+text inherited a 1.5 line height (19.5 px lines, 18.75 px in the table), so a long list was a fraction of a pixel high;
+the 12 px heads turned the total into a half pixel, and the wheel stopped half a pixel before the end. Fixed by
+`fix/s35-04-compare-scroll`: whole-pixel line heights in the dialog's body (20 px) and its tables (19 px); the spec is
+unchanged.
