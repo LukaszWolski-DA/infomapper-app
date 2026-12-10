@@ -26,6 +26,8 @@ import type { ImportData } from "./import/wizard-model";
 import type { SystemImport } from "./import/system-imports";
 import { indexModel, type ModelIndex } from "./model-index";
 import { OverviewPanel } from "./overview-panel";
+import { usePanelBack } from "./panel-back";
+import { PanelBackCtx } from "./panel-back-buttons";
 import { RelationshipPanel } from "./relationship-panel";
 import { RequirementPanel } from "./requirement-panel";
 import { SelectionPanel } from "./selection-panel";
@@ -194,6 +196,9 @@ export function Inspector({ model, cards, tree, ...rest }: InspectorProps) {
     };
   }, [cards, tree, rest, ix, rx, ui, cardOf, mapColumn, pendingInput, clearPendingInput]);
 
+  // slice 49 (AC-5): the panel's ‹ › history
+  const back = usePanelBack(panel, cards);
+
   const sel = ui.selection;
   /** The panel of a selection, or null while the page does not know its item (or nothing is selected). */
   const panelFor = (sel: Selection): ReactNode => {
@@ -271,12 +276,14 @@ export function Inspector({ model, cards, tree, ...rest }: InspectorProps) {
 
   return (
     <Ctx.Provider value={panel}>
+      <PanelBackCtx.Provider value={back}>
       {/* slice 49 (S49-02): the details panel's density: fields and drop-downs 28 px, segments across, sections with a hairline */}
       <PanelDensity>
         <div className="flex-1 overflow-auto px-4 pb-6 pt-4 text-[13px]" data-testid="inspector-body">
           {body}
         </div>
       </PanelDensity>
+      </PanelBackCtx.Provider>
       {host.elements}
     </Ctx.Provider>
   );

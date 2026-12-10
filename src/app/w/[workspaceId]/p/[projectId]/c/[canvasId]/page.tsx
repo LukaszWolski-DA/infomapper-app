@@ -182,6 +182,10 @@ export default async function CanvasPage({
   // `?req=<id>`: the project home's requirements open this canvas with the requirement's panel (slice 4a)
   const focusRequirementId = typeof query.req === "string" && requirementIndex.byId.has(query.req) ? query.req : null;
   const focusNoteId = typeof query.note === "string" && noteRows.some((n) => n.id === query.note) ? query.note : null;
+  // `?frame=<id>` (slice 49, the details panel's ‹ ›): a frame of this canvas; gone, said as a history place is
+  const frameAsked = typeof query.frame === "string" ? query.frame : null;
+  const focusFrameId = frameAsked && frames.some((f) => f.id === frameAsked) ? frameAsked : null;
+  const frameGone = frameAsked && !focusFrameId ? ({ t: "frame", id: frameAsked } as const) : undefined;
   // `?map=`, `?row=<attribute or column id>`, `?system=` (slice 7b, F15): the project home's model consistency
   const focusSelection = arrivalSelection(query, model, cards);
   // `?entity=`, `?rel=`, `?ext={kind}:{id}` (slice 20, F17, answer 9): the project home's model checks; the card to
@@ -286,7 +290,7 @@ export default async function CanvasPage({
                   dataVault={!!workspace?.dv2_mode}
                 />
               ),
-              openDetails: !!(focusCardId || focusLabelId || focusRequirementId || focusNoteId || focusSelection || checkArrival?.selection),
+              openDetails: !!(focusCardId || focusLabelId || focusRequirementId || focusNoteId || focusFrameId || focusSelection || checkArrival?.selection),
               // `?diag=noviewbar` (measurement build only, slice 6a S6A-09): the page without the bar, to time a switch alone
               viewState: diag.includes("noviewbar") ? undefined : <ViewStateBar editable={editable} live={liveLabel ? { labelName: liveLabel.name } : null} />,
               status: (
@@ -303,7 +307,7 @@ export default async function CanvasPage({
             {query.moved === "1" && <MovedNotice project={view.project.name} canvas={canvas.name} />}
             <RememberLastCanvas projectId={projectId} canvasId={canvasId} />
             {/* selections as places in the browser's history (slice 6b) */}
-            <SelectionHistory key={canvasId} canvasId={canvasId} labelIds={labels.filter((l) => l.deleted_at === null).map((l) => l.id)} arrivalGone={checkArrival?.gone} />
+            <SelectionHistory key={canvasId} canvasId={canvasId} labelIds={labels.filter((l) => l.deleted_at === null).map((l) => l.id)} arrivalGone={checkArrival?.gone ?? frameGone} />
             {/* the measuring hook (slice 4p): e2e dev server and measurement build only */}
             {areTestHooksOn() && <TestHooks indexData={{ model, requirements, requirementLinks }} />}
             {/* an error inside the canvas shows a message in its place; the panels and the top bar keep working (slice 4p) */}
@@ -345,6 +349,7 @@ export default async function CanvasPage({
               focusRequirementId={focusRequirementId}
               centerRequirement={query.from === "catalog"}
               focusNoteId={focusNoteId}
+              focusFrameId={focusFrameId}
               focusSelection={focusSelection ?? checkArrival?.selection}
               focusCenter={checkArrival?.center}
               arrivalShow={arrivalShow}

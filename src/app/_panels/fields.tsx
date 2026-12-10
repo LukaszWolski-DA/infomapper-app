@@ -7,6 +7,7 @@
 // after a refusal; a choice field shows the newest stored value after a refusal (`useChoice`). Fields are keyed by their
 // object and field (`fieldKey`), never by their stored value.
 
+import { PanelBackButtons } from "./panel-back-buttons";
 import { ROW_NAME_WINS, ROW_PHYSICAL } from "@/ui/components/list-row";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type Ref, type TextareaHTMLAttributes } from "react";
 import { buttonVariants } from "@/ui/components/button";
@@ -36,18 +37,14 @@ export const PANEL_TITLE = "mb-1 break-words text-[15px] font-semibold leading-[
  */
 export const Kind = ({ children, action, title, mono }: { children: ReactNode; action?: ReactNode; title?: ReactNode; mono?: boolean }) => (
   <>
-    {action ? (
-      <div className={cn("flex min-w-0 items-center gap-2", title === undefined && "mb-1.5")}>
-        <div className="min-w-0 flex-1 text-small text-im-ink-3" data-kind-line>
-          {children}
-        </div>
-        {action}
-      </div>
-    ) : (
-      <div className={cn("text-small text-im-ink-3", title === undefined && "mb-1.5")} data-kind-line>
+    {/* slice 49 (AC-5): the details panel's ‹ › at the line's right end, after "Show on canvas" (none outside the panel) */}
+    <div className={cn("flex min-w-0 items-center gap-2", title === undefined && "mb-1.5")}>
+      <div className="min-w-0 flex-1 text-small text-im-ink-3" data-kind-line>
         {children}
       </div>
-    )}
+      {action}
+      <PanelBackButtons />
+    </div>
     {title !== undefined && (
       <h2 className={cn(PANEL_TITLE, mono && "font-mono")} data-testid="panel-title">
         {title}

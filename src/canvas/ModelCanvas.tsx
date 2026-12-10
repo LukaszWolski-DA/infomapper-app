@@ -208,6 +208,8 @@ export interface ModelCanvasProps {
   centerRequirement?: boolean;
   /** A note asked for on arrival (the project home's open notes, slice 3a): selected and in view. */
   focusNoteId?: string | null;
+  /** Slice 49 (AC-5): `?frame=<id>`, the details panel's ‹ › to a frame on this canvas: selected and centred. */
+  focusFrameId?: string | null;
   /**
    * `?map=`, `?row=`, `?system=` (slice 7b, F15; the project home's model consistency): a mapping, a row (or the
    * element when its card is not here) or a source system, selected on arrival; a mapping and a row are brought into
@@ -362,6 +364,7 @@ export function ModelCanvas({
   focusRequirementId,
   centerRequirement,
   focusNoteId,
+  focusFrameId,
   focusSelection,
   focusCenter,
   arrivalShow,
@@ -1933,6 +1936,19 @@ export function ModelCanvas({
     const next = fromKeys(selection.keys, boxes().filter((b) => !b.hidden));
     if (next?.t !== "multi" || next.keys.length !== selection.keys.length) select(next);
   }, [itemIds, selection, select, boxes]);
+
+  // A frame asked for on arrival (slice 49, the details panel's ‹ ›): selected and centred at the view's zoom.
+  const focusedFrame = useRef(false);
+  useEffect(() => {
+    if (!ready || !focusFrameId || focusedFrame.current || !arrivalInAddress()) return;
+    focusedFrame.current = true;
+    const f = frameRectsNow().find((x) => x.f.id === focusFrameId);
+    if (f) {
+      select({ t: "frame", id: focusFrameId });
+      centerOnRect(f.r);
+    }
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [ready, focusFrameId, select, frameRectsNow, centerOnRect]);
 
   // A note asked for on arrival (the project home): selected and in view, at 100 % (prototype data-hnote).
   const focusedNote = useRef(false);

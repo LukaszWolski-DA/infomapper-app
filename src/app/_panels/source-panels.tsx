@@ -299,9 +299,11 @@ export function SourceColumnPanel({ column: c }: { column: SourceColumn }) {
     <div data-testid="panel-source-column">
       <Kind action={<ShowOnCanvas target={{ t: "column", id: c.id }} />} title={c.name} mono>
         Column of{" "}
+        {/* slice 49: beside the panel's ‹ › the chip gives way (its full name in its title and on the line below) */}
         <button
           type="button"
-          className="rounded-md bg-im-physical-soft px-1.5 py-px font-mono text-im-physical"
+          title={table.name}
+          className="inline-block max-w-full truncate rounded-md bg-im-physical-soft px-1.5 py-px align-bottom font-mono text-im-physical"
           onClick={() => p.goTable(table.id)}
         >
           {table.name}
