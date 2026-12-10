@@ -1095,3 +1095,63 @@ box after InfoCube's, beside it); S25-03, S25-07 (`path-trail`); S39-05 (the wor
    moved Focus into "More" (595 px): "+{n}" is now rarely seen at common widths (S6A-06, S6A-08).
 4. **T6's shut groups** hide lines that seven specs click, and add buttons to a section S7B-15 checked had none.
 5. **The thumbnail rule** changes what S12B-08 read: the two projects no longer share one drawing.
+
+### Łukasz's decision on step 5 (10 December 2026)
+
+Step 5 is accepted.
+
+## 19. Step 6: Back in the details panel (10 December 2026)
+
+**What changed (S49-05, AC-5, Q8, B9)**
+- **The buttons:** ‹ and › at the right end of the panel's kind line, after "Show on canvas" (`PanelBackButtons`,
+  `src/app/_panels/panel-back-buttons.tsx`, drawn by `Kind` only inside the details panel; 24 px icon buttons). Greyed
+  when there is nowhere to go ("Back: nothing selected before", "Forward: nothing to go forward to"); else "Back to
+  {name}" / "Forward to {name}", with " (on {canvas})" when it opens another canvas. Shown in every panel, the Overview
+  (nothing selected) too.
+- **The history** (`src/ui/panel-back.ts`, pure, unit tests): a step is `{ canvasId, target, name }`, the target the
+  object itself (a card or a row recorded as its entity, table, attribute or column; mappings, relationships,
+  requirements, labels, source systems, frames, notes, InfoCube's dimensional mappings as themselves); at most 50; a new
+  selection after going back drops the forward steps; the same object again, or seen on another canvas, is no step
+  (the step takes that canvas); several items, a bundle and nothing selected are none; deleted objects are skipped.
+  Kept in localStorage `infomapper:panel-back:{workspace}:{person}`, read after hydration, never sent to the server, not
+  written in the example's window.
+- **Going** (`usePanelBack`, `src/app/_panels/panel-back.tsx`, in `Inspector`): the step's own canvas while it still
+  shows the object, else this canvas when it does, else the one that shows it best (`bestCanvas`); an object on no canvas
+  opens its panel here. On this canvas as a click (`ui.show`; a frame or a note by `ui.showPlace`); on another canvas,
+  or another project's, `leaveForJump` and slice 47's arrival addresses, with "Switched to the project …".
+- **A frame's arrival** `?frame=<id>` (`focusFrameId`, `ModelCanvas`): selected and centred at the view's zoom; a gone
+  frame is said as a history place ("That frame is no longer on this canvas.").
+- **B9:** `SelectionHistory` marks the selection a traversal applies (`src/canvas/selection-origin.ts`) and the panel
+  records nothing for it; a ‹ on this canvas is a selection and so a place of the browser's history; a ‹ to another
+  canvas opens a page, which the browser's Back leaves. Back and Forward above the canvas are unchanged.
+- **A column's panel:** the table's chip in "Column of {table}" shrinks with an ellipsis beside the buttons (its full name
+  in its title and on the line below); ui:check found it under "Show on canvas" otherwise.
+
+**Screens** (`.data/ui-check/slice-49-back/`, the demo at 1,440 px, light; the title drawn as a box, since a screenshot
+holds no native tooltip): `2-header-back-tooltip.png` ("Back to Customer"), `3-header-back-elsewhere.png` ("Back to
+Order Line (on Order lines & products)"), `4-before-switch.png` and `5-after-switch.png` (‹ opened "Order lines &
+products" with Order Line selected and centred; › "Forward to Customer (on Customer & orders)").
+
+**ui:check** (`s49-step6`, `s49-step6b`: the canvas and every panel screen, 1,280 / 1,440 / 1,920 px, light and dark): 0
+overlaps, spills, words run together, past the edge or cut text after the chip's fix; the small targets are spaced.
+
+**Specs:** S49-05 (three tests: one canvas with the tooltips, greyed buttons, forward dropped, the same object again, a
+reload and a deleted object; another canvas with the object selected and in view and B9 both ways; a frame on another
+canvas by `?frame=` and another person's empty history). The selection history's, slice 47's and the panels' specs pass
+unchanged (56 run locally).
+
+**Full run** https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48528317222 on `5ecb5c4`, twenty parts,
+about 19 minutes: **1,202 passed, 0 failed, 0 flaky, 17 skipped**. Parts (minutes, heap peak MB): 1 9.3 / 1,431; 2 8.3 /
+**1,701**; 3 4.2 / 1,054; 4 7.7 / 1,210; 5 11.2 / 1,414; 6 5.2 / 1,504; 7 3.6 / 878; 8 6.4 / 1,417; 9 2.5 / 1,067; 10
+6.5 / 1,475; 11 6.5 / 1,198; 12 7.1 / 1,299; 13 5.1 / 979; 14 3.1 / 1,305; 15 4.1 / 1,417; 16 8.1 / 1,269; 17 6.5 /
+1,275; 18 7.2 / 1,297; 19 3.1 / 864; 20 7.0 / 1,397; no restart. Part 2 passed 1,700 MB once (1,326 in step 5's run):
+by the heap rules it is cut after a second run in a row above 1,700 MB.
+
+**Where step 1 was wrong or incomplete**
+1. **"The panel has no header"** (Q8's facts) was true before step 3; the buttons went into the kind line as step 3's
+   proposal 1 said, the only header the panel has.
+2. **A card placed from the tree** is selected before the page knows the card: the step is recorded once the card
+   arrives (by the object, not the selection), or such a selection was lost.
+3. **The browser's Back restores a selection without a panel step** (B9), so after it the panel's ‹ may name a step
+   older than what is shown. This is B9 as decided; S49-05 shows it.
+4. **The column panel's chip** had no room beside the buttons (above).
