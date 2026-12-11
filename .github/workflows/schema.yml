@@ -106,6 +106,12 @@ jobs:
       # chore/e2e-browser-fonts: the browser's system packages (fonts among them) from an Ubuntu mirror that was out of
       # step with its index on ubuntu-latest's new images ("fonts-freefont-ttf has no installation candidate"); the job is
       # pinned to ubuntu-24.04 and the install refreshes the index and tries again before it fails
+      # chore/e2e-chromium-install (11 December 2026): `playwright install --with-deps` runs apt-get update, which failed
+      # on four e2e parts in one evening because the runner image's own Microsoft apt source (packages.microsoft.com)
+      # answered 403 ("… is no longer signed."); Ubuntu's mirrors answered and Playwright's browser download never began.
+      # Nothing here installs from that source, so it is dropped before the install.
+      - name: Drop the runner image's Microsoft apt source
+        run: grep -lr "packages.microsoft.com" /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -fv
       - name: Install Chromium with its system packages
         run: |
           for try in 1 2 3; do
