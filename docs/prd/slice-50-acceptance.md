@@ -514,3 +514,13 @@ with «Help 2b» on C and D; 30 places, their words, the two new kinds on their 
 sections, figures, «Help 2b», the app's words, a related link), `S50-02` (the eight places in one example window),
 `S50-03` (the story read-only, nothing written), `S50-04` (M3's Compare: 9 lines and the filter; A3's four systems; A2's
 five projects); S50-05 is the help test and the full run. `e2e/slice-48/S48-03` counts 30 and 67, «Help 2b».
+
+**Runs (step 3):** lint, typecheck and `npm test` (3,122 passed) pass. The help specs on the laptop (`npm run e2e --
+e2e/slice-48 e2e/slice-50`): 43 passed, 1 skipped, 1 failed: S48-01 as Marek Lis, whose first page answered 500 («SyntaxError:
+Unexpected end of JSON input» on the server, a read of the reseeded e2e file); the single-file check in CI,
+[run 48788412586](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48788412586) on `dcde08c`, passed it three
+rounds out of three: a flake of the reseed, not the slice. `npm run ui:check -- --label s50-step3 --only
+help-b-term,example-system,example-column --widths 1440 --themes light,dark` (three new screens in `scripts/ui-check.ts`:
+B3 with its figure, FLEET's panel by `?system=`, CUSTOMER.CUST_NO by `?row=`): no overlaps, spills, run-together words,
+controls past the edge or cut text, **no text under 12 px**; targets under 24 px 6 and 3, all spaced (the change card's
+label, «1 resolved change», «Edit the list…», the table chip: existing controls).
