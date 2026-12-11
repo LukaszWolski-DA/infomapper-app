@@ -179,13 +179,13 @@ function Picker({ options }: { options: PickOptions }) {
               >
                 {multi && (
                   <span
-                    className={`grid size-3.5 flex-none place-items-center rounded-[3px] text-[11px] leading-none text-white ${on ? "bg-im-logical" : "shadow-[0_0_0_1.5px_var(--im-ink-3)]"}`}
+                    className={`grid size-3.5 flex-none place-items-center rounded-[3px] text-[12px] leading-none text-white ${on ? "bg-im-logical" : "shadow-[0_0_0_1.5px_var(--im-ink-3)]"}`}
                   >
                     {on ? "✓" : ""}
                   </span>
                 )}
                 {it.color && <span className="size-2.5 flex-none rounded-[3px]" style={{ background: it.color }} />}
-                {it.key && <span className="flex-none font-mono text-[11.5px] text-im-ink-3">{it.key}</span>}
+                {it.key && <span className="flex-none font-mono text-[12px] text-im-ink-3">{it.key}</span>}
                 <span className="min-w-0 flex-auto truncate">{it.label}</span>
               </button>
             );

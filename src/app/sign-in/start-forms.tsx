@@ -127,7 +127,7 @@ export function SignInSteps({ next }: { next: string | null }) {
                   onClick={() => setChosen(o)}
                 >
                   <span className="font-medium">{o.name}</span>
-                  <kbd className="text-[11px] font-normal text-im-ink-3">{workspacesHint(o)}</kbd>
+                  <kbd className="text-[12px] font-normal text-im-ink-3">{workspacesHint(o)}</kbd>
                 </button>
               </li>
             ))}

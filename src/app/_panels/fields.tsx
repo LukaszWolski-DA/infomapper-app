@@ -917,7 +917,7 @@ export function Fold({ title, count, children, testId, openOn, flash, sectionRef
               // slice 49 (S49-02): the count as a chip
               <Chip className="h-[20px] px-1.5 tabular-nums" data-testid="fold-count">{count}</Chip>
             ) : (
-              <span className="text-[11.5px] font-normal text-im-ink-3">{count}</span>
+              <span className="text-[12px] font-normal text-im-ink-3">{count}</span>
             ))}
         </button>
         {help && <HelpTerm term={help} label={title} />}

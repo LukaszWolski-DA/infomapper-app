@@ -825,6 +825,10 @@ visual polish may improve, behaviour may not change without a decision.
   constants exported by `src/ui` are the shared look; `min-h-target` is allowed. Since slice 38 it has no exception (`EXCEPTIONS` is
   empty) and its "to convert" list is empty. **A new control** takes a component or its variants; a look
   that does not exist yet goes into `src/ui/components` (layout classes, width and margin, stay at the call).
+- **The type guard** (fix/12px-rest, D-102's note): `tests/text-size-guard.test.ts` (rules in `tests/lib/text-size.ts`)
+  fails a `.tsx`, `.ts` or `.css` file of `src` that sets a text size under 12 px (`text-[…]`, `fontSize`, `font-size`,
+  `--text-…`), except its `EXCEPTIONS` (the grip, React Flow's attribution, what scales with the canvas's zoom, the
+  document's legend), each with its reason. **A later small text on the canvas's cards** is named there.
 - **The check script** `npm run ui:check -- --label <name>` (`scripts/ui-check.ts`, pure rules in
   `scripts/lib/ui-check-rules.ts`, `tests/ui-check-rules.test.ts`): its own dev server on 127.0.0.1:3400
   (`.next-ui-check`) and its own data file, `.data/ui-check-db.json`, reset from the demo with long names on every run

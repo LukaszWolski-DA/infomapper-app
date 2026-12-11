@@ -67,7 +67,7 @@ export function CreateDimensionDialog({ entityId, onClose }: { entityId: Uuid; o
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="gap-0 border-im-line bg-im-surface text-[13px] text-im-ink" data-testid="dialog-create-dimension">
-        <div className="mb-1.5 flex items-center gap-1 text-[11.5px] text-im-ink-3">
+        <div className="mb-1.5 flex items-center gap-1 text-[12px] text-im-ink-3">
           {ix.conceptName.get(e.concept_id) ?? ""} · <CubeIcon /> InfoCube
         </div>
         <DialogTitle className="text-base font-semibold">Create a dimension from {e.name}</DialogTitle>
@@ -98,7 +98,7 @@ export function CreateDimensionDialog({ entityId, onClose }: { entityId: Uuid; o
                   }}
                 />
                 <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                <span className="whitespace-nowrap text-[11.5px] text-im-ink-3">
+                <span className="whitespace-nowrap text-[12px] text-im-ink-3">
                   {typeWord(a)}
                   {a.is_primary_key ? " · PK" : ""}
                 </span>

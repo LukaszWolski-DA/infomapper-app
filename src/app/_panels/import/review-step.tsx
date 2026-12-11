@@ -39,13 +39,13 @@ const TAG: Record<string, string> = {
 const WORD: Record<string, string> = { new: "new", changed: "changed", missing: "missing", rename: "renamed", back: "back", unchanged: "same", still_missing: "missing" };
 
 const Tag = ({ status, children }: { status: string; children?: string }) => (
-  <span className={`inline-flex h-[18px] items-center whitespace-nowrap rounded px-1.5 text-[11px] font-medium ${TAG[status] ?? TAG.unchanged}`}>{children ?? WORD[status] ?? status}</span>
+  <span className={`inline-flex h-[18px] items-center whitespace-nowrap rounded px-1.5 text-[12px] font-medium ${TAG[status] ?? TAG.unchanged}`}>{children ?? WORD[status] ?? status}</span>
 );
 const Arrow = () => <span className="mx-1 text-im-ink-3">→</span>;
-const Key = ({ children }: { children: string }) => <span className="rounded-[3px] bg-im-physical-soft px-1 font-mono text-[10px] text-im-physical">{children}</span>;
+const Key = ({ children }: { children: string }) => <span className="rounded-[3px] bg-im-physical-soft px-1 font-mono text-[12px] text-im-physical">{children}</span>;
 const rowClass = "grid grid-cols-[86px_minmax(130px,1fr)] gap-x-3 gap-y-1 border-t border-im-line px-3 py-[7px] md:grid-cols-[86px_minmax(130px,1fr)_minmax(160px,1.3fr)_minmax(180px,1.6fr)]";
 const callout = "my-3 rounded-r-md border-l-[3px] px-3 py-2";
-const chip = "mr-1 inline-block rounded-[10px] bg-im-physical-soft px-1.5 text-[11.5px] text-im-physical";
+const chip = "mr-1 inline-block rounded-[10px] bg-im-physical-soft px-1.5 text-[12px] text-im-physical";
 
 /** A classification as a chip (prototype `classChips`); a Data Vault one marked, and hidden with the mode off (P5). */
 function ClassChip({ c, dataVault }: { c: Classification | undefined; dataVault: boolean }) {
@@ -58,7 +58,7 @@ function ClassChip({ c, dataVault }: { c: Classification | undefined; dataVault:
           <span className={`${chip} opacity-80`} data-testid="chip-data-vault">
             Data Vault 2.0
           </span>
-          {!dataVault && <span className="text-[11.5px] text-im-ink-3">hidden while Data Vault 2.0 mode is off</span>}
+          {!dataVault && <span className="text-[12px] text-im-ink-3">hidden while Data Vault 2.0 mode is off</span>}
         </>
       )}
     </span>
@@ -179,7 +179,7 @@ export function ReviewStep({
               <>
                 ;{" "}
                 {l.requirementKeys.map((k) => (
-                  <span key={k} className="mr-1 rounded bg-im-req-soft px-1.5 text-[11px] font-medium text-im-req-ink" data-testid="review-requirement">
+                  <span key={k} className="mr-1 rounded bg-im-req-soft px-1.5 text-[12px] font-medium text-im-req-ink" data-testid="review-requirement">
                     {k}
                   </span>
                 ))}
@@ -282,7 +282,7 @@ export function ReviewStep({
           <ul>
             {coverage.map((d) => (
               <li key={d.requirement.id} className="flex flex-wrap items-baseline gap-x-2.5 py-1" data-testid="coverage-change">
-                <span className="rounded bg-im-req-soft px-1.5 text-[11px] font-medium text-im-req-ink">{d.requirement.key}</span>
+                <span className="rounded bg-im-req-soft px-1.5 text-[12px] font-medium text-im-req-ink">{d.requirement.key}</span>
                 <span>{requirementName.get(d.requirement.id) ?? d.requirement.name}</span>
                 <span className="font-mono">{coverageChangeText(d)}</span>
                 {d.why.length > 0 && <span className="text-xs text-im-ink-2">{d.why.join("; ")}</span>}
@@ -333,7 +333,7 @@ export function ReviewStep({
             <header className="flex flex-wrap items-center gap-2 bg-im-panel px-3 py-2">
               <Tag status={t.status}>{header}</Tag>
               <span className="font-mono font-semibold">{name}</span>
-              {t.file?.objectType === "file" && <span className="rounded-[10px] bg-im-hover px-1.5 text-[11.5px] text-im-ink-2">{t.file.fileFormat ?? ""} file</span>}
+              {t.file?.objectType === "file" && <span className="rounded-[10px] bg-im-hover px-1.5 text-[12px] text-im-ink-2">{t.file.fileFormat ?? ""} file</span>}
               {t.file?.comment && t.status === "new" && <span className="text-im-ink-3">{t.file.comment}</span>}
               <span className="ml-auto text-xs text-im-ink-3">
                 {t.status === "new" ? plural(t.columns.length, "column") : t.rows ? `rows ${t.rows.before?.toLocaleString("en-GB") ?? "–"} → ${t.rows.after.toLocaleString("en-GB")}` : ""}
