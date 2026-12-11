@@ -31,6 +31,20 @@ export const EXAMPLE_BASELINE = {
 /** When Alex made the two changes after the sign-off. */
 export const EXAMPLE_CHANGED_AT = "2026-12-09T09:00:00.000Z";
 
+/**
+ * Chapter B's story (slice 50, D-B3 as extended): what came before the sign-off (BOOKING's and FLEET's first imports with
+ * the rows, `EXAMPLE_AT`; the new systems WEATHER and DOCK_FEED, GPS data and the notes) and after it (the re-imports of 9
+ * December and Alex's retirement of BIKE.PURCHASED). Times in UTC; the sign-off is 12:00 UTC (13:00 in Warsaw).
+ */
+export const EXAMPLE_SOURCES_AT = {
+  weather: "2026-12-08T11:00:00.000Z",
+  dockFeed: "2026-12-08T11:15:00.000Z",
+  notes: "2026-12-08T11:30:00.000Z",
+  bookingReimport: "2026-12-09T10:00:00.000Z",
+  fleetReimport: "2026-12-09T10:30:00.000Z",
+  retired: "2026-12-09T11:00:00.000Z",
+} as const;
+
 /** The example's two made-up people (round H5.10; Łukasz's answer 5): Alex writes the model, Sam approves it. */
 export const EXAMPLE_PEOPLE = {
   alex: { id: exampleId("user:alex"), email: "alex.modeller@example.com", display_name: "Alex Modeller" },
@@ -38,9 +52,9 @@ export const EXAMPLE_PEOPLE = {
 } as const;
 
 /** The example's projects (H5.7: one "Learn: …" project per chapter) and canvases, by key. */
-export const EXAMPLE_PROJECTS = ["a", "c", "d", "g"] as const;
+export const EXAMPLE_PROJECTS = ["a", "b", "c", "d", "g"] as const;
 export type ExampleProject = (typeof EXAMPLE_PROJECTS)[number];
-export const EXAMPLE_CANVASES = ["overview", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown"] as const;
+export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown"] as const;
 export type ExampleCanvas = (typeof EXAMPLE_CANVASES)[number];
 
 export const EXAMPLE_IDS = {
