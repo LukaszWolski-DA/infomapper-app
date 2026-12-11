@@ -1,7 +1,8 @@
 // The help's topics (slice 48, Help 1; D-100; fix/help-1-content): the 22 active topics as Łukasz accepted them in
 // `docs/prd/help-1-topics-v2.md` (10 December 2026), word for word but where the app says otherwise (the app wins; every
 // change is listed in `docs/prd/fix-help-1-content-acceptance.md`), chapter B's 8 (slice 50, Help 2a) and chapter C's 11
-// (slice 51, Help 2b; `docs/prd/help-2b-topics.md`, the changes in `slice-51-acceptance.md`), and the 56 topics still to
+// (slice 51, Help 2b; `docs/prd/help-2b-topics.md`, the changes in `slice-51-acceptance.md`), chapter D's 5 (slice 52,
+// Help 2c; `docs/prd/help-2c-topics.md`, the changes in `slice-52-acceptance.md`), and the 51 topics still to
 // come with the help slice that brings them. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
 // escaped, as every text of the app. Pure.
 //
@@ -602,7 +603,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     related: [
       { topic: "b_systems", why: "a table's and a column's panel" },
-      { soon: "Notes on a mapping", why: "where a mapping's reasoning goes" },
+      { topic: "d_notes", why: "where a mapping's reasoning goes" },
       { topic: "b_states", why: "why a column is not needed" },
     ],
     open: { canvas: "notes", select: { t: "column", key: "column:rental.STATUS_CD" } },
@@ -782,7 +783,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "keys", why: "the key flags" },
       { topic: "direct", why: "the type check on a mapping" },
-      { soon: "The type check", why: "how a column's type is compared" },
+      { topic: "d_typecheck", why: "how a column's type is compared" },
       { topic: "c_copy", why: "a type that follows its original" },
       { topic: "c_conventions", why: "names with units" },
     ],
@@ -1216,7 +1217,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "transform", why: "when the value changes on the way" },
       { topic: "inputs", why: "one dimensional attribute from many" },
       { topic: "m_foureyes", why: "who may approve" },
-      { soon: "Statuses", why: "Draft, In review, Approved" },
+      { topic: "d_statuses", why: "Draft, In review, Approved" },
     ],
     open: { canvas: "direct", select: { t: "map", key: "mapping:customer.EMAIL>customer.email" } },
   },
@@ -1265,10 +1266,64 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "direct", why: "one value, unchanged" },
       { topic: "inputs", why: "one attribute from many" },
-      { soon: "Statuses", why: "Draft, In review, Approved" },
+      { topic: "d_statuses", why: "Draft, In review, Approved" },
       { topic: "m_foureyes", why: "who may approve a rule" },
     ],
     open: { canvas: "transform", select: { t: "map", key: "mapping:rental.STATUS_CD>rental.status" } },
+  },
+  // slice 52 (Help 2c): `docs/prd/help-2c-topics.md` as Łukasz accepted it, with the app's words where they differ
+  // (`docs/prd/slice-52-acceptance.md`, §2 and §8)
+  {
+    id: "d_combined",
+    chapter: "D",
+    kind: "term",
+    title: "A combined mapping at the logical level",
+    short: "One mapping that reads several source columns and builds one attribute's value from them with a rule; on the canvas its lines meet in an ƒ node. The opposite of two separate mappings, which are two alternative sources for the same attribute.",
+    problem:
+      "\"This attribute comes from these two columns\" can mean two very different things. Either every value is built from both columns of the same row (a full name, a point from a latitude and a longitude, an amount in a currency): one combined mapping with a rule. Or the value comes from one column or the other, row by row or system by system (a station code delivered by the booking system and by the dock feed): two separate mappings, each a source of its own. Mix them up and the developer builds the wrong thing: a join where a union was meant, or two loads that overwrite each other.",
+    callout: { label: "Rule of thumb.", text: "Does one value need both columns? One combined mapping with a rule. Can each column give the value alone? Separate mappings, and a Note on which one wins." },
+    how: [
+      {
+        text: "Drag a second column onto an attribute that already has a mapping. A choice opens: «{attribute} already has a mapping. Map {column} as:» ↑ ↓ choose, Enter confirms, Esc cancels.",
+        items: ["`Separate mapping (alternative source)`", "`Add to mapping {inputs}`"],
+      },
+      "For a mapping without a rule, `Add to mapping …` opens the mapping's panel with the column waiting under `Inputs` («not saved yet») and the note «A mapping with more than one input needs a transformation rule. Write it: it is saved with the input when you leave the field, or with Save.» Write the rule; the input is saved with it. A mapping that has a rule takes the input at once.",
+      "Or in the mapping's panel: `Add an input…` under `Inputs`. Click an input's name to put it into the rule; ↑ ↓ change the order.",
+      "Two separate mappings that should be one: in one of them, `Merge mappings…`, tick the others, write the `Transformation rule of the merged mapping`, `Merge`. The merged mapping is a Transformation and goes `In review`; it keeps the Note of the mapping you merge from (the one whose panel is open), and the others' labels and requirement links move to it.",
+      "A combined mapping that should be several: `Split into separate mappings`. Each input becomes a Direct copy of its own and the rule is dropped: the first keeps the mapping and its Note, the others start as `Draft`.",
+      "The same actions are on a mapping line's menu on the canvas (right-click): `Edit transformation rule…`, `Split into separate mappings`, `Merge mappings…`.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Combined mapping, STATION_STATUS.LAT → Station.geo_point selected." },
+      { do: "Read `Other sources for geo_point`.", see: "One more: STATION_STATUS.LON, `Draft`. Two separate mappings into one attribute: two alternative sources, which is not what Alex means." },
+      { do: "Read the Note.", see: "«First try. LAT and LON are two halves of one point: merge them into one transformation once the dock feed's coordinate system is confirmed.» The plan, written where the next reader looks." },
+      { do: "Open the canvas Topic: Informative entity and click the lines into City Mobility Report.avg_bikes_docked.", see: "One mapping: the three lines from STATION_STATUS's STATION_CD, TS and BIKES_DOCKED meet in an ƒ node, one line goes on. Its panel: `Inputs` 3, `Transformation`, ⟦Average of BIKES_DOCKED over the month's STATION_STATUS rows whose STATION_CD is the station's code.⟧" },
+      { do: "Read its trace at the top of the panel.", see: "«3 inputs» over the three column names, → City Mobility Report, avg_bikes_docked." },
+      { do: "Compare with Rental.status on the canvas Topic: Transformation.", see: "Four inputs from two tables, RENTAL and CODE, in one combined mapping: one value needs all four." },
+    ],
+    rules: [
+      { when: "A mapping gets a second input", what: "It needs a rule: «A mapping with more than one input needs a transformation rule.»" },
+      { when: "`Direct copy` with more than one input", what: "Refused: «A direct copy reads exactly one column. With more inputs it is a transformation.»" },
+      { when: "You remove the last input", what: "Refused: «A mapping reads at least one column. Delete the mapping instead.»" },
+      { when: "A column that is already an input is added again", what: "Refused: «This column is already an input of the mapping.»" },
+      { when: "`Merge`", what: "One mapping: a Transformation with the rule, `In review` whatever the statuses were; inputs in order, each column once; the Note of the mapping you merge from; labels and requirement links moved; one undo step. «Merged {n} mappings into one transformation.»" },
+      { when: "`Split`", what: "One Direct copy per input, without the rule; the first keeps the mapping (an approved one goes back to review), the others are `Draft`. «Split into {n} separate mappings.»" },
+      { when: "A combined mapping's inputs change", what: "An approved one goes back to review (An approved mapping sent back to review)" },
+      { when: "A combined mapping is drawn", what: "Its lines meet in an ƒ node; its status's dash is on all its lines" },
+    ],
+    notes: [
+      { title: "Two separate mappings where one value needs both columns.", text: "Two direct copies of LAT and LON into one point load two half-values. Merge them with a rule." },
+      { title: "One combined mapping where either column alone would do.", text: "⟦COALESCE(CRM_EMAIL, WEB_EMAIL)⟧ is right when one row has both; when the two come from different systems row by row, keep separate mappings and say in a Note which wins." },
+      { title: "A column read by the rule but not listed under `Inputs`.", text: "Lineage and impact analysis miss it." },
+      { title: "Merging and forgetting the order.", text: "The rule names the columns; the order under `Inputs` is the order a reader meets them. Keep them the same." },
+    ],
+    related: [
+      { topic: "inputs", why: "the same idea from the logical model into a dimension" },
+      { topic: "transform", why: "the rule" },
+      { topic: "d_statuses", why: "a merge goes to review" },
+      { topic: "d_notes", why: "why not merged yet" },
+    ],
+    open: { canvas: "combined", select: { t: "map", key: "mapping:station_status.LAT>station.geo_point" } },
   },
   {
     id: "inputs",
@@ -1314,6 +1369,244 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     open: { canvas: "inputs", select: { t: "cmap", key: "infocube:cube-mapping:customer.full_name" } },
   },
 
+  {
+    id: "d_statuses",
+    chapter: "D",
+    kind: "term",
+    title: "Statuses",
+    short: "Every mapping is Draft, In review or Approved. The status says how far you can trust it: being written, waiting for a check, or agreed and ready to build.",
+    problem:
+      "A model is never finished all at once. Developers need to know which mappings they can build now, a reviewer which ones wait for them, and a document for the business which ones are agreed. Without a status, every mapping looks equally final and the half-written ones reach production.",
+    callout: { label: "Rule of thumb.", text: "`Draft` while you write; `In review` when you would let someone else check it; `Approved` only by the person who checked it. Only `Approved` counts for coverage." },
+    how: [
+      "A new mapping starts as `Draft` (a drop on the canvas, `Add a source column`, a change's `Map to an attribute…`).",
+      "Select it; under `Status`, choose `In review` when it is ready (or right-click its line: `Draft`, `In review`, `Approved`). Tell your reviewer.",
+      "The reviewer chooses `Approved`. Owners, Admins, Modelers and Reviewers may set a status; a Reader may not.",
+      "The panel then shows «Approved by {person} · {date}». Leaving `Approved` clears it.",
+      "Watch the canvas: a `Draft` line is dashed, an `In review` line dash-dotted, an `Approved` line solid. The colour is the type check's (orange with a type problem), not the status's.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Statuses, CUSTOMER.EMAIL → Customer.email selected: `Approved`, «Approved by Sam Reviewer · 2026-12-08», a solid line." },
+      { do: "Click the line from CUSTOMER.PHONE.", see: "`In review`, dash-dotted: Alex added it after the sign-off; it waits for Sam." },
+      { do: "Click a line from STATION_STATUS to Station.geo_point.", see: "`Draft`, dashed (and orange: a type problem, see The type check). Alex's first try; nobody is asked to check it yet." },
+      { do: "Read the status bar.", see: "«Mappings 45, drafts 2»." },
+      { do: "Select Customer, then Customer.phone.", see: "Under `Comes from`, CUSTOMER.PHONE with «In review» beside it." },
+    ],
+    rules: [
+      { when: "A mapping is created", what: "`Draft`" },
+      { when: "Someone sets `Approved`", what: "Records who and when: «Approved by {person} · {date}» in every panel that shows it" },
+      { when: "Four-eyes is on and the last author approves", what: "Refused: «Four-eyes is on: someone else has to approve your change.»" },
+      { when: "An approved mapping's inputs, kind or rule change", what: "Back to `In review` (An approved mapping sent back to review)" },
+      { when: "`Approved` is left", what: "Who and when are cleared; a stored reason too" },
+      { when: "A requirement's coverage is counted", what: "Only `Approved` mappings whose type check passes and whose columns are still in the source count" },
+      { when: "A document is made", what: "The section's `Mappings included`: `All` (drafts marked), `Not drafts` or `Approved`" },
+      { when: "A Reader opens the panel", what: "The `Status` segments are read-only" },
+    ],
+    notes: [
+      { title: "Approving your own work to get it off the list.", text: "Approved should mean \"checked by someone else\"; Four-eyes approval makes the app hold you to it." },
+      { title: "Leaving finished mappings in `Draft`.", text: "Nobody is asked to review a draft, and a document set to `Not drafts` leaves it out." },
+      { title: "Reading the colour as the status.", text: "An orange line is a type problem; the dash tells the status." },
+      { title: "Approving with a red type check.", text: "The app lets you, but coverage does not count it («type conflict»)." },
+    ],
+    related: [
+      { topic: "m_foureyes", why: "who may approve" },
+      { topic: "d_sentback", why: "when an approval is lost" },
+      { topic: "d_typecheck", why: "why approved is not yet covered" },
+      { topic: "m_baselines", why: "what was approved at a sign-off" },
+    ],
+    open: { canvas: "statuses", select: { t: "map", key: "mapping:customer.EMAIL>customer.email" } },
+  },
+  {
+    id: "d_typecheck",
+    chapter: "D",
+    kind: "term",
+    title: "The type check",
+    short: "For every mapping the app compares each source column's type with the attribute's and says in one line whether the values fit, or why they do not.",
+    problem:
+      "A column of varchar(200) into an attribute of string(120) loses text; a decimal(12,4) into decimal(8,2) loses digits; a timestamp into a date loses the time. In the warehouse these show up as truncated names and rounding errors months later, after the load is built. The model knows both types; checking them costs nothing now.",
+    callout: { label: "Rule of thumb.", text: "A red check is a question to answer before review: change the attribute's type, or say in a transformation rule how the value is converted." },
+    how: [
+      "Select a mapping. Under the trace, one line: green when it fits («varchar(120) fits string(120).»), orange when it does not, with the reason.",
+      "In `Inputs`, each column shows its type; an input that does not fit has it in orange, its reason as the tooltip.",
+      {
+        text: "Fix it one of three ways:",
+        items: [
+          "change the attribute's `Data type` (and its length or precision) in the attribute's panel;",
+          "choose `Transformation` and write the rule that converts («The transformation rule handles the conversion.»);",
+          "or map another column.",
+        ],
+      },
+      "Watch the canvas: a mapping with a type problem draws an orange line with a \"!\" chip, and a row's dot turns orange; the status bar counts `Type problems`; the project home's `Model consistency` lists it under «Type conflicts», e.g. «Draft: numeric(9,6) into geography».",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Type check, STATION_STATUS.LAT → Station.geo_point selected: orange, «numeric(9,6) does not fit geography. Add a transformation rule or change the attribute's data type.»" },
+      { do: "Read the status bar.", see: "«Type problems 2»: LAT and LON." },
+      { do: "Click the line from STATION.STATION_CD to Station.station_code.", see: "«varchar(6) fits string(6).» Same length, a direct copy, green." },
+      { do: "Select Station.geo_point.", see: "Its `Data type`: `custom`, ⟦geography⟧. Two columns of numbers do not fit a point; a rule building the point from both would (A combined mapping at the logical level)." },
+      { do: "Open the canvas Topic: Direct copy and click the line from CUSTOMER.CREATED_AT.", see: "«The transformation rule handles the conversion.»: a rule, ⟦CAST(CREATED_AT AS date)⟧, takes the check over." },
+      { do: "Open the canvas Topic: Re-import and click the line from BIKE.SERIAL_NO.", see: "«varchar(20) fits string(20).»: the attribute was given room for the re-import's longer type." },
+    ],
+    rules: [
+      { when: "Text into a string with a length", what: "Fits when the column's length is not longer: «… does not fit …: values can be longer than {n} characters.»; ⟦(max)⟧ never fits a length" },
+      { when: "Whole numbers into a decimal", what: "«… widens to … without loss.» when the digits fit; else «… it can hold larger numbers.»" },
+      { when: "Decimals into a decimal", what: "Refused by «… it has more decimal places ({s}) than {t}.» or «… it can hold larger numbers.»" },
+      { when: "Date and time types", what: "Any of them fits `date` or `datetime`: a timestamp into a date passes" },
+      { when: "A `custom` type", what: "Fits only a column whose type has its name (⟦geography⟧ into `custom` geography)" },
+      { when: "A Transformation with a rule", what: "Never a type problem: «The transformation rule handles the conversion.»" },
+      { when: "A retired input", what: "Historical: not checked" },
+      { when: "A mapping of any status has a type problem", what: "Model consistency lists it under «Type conflicts» in every project that shows its table or entity; high when the mapping is approved" },
+      { when: "A re-import gives an input a type problem it did not have", what: "An approved mapping goes back to review: «type conflict, {type} into {type}»" },
+      { when: "Coverage", what: "An approved mapping with a type problem does not cover («type conflict»)" },
+      { when: "A document's source-to-target", what: "With `Type check` ticked under its `Columns`, the column shows ✓ or the reason" },
+    ],
+    notes: [
+      { title: "Widening the attribute to silence the check.", text: "string(4000) fits everything and tells the business nothing. Take the real longest value." },
+      { title: "A direct copy that changes type.", text: "A timestamp into a date passes the check, but the time is lost: that is a Transformation with ⟦CAST(… AS date)⟧, so the reader sees it." },
+      { title: "Writing a rule only to turn the check green.", text: "The rule must say how the value is converted, or it hides the problem." },
+      { title: "Approving with a red check.", text: "Coverage will not count it." },
+    ],
+    related: [
+      { topic: "c_attrs", why: "lengths and precision" },
+      { topic: "transform", why: "when a rule takes over" },
+      { topic: "b_changes", why: "when a type changes in the source" },
+      { topic: "d_statuses", why: "what a red check means for approval" },
+    ],
+    open: { canvas: "typecheck", select: { t: "map", key: "mapping:station_status.LAT>station.geo_point" } },
+  },
+  {
+    id: "d_sentback",
+    chapter: "D",
+    kind: "term",
+    title: "An approved mapping sent back to review",
+    short: "Approval belongs to one version of a mapping. When its inputs, kind or rule change, or the source changes under it, an approved mapping goes back to In review and loses its approval, so nobody builds what was never checked.",
+    problem:
+      "\"Approved\" is a promise: the reviewer checked this rule on these columns. If someone edits the rule afterwards, or the source renames a column the rule reads, the approval no longer covers what the mapping says. Keeping the old approval would let an unchecked change reach production with someone else's name on it.",
+    callout: { label: "Rule of thumb.", text: "If the developer would build something different, the approval is gone. A Note or a label does not change what is built; it keeps the status." },
+    how: [
+      "Change an approved mapping's inputs, kind or rule: the app says «This mapping was approved; your change sends it back to review.» and sets `In review`. With Four-eyes on, you are now its author.",
+      "After a re-import, the system's panel lists `Business key column changed`, `Mapping no longer fits the source` or `Rule updated for a renamed column` under `Changes to resolve`; the mapping says «Sent back to review after a source change: {reason}.»",
+      "Settle it on the change's card: `Approve the mapping again` or `Leave it in review`; or open the mapping and set its `Status`. Any change of status or content clears the reason.",
+      "The project home's `Model consistency` lists «Mappings back in review after a source change».",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Sent back to review, BIKE.SERIAL_NO → Bike.serial_number selected: `In review`, «Sent back to review after a source change: business key column changed type, varchar(16) → varchar(20).»" },
+      { do: "Read why.", see: "FLEET's re-import of 9 December widened SERIAL_NO, a column with Business key: hash keys built on it change, so Sam has to look again. Alex ran the import, so with Four-eyes on Alex cannot approve it." },
+      { do: "Click the line from RENTAL to Rental, into Rental.status.", see: "`In review` too, without a stored reason: Alex rewrote its rule after the sign-off, and the change itself sent it back." },
+      { do: "Open the workspace home's Baselines tab and compare Stage 1 sign-off with Now.", see: "On Rental.status's mapping: «status: Approved → In review, source columns: RENTAL.STATUS_CD → RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL, rule (changed)»." },
+      { do: "Open the project home of Learn: D Mappings.", see: "`Model consistency`: «Mappings back in review after a source change» names BIKE.SERIAL_NO → Bike.serial_number with its reason." },
+    ],
+    rules: [
+      { when: "An approved mapping's inputs, their order, kind or rule change", what: "`In review`, approval cleared: «This mapping was approved; your change sends it back to review.»" },
+      { when: "Only its Note, labels or requirement links change", what: "The status stays" },
+      { when: "A re-import gives an input a type conflict", what: "Back to review: «type conflict, {type} into {type}»" },
+      { when: "A Business key input changes type", what: "Back to review: «business key column changed type, {before} → {after}»" },
+      { when: "A renamed input is named in the rule", what: "The rule is rewritten and the mapping goes back: «its rule now reads {rule}»" },
+      { when: "An input is moved after its column left the source", what: "«moved from {column} after it left the source»" },
+      { when: "A column that is one input of a combined mapping is deleted", what: "«{column} was deleted from the model»" },
+      { when: "Four-eyes is on", what: "Whoever made the change, or ran the import, cannot approve it again" },
+      { when: "Any change of status or content", what: "The stored reason is cleared" },
+    ],
+    notes: [
+      { title: "\"Just a typo\" in an approved rule.", text: "Any change to the rule sends it back. Use the Note for remarks." },
+      { title: "`Approve the mapping again` without reading the reason.", text: "A business key's new type changes every hash key built on it; check the downstream before approving." },
+      { title: "Leaving sent-back mappings unread.", text: "Until approved again they cover no requirement, and InfoCube's feeds above them are reported as not covered." },
+    ],
+    related: [
+      { topic: "d_statuses", why: "Draft, In review, Approved" },
+      { topic: "m_foureyes", why: "who may approve it again" },
+      { topic: "b_changes", why: "where the reasons come from" },
+      { topic: "m_baselines", why: "what changed since the sign-off" },
+    ],
+    open: { canvas: "sentback", select: { t: "map", key: "mapping:bike.SERIAL_NO>bike.serial_number" } },
+  },
+  {
+    id: "d_notes",
+    chapter: "D",
+    kind: "term",
+    title: "Notes on a mapping",
+    short: "A mapping's Note holds what its rule does not say: why this source, open questions, who agreed it. It never changes the mapping's status or its author.",
+    problem:
+      "A rule says how; it rarely says why. \"Why CODE and not the status table?\", \"Who confirmed that the start station's district is the right one?\", \"Why are these two drafts not merged yet?\" Without the answer next to the mapping, the next modeller asks again, or worse, changes it.",
+    callout: { label: "Rule of thumb.", text: "Write in the Note what you would tell the reviewer in a message. If it changes what is built, it belongs in the rule." },
+    how: [
+      "Select the mapping; write in `Note` («Why this mapping, open questions, who decided»). It is saved when you leave the field; a refused save keeps your text.",
+      "Owners, Admins and Modelers write a mapping's Note. A Reviewer cannot: they leave a note on the canvas instead.",
+      "A Note keeps the status: an approved mapping stays approved, and with Four-eyes on you do not become its author.",
+      "A merge keeps the Note of the mapping you merge from; write the others' into it before you merge.",
+      "Where it is read: the mapping panel; InfoDocumenter's source-to-target section (`Note` ticked under its `Columns`); InfoCatalog's drawer for the mapping (`Note`).",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Mapping notes, the mapping into City Mobility Report.rainy_days selected." },
+      { do: "Read the Note.", see: "«Reads the weather of the start station's district: the booking team has to confirm the join.» An open question, and the reason it is still `In review`." },
+      { do: "Read its rule.", see: "⟦Count of the month's days with PRECIP_MM of 1 or more in DAILY_WEATHER, where DISTRICT is the station's DISTRICT.⟧ The rule says how; the Note says what is not settled." },
+      { do: "Open the canvas Topic: Transformation and click the line into Rental.status.", see: "«CODE holds every code list of the booking app; the category picks the right one.»: why the rule filters on CATEGORY." },
+      { do: "Open the canvas Topic: Combined mapping.", see: "The LAT draft's Note: the plan, and why the two drafts are not merged yet." },
+    ],
+    rules: [
+      { when: "The Note of an approved mapping changes", what: "It stays `Approved`" },
+      { when: "Four-eyes is on", what: "A Note change does not make you the author" },
+      { when: "Mappings are merged", what: "The Note of the mapping you merge from is kept; the others' go with them" },
+      { when: "A document's source-to-target shows notes", what: "With `Note` ticked under its `Columns`, the Note is printed with the mapping" },
+      { when: "A Reviewer opens the panel", what: "The Note is read-only" },
+    ],
+    notes: [
+      { title: "The rule in the Note.", text: "\"Take the label from CODE\" in a Note and ⟦STATUS_CD⟧ as the rule: the developer builds the rule. Put how in the rule." },
+      { title: "A Note that only says \"see Jira\".", text: "Write the decision; a link alone outlives nothing." },
+      { title: "Notes as a to-do list nobody reads.", text: "An open question belongs on a mapping that is not yet `Approved`, so a reviewer meets it." },
+    ],
+    related: [
+      { topic: "transform", why: "where how belongs" },
+      { topic: "d_statuses", why: "a question keeps it in review" },
+      { topic: "b_notes", why: "the same for sources" },
+      { topic: "m_foureyes", why: "a Note does not make you the author" },
+    ],
+    open: { canvas: "mapnotes", select: { t: "map", key: "mapping:daily_weather.OBS_DATE>report.rainy_days" } },
+  },
+  // Four-eyes approval, a module, last in chapter D (slice 52, D-E6)
+  {
+    id: "m_foureyes",
+    chapter: "D",
+    kind: "module",
+    title: "Four-eyes approval",
+    short: "A workspace setting: whoever changed a mapping's rule or a requirement's content cannot approve it. A second person must.",
+    problem:
+      "An approved mapping is what the developers build, and an agreed requirement is what the business signs. If the person who wrote the rule can also approve it, \"approved\" only means \"finished\", not \"checked\". Four-eyes makes approval mean that two people looked at it. It is the same principle as code review in development, or segregation of duties in finance and audit. In a data warehouse it is often a governance requirement in its own right: a regulator or an internal audit wants to see who approved a mapping, and that it was not its author.",
+    callout: { label: "When to switch it on.", text: "When the model feeds production or reporting that someone signs off. In an early sketch with one modeller it only slows you down; leave it off until a second person reviews." },
+    how: [
+      "On the workspace home, open `Settings`. Under `Process`, tick `Four-eyes approval`. Only an Owner or an Admin can change it; everyone else sees it read-only.",
+      "Write as before. The app remembers who last changed each mapping's inputs, kind or rule, and each requirement's content. That person is the change's author.",
+      "Set the mapping's `Status` to `In review` when it is ready, and tell your reviewer.",
+      "The reviewer sets `Approved`; for a requirement, `Agreed`. A `Reviewer` can do this without being able to change the model.",
+      "The mapping panel then shows «Approved by {person} · {date}», in every workspace, for everyone who can read it.",
+    ],
+    exampleIntro: "Four-eyes is on in the example. Every mapping was written by the made-up Alex Modeller (Modeler); Sam Reviewer (Reviewer) approves them. Four mappings wait for Sam, and two of Alex's drafts are not ready for review yet.",
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Direct copy opens with CUSTOMER.PHONE → Customer.phone selected: `In review`, waiting for Sam's check." },
+      { do: "Click the line from CUSTOMER.EMAIL to Customer.email.", see: "Its Status is `Approved`, and under it: «Approved by Sam Reviewer · 2026-12-08». Alex wrote it; Sam approved it." },
+      { do: "Open the example's Settings.", see: "Under `Process`, `Four-eyes approval` is ticked (read-only for you, as in any workspace you only read)." },
+      { do: "Find the other mappings in review.", see: "RENTAL.STATUS_CD → Rental.status on the canvas Topic: Transformation, Alex's other change since the baseline Stage 1 sign-off, and BIKE.SERIAL_NO → Bike.serial_number, sent back to review when FLEET's re-import changed its business key column's type; and the mapping into City Mobility Report.rainy_days on the canvas Topic: Informative entity, whose join the booking team has to confirm. Whoever changed them cannot approve them: Alex wrote them all and ran the import." },
+    ],
+    rules: [
+      { when: "The author of the last change to a mapping's inputs, kind or rule sets Approved", what: "Refused: «Four-eyes is on: someone else has to approve your change.»" },
+      { when: "The last author of a requirement's content sets Agreed", what: "Refused the same way." },
+      { when: "An approved mapping's inputs, kind or rule change", what: "It goes back to In review, and the person who changed it becomes its author. Four-eyes or not." },
+      { when: "A note or a status changes", what: "Someone who changes only the Note or the Status does not become the author: a Modeler who adds a note may still approve." },
+      { when: "Changes to resolve after a re-import, \"approve all\"", what: "The changes you made yourself are kept apart for someone else." },
+      { when: "Four-eyes is off", what: "Nobody is refused. Every approval is still logged with who and when." },
+    ],
+    notes: [
+      { title: "Fixing a typo in an approved rule just before release.", text: "Any change to the rule sends the mapping back to review, and you become its author: someone else has to approve it again. Use the Note for remarks that do not change the rule." },
+      { title: "One person in two roles.", text: "Four-eyes compares people, not roles. A modeller who is also the only Owner still needs a second person." },
+      { title: "Switching it on in the middle of a release.", text: "Every mapping you changed recently is now yours to have approved by someone else. Switch it on at the start of a review phase." },
+    ],
+    related: [
+      { topic: "transform", why: "the rule four-eyes protects" },
+      { topic: "d_statuses", why: "Draft, In review, Approved" },
+      { soon: "Roles", why: "Owner, Admin, Modeler, Reviewer, Reader" },
+      { topic: "m_baselines", why: "what was signed off, and what changed since" },
+    ],
+    open: { canvas: "direct", select: { t: "map", key: "mapping:customer.PHONE>customer.phone" } },
+  },
   // ---- G. InfoCube ----
   {
     id: "fact",
@@ -1657,7 +1950,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "m_infodoc", why: "documents made from a baseline" },
       { topic: "m_foureyes", why: "who approved what was signed" },
-      { soon: "Statuses", why: "what In review after a sign-off means" },
+      { topic: "d_statuses", why: "what In review after a sign-off means" },
       { soon: "Compare with now", why: "baselines in full" },
     ],
     open: { home: "baselines" },
@@ -1702,50 +1995,6 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     open: { catalog: { kind: "entity", key: "entity:customer" } },
   },
   {
-    id: "m_foureyes",
-    chapter: "D",
-    kind: "module",
-    title: "Four-eyes approval",
-    short: "A workspace setting: whoever changed a mapping's rule or a requirement's content cannot approve it. A second person must.",
-    problem:
-      "An approved mapping is what the developers build, and an agreed requirement is what the business signs. If the person who wrote the rule can also approve it, \"approved\" only means \"finished\", not \"checked\". Four-eyes makes approval mean that two people looked at it. It is the same principle as code review in development, or segregation of duties in finance and audit. In a data warehouse it is often a governance requirement in its own right: a regulator or an internal audit wants to see who approved a mapping, and that it was not its author.",
-    callout: { label: "When to switch it on.", text: "When the model feeds production or reporting that someone signs off. In an early sketch with one modeller it only slows you down; leave it off until a second person reviews." },
-    how: [
-      "On the workspace home, open `Settings`. Under `Process`, tick `Four-eyes approval`. Only an Owner or an Admin can change it; everyone else sees it read-only.",
-      "Write as before. The app remembers who last changed each mapping's inputs, kind or rule, and each requirement's content. That person is the change's author.",
-      "Set the mapping's `Status` to `In review` when it is ready, and tell your reviewer.",
-      "The reviewer sets `Approved`; for a requirement, `Agreed`. A `Reviewer` can do this without being able to change the model.",
-      "The mapping panel then shows «Approved by {person} · {date}», in every workspace, for everyone who can read it.",
-    ],
-    exampleIntro: "Four-eyes is on in the example. Every mapping was written by the made-up Alex Modeller (Modeler); Sam Reviewer (Reviewer) approves them. Four mappings wait for Sam, and two of Alex's drafts are not ready for review yet.",
-    walk: [
-      { do: "Open the example on this topic.", see: "The canvas Topic: Direct copy opens with CUSTOMER.PHONE → Customer.phone selected: `In review`, waiting for Sam's check." },
-      { do: "Click the line from CUSTOMER.EMAIL to Customer.email.", see: "Its Status is `Approved`, and under it: «Approved by Sam Reviewer · 2026-12-08». Alex wrote it; Sam approved it." },
-      { do: "Open the example's Settings.", see: "Under `Process`, `Four-eyes approval` is ticked (read-only for you, as in any workspace you only read)." },
-      { do: "Find the other mappings in review.", see: "RENTAL.STATUS_CD → Rental.status on the canvas Topic: Transformation, Alex's other change since the baseline Stage 1 sign-off, and BIKE.SERIAL_NO → Bike.serial_number, sent back to review when FLEET's re-import changed its business key column's type; and the mapping into City Mobility Report.rainy_days on the canvas Topic: Informative entity, whose join the booking team has to confirm. Whoever changed them cannot approve them: Alex wrote them all and ran the import." },
-    ],
-    rules: [
-      { when: "The author of the last change to a mapping's inputs, kind or rule sets Approved", what: "Refused: «Four-eyes is on: someone else has to approve your change.»" },
-      { when: "The last author of a requirement's content sets Agreed", what: "Refused the same way." },
-      { when: "An approved mapping's inputs, kind or rule change", what: "It goes back to In review, and the person who changed it becomes its author. Four-eyes or not." },
-      { when: "A note or a status changes", what: "Someone who changes only the Note or the Status does not become the author: a Modeler who adds a note may still approve." },
-      { when: "Changes to resolve after a re-import, \"approve all\"", what: "The changes you made yourself are kept apart for someone else." },
-      { when: "Four-eyes is off", what: "Nobody is refused. Every approval is still logged with who and when." },
-    ],
-    notes: [
-      { title: "Fixing a typo in an approved rule just before release.", text: "Any change to the rule sends the mapping back to review, and you become its author: someone else has to approve it again. Use the Note for remarks that do not change the rule." },
-      { title: "One person in two roles.", text: "Four-eyes compares people, not roles. A modeller who is also the only Owner still needs a second person." },
-      { title: "Switching it on in the middle of a release.", text: "Every mapping you changed recently is now yours to have approved by someone else. Switch it on at the start of a review phase." },
-    ],
-    related: [
-      { topic: "transform", why: "the rule four-eyes protects" },
-      { soon: "Statuses", why: "Draft, In review, Approved" },
-      { soon: "Roles", why: "Owner, Admin, Modeler, Reviewer, Reader" },
-      { topic: "m_baselines", why: "what was signed off, and what changed since" },
-    ],
-    open: { canvas: "direct", select: { t: "map", key: "mapping:customer.PHONE>customer.phone" } },
-  },
-  {
     id: "m_dv2",
     chapter: "L",
     kind: "module",
@@ -1788,16 +2037,6 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
 
 /** The topics still to come, greyed out with the help slice that brings them, by chapter (the prototype's `SOON`). */
 export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; titles: readonly string[] }>>> = {
-  D: {
-    slice: "Help 2c",
-    titles: [
-      "A combined mapping at the logical level",
-      "Statuses",
-      "The type check",
-      "An approved mapping sent back to review",
-      "Notes on a mapping",
-    ],
-  },
   E: {
     slice: "Help 4",
     titles: [

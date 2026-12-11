@@ -1677,3 +1677,7 @@ the DWH or the reporting tool).
 - **Read-only fields that look editable** (Claude, from a check of the help's example in slice 50, 11 December 2026): In a
   read-only workspace (a Reader, a guest, the help's example) some panel fields still look editable, e.g. a source
   table's Note; they should look read-only, as the example's document controls do.
+- **D-50's hint is not built** (Claude, slice 52 step 1, D-D4; 11 December 2026): D-50 decides that a combined mapping
+  using columns from different source systems gets a Data Vault 2.0 hint (suggest a business rule in a later layer), but no
+  code draws it. The help's example would show it on City Mobility Report.rainy_days (WEATHER's DAILY_WEATHER and
+  BOOKING's STATION in one mapping). The help says nothing about it until it is built.

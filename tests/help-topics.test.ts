@@ -12,11 +12,13 @@ import { helpMarkError, helpPlain } from "@/domain/help/inline";
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
 describe("the help's topics", () => {
-  it("are 41, with unique ids: 9 guides, 26 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11)", () => {
-    expect(HELP_TOPICS).toHaveLength(41);
-    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(41);
+  it("are 46, with unique ids: 9 guides, 31 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5)", () => {
+    expect(HELP_TOPICS).toHaveLength(46);
+    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(46);
     const count = (k: string) => HELP_TOPICS.filter((t) => t.kind === k).length;
-    expect([count("guide"), count("term"), count("module")]).toEqual([9, 26, 6]);
+    expect([count("guide"), count("term"), count("module")]).toEqual([9, 31, 6]);
+    // slice 52 (D-E6): chapter D's order, Help 1's three slotted in, the module last
+    expect(HELP_TOPICS.filter((t) => t.chapter === "D").map((t) => t.id)).toEqual(["direct", "transform", "d_combined", "inputs", "d_statuses", "d_typecheck", "d_sentback", "d_notes", "m_foureyes"]);
     expect(HELP_TOPICS.filter((t) => t.chapter === "B").map((t) => t.id)).toEqual(["b_systems", "b_import", "b_changes", "b_states", "b_rels", "b_class", "b_notes", "b_dvread"]);
     // slice 51 (D-C8): the chapter's order, Help 1's Keys and Calculated slotted in
     expect(HELP_TOPICS.filter((t) => t.chapter === "C").map((t) => t.id)).toEqual(["c_concepts", "c_entities", "c_attrs", "keys", "c_copy", "calc", "c_aliases", "c_rels", "c_roles", "c_self", "c_context", "c_informative", "c_conventions"]);
@@ -57,14 +59,14 @@ describe("the help's topics", () => {
     }
   });
 
-  it("sit in the 12 chapters A–L; the 56 still to come carry Help 2c to Help 5 (slice 51: chapter C done, D Help 2c)", () => {
+  it("sit in the 12 chapters A–L; the 51 still to come carry Help 3 to Help 5 (slice 52: chapter D done)", () => {
     expect(Object.keys(HELP_CHAPTERS)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]);
     for (const t of HELP_TOPICS) expect(Object.keys(HELP_CHAPTERS)).toContain(t.chapter);
     const soon = Object.values(HELP_SOON);
-    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(56);
-    for (const s of soon) expect(s!.slice).toMatch(/^Help (2c|[3-5])$/);
-    expect(HELP_SOON.D!.slice).toBe("Help 2c");
-    expect(new Set(Object.keys(HELP_SOON))).toEqual(new Set(["D", "E", "F", "G", "H", "I", "J", "K", "L"]));
+    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(51);
+    for (const s of soon) expect(s!.slice).toMatch(/^Help [3-5]$/);
+    expect(HELP_SOON.E!.slice).toBe("Help 4");
+    expect(new Set(Object.keys(HELP_SOON))).toEqual(new Set(["E", "F", "G", "H", "I", "J", "K", "L"]));
   });
 
   // fix/help-1-content: a few of the changes the app made to the accepted texts (step 1's §2, step 3's list)
@@ -98,6 +100,15 @@ describe("the help's topics", () => {
     expect(all("m_foureyes")).toContain("Four mappings wait for Sam, and two of Alex's drafts are not ready for review yet.");
     expect(all("m_foureyes")).toContain("a Modeler who adds a note may still approve");
     expect(all("c_attrs")).toContain("its dot on the card is orange, with 2");
+    // slice 52: chapter D in the app's words (slice-52-acceptance.md, §2 and §8)
+    expect(all("d_typecheck")).toContain("«numeric(9,6) does not fit geography. Add a transformation rule or change the attribute's data type.»");
+    expect(all("d_typecheck")).toContain("«Type conflicts»");
+    expect(all("d_statuses")).toContain("«Mappings 45, drafts 2»");
+    expect(all("d_statuses")).toContain("`Mappings included`");
+    expect(all("d_sentback")).toContain("`Mapping no longer fits the source`");
+    expect(all("d_sentback")).toContain("rule (changed)");
+    expect(all("d_combined")).toContain("the rule is dropped");
+    expect(all("d_notes")).toContain("the mapping you merge from");
     for (const t of HELP_TOPICS) expect(all(t.id), t.id).not.toMatch(/\[CC:|\[seed:|Copy of|If not found|send a proposal|An organization's owner or admin/);
   });
 });
@@ -112,9 +123,9 @@ describe("Open in example", () => {
   // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(41);
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(46);
     const hrefs = HELP_TOPICS.map((t) => places[t.id]!.href);
-    expect(new Set(hrefs).size, "no two topics share a place").toBe(41);
+    expect(new Set(hrefs).size, "no two topics share a place").toBe(46);
     expect(Object.fromEntries(HELP_TOPICS.map((t) => [t.id, places[t.id]!.where]))).toEqual(PLACE_WORDS);
     expect(places[EXAMPLE_OVERVIEW_PLACE]).toEqual({ href: expect.stringContaining(exampleId("canvas:overview")), where: "on its overview" });
   });
@@ -204,6 +215,12 @@ const PLACE_WORDS: Record<string, string> = {
   direct: "on the canvas Topic: Direct copy, with CUSTOMER.EMAIL → Customer.email selected",
   transform: "on the canvas Topic: Transformation, with RENTAL.STATUS_CD → Rental.status selected",
   inputs: "on the canvas Topic: Several inputs, with the mapping into Dim Customer.full_name selected",
+  // slice 52: chapter D's five
+  d_combined: "on the canvas Topic: Combined mapping, with STATION_STATUS.LAT → Station.geo_point selected",
+  d_statuses: "on the canvas Topic: Statuses, with CUSTOMER.EMAIL → Customer.email selected",
+  d_typecheck: "on the canvas Topic: Type check, with STATION_STATUS.LAT → Station.geo_point selected",
+  d_sentback: "on the canvas Topic: Sent back to review, with BIKE.SERIAL_NO → Bike.serial_number selected",
+  d_notes: "on the canvas Topic: Mapping notes, with DAILY_WEATHER.OBS_DATE → City Mobility Report.rainy_days selected",
   fact: "on the canvas Topic: Fact and grain, with Fact Rental selected",
   measures: "on the canvas Topic: Measures, with Fact Rental.price selected",
   scd: "on the canvas Topic: History (SCD), with Dim Customer selected",

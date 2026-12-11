@@ -1,5 +1,5 @@
 // S51-01: chapter C's 11 topics are active on the help page with the accepted texts and form (the app's words where they
-// differ, slice-51-acceptance.md); chapter D's topics still to come say "Help 2c"; related topics that point to chapter C
+// differ, slice-51-acceptance.md); since slice 52 chapter D is active too; related topics that point to chapter C
 // are links.
 
 import { signInAs } from "../slice-00/helpers";
@@ -14,9 +14,10 @@ test("S51-01: chapter C's eleven topics, each with its kind's sections, the app'
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(41);
-  await expect(page.getByTestId("help-soon")).toHaveCount(56);
-  await expect(page.getByTestId("help-soon").filter({ hasText: "Statuses" })).toContainText("Help 2c");
+  // slice 52: chapter D is active too
+  await expect(page.getByTestId("help-topic")).toHaveCount(46);
+  await expect(page.getByTestId("help-soon")).toHaveCount(51);
+  await expect(page.getByTestId("help-soon").filter({ hasText: "Statuses" })).toHaveCount(0);
   // chapter C in its order, Help 1's Keys and Calculated slotted in (D-C8)
   const chapterC = HELP_TOPICS.filter((t) => t.chapter === "C").map((t) => t.title);
   await expect(page.locator("[data-testid=help-chapter][data-chapter=C] [data-testid=help-topic]")).toHaveText(chapterC);

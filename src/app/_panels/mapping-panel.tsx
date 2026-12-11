@@ -351,7 +351,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
         {check.message}
       </Note>
 
-      <Fold title="Inputs" count={inputs.length}>
+      <Fold title="Inputs" count={inputs.length} help="mappingInputs">
         <List testId="list-mapping-inputs">
           {inputs.map((i, index) => {
             const c = ix.column.get(i.source_column_id);
@@ -462,7 +462,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
       )}
       {wantsRule && !pending && <Note warn>A transformation needs a rule. Write it; it is saved when you leave the field.</Note>}
 
-      <Field label="Status">
+      <Field label="Status" help="mappingStatus">
         <Seg
           value={m.status}
           options={STATUSES}

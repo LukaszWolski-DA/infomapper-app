@@ -28,6 +28,9 @@ const BUILT: readonly { shown: RegExp; source: string; where: string }[] = [
   { shown: /^At the \{entity\} end$/, source: "`At the ${from} end`", where: "src/app/_panels/relationship-panel.tsx" },
   { shown: /^Role of \{entity\}$/, source: "Role of ", where: "src/app/_panels/relationship-panel.tsx" },
   { shown: /^Role at the (right|top) end$/, source: "`Role at the ${", where: "src/app/_panels/relationship-panel.tsx (roleLabel)" },
+  // slice 52 (D-T5): the mapping panel's other sources of the attribute, and the drop choice's "add to" with the inputs
+  { shown: /^Other sources for \w+$/, source: "`Other sources for ${attribute.name}`", where: "src/app/_panels/mapping-panel.tsx" },
+  { shown: /^Add to mapping (\{inputs\}|…)$/, source: "`Add to mapping ${inputsLabel(", where: "src/app/_panels/map-column.tsx" },
 ];
 
 function sourceText(): string {

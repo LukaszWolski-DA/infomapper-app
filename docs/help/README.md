@@ -23,8 +23,8 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     everything; the help test fails a mark that is not closed, empty or inside another. Every walk-through is clicked
     through in the example before it is accepted: the app wins.
   - `HELP_SOON`: the topics still to come, by chapter, each chapter with its help slice. The page shows them greyed,
-    not clickable, with "Help 2c" to "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b, slice 51:
-    chapter C's 11).
+    not clickable, with "Help 3" to "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b, slice 51:
+    chapter C's 11; Help 2c, slice 52: chapter D's 5).
 - **The "?"** is one registry, `src/domain/help/terms.ts`: `HELP_TERMS` (a "?" next to a panel's label) and
   `HELP_MODULES` (next to a module's or a feature's heading, a check box or a tab), joined in `HELP_LABELS`. Each key has
   its label as the app shows it (`prefix` when only its start is fixed: "Role of …", "Baselines (…)"), the topics its
@@ -130,8 +130,8 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
   every key is drawn; every topic a key names exists; this file lists every topic still to come.
-- `tests/help-topics.test.ts`: the 41 topics with their sections by kind, their marks, their related topics, the
-  chapters, the 56 still to come with their help slice; every topic's place built from the seed, no two the same, its
+- `tests/help-topics.test.ts`: the 46 topics with their sections by kind, their marks, their related topics, the
+  chapters, the 51 still to come with their help slice; every topic's place built from the seed, no two the same, its
   words, its object on its canvas.
 - `tests/help-labels-in-topics.test.ts`: every `label` a topic names is in `src/` (an allow-list for labels built at
   run time).
@@ -146,7 +146,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (41: Help 1's 22, Help 2a's 8, Help 2b's 11)
+## The active topics (46: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -159,6 +159,11 @@ and its topics too, or put the label back.
 | D. Mappings | Direct copy | term | `direct` |
 | D. Mappings | Transformation | term | `transform` |
 | D. Mappings | Several inputs | term | `inputs` |
+| D. Mappings | A combined mapping at the logical level | term | `d_combined` |
+| D. Mappings | Statuses | term | `d_statuses` |
+| D. Mappings | The type check | term | `d_typecheck` |
+| D. Mappings | An approved mapping sent back to review | term | `d_sentback` |
+| D. Mappings | Notes on a mapping | term | `d_notes` |
 | C. The logical model | Calculated attribute | term | `calc` |
 | C. The logical model | Keys and foreign key copies | term | `keys` |
 | G. InfoCube | Fact type and grain | term | `fact` |
@@ -194,15 +199,7 @@ and its topics too, or put the label back.
 
 ## The help backlog
 
-### The topics still to come (56)
-
-### D. Mappings (Help 2c, 5)
-
-- A combined mapping at the logical level
-- Statuses
-- The type check
-- An approved mapping sent back to review
-- Notes on a mapping
+### The topics still to come (51)
 
 ### E. Requirements (Help 4, 6)
 
@@ -280,6 +277,12 @@ and its topics too, or put the label back.
 - Link candidates and satellites by source
 
 ### Notes for later help slices
+
+- **Done in Help 2c (slice 52):** chapter D's five topics, each on a canvas of its own in Learn: D Mappings (Topic:
+  Combined mapping, Statuses, Type check, Sent back to review, Mapping notes), the "?" of the mapping panel's `Status`
+  (Statuses, then Four-eyes approval) and `Inputs` (A combined mapping, then Transformation); InfoCube's dimensional
+  mapping panel has none (chapter G). D-50's hint (a combined mapping that mixes source systems, in Data Vault 2.0 mode) is
+  decided but not built: the help says nothing about it (`docs/ideas.md`).
 
 - **Done in Help 2b (slice 51):** CUSTOMER.REFERRED_BY feeds Customer.referred_by (the self relationship's key) and
   is no longer Not needed; it still carries no source foreign key flag, as BOOKING declares none. "Role at the right end"

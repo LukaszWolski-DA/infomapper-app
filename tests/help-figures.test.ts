@@ -12,8 +12,8 @@ import { HELP_TOPICS } from "@/domain/help/topics";
 const canvasOfPlace = (href: string) => /\/c\/([^/?]+)/.exec(href)![1]!;
 
 describe("the help's figures", () => {
-  it("are the 26 term topics' (slice 50: chapter B's six; slice 51: chapter C's ten), and no guide's or module's", () => {
-    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(26);
+  it("are the 31 term topics' (slice 50: chapter B's six; slice 51: chapter C's ten; slice 52: chapter D's five), and no guide's or module's", () => {
+    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(31);
     for (const t of HELP_TOPICS) expect(hasHelpFigure(t.id)).toBe(t.kind === "term");
   });
 
@@ -37,7 +37,10 @@ describe("the help's figures", () => {
       const readingOrder = [...items].sort((a, b) => (twoRows ? a.y - b.y : 0) || a.x - b.x);
       const drawnNames = drawing.content.cards.map((c) => c.name);
       const expected = readingOrder.map((i) => names.get((i.entity_id ?? i.source_table_id)!));
-      expect(twoRows ? [...drawnNames].sort() : drawnNames, topic.id).toEqual(twoRows ? [...expected].sort() : expected);
+      // the engine lists source tables before entities (`buildCards`): since slice 52 a table may stand right of an entity
+      // in one row (Topic: Statuses, Type check, Sent back to review: no line through a card), so the names are compared as
+      // a set; the row is the next line's check
+      expect([...drawnNames].sort(), topic.id).toEqual([...expected].sort());
       expect(new Set(items.map((i) => i.y)).size, topic.id).toBe(twoRows ? 2 : 1);
       // a landscape figure, but for a canvas of one card (Topic: Notes, RENTAL alone): one card is taller than wide
       if (items.length > 1) expect(drawing.box.w, topic.id).toBeGreaterThan(drawing.box.h);
