@@ -921,6 +921,11 @@ top bar does not scroll" (`e2e/slice-06a/S6A-10.spec.ts`), an expected failure o
 ### Rare page freeze in CI (e2e only; fix/e2e-freeze-stack)
 Twice a test page stopped answering in GitHub's runners as InfoCatalog's item drawer opened (S41-05 in run 47695684224; S41-01 after a reload with item= in run 47707442713): no crash, no console or page errors. Not reproduced in about 15 loaded passes since. Cause unknown; not seen in use. The settle wait bounds such a test to about 10 s more, and in the InfoCatalog specs a pause trap attaches the page's stack, or 'no pause: script not running', if it recurs.
 
+### S7B-01's re-import toast, once in CI (e2e only; fix/settle-page-not-answering)
+In full run 48887446838 (11 December 2026, part 6) S7B-01's re-import toast read «Imported into CRM: 7 missing from source,
+2 to resolve» where the spec expects «…, 8 to resolve (2 high)». It passed 3 of 3 alone (check 48890033474) and in every
+other full run. Cause not looked into: a one-off. If it recurs, it gets a `fix/` branch that finds its cause.
+
 ## End-to-end tests (slice 1a, step 6)
 
 ### The full e2e run in GitHub Actions (chore CI e2e, 6 November 2026)
