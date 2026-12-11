@@ -10,6 +10,7 @@ import { baselineContentOfRows } from "@/compose/baselines";
 import { compareBaselines } from "@/domain/baseline/compare";
 import { baselineSummary } from "@/domain/baseline/content";
 import { EXAMPLE_BASELINE, EXAMPLE_CHANGED_AT, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId } from "@/data/example/ids";
+import { EXAMPLE_TWO_ROW_CANVASES } from "@/data/example/seed";
 import { lastContentEditor } from "@/domain/model/mapping-rules";
 
 const { db, baselines } = buildExample();
@@ -135,10 +136,13 @@ describe("the example's seed", () => {
     expect(db.canvas_item.every((i) => canvasName.has(i.canvas_id))).toBe(true);
   });
 
-  it("lays every canvas out in one row (H3.1)", () => {
+  it("lays every canvas out in one row (H3.1), but Topic: Source systems in two rows of four, its one exception (Łukasz, 11 December 2026)", () => {
+    expect(Object.keys(EXAMPLE_TWO_ROW_CANVASES)).toEqual(["sources"]);
     for (const c of db.canvas) {
-      const ys = new Set(db.canvas_item.filter((i) => i.canvas_id === c.id && !i.requirement_id).map((i) => i.y));
-      expect(ys.size, c.name).toBe(1);
+      const items = db.canvas_item.filter((i) => i.canvas_id === c.id && !i.requirement_id);
+      const ys = [...new Set(items.map((i) => i.y))];
+      if (c.id !== EXAMPLE_IDS.canvas("sources")) expect(ys.length, c.name).toBe(1);
+      else expect(ys.map((y) => items.filter((i) => i.y === y).length), c.name).toEqual([4, 4]);
     }
   });
 

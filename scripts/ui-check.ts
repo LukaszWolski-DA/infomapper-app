@@ -361,18 +361,19 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.locator('[data-testid="help-figure"][data-state="drawn"]').waitFor();
       },
     },
-    // slice 50: a chapter B term (Re-import and changes to resolve) with its figure
-    {
-      id: "help-b-term",
+    // slice 50: chapter B's eight topics on the help page, a term with its figure drawn
+    ...["b_systems", "b_import", "b_changes", "b_states", "b_rels", "b_class", "b_notes", "b_dvread"].map((topic) => ({
+      id: `help-${topic.replace("_", "-")}`,
       path: canvas,
       ready: NODE,
       minWidth: 762,
       then: async (page: Page) => {
         await hydratedClick(page, '[data-testid="button-help"]');
-        await page.locator('[data-testid="help-topic"][data-topic="b_changes"]').click();
-        await page.locator('[data-testid="help-figure"][data-state="drawn"]').waitFor();
+        await page.locator(`[data-testid="help-topic"][data-topic="${topic}"]`).click();
+        await page.locator(`[data-testid="help-page"][data-topic="${topic}"]`).waitFor();
+        if (topic !== "b_systems" && topic !== "b_import") await page.locator('[data-testid="help-figure"][data-state="drawn"]').waitFor();
       },
-    },
+    })),
     // fix/help-1-content: a module's page in the richer form (callout, walk-through, rules, notes, related topics)
     {
       id: "help-module",
@@ -414,7 +415,10 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     { id: "example-empty-canvas", path: EXAMPLE_PLACES.a_show!.href, ready: NODE },
     { id: "example-table", path: EXAMPLE_PLACES.m_dv2!.href, ready: '[data-testid="section-dv-reading"]' },
     // slice 50: the two new kinds of place, a source system's panel (`?system=`) and a source column (`?row=`)
-    { id: "example-system", path: EXAMPLE_PLACES.b_changes!.href, ready: '[data-testid="panel-source-system"]' },
+    { id: "example-sources", path: EXAMPLE_PLACES.b_systems!.href, ready: NODE },
+    { id: "example-reimport", path: EXAMPLE_PLACES.b_rels!.href, ready: '[data-testid="panel-source-table"]' },
+    { id: "example-booking", path: EXAMPLE_PLACES.b_import!.href, ready: '[data-testid="panel-source-system"]' },
+    { id: "example-fleet", path: EXAMPLE_PLACES.b_changes!.href, ready: '[data-testid="panel-source-system"]' },
     { id: "example-column", path: EXAMPLE_PLACES.b_class!.href, ready: '[data-testid="panel-source-column"]' },
     { id: "example-catalog", path: EXAMPLE_PLACES.m_infocatalog!.href, ready: '[data-testid="drawer-catalog"]' },
     ...(ids.nowhereColumn ? [{ id: "canvas-column-nowhere", path: `${canvas}?row=${ids.nowhereColumn}`, ready: NODE }] : []),

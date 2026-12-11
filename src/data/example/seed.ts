@@ -217,10 +217,11 @@ const PROJECTS: [key: ExampleProject, name: string, description: string, canvase
  */
 export const EXAMPLE_CANVAS_LAYOUT: Record<ExampleCanvas, { name: string; entities?: Record<string, [number, number]>; tables?: Record<string, [number, number]>; requirements?: Record<string, [number, number]> }> = {
   overview: { name: "Overview: logical model", entities: { bikemodel: [40, 40], bike: [420, 40], rental: [800, 40], customer: [1180, 40], station: [1560, 40] }, requirements: { "BR-3": [1560, 300] } },
-  // slice 50: one card per table of the four systems; the re-imported tables with the logical Rental last (D-T2)
+  // slice 50: one card per table of the four systems, in two rows of four (`EXAMPLE_TWO_ROW_CANVASES`): BOOKING's four,
+  // then FLEET's two, WEATHER's and DOCK_FEED's; the re-imported tables with the logical Rental last (D-T2)
   sources: {
     name: "Topic: Source systems",
-    tables: { customer: [40, 40], station: [420, 40], rental: [800, 40], code: [1180, 40], bike: [1560, 40], bikemodel: [1940, 40], daily_weather: [2320, 40], station_status: [2700, 40] },
+    tables: { customer: [40, 40], station: [420, 40], rental: [800, 40], code: [1180, 40], bike: [40, 480], bikemodel: [420, 480], daily_weather: [800, 480], station_status: [1180, 480] },
   },
   reimport: { name: "Topic: Re-import", tables: { customer: [40, 40], station: [420, 40], bike: [800, 40], rental: [1180, 40] }, entities: { rental: [1560, 40] } },
   direct: { name: "Topic: Direct copy", entities: { customer: [440, 40] }, tables: { customer: [40, 40] } },
@@ -283,6 +284,14 @@ export function addExampleMapping(db: DevDb, [table, column, entity, attr, statu
   });
   db.mapping_input.push({ ...std(`${key}#0`, ALEX, at), mapping_id: exampleId(key), source_column_id: exampleId(`column:${table}.${column}`), sort_order: 0 });
 }
+
+/**
+ * The one exception to H3.1's single row (Łukasz, 11 December 2026, slice 50): the canvas and why. The help's tests read
+ * it, so no other canvas may leave its row.
+ */
+export const EXAMPLE_TWO_ROW_CANVASES: Readonly<Partial<Record<ExampleCanvas, string>>> = {
+  sources: "eight tables of four systems: in one row the help's figure is too small to read, so two rows of four, one system's tables together where they fit",
+};
 
 /** A card on a canvas (an entity, a source table or a requirement), its id from the canvas and the object's key. */
 export function exampleCard(canvas: ExampleCanvas, key: string, target: Pick<CanvasItem, "entity_id" | "source_table_id" | "requirement_id">, [x, y]: readonly [number, number]): CanvasItem {
