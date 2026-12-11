@@ -327,3 +327,82 @@ Step 1 accepted. Every change to the accepted texts listed in §2, §5 and §8 i
 Re-import*), D-T4 (the re-imports through the app's own import command, fixed ids and times, "8 December → baseline → 9
 December", a test checking the story against the engine) as proposed. **D-T3 changed:** a full run after step 2 and at
 the closing (the seed touches every help and example spec), none after step 3.
+
+## 11. Step 2 (11 December 2026): the example's additions and Help 1's texts
+
+**The builder** (`src/compose/example-seed.ts`): the rows as they stood at the sign-off (`addExampleModel`), the star, the
+baseline by the ordinary rule (`baselineContentOfRows`, a copy), then what came after it (`addExampleLaterChanges`,
+`src/data/example/later.ts`), the document and the catalog. `src/data/example/imports.ts` writes a system's tables back as
+InfoMapper's standard (`standardText`) or a SQL Server script (`ddlText`) and records a first import with the engine's
+counts (`addFirstImport`: `buildPlan` on an empty workspace, `planCounts`).
+
+**Before the sign-off (8 December):**
+
+| System | Import | Summary (the engine's) |
+| --- | --- | --- |
+| BOOKING | `query`, «pasted query result», 09:00 UTC | 4 new tables, 28 new columns, 2 new relationships |
+| FLEET | `file`, `FLEET.csv`, 09:00 UTC | 2 new tables, 6 new columns |
+| WEATHER | `file`, `weather-columns.csv`, 11:00 UTC | 1 new table, 7 new columns (DAILY_WEATHER, a `csv` file; WIND_DIR not needed) |
+| DOCK_FEED | `query`, «pasted query result», 11:15 UTC | 1 new table, 6 new columns (STATION_STATUS; LAT, LON GPS data) |
+
+GPS data (own, code `GPS`, «Latitude or longitude of a place, in decimal degrees.»); the comments on CUSTOMER («Customers
+with an account in the booking app.») and RENTAL («One row per rental, written when the bike is taken.»); the notes on
+RENTAL and RENTAL.STATUS_CD (11:30 UTC); the project *Learn: B Sources* (between A and C) with *Topic: Source systems*
+(eight tables) and *Topic: Re-import* (CUSTOMER, STATION, BIKE, RENTAL, then the logical Rental).
+
+**After it (9 December), through the app's own commands:**
+
+| What | Summary / result |
+| --- | --- |
+| BOOKING's re-import, `ddl`, «booking-dbo.sql (translated)», 10:00 UTC | 1 new column, 1 renamed column, 1 missing from source, 2 to resolve |
+| FLEET's re-import, `file`, `FLEET.csv`, 10:30 UTC | 1 changed column, 1 missing from source, 2 to resolve (2 high) |
+| `retireChange` on BIKE.PURCHASED, 11:00 UTC | «Retired: kept as historical», by Alex |
+
+The changes: BOOKING *Column left the source* (normal, open) dbo.CUSTOMER.CREATED_BY «Not in the file. Was varchar(30).»;
+*New column to decide* (normal, open) dbo.STATION.CAPACITY «New in the source, int.»; FLEET *Business key column changed*
+(high, open) Sheets.BIKE.SERIAL_NO «The approved mapping to Bike.serial_number went back to review: business key column
+changed type, varchar(16) → varchar(20).»; *Column left the source* (high, resolved) Sheets.BIKE.PURCHASED «Not in the
+file. Was date, with 1 mapping.». STATION_NAME renamed STATION_NM, its mapping kept; CREATED_AT moved from place 10 to 9,
+as a DDL re-import places it.
+
+**Compare with Stage 1 sign-off: 9 lines** (Added 3, Changed 6): Customer.phone; CUSTOMER.PHONE → Customer.phone;
+BOOKING · STATION.CAPACITY; the mapping into Bike.serial_number (status); into Rental.status (status, source columns,
+rule); CUSTOMER.CREATED_BY (missing from source: no → yes); STATION.STATION_NM (name); BIKE.PURCHASED (missing from
+source); BIKE.SERIAL_NO (type varchar(16) → varchar(20)). The baseline's content gained only the before-the-sign-off
+additions (the two systems, two tables, 13 columns, GPS data and its links, the comments, the notes, project B) and the
+two foreign key flags below.
+
+**Found in step 2, not in step 1:** the seed marked RENTAL.END_STATION_ID and CUSTOMER.REFERRED_BY as foreign keys,
+although BOOKING declares no key on them. An import sets the flag only for a declared key (`standard.ts`, `is_foreign_key:
+!!fkName`), so the DDL re-import would have changed both («foreign key: yes → no», two more Compare lines and two changed
+columns). The seed now says what an import makes: no flag. Consequence: RENTAL's Data Vault reading counts END_STATION_ID
+as descriptive: «Satellite with 7 descriptive columns» (was 6); M6 changed (below), and B8's step 2 will say 7.
+`tests/example-story.test.ts` replays the four first imports into an empty workspace and finds exactly the seed's tables,
+columns and keys.
+
+**Help 1's texts changed** (`src/domain/help/topics.ts`):
+
+| Topic | Now |
+| --- | --- |
+| a_projects walk 3 | «Five projects, one per help chapter: Learn: A Getting started, Learn: B Sources, Learn: C The logical model, Learn: D Mappings, Learn: G InfoCube.» |
+| a_panels walk 4 | «Four systems: BOOKING with CUSTOMER, STATION, RENTAL and CODE, DOCK_FEED with STATION_STATUS, FLEET (an Excel file) with BIKE and BIKE_MODEL, and WEATHER with DAILY_WEATHER.» |
+| a_show walk 5, related | «The same check, as one line in Model checks: Dimensions without an unknown member; and a second one since FLEET's re-import, Approved feeds over logical attributes not yet covered: Bike.serial_number → Dim Bike.serial_number.»; related «the example's unknown member check». The Role-playing canvas still shows one check (seen). |
+| m_baselines walk 2, 4 | «Nine changes since the sign-off. Alex's two in the model: … And what the re-imports of 9 December brought: the mapping BIKE.SERIAL_NO → Bike.serial_number back In review, the new column STATION.CAPACITY, STATION_NAME renamed STATION_NM, CREATED_BY and PURCHASED missing from the source, and SERIAL_NO's new type.»; «… so it shows none of these changes.» Step 3 (filter «status») unchanged: it still finds Rental.status only. |
+| m_foureyes intro, walk 4 | «Three mappings still wait for Sam.»; «Find the other mappings in review.» → «RENTAL.STATUS_CD → Rental.status on the canvas Topic: Transformation, Alex's other change since the baseline Stage 1 sign-off, and BIKE.SERIAL_NO → Bike.serial_number, sent back to review when FLEET's re-import changed its business key column's type. Whoever changed them cannot approve them: Alex wrote both changes and ran the import.» |
+| m_dv2 walk 3 | «… and a satellite with 7 descriptive columns.» |
+
+`docs/help/README.md`: the sources' story, project B, the new deliberate gaps (D-B1, D-B2), and a note for Help 2b's "A
+relationship to itself" on REFERRED_BY's flag. D-B5 («Help 2b» on C and D) goes with chapter B leaving `HELP_SOON` in
+step 3.
+
+**Tests:** `tests/example-seed.test.ts` (Compare's nine lines, 4 systems and 8 tables, five projects, WIND_DIR not
+needed, the gaps); `tests/example-story.test.ts` (new: the imports and their summaries, the changes, the columns' states,
+the review reason, GPS data, notes and comments, the replay). Lint, typecheck and `npm test` (3,121 passed) pass.
+
+**The full run** (D-T3, after step 2): [E2E run 48782197346](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48782197346)
+on `ba6c72c` (contains `dev`'s head `062a2d5`), 12:25 to 12:38 UTC, 12 min 40 s wall-clock: **1,213 passed, 0 failed, 17
+skipped, 0 flaky, no expected failures.** Its parts (minutes, server heap peak in MB): 1: 9.6, 1,499 · 2: 8.3, 1,657 · 3: 4.5,
+1,370 · 4: 5.6, 1,452 · 5: 3.0, 1,151 · 6: 5.4, 1,477 · 7: 4.7, 1,481 · 8: 3.5, 846 · 9: 8.8, 1,214 · 10: 3.7, 1,041 ·
+11: 5.5, **1,664** · 12: 4.2, 1,343 · 13: 4.7, 1,362 · 14: 3.5, 1,064 · 15: 3.3, 1,298 · 16: 5.3, 1,356 · 17: 9.5, 1,296 ·
+18: 1.9, 791 · 19: 5.0, 1,612 · 20: 5.3, 1,281 · 21: 2.3, 911 · 22: 8.9, 1,348. The highest peak is part 11's 1,664 MB,
+under the heap rule's 1,700 MB.
