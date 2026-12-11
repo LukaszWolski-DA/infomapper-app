@@ -487,3 +487,28 @@ types from the mapped columns, `EXAMPLE_TWO_ROW_CANVASES`), quoted in the step 4
 
 In PR #148's description: Help → chapter C, each new topic → Open in example → its walk-through; then Baselines →
 Compare… on Stage 1 sign-off: «9 changes».
+
+## 13. The merge, the second full run and the tag (11 December 2026)
+
+**Before the merge** (Łukasz's command): `npm run typecheck` failed on PR #148's head on `e2e/slice-51/S51-03.spec.ts`
+(the stereotype pairs read as possibly undefined). The error had broken CI's `check` and `smoke` since step 3's `fd9c2ef`:
+step 3's report said "typecheck passes" from a narrower `tsc` call that left out `e2e/`. Fixed in `a40b2bc` (`as const`),
+with `CLAUDE.md`'s rule: a report's "typecheck passes" means `npm run typecheck` on the whole project. Lint, typecheck and
+`npm test` (3,132 passed) pass on `a40b2bc`; the own-model guard failed once in the first suite run, under load right after
+lint, and passed alone and in the full rerun. CI's `check`, `smoke` and `migrations` pass on it.
+
+**The second full run**, on the fixed head: [E2E run 48863299150](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48863299150)
+on `a40b2bc` (contains `dev`'s head `0912ddc`), 19:55 to 20:12 UTC, 17 min wall-clock: **1,221 passed, 0 failed, 17
+skipped, 0 flaky, no expected failures.** Its parts (minutes, server heap peak in MB): 1: 11.5, 1,383 · 2: 8.2, **1,685** ·
+3: 4.5, 1,323 · 4: 5.7, 1,358 · 5: 3.2, 1,034 · 6: 6.3, 1,481 · 7: 7.0, 1,487 · 8: 3.7, 923 · 9: 5.7, 1,482 · 10: 2.6,
+1,141 · 11: 7.2, 1,315 · 12: 4.5, 1,260 · 13: 4.5, 1,421 · 14: 4.8, 994 · 15: 3.3, 1,309 · 16: 5.0, 1,407 · 17: 8.2, 1,461 ·
+18: 1.9, 776 · 19: 8.0, 1,266 · 20: 6.0, 1,346 · 21: 2.3, 910 · 22: 3.3, 930 · 23: 5.5, 1,577. The highest peak is part 2's
+1,685 MB, under the heap rule's 1,700 MB.
+
+**The merge:** on Łukasz's command (the notes under D-100 and AD-46 approved as written), PR #148 merged into `dev` with a
+merge commit, `ca9b2fa`; Vercel's `dev` preview deployed it («Deployment has completed»).
+
+**Accepted and tagged:** Łukasz reviewed slice 51 on `dev` and accepted it on 11 December 2026. On his command the annotated
+tag `slice-51` (object `a18e0e1`) is on `ca9b2fa`: «Slice 51: Help 2b, chapter C, the logical model (11 topics, the
+example's logical model, one canvas per term topic, Topic: Informative entity the second two-row canvas; notes under D-100
+and AD-46). Accepted by Lukasz on dev on 11 December 2026.»
