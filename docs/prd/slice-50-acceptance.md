@@ -302,3 +302,28 @@ goes into the app with its reason in step 3's report; the texts of B3 and B4 als
 - **D-T3** Full runs: at the closing only (recommended), or also after steps 2 and 3 as the PRD plans.
 - **D-T4** The seed's method (Q1): the re-imports through `importSources` with a fixed context, the first imports' and
   the new systems' rows written with their keys and computed counts (recommended), or every row by hand with a replay test.
+
+## 10. Łukasz's decisions (11 December 2026)
+
+Step 1 accepted. Every change to the accepted texts listed in §2, §5 and §8 is accepted: the app wins.
+
+**Business (as recommended, D-B3 extended):**
+
+- **D-B1** Keep the business key change on BIKE.SERIAL_NO, with its approved mapping back In review and the new InfoCube
+  check (Approved feeds over logical attributes not yet covered: Dim Bike.serial_number); update the Help 1 topics it
+  touches.
+- **D-B2** Keep PURCHASED as the retired column; Bike.purchase_date then has only a historical mapping: that gap is named
+  in B4 and in `docs/help/README.md`'s gap list.
+- **D-B3, extended** Dated before the sign-off (8 December, before 13:00) is everything that is not a change since it: the
+  two notes, the source comments (D-B4), and the two new systems WEATHER and DOCK_FEED with their imports, GPS data and
+  WIND_DIR's not needed. After the sign-off (9 December) only BOOKING's and FLEET's re-imports and Alex's two mapping
+  changes. Compare with Stage 1 sign-off then shows only those; step 2 reports how many lines and M3's walk-through
+  follows it.
+- **D-B4** Source comments on RENTAL and CUSTOMER (made up, plausible), so B1's «From the source:» shows.
+- **D-B5** Chapters C and D's greyed topics read «Help 2b».
+- **D-B6** No new "?" in this slice.
+
+**Technical (Claude's):** D-T1 (B8 on *Topic: Source systems*), D-T2 (the logical Rental as the fifth card on *Topic:
+Re-import*), D-T4 (the re-imports through the app's own import command, fixed ids and times, "8 December → baseline → 9
+December", a test checking the story against the engine) as proposed. **D-T3 changed:** a full run after step 2 and at
+the closing (the seed touches every help and example spec), none after step 3.

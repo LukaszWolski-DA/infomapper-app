@@ -155,7 +155,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The project home of Learn: A Getting started." },
       { do: "Look at Canvases.", see: "One canvas, Overview: logical model." },
-      { do: "Switch project with the path's project menu.", see: "Four projects, one per help chapter: Learn: A Getting started, Learn: C The logical model, Learn: D Mappings, Learn: G InfoCube." },
+      { do: "Switch project with the path's project menu.", see: "Five projects, one per help chapter: Learn: A Getting started, Learn: B Sources, Learn: C The logical model, Learn: D Mappings, Learn: G InfoCube." },
       { do: "Open Learn: D Mappings.", see: "Three canvases, one per topic: Topic: Direct copy, Topic: Transformation, Topic: Several inputs. The entity Customer stands on the overview and on Topic: Direct copy: it is the same Customer." },
     ],
     notes: [
@@ -191,7 +191,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The overview, with the entity Rental selected." },
       { do: "Read the details panel's head.", see: "Entity · Link, then Rental: a link between Customer, Bike and Station (its stereotype is Link)." },
       { do: "Look at the object browser's Model tab.", see: "Four concepts, Customer, Rental, Fleet and Stations, with their five entities; the counts in chips." },
-      { do: "Switch to Sources.", see: "Two systems: BOOKING with CUSTOMER, STATION, RENTAL and CODE, and FLEET (an Excel file) with BIKE and BIKE_MODEL." },
+      { do: "Switch to Sources.", see: "Four systems: BOOKING with CUSTOMER, STATION, RENTAL and CODE, DOCK_FEED with STATION_STATUS, FLEET (an Excel file) with BIKE and BIKE_MODEL, and WEATHER with DAILY_WEATHER." },
       { do: "Click an empty spot of the canvas.", see: "The details panel shows the canvas: its mapping coverage and its model checks." },
     ],
     notes: [
@@ -260,7 +260,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Read Model checks in the details panel.", see: "One check, on purpose: Dim Date, «no unknown member»." },
       { do: "Click it.", see: "Dim Date is selected and centred." },
       { do: "Press Show on canvas in Dim Date's panel.", see: "The canvas stays; the card is centred again." },
-      { do: "Open the project home of Learn: G InfoCube.", see: "The same check, as one line in Model checks: Dimensions without an unknown member." },
+      { do: "Open the project home of Learn: G InfoCube.", see: "The same check, as one line in Model checks: Dimensions without an unknown member; and a second one since FLEET's re-import, Approved feeds over logical attributes not yet covered: Bike.serial_number → Dim Bike.serial_number." },
     ],
     notes: [
       { title: "Checks follow the canvas", text: "in the panel and the project on its home: a check on a card you never placed does not show in this canvas's panel." },
@@ -268,7 +268,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     related: [
       { topic: "a_nav", why: "getting back after a jump" },
-      { topic: "unknown", why: "the example's one check" },
+      { topic: "unknown", why: "the example's unknown member check" },
       { soon: "Focus and the layers", why: "seeing only what an object touches" },
     ],
     open: { canvas: "roles" },
@@ -861,9 +861,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     walk: [
       { do: "Open the example on this topic.", see: "The `Baselines (1)` tab: Stage 1 sign-off, by Alex Modeller, «Signed off with the operations team on 8 December 2026.»" },
-      { do: "Compare it with Now.", see: "Three changes since the sign-off: Added, the attribute Customer.phone and the mapping CUSTOMER.PHONE → Customer.phone; Changed, the mapping into Rental.status: «status: Approved → In review, source columns: RENTAL.STATUS_CD → RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL, rule (changed)»." },
+      { do: "Compare it with Now.", see: "Nine changes since the sign-off. Alex's two in the model: Added, the attribute Customer.phone and the mapping CUSTOMER.PHONE → Customer.phone; Changed, the mapping into Rental.status: «status: Approved → In review, source columns: RENTAL.STATUS_CD → RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL, rule (changed)». And what the re-imports of 9 December brought: the mapping BIKE.SERIAL_NO → Bike.serial_number back In review, the new column STATION.CAPACITY, STATION_NAME renamed STATION_NM, CREATED_BY and PURCHASED missing from the source, and SERIAL_NO's new type." },
       { do: "Filter by \"status\".", see: "Only Rental.status's change: after the sign-off Alex added CODE's columns as inputs and rewrote the rule, so it went back to review." },
-      { do: "Look at the example's document.", see: "It was made from this baseline, so it does not show the three changes." },
+      { do: "Look at the example's document.", see: "It was made from this baseline, so it shows none of these changes." },
     ],
     rules: [
       { when: "A baseline is made", what: "«Created the baseline {name}.»; it freezes the model at that moment" },
@@ -938,12 +938,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "The reviewer sets `Approved`; for a requirement, `Agreed`. A `Reviewer` can do this without being able to change the model.",
       "The mapping panel then shows «Approved by {person} · {date}», in every workspace, for everyone who can read it.",
     ],
-    exampleIntro: "Four-eyes is on in the example. Every mapping was written by the made-up Alex Modeller (Modeler) and approved by Sam Reviewer (Reviewer). Two mappings still wait for Sam.",
+    exampleIntro: "Four-eyes is on in the example. Every mapping was written by the made-up Alex Modeller (Modeler) and approved by Sam Reviewer (Reviewer). Three mappings still wait for Sam.",
     walk: [
       { do: "Open the example on this topic.", see: "The canvas Topic: Direct copy opens with CUSTOMER.PHONE → Customer.phone selected: `In review`, waiting for Sam's check." },
       { do: "Click the line from CUSTOMER.EMAIL to Customer.email.", see: "Its Status is `Approved`, and under it: «Approved by Sam Reviewer · 2026-12-08». Alex wrote it; Sam approved it." },
       { do: "Open the example's Settings.", see: "Under `Process`, `Four-eyes approval` is ticked (read-only for you, as in any workspace you only read)." },
-      { do: "Find the other mapping in review.", see: "RENTAL.STATUS_CD → Rental.status on the canvas Topic: Transformation. The two mappings in review are the two changes since the baseline Stage 1 sign-off: whoever changed them cannot approve them." },
+      { do: "Find the other mappings in review.", see: "RENTAL.STATUS_CD → Rental.status on the canvas Topic: Transformation, Alex's other change since the baseline Stage 1 sign-off, and BIKE.SERIAL_NO → Bike.serial_number, sent back to review when FLEET's re-import changed its business key column's type. Whoever changed them cannot approve them: Alex wrote both changes and ran the import." },
     ],
     rules: [
       { when: "The author of the last change to a mapping's inputs, kind or rule sets Approved", what: "Refused: «Four-eyes is on: someone else has to approve your change.»" },
@@ -985,7 +985,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The canvas Topic: Direct copy with the source table CUSTOMER selected." },
       { do: "Read its Data Vault reading.", see: "«Hub on CUST_NO», and «Satellite with 5 descriptive columns; 4 with personal data: consider a separate satellite for FIRST_NAME, LAST_NAME, EMAIL, PHONE»." },
-      { do: "Open Topic: Transformation and select RENTAL.", see: "«Hub on RENTAL_NO», a link to CUSTOMER via CUST_ID and one to STATION via START_STATION_ID (foreign keys, not marked Link key), and a satellite with 6 descriptive columns." },
+      { do: "Open Topic: Transformation and select RENTAL.", see: "«Hub on RENTAL_NO», a link to CUSTOMER via CUST_ID and one to STATION via START_STATION_ID (foreign keys, not marked Link key), and a satellite with 7 descriptive columns." },
       { do: "Select CODE.", see: "No business key, so no hub: only «Satellite with 1 descriptive column»." },
     ],
     rules: [

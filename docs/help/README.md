@@ -48,13 +48,25 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     example's window for everyone signed in, read-only, and is on nobody's list of catalogs.
   - Since fix/help-1-content its story: Alex took the baseline "Stage 1 sign-off" after Sam's approvals, then added
     Customer.phone with its mapping and rewrote Rental.status's rule with CODE's columns as inputs; both In review.
-  - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G), each canvas laid out in one row, left
+  - Since slice 50 (Help 2a) its sources' story: before the sign-off, BOOKING's and FLEET's first imports (8 December),
+    the new systems WEATHER (DAILY_WEATHER, a CSV file, WIND_DIR not needed) and DOCK_FEED (STATION_STATUS, LAT and LON
+    classified with the workspace's own GPS data), the source comments on CUSTOMER and RENTAL and the notes on RENTAL and
+    RENTAL.STATUS_CD; after it (9 December), BOOKING's re-import by a DDL script (STATION_NAME renamed STATION_NM,
+    STATION.CAPACITY new, CUSTOMER.CREATED_BY gone) and FLEET's by the standard (BIKE.SERIAL_NO varchar(16) →
+    varchar(20), its mapping back In review; BIKE.PURCHASED gone and retired by Alex). The re-imports and the retirement
+    run through the app's own commands in the builder (`src/data/example/later.ts`); the first imports' counts are the
+    engine's (`src/data/example/imports.ts`); `tests/example-story.test.ts` checks the story.
+  - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G; Help 2a: B), each canvas laid out in one row, left
     to right (H3.1). Its two made-up people are Alex Modeller (Modeler, the mappings' author) and Sam Reviewer
     (Reviewer, their approver; four-eyes is on), both on example.com.
   - **Deliberate gaps:** only a gap a topic names may stay in the seed (Dim Date without an unknown member,
     `CUSTOMER.PHONE → Customer.phone` and `RENTAL.STATUS_CD → Rental.status` In review, the dimensions' surrogate keys
     and Dim Date's calendar not fed; the CODE table's columns are read since fix/help-1-content, as the status rule's
-    inputs); every other gap the app finds is fixed in
+    inputs; since slice 50: `BIKE.SERIAL_NO → Bike.serial_number` In review after FLEET's re-import, with InfoCube's
+    check "Approved feeds over logical attributes not yet covered" on Dim Bike.serial_number and a Model consistency line
+    in each project showing Bike; Bike.purchase_date fed only by a historical mapping (BIKE.PURCHASED retired), a Model
+    consistency line too; BOOKING's and FLEET's open changes to resolve; STATION.CAPACITY, DAILY_WEATHER's and
+    STATION_STATUS's columns not read by a mapping yet); every other gap the app finds is fixed in
     the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these.
 - **The figures:** a term topic shows its canvas under "In the example", drawn by InfoDocumenter's figure engine (D-82)
   from the example's seed (`src/compose/help-figures.ts`), served by `/help/figure/{topic}`, prerendered once per build,
@@ -244,6 +256,9 @@ and its topics too, or put the label back.
 
 - **Help 2, "A relationship to itself":** map `CUSTOMER.REFERRED_BY` (to a self-relationship of Customer) and clear its
   Not needed mark in the seed (slice 48, step 2a, G7).
+- **Help 2b, "A relationship to itself":** since slice 50 CUSTOMER.REFERRED_BY and RENTAL.END_STATION_ID carry no
+  foreign key flag: BOOKING declares no key on them, and an import (the example's re-import of 9 December) sets the flag
+  only for a declared key. If the topic wants REFERRED_BY as a source key, BOOKING's file declares it.
 - **Help 2, "A relationship to itself":** a relationship to itself labels its ends "Role at the right end" and "Role at
   the top end", which have no "?" in Help 1 (the "?" is "Role of …"); add them to `HELP_TERMS` (slice 48, step 4a).
 - **Help 5, chapter J, "Proposals from InfoCatalog to InfoMapper":** the feature does not exist yet; the topic waits for
