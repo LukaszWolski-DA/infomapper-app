@@ -34,8 +34,22 @@ describe("the help's figures", () => {
       const expected = readingOrder.map((i) => names.get((i.entity_id ?? i.source_table_id)!));
       expect(twoRows ? [...drawnNames].sort() : drawnNames, topic.id).toEqual(twoRows ? [...expected].sort() : expected);
       expect(new Set(items.map((i) => i.y)).size, topic.id).toBe(twoRows ? 2 : 1);
-      expect(drawing.box.w, topic.id).toBeGreaterThan(drawing.box.h);
+      // a landscape figure, but for a canvas of one card (Topic: Notes, RENTAL alone): one card is taller than wide
+      if (items.length > 1) expect(drawing.box.w, topic.id).toBeGreaterThan(drawing.box.h);
     }
+  });
+
+  // fix/help-2a-canvases (Łukasz's option (a), 11 December 2026): a term topic's figure is the whole canvas its "Open in
+  // example" opens, so every term topic opens a canvas of its own, in Help 1 and Help 2 alike; guides and modules may
+  // open a term topic's canvas, since they draw no figure
+  it("are each drawn from a canvas of its own: no two term topics share a figure's canvas", () => {
+    const canvases = FIGURE_TOPICS.map((t) => [t.id, canvasOfPlace(helpPlace(t).href)] as const);
+    const byCanvas = new Map<string, string[]>();
+    for (const [id, canvas] of canvases) byCanvas.set(canvas, [...(byCanvas.get(canvas) ?? []), id]);
+    expect([...byCanvas.values()].filter((ids) => ids.length > 1)).toEqual([]);
+    expect(byCanvas.size).toBe(FIGURE_TOPICS.length);
+    // Topic: Source systems is no term topic's: it is chapter B's guides' (B1, B2)
+    expect(canvases.some(([, c]) => c === EXAMPLE_IDS.canvas("sources"))).toBe(false);
   });
 
   it("are answered with the SVG, its faces and the canvas's name as the caption, drawn once per process", async () => {

@@ -54,7 +54,7 @@ export const EXAMPLE_PEOPLE = {
 /** The example's projects (H5.7: one "Learn: …" project per chapter) and canvases, by key. */
 export const EXAMPLE_PROJECTS = ["a", "b", "c", "d", "g"] as const;
 export type ExampleProject = (typeof EXAMPLE_PROJECTS)[number];
-export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown"] as const;
+export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown"] as const;
 export type ExampleCanvas = (typeof EXAMPLE_CANVASES)[number];
 
 export const EXAMPLE_IDS = {

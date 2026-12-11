@@ -420,7 +420,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Read Changes to resolve.", see: "One, `High`: `Business key column changed` on Sheets.BIKE.SERIAL_NO: «The approved mapping to Bike.serial_number went back to review: business key column changed type, varchar(16) → varchar(20).» No action buttons: the example is read-only." },
       { do: "Click Sheets.BIKE.SERIAL_NO on the card, then its mapping under Feeds.", see: "SERIAL_NO → Bike.serial_number is back `In review`, with «Sent back to review after a source change: business key column changed type, varchar(16) → varchar(20).» Sam has to approve it again. Until then InfoCube's model check «Approved feeds over logical attributes not yet covered» names Dim Bike.serial_number, which reads it." },
       { do: "Open 1 resolved change.", see: "BIKE.PURCHASED: `Column left the source`, «Retired: kept as historical», by Alex Modeller." },
-      { do: "Open BOOKING's panel.", see: "Two normal changes: `New column to decide` STATION.CAPACITY («New in the source, int.») and `Column left the source` CUSTOMER.CREATED_BY («Not in the file. Was varchar(30).»)." },
+      { do: "Open BOOKING's panel with its ⋯ button in the Sources tab.", see: "Two normal changes: `New column to decide` STATION.CAPACITY («New in the source, int.») and `Column left the source` CUSTOMER.CREATED_BY («Not in the file. Was varchar(30).»)." },
     ],
     rules: [
       { when: "A column with an approved mapping leaves the source", what: "`Column left the source`, high" },
@@ -460,10 +460,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Not needed: a column's panel shows `Marked not needed` and `Mark as needed`. It is never final.",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The table CUSTOMER on Topic: Re-import." },
+      { do: "Open the example on this topic.", see: "The table CUSTOMER on Topic: Column states." },
       { do: "Read Columns and where they go.", see: "CREATED_BY: missing (it was marked not needed already; its panel shows both)." },
       { do: "Select BIKE.", see: "PURCHASED: retired. Its mapping into Bike.purchase_date stays for history, so the project's Model consistency lists Bike.purchase_date under «Attributes without an active source»: kept on purpose." },
-      { do: "Open Topic: Source systems and select DAILY_WEATHER.", see: "WIND_DIR: not needed; the others not used, waiting for Help 2b's Weather." },
+      { do: "Select DAILY_WEATHER.", see: "WIND_DIR: not needed; the others not used, waiting for Help 2b's Weather." },
       { do: "Select WIND_DIR.", see: "`Marked not needed`; `Mark as needed` is not offered in the read-only example." },
     ],
     rules: [
@@ -482,7 +482,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "b_import", why: "the scope that marks columns missing" },
       { topic: "b_notes", why: "why a column is not needed" },
     ],
-    open: { canvas: "reimport", select: { t: "table", key: "table:customer" } },
+    open: { canvas: "states", select: { t: "table", key: "table:customer" } },
   },
   {
     id: "b_rels",
@@ -501,7 +501,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "The Data Vault reading uses them for links: «Link to … via …».",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The table RENTAL on Topic: Re-import." },
+      { do: "Open the example on this topic.", see: "The table RENTAL on Topic: Source relationships." },
       { do: "Read Relationships between source tables.", see: "Two: CUST_ID → dbo.CUSTOMER, named FK_RENTAL_CUSTOMER, and START_STATION_ID → dbo.STATION, named FK_RENTAL_START_STATION." },
       { do: "Look for END_STATION_ID.", see: "No relationship: BOOKING does not declare that foreign key. It is classified `Link key`, so the Data Vault reading asks which table it points to." },
       { do: "Select the logical Rental.", see: "`Relationships` lists both station references, «Station starts Rental» and «Station ends Rental», each with its role (Start station, End station): the logical model says what the source does not." },
@@ -521,7 +521,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { soon: "Relationships and cardinality", why: "drawing the logical relationship" },
       { topic: "b_dvread", why: "links from the source's keys" },
     ],
-    open: { canvas: "reimport", select: { t: "table", key: "table:rental" } },
+    open: { canvas: "relationships", select: { t: "table", key: "table:rental" } },
   },
   {
     id: "b_class",
@@ -547,10 +547,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Classifications are «Yours: a re-import never changes them.»",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The column CUSTOMER.CUST_NO on Topic: Re-import." },
+      { do: "Open the example on this topic.", see: "The column CUSTOMER.CUST_NO on Topic: Classifications." },
       { do: "Read Classifications.", see: "`Business key` pressed." },
       { do: "Select FIRST_NAME, LAST_NAME, EMAIL and PHONE.", see: "`Personal data`." },
-      { do: "Open Topic: Source systems and select STATION_STATUS.LAT.", see: "GPS data under `This workspace`: the workspace's own classification." },
+      { do: "Select STATION_STATUS.LAT.", see: "GPS data under `This workspace`: the workspace's own classification." },
       { do: "Press Edit the list….", see: "Metadata conventions: GPS data among the columns' classifications, marked own, code GPS, used 2×, with its definition «Latitude or longitude of a place, in decimal degrees.»" },
     ],
     rules: [
@@ -568,7 +568,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "keys", why: "business keys in the logical model" },
       { soon: "Metadata conventions", why: "the workspace's own list" },
     ],
-    open: { canvas: "reimport", select: { t: "column", key: "column:customer.CUST_NO" } },
+    open: { canvas: "classifications", select: { t: "column", key: "column:customer.CUST_NO" } },
   },
   {
     id: "b_notes",
@@ -586,7 +586,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Notes are kept through re-imports, renames and retirement, and printed by InfoDocumenter's `Source tables` and `Classification register` sections.",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The column STATUS_CD of RENTAL on Topic: Re-import." },
+      { do: "Open the example on this topic.", see: "The column STATUS_CD of RENTAL on Topic: Notes." },
       { do: "Read its Note.", see: "«Three letters; see CODE, category RENTAL_STATUS.»: the reason the Transformation's rule filters by category." },
       { do: "Click the card RENTAL's header.", see: "Its `Note`: «Loaded every night at 02:00 from the booking app's replica; rentals still running have END_TS empty.», beside the source's own comment «One row per rental, written when the bike is taken.»" },
     ],
@@ -604,7 +604,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { soon: "Notes on a mapping", why: "where a mapping's reasoning goes" },
       { topic: "b_states", why: "why a column is not needed" },
     ],
-    open: { canvas: "reimport", select: { t: "column", key: "column:rental.STATUS_CD" } },
+    open: { canvas: "notes", select: { t: "column", key: "column:rental.STATUS_CD" } },
   },
   {
     id: "b_dvread",
@@ -630,7 +630,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "«Hints from the classifications and the source’s keys; nothing is created.»",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The table RENTAL on Topic: Source systems." },
+      { do: "Open the example on this topic.", see: "The table RENTAL on Topic: Data Vault reading." },
       { do: "Read Data Vault reading.", see: "«Hub on RENTAL_NO», «Link to CUSTOMER via CUST_ID (foreign key; not marked Link key)», «Link to STATION via START_STATION_ID (foreign key; not marked Link key)», «Link key END_STATION_ID with no relationship known: which table does it point to?» and «Satellite with 6 descriptive columns»." },
       { do: "Select BIKE.", see: "«Hub on SERIAL_NO»: the business key whose type FLEET's re-import just changed (Re-import and changes to resolve)." },
       { do: "Select STATION_STATUS.", see: "No business key, so no hub: «Satellite with 4 descriptive columns»." },
@@ -651,7 +651,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "b_rels", why: "links from the source's keys" },
       { soon: "Business keys and hubs from the logical model", why: "the logical side" },
     ],
-    open: { canvas: "sources", select: { t: "table", key: "table:rental" } },
+    open: { canvas: "dvreading", select: { t: "table", key: "table:rental" } },
   },
 
   // ---- C. The logical model ----

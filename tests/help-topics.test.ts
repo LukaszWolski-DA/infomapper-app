@@ -119,7 +119,7 @@ describe("Open in example", () => {
     expect(places.b_import!.href).toContain(`?system=${exampleId("system:BOOKING")}`);
     expect(places.b_changes!.href).toContain(`?system=${exampleId("system:FLEET")}`);
     expect(places.b_class!.href).toContain(`?row=${exampleId("column:customer.CUST_NO")}`);
-    expect(places.b_dvread!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:b")}/c/${exampleId("canvas:sources")}?card=source:${exampleId("table:rental")}`);
+    expect(places.b_dvread!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:b")}/c/${exampleId("canvas:dvreading")}?card=source:${exampleId("table:rental")}`);
   });
 
   it("selects an object that exists and is on the topic's canvas; a catalog item has its entry", () => {
@@ -167,11 +167,11 @@ const PLACE_WORDS: Record<string, string> = {
   b_systems: "on the canvas Topic: Source systems",
   b_import: "on the canvas Topic: Source systems, with the system BOOKING selected",
   b_changes: "on the canvas Topic: Re-import, with the system FLEET selected",
-  b_states: "on the canvas Topic: Re-import, with the table CUSTOMER selected",
-  b_rels: "on the canvas Topic: Re-import, with the table RENTAL selected",
-  b_class: "on the canvas Topic: Re-import, with the column CUSTOMER.CUST_NO selected",
-  b_notes: "on the canvas Topic: Re-import, with the column RENTAL.STATUS_CD selected",
-  b_dvread: "on the canvas Topic: Source systems, with the table RENTAL selected",
+  b_states: "on the canvas Topic: Column states, with the table CUSTOMER selected",
+  b_rels: "on the canvas Topic: Source relationships, with the table RENTAL selected",
+  b_class: "on the canvas Topic: Classifications, with the column CUSTOMER.CUST_NO selected",
+  b_notes: "on the canvas Topic: Notes, with the column RENTAL.STATUS_CD selected",
+  b_dvread: "on the canvas Topic: Data Vault reading, with the table RENTAL selected",
   calc: "on the canvas Topic: Calculated attribute, with Rental.duration_min selected",
   keys: "on the canvas Topic: Keys and copies, with Bike.model_code selected",
   direct: "on the canvas Topic: Direct copy, with CUSTOMER.EMAIL → Customer.email selected",

@@ -549,14 +549,19 @@ px:** drawn 1,436 px wide, shown 818 px (57 %), the same scale as Help 1's four-
      cards RENTAL and DAILY_WEATHER.
    - **Importing sources:** BOOKING's panel; its two imports; «Show what it touched on the canvas»; WEATHER's and
      DOCK_FEED's panels; no «Re-import BOOKING…».
-   - **Re-import and changes to resolve:** FLEET's high change; Sheets.BIKE.SERIAL_NO, then its mapping (In review); «1
-     resolved change»; BOOKING's two normal changes.
-   - **Missing, back, retired and not needed:** CUSTOMER (CREATED_BY missing); BIKE (PURCHASED retired); DAILY_WEATHER and
-     WIND_DIR on *Topic: Source systems*.
-   - **Relationships between source tables:** RENTAL's two keys; END_STATION_ID; the logical Rental.
-   - **Classifications:** CUST_NO; FIRST_NAME to PHONE; STATION_STATUS.LAT; «Edit the list…».
-   - **Notes on tables and columns:** STATUS_CD's note; RENTAL's header.
-   - **The Data Vault reading of a table:** RENTAL's five lines; BIKE; STATION_STATUS.
+   - **Re-import and changes to resolve** (*Topic: Re-import*: BIKE and the logical Bike): FLEET's high change;
+     Sheets.BIKE.SERIAL_NO, then its mapping (In review); «1 resolved change»; BOOKING's two normal changes (its panel by
+     its ⋯ in the Sources tab).
+   - **Missing, back, retired and not needed** (*Topic: Column states*): CUSTOMER (CREATED_BY missing); BIKE (PURCHASED
+     retired); DAILY_WEATHER and WIND_DIR on the same canvas.
+   - **Relationships between source tables** (*Topic: Source relationships*): RENTAL's two keys; END_STATION_ID; the
+     logical Rental.
+   - **Classifications** (*Topic: Classifications*): CUST_NO; FIRST_NAME to PHONE; STATION_STATUS.LAT on the same canvas;
+     «Edit the list…».
+   - **Notes on tables and columns** (*Topic: Notes*, RENTAL alone): STATUS_CD's note; RENTAL's header.
+   - **The Data Vault reading of a table** (*Topic: Data Vault reading*): RENTAL's five lines; BIKE; STATION_STATUS.
+   - Each term topic's figure on the help page shows only its own canvas's cards; no two are the same
+     (fix/help-2a-canvases, §15).
 3. Once, **Baselines** (chapter I): Open in example, **Compare…** on Stage 1 sign-off: «9 changes»; filter «status»: Rental.status
    only.
 

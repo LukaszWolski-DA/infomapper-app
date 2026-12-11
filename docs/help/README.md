@@ -58,7 +58,12 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     engine's (`src/data/example/imports.ts`); `tests/example-story.test.ts` checks the story.
   - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G; Help 2a: B), each canvas laid out in one row, left
     to right (H3.1), but for one exception: "Topic: Source systems" in two rows of four (Łukasz, 11 December 2026: in one row
-    its figure is too small to read; `EXAMPLE_TWO_ROW_CANVASES` in `src/data/example/seed.ts`, which the tests read). Its two made-up people are Alex Modeller (Modeler, the mappings' author) and Sam Reviewer
+    its figure is too small to read; `EXAMPLE_TWO_ROW_CANVASES` in `src/data/example/seed.ts`, which the tests read).
+    **Every term topic opens a canvas of its own** (fix/help-2a-canvases, Łukasz's option (a), 11 December 2026): a term's
+    figure is the whole canvas its "Open in example" opens, so a canvas holds only what its topic is about and no two
+    term topics share one (`tests/help-figures.test.ts`); a guide or a module may open a term's canvas, since it draws no
+    figure. Chapter B's are "Topic: Re-import", "Topic: Column states", "Topic: Source relationships", "Topic:
+    Classifications", "Topic: Notes" and "Topic: Data Vault reading"; "Topic: Source systems" is B1's and B2's. Its two made-up people are Alex Modeller (Modeler, the mappings' author) and Sam Reviewer
     (Reviewer, their approver; four-eyes is on), both on example.com.
   - **Deliberate gaps:** only a gap a topic names may stay in the seed (Dim Date without an unknown member,
     `CUSTOMER.PHONE → Customer.phone` and `RENTAL.STATUS_CD → Rental.status` In review, the dimensions' surrogate keys

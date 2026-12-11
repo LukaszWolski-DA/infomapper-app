@@ -126,7 +126,7 @@ describe("the example's seed", () => {
     const projects = db.project.map((p) => [p.name, db.project_canvas.filter((l) => l.project_id === p.id).sort((a, b) => a.sort_order - b.sort_order).map((l) => canvasName.get(l.canvas_id))]);
     expect(projects).toEqual([
       ["Learn: A Getting started", ["Overview: logical model"]],
-      ["Learn: B Sources", ["Topic: Source systems", "Topic: Re-import"]],
+      ["Learn: B Sources", ["Topic: Source systems", "Topic: Re-import", "Topic: Column states", "Topic: Source relationships", "Topic: Classifications", "Topic: Notes", "Topic: Data Vault reading"]],
       ["Learn: C The logical model", ["Topic: Keys and copies", "Topic: Calculated attribute"]],
       ["Learn: D Mappings", ["Topic: Direct copy", "Topic: Transformation", "Topic: Several inputs"]],
       ["Learn: G InfoCube", ["Topic: Fact and grain", "Topic: Measures", "Topic: History (SCD)", "Topic: Role-playing dimensions", "Topic: Unknown member"]],

@@ -9,6 +9,7 @@ import { SOURCES } from "./helpers";
 
 const SOURCES_CANVAS = (query: string) => exampleCanvasUrl("Learn: B Sources", "Topic: Source systems", query);
 const REIMPORT = (query: string) => exampleCanvasUrl("Learn: B Sources", "Topic: Re-import", query);
+const STATES = (query: string) => exampleCanvasUrl("Learn: B Sources", "Topic: Column states", query);
 
 test("S50-03: the systems' imports and changes to resolve, read-only", async ({ page }) => {
   await signInAs(page, "Marek Lis");
@@ -35,11 +36,11 @@ test("S50-03: the systems' imports and changes to resolve, read-only", async ({ 
   await expect(system.getByTestId("resolved-change")).toContainText("Retired: kept as historical · Alex Modeller · 2026-12-09");
 
   // the columns' states in CUSTOMER's and BIKE's lists
-  await page.goto(REIMPORT(`?card=source:${SOURCES.table("CUSTOMER")}`));
+  await page.goto(STATES(`?card=source:${SOURCES.table("CUSTOMER")}`));
   const table = page.getByTestId("panel-source-table");
   await expect(table.getByTestId("column-missing")).toContainText("CREATED_BY");
   await expect(table.getByTestId("column-missing")).toContainText("missing");
-  await page.goto(REIMPORT(`?card=source:${SOURCES.table("BIKE")}`));
+  await page.goto(STATES(`?card=source:${SOURCES.table("BIKE")}`));
   await expect(table.getByTestId("column-retired")).toContainText("PURCHASED");
 
   // WEATHER's file with WIND_DIR not needed; DOCK_FEED's LAT with GPS data; RENTAL's note and comment

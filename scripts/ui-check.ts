@@ -416,7 +416,7 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     { id: "example-table", path: EXAMPLE_PLACES.m_dv2!.href, ready: '[data-testid="section-dv-reading"]' },
     // slice 50: the two new kinds of place, a source system's panel (`?system=`) and a source column (`?row=`)
     { id: "example-sources", path: EXAMPLE_PLACES.b_systems!.href, ready: NODE },
-    { id: "example-reimport", path: EXAMPLE_PLACES.b_rels!.href, ready: '[data-testid="panel-source-table"]' },
+    { id: "example-relationships", path: EXAMPLE_PLACES.b_rels!.href, ready: '[data-testid="panel-source-table"]' },
     { id: "example-booking", path: EXAMPLE_PLACES.b_import!.href, ready: '[data-testid="panel-source-system"]' },
     { id: "example-fleet", path: EXAMPLE_PLACES.b_changes!.href, ready: '[data-testid="panel-source-system"]' },
     { id: "example-column", path: EXAMPLE_PLACES.b_class!.href, ready: '[data-testid="panel-source-column"]' },
