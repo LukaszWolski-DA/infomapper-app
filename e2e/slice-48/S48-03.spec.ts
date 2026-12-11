@@ -1,5 +1,5 @@
 // S48-03 (step 3a; its figures are S48-03-figures, step 3b): the help page over the whole app. Help in the top bar and "Help and examples" in the
-// workspace menu open it on "Organizations and workspaces"; the 12 chapters with 22 active topics and the others greyed
+// workspace menu open it on "Organizations and workspaces"; the 12 chapters with 22 active topics (30 since slice 50) and the others greyed
 // with their help slice; each kind's sections; "← Back to work", Esc and the browser's Back close it, with the page behind
 // as it was (selection, view, undo); no key reaches the canvas meanwhile. "Open in example" (S48-04's part) opens the
 // example window on the topic's place, reused, with its toast; inside the example it loads the place there.
@@ -43,11 +43,12 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   await expect(help(page)).toHaveAttribute("data-topic", "a_orgs");
   await expect(page.getByTestId("help-where")).toHaveText("A. Getting started · Organizations and workspaces");
   await expect(page.getByTestId("help-chapter")).toHaveCount(12);
-  await expect(page.getByTestId("help-topic")).toHaveCount(22);
+  // slice 50: Help 1's 22 and chapter B's 8; chapters C and D's greyed topics say "Help 2b" (D-B5)
+  await expect(page.getByTestId("help-topic")).toHaveCount(30);
   const soon = page.getByTestId("help-soon");
-  await expect(soon).toHaveCount(75);
+  await expect(soon).toHaveCount(67);
   await expect(soon.first()).toBeDisabled();
-  await expect(soon.first()).toContainText("Help 2");
+  await expect(soon.first()).toContainText("Help 2b");
   await expect(soon.filter({ hasText: "Proposals from InfoCatalog to InfoMapper" })).toContainText("Help 5");
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();
   // fix/help-1-content: a guide's sections in the richer form (no rules)

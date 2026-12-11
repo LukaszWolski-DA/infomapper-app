@@ -361,6 +361,18 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.locator('[data-testid="help-figure"][data-state="drawn"]').waitFor();
       },
     },
+    // slice 50: a chapter B term (Re-import and changes to resolve) with its figure
+    {
+      id: "help-b-term",
+      path: canvas,
+      ready: NODE,
+      minWidth: 762,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help"]');
+        await page.locator('[data-testid="help-topic"][data-topic="b_changes"]').click();
+        await page.locator('[data-testid="help-figure"][data-state="drawn"]').waitFor();
+      },
+    },
     // fix/help-1-content: a module's page in the richer form (callout, walk-through, rules, notes, related topics)
     {
       id: "help-module",
@@ -401,6 +413,9 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     { id: "example-project", path: EXAMPLE_PLACES.a_projects!.href, ready: '[data-testid="page-project-home"]' },
     { id: "example-empty-canvas", path: EXAMPLE_PLACES.a_show!.href, ready: NODE },
     { id: "example-table", path: EXAMPLE_PLACES.m_dv2!.href, ready: '[data-testid="section-dv-reading"]' },
+    // slice 50: the two new kinds of place, a source system's panel (`?system=`) and a source column (`?row=`)
+    { id: "example-system", path: EXAMPLE_PLACES.b_changes!.href, ready: '[data-testid="panel-source-system"]' },
+    { id: "example-column", path: EXAMPLE_PLACES.b_class!.href, ready: '[data-testid="panel-source-column"]' },
     { id: "example-catalog", path: EXAMPLE_PLACES.m_infocatalog!.href, ready: '[data-testid="drawer-catalog"]' },
     ...(ids.nowhereColumn ? [{ id: "canvas-column-nowhere", path: `${canvas}?row=${ids.nowhereColumn}`, ready: NODE }] : []),
     ...(ids.note ? [{ id: "canvas-note", path: `${canvas}?note=${ids.note}`, ready: NODE }] : []),
