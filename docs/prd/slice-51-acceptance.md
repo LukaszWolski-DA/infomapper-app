@@ -346,3 +346,22 @@ in step with their originals, a key's copy a foreign key; the four sentences; We
 and conventions; dates before the sign-off; each canvas's cards in one row; one entity of each stereotype);
 `tests/example-seed.test.ts` (seven logical entities, project C's twelve canvases, Not needed, the gaps);
 `tests/example-store.test.ts` (12 entities); `e2e/slice-50/S50-03` (DAILY_WEATHER feeds Weather and the report).
+
+**Runs (step 2):** lint, typecheck and `npm test` (3,132 passed) pass. The first full run
+([48839578972](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48839578972), on `d97f8f2`) failed one test,
+S50-03: BOOKING's panel counts «27 mapped» since REFERRED_BY is read, which Help 2a's walk-through quoted as 26 (fixed in
+`d784092`, the table above). **The second full run**
+([48842652564](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48842652564)) on `d784092` (contains `dev`'s
+head `0912ddc`), 18:01 to 18:16 UTC, 15 min 15 s wall-clock: **1,217 passed, 0 failed, 17 skipped, 0 flaky, no expected
+failures.** Its parts (minutes, server heap peak in MB): 1: 11.5, 1,384 · 2: 8.4, **1,671** · 3: 4.5, 1,510 · 4: 6.3,
+1,403 · 5: 4.5, 1,013 · 6: 5.0, 1,357 · 7: 5.9, 1,631 · 8: 2.5, 924 · 9: 6.1, 1,568 · 10: 2.6, 1,054 · 11: 5.6, 1,613 ·
+12: 4.4, 1,236 · 13: 5.8, 1,269 · 14: 5.2, 1,084 · 15: 3.2, 1,218 · 16: 6.0, 1,298 · 17: 8.7, 1,411 · 18: 2.4, 670 · 19:
+5.6, 1,590 · 20: 7.3, 1,313 · 21: 2.3, 745 · 22: 2.5, 879 · 23: 5.4, 1,227. The highest peak is part 2's 1,671 MB, under the
+heap rule's 1,700 MB.
+
+**Screens** (the demo server on 127.0.0.1:3001, as a reader of the example, 1,600 × 900; `.data/screens/s51-step2/`,
+git-ignored): Topic: Entities and stereotypes with Customer (Object), Rental (Link), Bike Model (Dictionary), Weather
+(Context), City Mobility Report (Informative); Customer refers Customer with its two sentences and the roles at the right
+and top ends; City Mobility Report's panel with its seven attributes and their sources, and the mapping into rainy_days
+(four inputs, Transformation, In review, its note); Weather's panel (Entity · Context, six attributes from DAILY_WEATHER);
+Compare with Stage 1 sign-off, «9 changes», the same nine lines as before.
