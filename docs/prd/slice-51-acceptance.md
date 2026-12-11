@@ -296,3 +296,52 @@ Step 1 accepted. Every change to the accepted texts listed in §2, §3 and §8 i
 domain's rules), D-T2 (lengths from each mapped column by `logicalTypeOf`), D-T3 (fixed times before the sign-off, 13:00
 in Warsaw, 12:00 UTC), D-T4 (canvas keys `lrels` and `lroles`), D-T5 (a relationship without a role named by its
 sentence), D-T6 (full runs after step 2 and at the closing); C11 opens `?tab=conventions`, a new place type.
+
+## 10. Step 2 (11 December 2026): the example's logical model and Help 1's and 2a's texts
+
+**The builder** (`src/data/example/seed.ts`, `ids.ts`): every addition is a row of `addExampleModel`, written before the
+baseline is taken, so it is in the content of Stage 1 sign-off and in Now alike.
+
+| What | In the seed |
+| --- | --- |
+| Definitions (D-C1) | Every logical attribute (`ATTRIBUTE_DEFINITIONS`, 45); Customer's concept «People who hold an account and rent bikes: their account, contact data and who referred them.»; Rental's entity «One hire of one bike by one customer, from taking it at a station to returning it.»; Weather's and City Mobility Report's. The other concepts and entities keep theirs. |
+| Types (D-T2, D-C4) | `exampleType`: given by hand (`TYPE_GIVEN`: Bike.serial_number `string(20)`, Customer.phone `string(20)` (its mapping comes after the sign-off, so the rule cannot find it), Bike Model.bike_type `string(10)`, Rental.distance_km `decimal(9,3)`, Rental.status `string(60)`, the report's revenue `decimal(12,2)` and avg_bikes_docked `decimal(6,1)`, Station.geo_point `custom` `geography`), else a copy's original's, else `logicalTypeOf` of the direct copy's column. Every string has a length, every decimal a precision. |
+| Aliases (C5) | Customer *Rider*, Station *Dock*, Rental.duration_min *Ride time (min)*; *Topic: Aliases* shows aliases in both dimensions (`EXAMPLE_ALIAS_CANVAS`). |
+| Customer refers Customer (C8) | Referrer at the right end (0..1), Referred customer at the top end (0..*); Customer.referred_by, a copy of customer_id, Foreign key, mapped from CUSTOMER.REFERRED_BY (approved), whose Not needed mark is gone. |
+| Weather (C9) | Context, concept Stations, written at 11:40 UTC: obs_date and district (Primary key) and four measures, each a direct copy of its DAILY_WEATHER column, approved by Sam at 11:55. |
+| City Mobility Report (C10, D-C2, D-C3, D-C11) | Informative, concept Stations, 11:45 UTC: station_id (Primary key, Foreign key, a copy of Station.station_id, mapped from RENTAL.START_STATION_ID), station_code (a copy of Station.station_code, mapped from STATION.STATION_CD), month (Primary key, from RENTAL.START_TS), rentals, revenue, avg_bikes_docked and rainy_days by rules (`REPORT_RULES`), every column an input; rainy_days In review with a note; no permit_number; Station 1..1 «is reported in» 0..* City Mobility Report. |
+| Naming conventions (D-C9) | `EXAMPLE_NAMING_CONVENTIONS`: «- Entities: singular, Title Case (Bike Model) / - Attributes: snake_case; units as a suffix (_km, _kmh, _min, _c, _mm) / - Keys: _id; business keys: _number or _code» |
+| Canvases (D-C5, D-C8, D-T4) | *Learn: C The logical model* in the chapter's order: Topic: Concepts (Customer, Rental, Bike Model, Bike, Station), Entities and stereotypes (Customer, Rental, Bike Model, Weather, City Mobility Report), Attributes (Customer, Rental, Station), Keys and copies, Copy and paste (Station, City Mobility Report), Calculated attribute, Aliases (Customer, Station, Rental), Relationships (Bike Model, Bike, Rental, Customer; keys `lrels`), Roles (Station, Rental; `lroles`), Self relationship (Customer), Context entity (DAILY_WEATHER, Weather, Station), Informative entity (RENTAL, STATION_STATUS, DAILY_WEATHER, City Mobility Report, Station). Project C's description and project A's are updated. |
+
+**What step 1 got wrong or left out:**
+
+- *Topic: Relationships* holds Bike Model, Bike, Rental and Customer, **not Station**: with Station it would have the same
+  five cards as *Topic: Concepts*, and two term topics would show the same figure (fix/help-2a-canvases' rule). C6's
+  walk-through selects only Customer rents Rental, Bike Model classifies Bike and Bike is ridden in Rental. Decision below.
+- City Mobility Report.station_id needs a mapping too (unmapped it is a gap): RENTAL.START_STATION_ID by direct copy.
+  month is a Primary key with station_id (the report's grain).
+- Customer.phone's length is given by hand (its mapping is written after the sign-off).
+
+**The gaps now** (`tests/example-seed.test.ts`): model checks and model consistency unchanged; `notApproved` + the mapping
+into City Mobility Report.rainy_days; `notFed` + Station.geo_point; `unreadColumns` STATION.CAPACITY and STATION_STATUS's
+DOCKS_FREE, LAT, LON (DAILY_WEATHER's six and STATION_STATUS's three others are read now); Not needed only CREATED_BY and
+WIND_DIR. **Compare with Stage 1 sign-off: 9 changes**, the same lines as before (seen in the example).
+
+**Help 1's and 2a's texts changed** (`src/domain/help/topics.ts`):
+
+| Topic | Was | Now |
+| --- | --- | --- |
+| Direct copy, how 4 and walk 2 | «varchar(120) fits string.» | «varchar(120) fits string(120).» |
+| The panels and the object browser, walk 4 | «… with their five entities» | «… with their seven entities» |
+| Source systems and tables, walk 5 | «… under `Feeds entities` «This table does not feed any entity yet.»: it waits for Help 2b's Weather.» | «… under `Feeds entities` Weather with 6 mappings and City Mobility Report with 1.» |
+| Missing, back, retired and not needed, walk 4 | «WIND_DIR: not needed; the others not used, waiting for Help 2b's Weather.» | «WIND_DIR: not needed; each of the others goes to Weather, and OBS_DATE, DISTRICT and PRECIP_MM also to City Mobility Report.rainy_days.» |
+| Four-eyes approval, intro and walk 4 | «Three mappings still wait for Sam.»; «… Alex wrote both changes and ran the import.» | «Four mappings …»; adds «and the mapping into City Mobility Report.rainy_days on the canvas Topic: Informative entity, whose join the booking team has to confirm. … Alex wrote them all and ran the import.» |
+
+The related links to chapter C's topics come with step 3 (the topics do not exist before it). `docs/help/README.md`: the
+logical model's story and the gaps.
+
+**Tests:** `tests/example-story.test.ts` gains chapter C (definitions; lengths; every mapping's type check passes; copies
+in step with their originals, a key's copy a foreign key; the four sentences; Weather's and the report's sources; aliases
+and conventions; dates before the sign-off; each canvas's cards in one row; one entity of each stereotype);
+`tests/example-seed.test.ts` (seven logical entities, project C's twelve canvases, Not needed, the gaps);
+`tests/example-store.test.ts` (12 entities); `e2e/slice-50/S50-03` (DAILY_WEATHER feeds Weather and the report).
