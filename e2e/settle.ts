@@ -61,6 +61,16 @@ export function watchDebugger(context: BrowserContext): void {
   context.on("page", watch);
 }
 
+/**
+ * Waits until a watched page's Debugger is on (fix/settle-page-not-answering). An enable that reaches a page whose script
+ * already loops waits behind the loop, so that page never pauses: a self-check that freezes a page right after making it
+ * waits here first, as a page of a real test, which freezes later, already has its Debugger on. True when it is on; false
+ * for a page the trap does not watch or whose session failed.
+ */
+export async function debuggerReady(page: Page): Promise<boolean> {
+  return !!(await debuggers.get(page));
+}
+
 /** The POST requests of a context still waiting for their answer. */
 const posts = new WeakMap<BrowserContext, Set<Request>>();
 /** How many documents each page has loaded (`domcontentloaded`; a Next.js navigation inside the app is no new document). */
