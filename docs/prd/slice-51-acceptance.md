@@ -1,0 +1,274 @@
+# Slice 51 – Help 2b: chapter C, the logical model – acceptance (step 1: reconnaissance)
+
+Branch `slice/51-help-2b-logical-model`, from `dev` at `0912ddc` (contains `37a5a64`; the tags `slice-48`, `slice-49` and
+`slice-50` exist). The PRD `docs/prd/slice-51-help-2b-logical-model.md` and the accepted texts `docs/prd/help-2b-topics.md`,
+both copied from Łukasz's Downloads folder on 11 December 2026 and checked:
+
+| File | `cmp` with the original | SHA-256 (expected = found) |
+| --- | --- | --- |
+| `slice-51-help-2b-logical-model.md` | identical | `8daa10313f2e2540a50b89b071276d56515d094dd0d21504cafe5ea631fde893` |
+| `help-2b-topics.md` | identical | `d10a1283760bbfc1caec84822bb534ad4fa46d41e9cdf4963a1185fc1dcc53e8` |
+
+No application code in this step. Every label and message below was read in the code (file and line given). No screen
+was opened: the example does not hold chapter C's additions yet, and what a reader sees in it (no ⋯ menus, greyed check
+boxes) is read from the code; the click-through comes with step 3, as in slice 50. KB was not opened, read or measured.
+
+## 0. Findings that change the plan
+
+| # | Finding | Proposal |
+| --- | --- | --- |
+| F1 | **The example already has definitions.** The story's "finding first" says no concept, entity or attribute has one. In fact all four concepts (`src/data/example/seed.ts:62-67`, stored as `description_html`, the column a concept's definition is written to, `src/domain/commands/concept.ts:133`), all five entities (`seed.ts:69-75`) and two attributes (Customer.email, Rental.duration_min, `seed.ts:90-93`) have one, all in the baseline. Two accepted walk-throughs quote different words: C1 step 4 (Customer: «People who hold an account and rent bikes …»; today «People who rent bikes: their account and contact data.») and C2 step 4 (Rental: «One hire of one bike by one customer, …»; today «One ride of one customer on one bike, from a start station to an end station.»). True: **no string has a length and no decimal a precision** (`seed.ts:255-258`). | D-C1. The other ~23 attribute definitions are written in step 2 and listed in its report for acceptance. |
+| F2 | **A relationship Station 1 → 0..* City Mobility Report without a copy of Station's primary key is a model check line.** «Relationships without a copied key: Station – City Mobility Report (is reported in)» (`src/domain/model/checks.ts:327-340`, `:136-139`): the rule wants a copy of `station_id` on the many side; a copy of the business key `station_code` does not count (only primary keys, `:333`). A gap no topic names (D-100's rule). The self relationship is not checked (`:322`, «self relationships are not checked»). | D-C2. |
+| F3 | **A mapping always reads at least one column** (`createMapping` takes one `sourceColumnId`, `src/domain/commands/mapping.ts:48`; the last input cannot be removed, `:199`). City Mobility Report.permit_number with «a made-up constant rule» has no column to read, so it would be an unmapped attribute: a gap (`notFed`, `src/compose/example-gaps.ts`) no topic names. The same holds for CMR.station_code: a copy is not a mapping; unmapped it is a gap too. | D-C3 (permit_number); station_code mapped from STATION.STATION_CD by direct copy (D-T2). |
+| F4 | **Bike.serial_number cannot take its column's length.** BIKE.SERIAL_NO is `varchar(16)` at the sign-off and `varchar(20)` after FLEET's re-import (slice 50). With `string(16)` the re-import makes the mapping a type problem («varchar(20) does not fit string(16): values can be longer than 16 characters.», `src/domain/model/type-check.ts:111-113`): a new Model consistency group «Type conflicts» in every project showing Bike (`src/domain/source-changes/consistency.ts:143-147`) and the status bar's «Type problems 1»; the re-import's plan may change too, which B3 quotes. | D-C4: `string(20)` (fits before and after). |
+| F5 | **Mapping Weather and City Mobility Report changes Help 2a's and Help 1's texts** (Q3): DAILY_WEATHER feeds an entity, six columns are read, a fourth mapping waits for Sam (rainy_days), the Model tab holds seven entities. | Updated in step 2 with the seed (§3). |
+| F6 | **Several accepted walk-throughs ask for something the place's canvas or a reader does not have** (C1 step 4: a reader has no ⋯ menu; C3 step 5: no CUSTOMER card on *Topic: Attributes*; C6 step 3: no Bike Model card on *Topic: Relationships*; C7 step 3: a logical relationship's panel shows no key; C9 step 4: panels show no values). | §2, the text changes; D-C5 for the canvases' cards. |
+| F7 | **Two related topics in the file do not exist** under those titles, which the help test refuses (`tests/help-topics.test.ts:46-55`): «Canvases and frames (Help 4)» (C5) and «Direct copy (the type check)» (C3). Chapter F holds «Names or aliases on a canvas» (Help 4), which overlaps C5. | §2; D-C10. |
+
+## 1. Q1 – The seed's additions, before the sign-off
+
+**How the baseline is taken** (`src/compose/example-seed.ts:66-85`): `addExampleModel` writes the rows as they stood at the
+sign-off, `addExampleStar` the star, `addExampleBaseline` takes the content by the ordinary rule
+(`baselineContentOfRows`), and only then `addExampleLaterChanges` adds 9 December. **Everything chapter C adds is written
+in `addExampleModel` (or a function called before the baseline), dated before 12:00 UTC on 8 December**, so it is in the
+baseline's content and in Now alike: Compare with Stage 1 sign-off keeps its nine lines (`tests/example-seed.test.ts:63-80`
+proves it), and `example-baselines.json` is rebuilt with the additions inside.
+
+**The additions** (with the decisions of §5 as recommended):
+
+| # | What | Rows | When (UTC, 8 December) |
+| --- | --- | --- | --- |
+| 1 | Definitions: the ~23 attributes without one; Customer concept and Rental entity per D-C1; Weather, City Mobility Report and their attributes | `definition_html`/`_text` by `plainTextPair`, as today | with their rows |
+| 2 | Lengths, precision, scale on every logical attribute with a source: a direct copy takes `logicalTypeOf(column)` (the app's own rule for "a column dropped on an entity card's header", `src/domain/commands/attribute.ts:391-434`, `type-check.ts:189-215`), so every type check says «… fits …»; a transform's target is given its own (Rental.distance_km `decimal(9,3)`, Rental.status `string(60)` as CODE.LABEL, Bike Model.bike_type `string(10)`); Bike.serial_number `string(20)` (D-C4); a copy takes its original's (`FOLLOWED_COLUMNS`) | the attribute rows | `EXAMPLE_AT` (09:00), as the rows |
+| 3 | Station.geo_point `custom`, `custom_type: "geography"`, no mapping (a deliberate gap, named in C3) | 1 attribute | 09:00 |
+| 4 | Aliases Customer *Rider*, Station *Dock*, Rental.duration_min *Ride time (min)*; the canvas *Topic: Aliases* with `entity_names` and `attribute_names` = `alias` (D-64) | entity, attribute, canvas | 09:00 |
+| 5 | Customer refers Customer: `from_role` *Referrer* (the right end, 0..1), `to_role` *Referred customer* (the top end, 0..*); Customer.referred_by a copy of customer_id (`copied_from_attribute_id`, `is_foreign_key`, integer); CUSTOMER.REFERRED_BY mapped by direct copy, approved by Sam, and its Not needed mark cleared (the README's note, slice 48's G7). REFERRED_BY stays without the source's foreign key flag: BOOKING declares no key on it (slice 50, step 2), and declaring one would change BOOKING's first import («2 new relationships») and B5. | relationship, attribute, mapping, column | 09:00, approved 10:00 |
+| 6 | Weather (Context, concept Stations): obs_date and district (both Primary key), temp_min_c, temp_max_c, precip_mm, wind_speed_kmh, each a direct copy from DAILY_WEATHER, approved by Sam; no relationship | entity, 6 attributes, 6 mappings | 11:40, approved 11:55 (after WEATHER's import, 11:00) |
+| 7 | City Mobility Report (Informative, concept Stations): station_id (copy of Station.station_id, Foreign key, D-C2), station_code (copy of Station.station_code, mapped from STATION.STATION_CD), month (RENTAL.START_TS), rentals (RENTAL.START_STATION_ID, START_TS), revenue (RENTAL.START_STATION_ID, START_TS, PRICE), avg_bikes_docked (STATION_STATUS.STATION_CD, TS, BIKES_DOCKED), rainy_days (DAILY_WEATHER.OBS_DATE, DISTRICT, PRECIP_MM, STATION.DISTRICT; In review), permit_number per D-C3; Station 1..1 → 0..* «is reported in»; transformations with rules, every column an input | entity, 7–8 attributes, mappings, relationship | 11:45, approved 11:55 |
+| 8 | Naming conventions (`workspace.naming_conventions`, D-C9) | workspace | 09:00 |
+| 9 | Ten canvases in *Learn: C The logical model* (§4) | canvas, project_canvas, canvas_item | 09:00 |
+
+**By hand or through the app's commands** (PRD Q1): the copies, the self relationship and the mappings are rows written by
+hand in `addExampleModel`, as Help 1's copies and relationships are (`seed.ts:350-355`, `:465-480`); the app's commands
+would each need a context and a write set before the baseline and give nothing the rows do not, since no change is raised.
+What the commands guarantee is checked instead by `tests/example-story.test.ts`, with the domain's own rules: every copy's
+followed columns equal its original's (`followOriginals` writes nothing), a copy of a primary key is flagged Foreign key
+and of another attribute not, every mapping's type check passes (`checkMappingTypes`), the relationship sentences
+(`relationshipSentences`), the dates before the sign-off and each canvas's cards. D-T1.
+
+**What stays as it is:** the re-imports of 9 December (`src/data/example/later.ts`) touch none of the additions; with
+D-C4 the story test's replay and FLEET's change stay the same (step 2 confirms it by the test, R1).
+
+## 2. Q2 – Every `[CC: check]` mark, and the other differences
+
+| # | Where | The file says | The app | Change to the accepted text |
+| --- | --- | --- | --- | --- |
+| 1 | Story | the date rule keeps Compare at nine | True when the additions are written before `addExampleBaseline` (§1). | None. |
+| 2 | Story | lengths change some type check lines; CC lists them | §3. | None here. |
+| 3 | C1 how 1 | «In the `Model` tab, `+` adds a concept (*"Concept name, then Enter"*)» | `+` on a concept's head is `New entity in {concept}` (`left-panel.tsx:285`); a concept is added with the button `New concept` at the foot of the Model tab, whose field says «Concept name, then Enter» (`:353-366`); editors only. | «At the foot of the `Model` tab, `New concept` (*"Concept name, then Enter"*); the `+` on a concept's head adds an entity to it.» |
+| 4 | C1 rules | a concept deleted: «the dialog says where they go» | «{concept} holds {n} entities: …. Entities are not deleted with a concept; move them first.», a `Move them to` drop-down and the button «Move {n} and delete {concept}»; the only concept holding entities: «It is the only concept and holds …. Create another concept to move them to first.» (`delete-concept-dialog.tsx:52-90`) | What: «Entities are not deleted with a concept; move them first.» and `Move them to`. |
+| 5 | C1 rules | «An entity has no concept: it stands under its own head» | Not possible: `entity.concept_id` is required (`src/domain/types.ts:213`); outside a concept frame a new entity's concept is chosen in a picker (D-72), which can make a new one (D-76). | Row replaced: «A new entity is made outside a concept frame → The app asks for its concept, «Concept for the new entity», and can create one.» (`concept-pick.ts:31`). |
+| 6 | C2 rules | an entity deleted: «the delete dialog lists what goes with it» | «Delete {name} from the model?», a table «What / What happens»: attributes, mappings, relationships «deleted», canvases «removed from …», requirements, copies, projects (`delete-entity-dialog.tsx:56-80`). | «… lists what goes with it: its attributes, mappings and relationships, and the canvases it leaves.» |
+| 7 | C3 walk 5 | «Click the line from CUSTOMER.EMAIL» → the real line | «varchar(120) fits string(120).» (`type-check.ts:100-115`). *Topic: Attributes* has no CUSTOMER card (F6). | «Under `Comes from`, open CUSTOMER.EMAIL's mapping.» → «The type check compares the lengths: «varchar(120) fits string(120).»» |
+| 8 | C3 rules | `custom`: «the type check cannot compare it» | It compares names: a column whose type is the custom type's name fits, any other does not, e.g. «varchar(40) does not fit geography. Add a transformation rule or change the attribute's data type.» (`type-check.ts:128-129`; test `type-check.test.ts:48`). | «`custom` is chosen → The type check fits only a column whose type has that name, e.g. ⟦geography⟧» |
+| 9 | C5 how 3 | a card shows its alias or its name on its own (the card's menu) | True: the entity card's menu has the segments `Entity name` and `Attribute names`, each `Name` · `Alias` (`canvas-host.tsx:67-71`, `:463-468`). | «… the card's menu: `Entity name` and `Attribute names`, `Name` or `Alias`.» |
+| 10 | C5 notes | «Documents print names» | The data dictionary prints an `Alias` field and column (slice 46, D-97), on in the preset «Data dictionary for the business»; the column only where an attribute has an alias (`builders.ts:148`). | Mistake rewritten: «**Aliases on the canvas only, a document for the business without them.** Turn on the data dictionary's `Alias`: it prints both.» |
+| 11 | C6 rules | deleted: «Relationship deleted»; the foreign key copy stays | True (`deleteRelationship` writes only the relationship, `relationship.ts:165`; toast «Relationship deleted», `relationship-panel.tsx:56`). The copy then shows in Model checks: «Keys copied without a relationship» (`checks.ts:132-135`). | Adds «… and Model checks lists it under «Keys copied without a relationship».» |
+| 12 | C6 rules | an entity deleted: relationships go, «listed in the dialog» | Counted, not listed: «{n} relationships · deleted» (`delete-entity-dialog.tsx:61`). | «… counted in the dialog» |
+| 13 | C8 walk 3 | the real sentences | «Each Customer refers zero or more Customer as Referred customer.» and «Each Customer belongs to zero or one Customer as Referrer.» (`relationship-sentences.ts:16-21`, with §1 row 5). | Both quoted. |
+| 14 | C9 rules | mapped attributes count for coverage | True: D-31's rule (`lookupModel.coverageOf`); no requirement links Weather in the example. | None. |
+
+**Other differences** (no mark; the app wins):
+
+| Topic | The file | The app | Change |
+| --- | --- | --- | --- |
+| C1 walk 4 | «Open Customer's Concept options and Edit definition…» | A reader has no ⋯ menu (`left-panel.tsx:278`, `editable &&`); the head's tooltip is «{concept}: {definition}» (`tree-data.ts:400-403`). | «Point at Customer's head in the Model tab.» → «Its tooltip: «Customer: …»» |
+| C1 walk 5 | «Select Bike Model» | on *Topic: Concepts* with D-C5 | None (D-C5). |
+| C2 rules | an own stereotype removed: «its entities keep no stereotype» | They take the one you choose: «{n} entities have this stereotype. Choose the one they get instead:», «Remove and move {n} entities», «One undo step brings back the stereotype and every entity's.» (`stereotypes-box.tsx:42-48`). | What: «You choose the stereotype its entities get; «One undo step brings back …»» |
+| C3 how 1 | «in the entity's panel (`Add attribute` in the card's menu, or drag a source column onto the card)» | `Add attribute` in the entity panel (`entity-panel.tsx:240`) and the card header's menu (`canvas-host.tsx:454`); a column dropped on the card's header makes an attribute named after it, with its type and length (`attribute.ts:391-434`). | «`Add attribute` in the entity's panel or its card's menu, or drop a source column on the card's header: the new attribute takes the column's name, type and length.» |
+| C3 how 3 | «(*"The type's name, e.g. uuid."*)» | «The type’s name, e.g. uuid.», a hint under the field (`attribute-panel.tsx:234`). | The app's apostrophe. |
+| C3 walk 4 | «Select Station.geo_point on Topic: Context entity» | With D-C5 Station is on *Topic: Attributes*. | «Select Station.geo_point.» |
+| C4 how 2, rules | `Paste attribute "…"`; «This attribute follows …. Use "Stop following" …» | `Paste attribute “{name}”` (`canvas-host.tsx:455`); «This attribute follows {path}. Use “Stop following” to change it.» (`copies.ts:158`). | The app's quotes. |
+| C4 how 4 | — | A paste also copies the alias and the definition (`attribute.ts:299`, `:311`). | Optional addition to step 4: «It takes the original's alias and definition, which you may change.» |
+| C5 how 2 | «`Names or aliases` in the toolbar» | The toolbar's button `Names ▾` (`NamesMenu.tsx`), its group named «Names or aliases» (`NamesSwitch.tsx:53`). | «`Names ▾` in the canvas toolbar: …» |
+| C5 walk 4 | «turn Entity aliases off → Not offered: …» | The check boxes are greyed with the tooltip «Only editors change what this canvas shows» (`NamesSwitch.tsx:21`, `:33-42`). | «Greyed; the tooltip says «Only editors change what this canvas shows».» |
+| C5 related | «Canvases and frames (Help 4)» | No such title (F7); «Names or aliases on a canvas» (F, Help 4) and «Frames» (F, Help 4) exist. | «Names or aliases on a canvas» (D-C10). |
+| C3 related | «Direct copy (the type check)» | «Direct copy» and «The type check» (D, still to come) are two topics. | Both. |
+| C6 walk 3 | «Select Bike Model classifies Bike» | Bike Model is not on *Topic: Relationships* as proposed (F6). | D-C5 (add it). |
+| C6 how 2 | the cardinality «at each end» | Fields `At the {entity} end` with `0..1`, `Exactly 1`, `0..*`, `1..*` (`relationship-panel.tsx:21-27`, `:124-147`). | «`At the {entity} end`: …» |
+| C7 walk 3 | «*End station*, and its key Rental.end_station_id» | A logical relationship's panel shows no key (only InfoCube's section, `PANEL_SECTIONS.relationship`). | «*End station*; its key is Rental.end_station_id (Keys and foreign key copies).» |
+| C7 rules | «Role at the right end», «Role at the top end» | Labels (`roleLabel`, `relationship-panel.tsx:34`). | As `label` marks. |
+| C8 how 1, rules | «Pick a different entity, or use "Relate to itself" in the card's menu.» | «Pick a different entity, or use “Relate to itself” in the card's menu.» (`canvas-host.tsx:282`). | The app's quotes. |
+| C9 walk 4 | «Select Station.district → The same district values» | Panels show no values. | «Station.district and Weather.district are both `string(40)`, district names: rentals meet the weather through the start station's district and the day, as Weather's definition says; there is no key relationship.» |
+| C10 walk 3 | «*"count of rentals starting at the station in the month"*» | The story gives the rule as «count of RENTAL rows whose START_STATION_ID is the station and START_TS in the month». | One rule, quoted as the seed stores it (D-C11). |
+| C10 title | «An Informative entity: a report» | `HELP_SOON` and the README say «An Informative entity (a report)» (`topics.ts:1370`). | D-C7. |
+| C11 how | — | The tab's four boxes in this order: `Classifications`, `Entity stereotypes`, `Concept colours`, `Naming conventions` (`conventions.tsx:93-130`); the naming box's hint: «… nothing checks names against them yet.» (`:44`). | None (the order matches). |
+| C11 good to know | the language renames nothing | True: `updateWorkspaceSettings` writes only the workspace's row (`src/domain/commands/workspace.ts:85`). | None. |
+
+Checked and right as written: C1 how 2 (the menu's items, `Rename` with «Dbl-click», `left-panel.tsx:309-323`), how 4;
+C1 walk 2's colours (`seed.ts:63-66`); C2 how 2 and its five definitions word for word (`stereotypes.ts:37-41`), the head
+«Entity · {stereotype}» (`entity-panel.tsx:100`), the definition under the fields (`:146-150`), the tree's stereotype
+name (`tree-data.ts:171-192`); C3 how 2 (`types.ts:184-197`), 4, 5, 6 (`attribute-panel.tsx:160-176`), the rule «Follows
+…» (`:240`); C4 how 3 (`attribute.ts:307-308`: a primary key's copy is flagged Foreign key, no copy keeps Business key);
+C5 how 1 and rules; C6 how 1 («Draw a relationship from this entity», `CardNode.tsx:230`), 3, rule 1 («is related
+to»); C7 how 2–3 and walk 4; C8 how 1–3 and «no line on the overview» (`Overview.tsx:40`); C11 how 2–5 (placeholders
+`conventions.tsx:336`, `stereotypes-box.tsx:247`).
+
+## 3. Q3 – Help 1's and Help 2a's texts the additions change
+
+Written in step 2 with the seed, so `dev` never shows an untrue walk-through:
+
+| Topic | Today (`src/domain/help/topics.ts`) | Proposed |
+| --- | --- | --- |
+| direct how 4, walk 2 (`:761`, `:767`) | «varchar(120) fits string.» | «varchar(120) fits string(120).» |
+| a_panels walk 4 (`:194`) | «Four concepts, Customer, Rental, Fleet and Stations, with their five entities» | «… with their seven entities» |
+| b_systems walk 5 (`:336`) | «… under `Feeds entities` «This table does not feed any entity yet.»: it waits for Help 2b's Weather.» | «… under `Feeds entities`, Weather: each of its six attributes is a direct copy of a column.» (exact words from the panel in step 2) |
+| b_states walk 4 (`:466`) | «WIND_DIR: not needed; the others not used, waiting for Help 2b's Weather.» | «WIND_DIR: not needed; the others go to Weather's attributes.» |
+| m_foureyes intro, walk 4 (`:1287`, `:1292`) | «Three mappings still wait for Sam.»; the two in review named | «Four mappings …»; walk 4 adds «and City Mobility Report.rainy_days on Topic: Informative entity, whose rule the booking team must confirm.» |
+| Related (`:136`, `:205`, `:521`, `:569`, `:741`) | «Metadata conventions», «Attributes and data types», «Relationships and cardinality» still to come | links to the active topics |
+
+Unchanged and still true: m_baselines (nine lines; the filter «status» still finds Rental.status only: no addition is a
+change since the sign-off), m_infodoc (the document from the baseline then also prints the new entities, the aliases in
+its dictionary's `Alias` column and the lengths; its walk-through names none of them), m_infocatalog, a_show (no new
+model check with D-C2 (a)), B3 (with D-C4). Seed texts outside the topics: project C's description («Keys, foreign key
+copies and calculated attributes.», `seed.ts:209`) becomes «Concepts, entities, attributes, keys, copies, aliases,
+relationships and conventions.»; project A's («two sources, five entities», `:207`) is already outdated since slice 50 and
+is corrected in the same commit (it names no walk-through).
+
+Earlier specs that change: `e2e/slice-48/S48-03.spec.ts:47-51` (30 → 41 topics, 67 → 56 greyed, the first greyed one
+«Help 2c»), `e2e/slice-50/S50-01` (C and D's «Help 2b» → D's «Help 2c»), `e2e/slice-50/S50-03.spec.ts:50` (DAILY_WEATHER's
+«This table does not feed any entity yet.»).
+
+## 4. Q4 – The canvases and the places
+
+Ten canvases in *Learn: C The logical model*, one row each (H3.1), dated 09:00 on 8 December; the canvas keys avoid
+`relationships` (*Topic: Source relationships*) and `roles` (*Topic: Role-playing dimensions*), which are taken:
+
+| Topic | Id | Kind | Canvas key, name | Cards (left to right) | Opens with |
+| --- | --- | --- | --- | --- | --- |
+| C1 Concepts and colours | `c_concepts` | term | `concepts`, Topic: Concepts | Customer, Rental, Bike Model, Bike, Station (D-C5) | nothing selected |
+| C2 Entities and stereotypes | `c_entities` | term | `entities`, Topic: Entities and stereotypes | Customer, Rental, Bike Model, Weather, City Mobility Report | entity Customer (`?entity=`) |
+| C3 Attributes and data types | `c_attrs` | term | `attributes`, Topic: Attributes | Customer, Rental, Station (D-C5) | Customer.email (`?row=`) |
+| C4 Copy and paste an attribute | `c_copy` | term | `copy`, Topic: Copy and paste | Station, City Mobility Report | City Mobility Report.station_code (`?row=`) |
+| C5 Aliases | `c_aliases` | term | `aliases`, Topic: Aliases | Customer, Station, Rental, aliases shown | entity Customer |
+| C6 Relationships and cardinality | `c_rels` | term | `lrels`, Topic: Relationships | Customer, Rental, Bike, Bike Model, Station (D-C5) | Customer rents Rental (`?rel=`) |
+| C7 Relationship roles | `c_roles` | term | `lroles`, Topic: Roles | Station, Rental | Station starts Rental |
+| C8 A relationship to itself | `c_self` | term | `self`, Topic: Self relationship | Customer | Customer refers Customer |
+| C9 A Context entity | `c_context` | term | `context`, Topic: Context entity | Weather, Station, DAILY_WEATHER | entity Weather |
+| C10 An Informative entity | `c_informative` | term | `informative`, Topic: Informative entity | City Mobility Report, Station, RENTAL, STATION_STATUS, DAILY_WEATHER | entity City Mobility Report |
+| C11 Metadata conventions | `c_conventions` | guide | – | – | the workspace home on `?tab=conventions` |
+
+- Every place differs from every other (the help test, `tests/help-topics.test.ts:101-103`); C7's relationship is the
+  logical `relationship:start` on its own canvas, G's Role-playing place the dimensional one.
+- **C11 is a new kind of home tab:** `HelpOpen`'s `home` gains `"conventions"` (`topics.ts:100`) and `places.ts`'s
+  `HOME_TABS` its query and words, «on its Metadata conventions tab» (`places.ts:70`). The tab is shown to every member,
+  readers included (`CORE_HOME_TABS`, `src/ui/home-tabs.ts:12`; D-78).
+- **The words of a relationship without a role** are «the relationship rents» today (`places.ts:47-50`: its role, else
+  its verb). Proposal: «the relationship Customer rents Rental» when there is no role (D-T5); Help 1's and 2a's words
+  keep their roles («the relationship Start station»).
+- Figure sizes: five cards in a row are drawn as *Topic: Re-import* was in slice 50 (about 45 % at 1,440 px); C8's one
+  card is exempt from the landscape check (`help-figures.test.ts:38`). The self relationship's loop and the alias tint
+  are drawn by the figure engine as on the canvas (`figure.ts:237`, `applyNames`); step 2 looks at both.
+- **Chapter C's order** on the help page and the project's tab order: D-C8.
+
+## 5. Q5 – The help test's extension
+
+- `src/domain/help/topics.ts`: C1–C11 in `HELP_TOPICS`; chapter C leaves `HELP_SOON`; D's slice «Help 2c».
+- `tests/help-topics.test.ts`: 41 topics (9 guides, 26 terms, 6 modules, `:15-17`); 56 still to come, D's «Help 2c»
+  (`:58-65`); 41 places, their words, C11's `?tab=conventions` (`:108-122`); the app's words of chapter C (e.g.
+  «varchar(120) fits string(120).», «Each Customer refers zero or more Customer as Referred customer.»).
+- `tests/help-figures.test.ts`: 26 figures on 26 canvases (`:13-14`, `:45-50`).
+- `tests/help-labels-in-topics.test.ts`: labels built at run time join `BUILT` (`:14-19`): `New entity in {concept}`,
+  `Paste attribute “…”`, `Role of {entity}`, `Role at the right end` and `Role at the top end` (from `roleLabel`),
+  `At the {entity} end`, `Entity · {stereotype}`.
+- `tests/example-seed.test.ts`: seven logical entities (`:110`), the canvases and projects (`:127-145`), Not needed only
+  CREATED_BY and WIND_DIR (`:172`), the gaps (`:175-200`): `notFed` + Station.geo_point (and permit_number with D-C3 (b));
+  `notApproved` + «DAILY_WEATHER.OBS_DATE + … → City Mobility Report.rainy_days: review»; `unreadColumns` − DAILY_WEATHER's
+  six, − STATION_STATUS.BIKES_DOCKED, STATION_CD, TS; `checks` and `consistency` unchanged (D-C2 (a), D-C4).
+- `tests/example-story.test.ts`: chapter C's checks of §1 (D-T1).
+- `tests/help.test.ts`: only with D-C6.
+
+## 6. Q6 – Risks, the split, the path, the full run
+
+**The slice number:** 51 is free (no tag `slice-51`, no other branch or PRD). Confirmed.
+
+**The path:** as slice 50: no data model, no file format, no shared infrastructure (the builder, the help's record, one
+case in `places.ts`). Four steps as the PRD lists; full runs after step 2 (the seed touches every help and example spec)
+and at the closing, none after step 3 (D-T6, the rule slice 50 settled with D-T3).
+
+**The split, confirmed with one move:**
+
+1. Reconnaissance (this).
+2. **The example's additions** (§1) and **Help 1's and 2a's texts** (§3) in the same step; `npm run example:build`; the
+   seed and story tests; the three earlier specs of §3 that read the seed (S50-03); full run.
+3. **The 11 texts, the places, the help test:** C1–C11 with the changes of §2, `HelpOpen`'s `conventions`, the related
+   links, `HELP_SOON` (C out, D «Help 2c»), `docs/help/README.md` (41 active, 56 to come, the gaps, the notes for Help 2b
+   moved or closed), S48-03 and S50-01, the slice's specs, D-C6's "?" if chosen.
+4. Closing as the PRD says.
+
+**The full run's parts:** `e2e/slice-51` joins part 23 (from `slice-48`, `e2e/parts.ts:51`, with 48, 49 and 50). Watch its
+heap (the rule: above 1,700 MB in two runs in a row, or 1,900 MB once, cut on a `chore/` branch, without asking).
+
+**Risks:**
+
+- R1: lengths and the re-imports: with D-C4 every type check fits before and after 9 December; the story test's replay
+  and Compare's nine lines prove it in step 2.
+- R2: copies and originals drift if typed by hand: the story test compares their followed columns (D-T1).
+- R3: the document from the baseline grows (two entities, aliases, lengths); its specs (`e2e/slice-48`) count no pages.
+- R4: InfoCatalog's example reads the same model: Customer's lineage gains referred_by (still «From the table CUSTOMER …
+  to Customer and Dim Customer»).
+- R5: five-card figures are small (45 %), as *Topic: Re-import* was; no two-row exception is proposed.
+
+## 7. Decisions for Łukasz
+
+**Business:**
+
+- **D-C1** The definitions (F1): (a) keep the existing ones, but write Customer's concept and Rental's entity in the
+  accepted texts' words, so C1 and C2 quote the example; add the ~23 attributes' and the new entities' (recommended); (b)
+  keep all existing ones and quote them in C1 and C2.
+- **D-C2** Station → City Mobility Report's key (F2): (a) City Mobility Report also holds station_id, a copy of Station's
+  primary key (Foreign key), besides station_code, a copy of the business key (recommended: no new check line, and C4's
+  contrast "a key's copy is flagged, a business key's is not" stands on one entity); (b) station_code only, and C10 names
+  the check line «Relationships without a copied key» as a deliberate gap (a_show changes too).
+- **D-C3** permit_number (F3): (a) leave it out (recommended: no walk-through reads it); (b) keep it unmapped, a gap C10
+  names; (c) a transformation reading STATION.STATION_CD with a made-up rule.
+- **D-C4** Bike.serial_number's length (F4): `string(20)` before the sign-off, room for both column types (recommended);
+  or no length.
+- **D-C5** Cards added to the file's canvases so the walk-throughs can be followed: Station on *Topic: Attributes* (C3
+  step 4), Bike Model on *Topic: Relationships* (C6 step 3), DAILY_WEATHER on *Topic: Context entity*, and *Topic: Concepts*
+  as five cards (Customer, Rental, Bike Model, Bike, Station) rather than every entity of the four concepts (seven cards
+  are too small to read) (recommended); or the walk-throughs drop the steps.
+- **D-C6** A "?" for chapter C (D-101 asks one for a new term; slice 50 chose none, D-B6): (a) the existing `Role of …`
+  "?" lists Relationship roles first, then Role-playing dimensions, and a new key for `Role at the right end` and `Role at
+  the top end` explains A relationship to itself (the README's note; recommended); (b) none in this slice.
+- **D-C7** C10's title: «An Informative entity (a report)», as `HELP_SOON` and the README list it (recommended), or «An
+  Informative entity: a report».
+- **D-C8** Chapter C's order with Help 1's two: Concepts and colours, Entities and stereotypes, Attributes and data types,
+  Keys and foreign key copies, Copy and paste an attribute, Calculated attribute, Aliases, Relationships and cardinality,
+  Relationship roles, A relationship to itself, A Context entity, An Informative entity, Metadata conventions; the
+  project's canvases in the same order (recommended); or C1–C11 first, then Help 1's two.
+- **D-C9** The naming conventions as the example names things: «Entities: singular, Title Case. Attributes: snake_case;
+  units as a suffix (_km, _kmh, _min, _c, _mm). Keys: _id; business keys _number or _code.» (recommended: the example has
+  wind_speed_kmh, station_code, model_code), or the file's words.
+- **D-C10** «Names or aliases on a canvas» (F, Help 4) overlaps C5: keep it for Help 4, C5 links to it (recommended), or
+  drop it from the backlog.
+- **D-C11** One rule for rentals, as the seed stores it and C10 quotes it: «Count of RENTAL rows whose START_STATION_ID is
+  the station and whose START_TS falls in the month.» (recommended), or the walk-through's shorter words.
+
+**Technical (Claude's):**
+
+- **D-T1** The additions as rows in `addExampleModel` before the baseline, checked by the story test with the domain's
+  rules (§1).
+- **D-T2** Lengths from `logicalTypeOf` of each direct copy's column; CMR.station_code also mapped from STATION.STATION_CD.
+- **D-T3** Times: the core rows at 09:00 (approvals 10:00), Weather at 11:40 and City Mobility Report at 11:45 (after
+  their sources' imports), Sam's approvals at 11:55; all before the sign-off at 12:00 UTC.
+- **D-T4** The canvas keys of §4.
+- **D-T5** A relationship without a role is named «the relationship {from} {verb} {to}» under "Open in example".
+- **D-T6** Full runs after step 2 and at the closing.
+
+## 8. Changes to the accepted texts (summary)
+
+From §2 and §3: C1 how 1, rules 1 and 3, walk 4; C2 rules 2 and 3; C3 how 1 and 3, walk 4 and 5, rule 3, related; C4 how
+2, rules 2 (quotes), optionally how 4; C5 how 2–3, walk 4, the documents mistake, related; C6 how 2, rules 2–3, walk 3
+(D-C5); C7 walk 3, rules (marks); C8 how 1 and rule (quotes), walk 3; C9 walk 4; C10 walk 3 (D-C11), title (D-C7); and the
+Help 1 and 2a texts of §3. Each goes into the app with its reason in step 3's report (§3's in step 2's).
