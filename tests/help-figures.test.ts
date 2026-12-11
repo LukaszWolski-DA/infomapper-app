@@ -9,8 +9,8 @@ import { HELP_TOPICS } from "@/domain/help/topics";
 const canvasOfPlace = (href: string) => /\/c\/([^/?]+)/.exec(href)![1]!;
 
 describe("the help's figures", () => {
-  it("are the ten term topics', and no guide's or module's", () => {
-    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(10);
+  it("are the sixteen term topics' (slice 50: chapter B's six), and no guide's or module's", () => {
+    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(16);
     for (const t of HELP_TOPICS) expect(hasHelpFigure(t.id)).toBe(t.kind === "term");
   });
 

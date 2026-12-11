@@ -29,10 +29,11 @@ export type HelpChapter = keyof typeof HELP_CHAPTERS;
 
 /**
  * An object of the example a topic selects: a mapping, a dimensional mapping, an attribute, an entity, a relationship,
- * a source table (fix/help-1-content: `?card=source:`).
+ * a source table (fix/help-1-content: `?card=source:`), a source system's panel (`?system=`) or a source column (`?row=`;
+ * both slice 50).
  */
 export interface HelpTarget {
-  t: "map" | "cmap" | "attr" | "entity" | "rel" | "table";
+  t: "map" | "cmap" | "attr" | "entity" | "rel" | "table" | "system" | "column";
   /** The object's key in the example's seed (`exampleId(key)` is its id). */
   key: string;
 }
@@ -202,7 +203,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "a_nav", why: "finding an object and going back" },
       { topic: "a_show", why: "the canvas's model checks" },
       { soon: "Attributes and data types", why: "what an entity's panel holds" },
-      { soon: "Importing sources", why: "where the Sources tab's tables come from" },
+      { topic: "b_import", why: "where the Sources tab's tables come from" },
     ],
     open: { canvas: "overview", select: { t: "entity", key: "entity:rental" } },
   },
@@ -308,6 +309,351 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     open: { canvas: "direct", select: { t: "map", key: "mapping:customer.FIRST_NAME>customer.first_name" } },
   },
 
+  // ---- B. Sources (slice 50, Help 2a: `docs/prd/help-2a-topics.md` as Łukasz accepted it, the app's words where they
+  // differ: `docs/prd/slice-50-acceptance.md` lists every change) ----
+  {
+    id: "b_systems",
+    chapter: "B",
+    kind: "guide",
+    title: "Source systems and tables",
+    short: "A source system is where data comes from: a database, an application, a file. Its tables and columns are the physical side of every mapping.",
+    problem:
+      "A logical model that does not know its sources is a wish list. Mapping each attribute to a real column, with its real type, shows what can be built, what is missing and what changes when a source changes. InfoMapper keeps the sources as they are described (by an import, never typed into the model by guesswork) so the description can be checked against the source again later.",
+    callout: { label: "Rule of thumb.", text: "One source system per thing you import from: a database, an application's export, a file. Its schemas and tables come with the import." },
+    how: [
+      "The object browser's `Sources` tab lists the systems, their schemas and their tables; a table shows its column count, a file its format.",
+      "Open a system's panel with the ⋯ button beside its name: its counts, `Re-import {system}…`, `Changes to resolve` and its `Imports`. A red count after the name is its open changes to resolve.",
+      "Drag a table onto the canvas, or click it, for a card with its columns. A table's `Feeds entities` places the entities it feeds with `Add all to this canvas`.",
+      "A table's panel: `From the source:` (the source's own comment), your `Note`, `Columns and where they go`, `Relationships between source tables`, `Feeds entities`.",
+      "A column's panel: its type, `Classifications`, your `Note`, and `Feeds`: the mappings that read it.",
+      "A table the import has not brought yet can be added by hand with `New source table`: a name and its columns, one per line («A name and a type; lines pasted from CREATE TABLE work too.»).",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Source systems in Learn: B Sources, nothing selected." },
+      { do: "Look at the Sources tab.", see: "Four systems: BOOKING (⟦booking.dbo⟧, four tables), DOCK_FEED (⟦dockfeed.public⟧, one), FLEET (⟦FLEET.xlsx.Sheets⟧, two) and WEATHER (⟦open-data.weather⟧, one). BOOKING and FLEET carry a red count: their open changes to resolve." },
+      { do: "Open BOOKING's panel with its ⋯ button.", see: "«4 tables, 29 columns, 26 mapped, 1 missing from source», `Changes to resolve` (2) and `Imports` (2): the re-import of 9 December, then the first import of 8 December." },
+      { do: "Click the card RENTAL.", see: "«912,400 rows · From the source: One row per rental, written when the bike is taken.», the `Note` «Loaded every night at 02:00 …», and under `Columns and where they go` each column with the attribute it feeds." },
+      { do: "Click the card DAILY_WEATHER.", see: "«Source file (csv) of WEATHER», and under `Feeds entities` «This table does not feed any entity yet.»: it waits for Help 2b's Weather." },
+    ],
+    notes: [
+      { title: "A source table is never deleted by an import.", text: "A table or column that is gone is marked missing from source, so its mappings and history stay." },
+      { title: "The source's comment and your note are separate.", text: "A re-import refreshes the comment and never touches your note." },
+    ],
+    related: [
+      { topic: "b_import", why: "where the tables come from" },
+      { topic: "b_changes", why: "what a re-import leaves to decide" },
+      { topic: "b_class", why: "what a column is, in the app's terms" },
+      { topic: "direct", why: "a column's value into an attribute" },
+    ],
+    open: { canvas: "sources" },
+  },
+  {
+    id: "b_import",
+    chapter: "B",
+    kind: "guide",
+    title: "Importing sources",
+    short: "The import wizard reads a description of a source (a file, a query's result or a DDL script) and adds or updates its tables and columns in three steps, writing nothing until you import.",
+    problem:
+      "Typing tables and columns by hand is slow and wrong the day the source changes. An import takes the description from the source itself, and the same import repeated later tells you exactly what changed: new, changed, renamed and gone columns, and which mappings they touch.",
+    callout: { label: "Rule of thumb.", text: "Import a whole schema when you can: the wizard can then tell a column that left from one that was simply not in the file." },
+    how: [
+      "An Owner, Admin or Modeler opens the wizard with `Import sources…` at the top of the Sources tab, or with `Re-import {system}…` in a system's panel: «Import sources into …», in three steps, `Source`, `Scope` and `Review changes`. Nothing is written until you import.",
+      {
+        text: "`Source`. `Into which system?`: `An existing system` or `A new system`. Then `Where does the description come from?`:",
+        items: [
+          "`A file`: «CSV in InfoMapper’s standard»: one row per column, the columns' names as the standard lists them;",
+          "`A query on the database`: «We give the query; you run it»: choose the `Database` (SQL Server, PostgreSQL, Oracle; Snowflake and Databricks later), run the query, paste or load the result;",
+          "`DDL scripts`: «CREATE TABLE scripts, translated to the standard»: CREATE TABLE, ALTER TABLE … ADD, COMMENT ON, MS_Description.",
+        ],
+      },
+      "`Scope`. `What is missing from the source?`: «Anything in the imported schemas that is not in the file» (for a full snapshot of a schema) or «Only columns of the tables in the file» (for a file with a few tables).",
+      "`Review changes`. New, changed, renamed and missing tables and columns, the mappings they touch, `Relationships between source tables`, `Suggested classifications` («Suggestions only. Untick what does not fit; you can change classifications on the column later.») and `Warnings`. A rename is offered where a column looks moved: «A rename keeps its mappings, classifications and notes.»",
+      "`Import into {system}`. The system's panel lists the import under `Imports`, with `Show what it touched on the canvas`.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "BOOKING's panel on Topic: Source systems." },
+      { do: "Read Imports.", see: "Two, newest first: the DDL re-import of 9 December, «booking-dbo.sql (translated)», and the query of 8 December, «pasted query result», both by Alex Modeller." },
+      { do: "Press Show what it touched on the canvas on the re-import.", see: "The Changes view: STATION and CUSTOMER marked." },
+      { do: "Open WEATHER's and DOCK_FEED's panels.", see: "One import each, both on 8 December: a CSV file, «weather-columns.csv», and a PostgreSQL query, «pasted query result»; both new systems." },
+      { do: "Look for Re-import BOOKING….", see: "Not offered, and neither is `Import sources…`: the example is read-only." },
+    ],
+    notes: [
+      { title: "Nothing is written until you press Import into.", text: "Leave the wizard at any step and nothing changed." },
+      { title: "Your classifications and notes survive every re-import;", text: "the source's comment is refreshed." },
+      { title: "A partial file with \"anything in the imported schemas\" marks everything else as missing.", text: "Use the second scope for a few tables." },
+    ],
+    related: [
+      { topic: "b_systems", why: "what an import brings" },
+      { topic: "b_changes", why: "what a re-import raises" },
+      { topic: "b_states", why: "missing, back and retired" },
+      { topic: "b_class", why: "the suggestions an import makes" },
+    ],
+    open: { canvas: "sources", select: { t: "system", key: "system:BOOKING" } },
+  },
+  {
+    id: "b_changes",
+    chapter: "B",
+    kind: "term",
+    title: "Re-import and changes to resolve",
+    short: "A re-import compares the source with what the model knows and leaves a list of changes to resolve on the system's panel: each with its severity, what it touches and the actions that settle it.",
+    problem:
+      "A source changes under the model: a column disappears, a new one arrives, a key widens. Silently applied, the change breaks mappings that were approved and documents that were signed. Ignored, the model drifts from the source. The app takes the change in, but makes every consequence a decision for a person.",
+    callout: { label: "Rule of thumb.", text: "High first: a change on an approved mapping or a business key. Normal ones can wait, not forever." },
+    how: [
+      "Before the import, the review step says what will be raised, e.g. «After the import, 3 changes to resolve, 1 of them high. They wait on BOOKING’s page until you decide: …».",
+      "Open the system's panel: `Changes to resolve` (n), high first, then oldest.",
+      {
+        text: "Each change has a kind:",
+        items: [
+          "`Column left the source` / `Table left the source`",
+          "`New column to decide` / `New table to decide`",
+          "`Mapping no longer fits the source`",
+          "`Business key column changed`",
+          "`Rule updated for a renamed column`",
+        ],
+      },
+      "Choose an action: `Retire: keep as historical`, `Move its mappings…`, `Delete…`, `Map to an attribute…`, `Not needed`, `Already mapped: settle`, `Decide column by column`, `Approve the mapping again`, `Leave it in review`, `Acknowledge`. A form shows what happens before anything does; every action is one undo step.",
+      "Settled changes move to the resolved history, e.g. «Retired: kept as historical».",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "FLEET's panel on Topic: Re-import." },
+      { do: "Read Changes to resolve.", see: "One, `High`: `Business key column changed` on Sheets.BIKE.SERIAL_NO: «The approved mapping to Bike.serial_number went back to review: business key column changed type, varchar(16) → varchar(20).» No action buttons: the example is read-only." },
+      { do: "Click Sheets.BIKE.SERIAL_NO on the card, then its mapping under Feeds.", see: "SERIAL_NO → Bike.serial_number is back `In review`, with «Sent back to review after a source change: business key column changed type, varchar(16) → varchar(20).» Sam has to approve it again. Until then InfoCube's model check «Approved feeds over logical attributes not yet covered» names Dim Bike.serial_number, which reads it." },
+      { do: "Open 1 resolved change.", see: "BIKE.PURCHASED: `Column left the source`, «Retired: kept as historical», by Alex Modeller." },
+      { do: "Open BOOKING's panel.", see: "Two normal changes: `New column to decide` STATION.CAPACITY («New in the source, int.») and `Column left the source` CUSTOMER.CREATED_BY («Not in the file. Was varchar(30).»)." },
+    ],
+    rules: [
+      { when: "A column with an approved mapping leaves the source", what: "`Column left the source`, high" },
+      { when: "A column without one leaves", what: "The same, normal; the column is marked missing from source" },
+      { when: "A business key column changes type", what: "`Business key column changed`, high; its approved mappings go back to review: «The approved mapping to … went back to review: business key column changed type, … → ….»; without one: «Business key column changed type, … → …. Hash keys built on it change too.»" },
+      { when: "A mapping's column no longer fits its attribute's type", what: "`Mapping no longer fits the source`, high; back to review" },
+      { when: "A renamed column appears in a rule", what: "`Rule updated for a renamed column`, normal" },
+      { when: "Four-eyes is on", what: "«You changed or imported these last, so someone else has to approve them.»" },
+    ],
+    notes: [
+      { title: "Deleting what left the source.", text: "Delete only what never mattered; retire what had mappings, so history and documents still explain it." },
+      { title: "Approving again without reading why.", text: "The change's detail says what moved; check the type and the rule first." },
+      { title: "Leaving New column to decide open for months.", text: "Decide: map it, or mark it not needed." },
+    ],
+    related: [
+      { topic: "b_import", why: "where a re-import starts" },
+      { topic: "b_states", why: "what a column is after it" },
+      { topic: "m_foureyes", why: "who approves again" },
+      { topic: "b_dvread", why: "hash keys on a business key" },
+    ],
+    open: { canvas: "reimport", select: { t: "system", key: "system:FLEET" } },
+  },
+  {
+    id: "b_states",
+    chapter: "B",
+    kind: "term",
+    title: "Missing, back, retired and not needed",
+    short: "A source column has a state besides its mappings: present, missing from source, back in the source, retired (historical) or marked not needed.",
+    problem:
+      "\"Not used\" can mean four different things: not decided yet, deliberately not needed, gone from the source, or gone and kept for history. A reviewer, an auditor or the next modeller cannot tell them apart unless the model says which.",
+    callout: { label: "Rule of thumb.", text: "Every unused column is a decision waiting: map it, or say it is not needed." },
+    how: [
+      "In a table's panel, `Columns and where they go` shows each column's attribute, or missing, retired, not needed, or not used.",
+      "Missing from source: set by an import; the panel says «Missing from source since {date}»; the card strikes the row through; in the Sources tab its table shows a dot: «Some columns are missing from source.»",
+      "Back in the source: a later import finds it again, and its change to resolve settles itself: «Back in the source on {date}».",
+      "Retired: a change settled with `Retire: keep as historical`: «Retired: historical since {date}». «Retiring keeps the history instead; in Data Vault the column stays in its satellite.»",
+      "Not needed: a column's panel shows `Marked not needed` and `Mark as needed`. It is never final.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The table CUSTOMER on Topic: Re-import." },
+      { do: "Read Columns and where they go.", see: "CREATED_BY: missing (it was marked not needed already; its panel shows both)." },
+      { do: "Select BIKE.", see: "PURCHASED: retired. Its mapping into Bike.purchase_date stays for history, so the project's Model consistency lists Bike.purchase_date under «Attributes without an active source»: kept on purpose." },
+      { do: "Open Topic: Source systems and select DAILY_WEATHER.", see: "WIND_DIR: not needed; the others not used, waiting for Help 2b's Weather." },
+      { do: "Select WIND_DIR.", see: "`Marked not needed`; `Mark as needed` is not offered in the read-only example." },
+    ],
+    rules: [
+      { when: "An import's scope covers a schema and a column is not in the file", what: "Missing from source since that day; a change to resolve" },
+      { when: "The scope is only the file's tables", what: "Columns of other tables are left alone" },
+      { when: "A missing column comes back", what: "«Back in the source on {date}»; its mappings and notes are still there" },
+      { when: "A missing column is retired", what: "«Retired: historical since {date}»; kept with its mappings for history" },
+      { when: "A column is marked not needed", what: "Shown in the table's list; `Mark as needed` undoes it" },
+    ],
+    notes: [
+      { title: "\"Not used\" left as an answer.", text: "It says nothing; mark not needed what you decided against." },
+      { title: "Retiring a column that is only renamed.", text: "Accept the rename in the review instead: it keeps the mappings." },
+    ],
+    related: [
+      { topic: "b_changes", why: "the decisions that set the states" },
+      { topic: "b_import", why: "the scope that marks columns missing" },
+      { topic: "b_notes", why: "why a column is not needed" },
+    ],
+    open: { canvas: "reimport", select: { t: "table", key: "table:customer" } },
+  },
+  {
+    id: "b_rels",
+    chapter: "B",
+    kind: "term",
+    title: "Relationships between source tables",
+    short: "The foreign keys the source declares, imported with its tables: which table's column points to which.",
+    problem:
+      "To map a logical relationship (a rental belongs to a customer) you need to know how the source joins its tables. A foreign key declared in the source is a fact; one guessed from column names is not, and the next import would not know it.",
+    callout: { label: "Rule of thumb.", text: "A source relationship is what the source declares. What it does not declare, the logical model says." },
+    how: [
+      "A table's panel lists `Relationships between source tables`: each by its name, from its columns to the other table.",
+      "They come from an import: the review step shows them under `Relationships between source tables`, new or «No longer declared in the source».",
+      "«None known. They come from foreign keys in an import.» There is no way to draw one by hand.",
+      "Where the source does not declare a key, draw the relationship in the logical model and copy the key there.",
+      "The Data Vault reading uses them for links: «Link to … via …».",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The table RENTAL on Topic: Re-import." },
+      { do: "Read Relationships between source tables.", see: "Two: CUST_ID → dbo.CUSTOMER, named FK_RENTAL_CUSTOMER, and START_STATION_ID → dbo.STATION, named FK_RENTAL_START_STATION." },
+      { do: "Look for END_STATION_ID.", see: "No relationship: BOOKING does not declare that foreign key. It is classified `Link key`, so the Data Vault reading asks which table it points to." },
+      { do: "Select the logical Rental.", see: "`Relationships` lists both station references, «Station starts Rental» and «Station ends Rental», each with its role (Start station, End station): the logical model says what the source does not." },
+    ],
+    rules: [
+      { when: "An import's file declares a foreign key", what: "It becomes a relationship between source tables" },
+      { when: "A later import no longer declares it", what: "«No longer declared in the source»; marked missing" },
+      { when: "A table has none", what: "«None known. They come from foreign keys in an import.»" },
+    ],
+    notes: [
+      { title: "Expecting a foreign key the source never declared.", text: "Many sources join by convention only; model it logically." },
+      { title: "Importing one table at a time.", text: "A foreign key to a table outside the file cannot be resolved; import the schema." },
+    ],
+    related: [
+      { topic: "b_systems", why: "a table's panel" },
+      { topic: "keys", why: "the logical side of a key" },
+      { soon: "Relationships and cardinality", why: "drawing the logical relationship" },
+      { topic: "b_dvread", why: "links from the source's keys" },
+    ],
+    open: { canvas: "reimport", select: { t: "table", key: "table:rental" } },
+  },
+  {
+    id: "b_class",
+    chapter: "B",
+    kind: "term",
+    title: "Classifications",
+    short: "Tags on source tables and columns with a fixed meaning: Business key, Personal data, Technical / audit and others, and your workspace's own.",
+    problem:
+      "The same facts about a column matter to many people: privacy needs to know what is personal data, the warehouse which column is the business key, the loading team which columns are audit fields. Written in notes, they cannot be searched, counted or used by the app.",
+    callout: { label: "Rule of thumb.", text: "Classify what the app or a reviewer acts on; write a note for everything else." },
+    how: [
+      "In a column's or table's panel, `Classifications`: press the ones that apply; press again to remove.",
+      {
+        text: "The groups:",
+        items: [
+          "`General`: for a column Business key, Personal data, Technical / audit, Load date, Record source, Effective date; for a table Master data, Transactions, Reference / code list, Staging, Log / audit, History (SCD2);",
+          "`Data Vault 2.0`, only in its mode: for a column Link key, Dependent child key, Driving key, Multi-active key; for a table Hub candidate, Link candidate, Satellite source;",
+          "`This workspace`: your own.",
+        ],
+      },
+      "`Edit the list…` opens Metadata conventions, where Owners, Admins and Modelers add the workspace's own classifications.",
+      "An import suggests some (`Suggested classifications`); a column's source line may say «The file says …; your classifications are kept.»",
+      "Classifications are «Yours: a re-import never changes them.»",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The column CUSTOMER.CUST_NO on Topic: Re-import." },
+      { do: "Read Classifications.", see: "`Business key` pressed." },
+      { do: "Select FIRST_NAME, LAST_NAME, EMAIL and PHONE.", see: "`Personal data`." },
+      { do: "Open Topic: Source systems and select STATION_STATUS.LAT.", see: "GPS data under `This workspace`: the workspace's own classification." },
+      { do: "Press Edit the list….", see: "Metadata conventions: GPS data among the columns' classifications, marked own, code GPS, used 2×, with its definition «Latitude or longitude of a place, in decimal degrees.»" },
+    ],
+    rules: [
+      { when: "A re-import", what: "Never changes your classifications" },
+      { when: "A Business key column changes type", what: "`Business key column changed`, high" },
+      { when: "Data Vault 2.0 mode is on", what: "The table's reading is built from the classifications" },
+      { when: "An own classification is removed", what: "It leaves every column; a change raised on it settles: «Settled: the classification … was removed»" },
+    ],
+    notes: [
+      { title: "Personal data left unclassified.", text: "Privacy questions then need a person to read every column." },
+      { title: "An own classification that repeats a general one.", text: "Use the general one; the app and the Data Vault reading know it." },
+    ],
+    related: [
+      { topic: "b_dvread", why: "what the reading is built from" },
+      { topic: "keys", why: "business keys in the logical model" },
+      { soon: "Metadata conventions", why: "the workspace's own list" },
+    ],
+    open: { canvas: "reimport", select: { t: "column", key: "column:customer.CUST_NO" } },
+  },
+  {
+    id: "b_notes",
+    chapter: "B",
+    kind: "term",
+    title: "Notes on tables and columns",
+    short: "What a modeller should know about a table or column, written beside the source's own comment and kept through every re-import.",
+    problem:
+      "Sources come with little documentation, and what the team learns (\"ended rentals only after 02:00\", \"three letters, see CODE\") lives in chats and heads. It is lost when people move on, and the next import cannot carry it.",
+    callout: { label: "Rule of thumb.", text: "The source's comment says what the source says; your note says what you found out." },
+    how: [
+      "In a table's panel, `Note`: «What this table holds, who owns it, how it is loaded»; «Separate from the source’s comment.»",
+      "In a column's panel, `Note`: «What a modeller should know: meaning, quirks, which values to expect».",
+      "`From the source:` above it shows the source's own comment, refreshed by every import.",
+      "Notes are kept through re-imports, renames and retirement, and printed by InfoDocumenter's `Source tables` and `Classification register` sections.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The column STATUS_CD of RENTAL on Topic: Re-import." },
+      { do: "Read its Note.", see: "«Three letters; see CODE, category RENTAL_STATUS.»: the reason the Transformation's rule filters by category." },
+      { do: "Click the card RENTAL's header.", see: "Its `Note`: «Loaded every night at 02:00 from the booking app's replica; rentals still running have END_TS empty.», beside the source's own comment «One row per rental, written when the bike is taken.»" },
+    ],
+    rules: [
+      { when: "A re-import", what: "Refreshes `From the source:`; your note stays" },
+      { when: "A rename accepted in the review", what: "«A rename keeps its mappings, classifications and notes.»" },
+      { when: "A column is retired", what: "Its note stays with it" },
+    ],
+    notes: [
+      { title: "Copying the source's comment into the note.", text: "It is shown already, and goes stale in your copy." },
+      { title: "A mapping's reasoning in the column's note.", text: "Put it on the mapping's `Note`, where reviewers read it." },
+    ],
+    related: [
+      { topic: "b_systems", why: "a table's and a column's panel" },
+      { soon: "Notes on a mapping", why: "where a mapping's reasoning goes" },
+      { topic: "b_states", why: "why a column is not needed" },
+    ],
+    open: { canvas: "reimport", select: { t: "column", key: "column:rental.STATUS_CD" } },
+  },
+  {
+    id: "b_dvread",
+    chapter: "B",
+    kind: "term",
+    title: "The Data Vault reading of a table",
+    short: "In Data Vault 2.0 mode, each source table's panel reads its classifications and keys as hubs, links and satellites: hints only, nothing is created.",
+    problem:
+      "A Data Vault is built from the sources, table by table: business keys become hubs, foreign keys links, the rest satellites, split by personal data or change rate. Deciding it in a spreadsheet next to the model loses the link to the source's real columns and their classifications.",
+    callout: { label: "Rule of thumb.", text: "Classify first, read second: the reading is only as good as the business keys you marked." },
+    how: [
+      "Turn on `Data Vault 2.0 mode` (see the module topic).",
+      "Classify the table's columns: Business key, Link key, Dependent child key, Driving key, Multi-active key, Effective date, Personal data, Technical / audit, Load date, Record source.",
+      {
+        text: "Read the table's `Data Vault reading`:",
+        items: [
+          "«Hub on …»;",
+          "«Link to … via …» («(foreign key; not marked Link key)» when only the source's key says so);",
+          "«Satellite with n descriptive columns; m with personal data: consider a separate satellite for …»;",
+          "and the special cases (dependent child key, driving key, multi-active, effective-dated).",
+        ],
+      },
+      "«Hints from the classifications and the source’s keys; nothing is created.»",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The table RENTAL on Topic: Source systems." },
+      { do: "Read Data Vault reading.", see: "«Hub on RENTAL_NO», «Link to CUSTOMER via CUST_ID (foreign key; not marked Link key)», «Link to STATION via START_STATION_ID (foreign key; not marked Link key)», «Link key END_STATION_ID with no relationship known: which table does it point to?» and «Satellite with 6 descriptive columns»." },
+      { do: "Select BIKE.", see: "«Hub on SERIAL_NO»: the business key whose type FLEET's re-import just changed (Re-import and changes to resolve)." },
+      { do: "Select STATION_STATUS.", see: "No business key, so no hub: «Satellite with 4 descriptive columns»." },
+    ],
+    rules: [
+      { when: "A Link key has no relationship", what: "«Link key … with no relationship known: which table does it point to?»" },
+      { when: "A table is a hub candidate without a business key", what: "«Marked as a hub candidate, but no column is a business key yet»" },
+      { when: "Key and technical columns", what: "Left out of the satellite's descriptive columns" },
+      { when: "The mode is off", what: "No reading is shown" },
+    ],
+    notes: [
+      { title: "A foreign key not marked Link key.", text: "The reading still finds the link, but says so: mark it to confirm." },
+      { title: "Personal data in one big satellite.", text: "Follow the hint: a separate satellite makes deletion and access rules simple." },
+    ],
+    related: [
+      { topic: "m_dv2", why: "switching the mode on" },
+      { topic: "b_class", why: "what the reading is built from" },
+      { topic: "b_rels", why: "links from the source's keys" },
+      { soon: "Business keys and hubs from the logical model", why: "the logical side" },
+    ],
+    open: { canvas: "sources", select: { t: "table", key: "table:rental" } },
+  },
+
   // ---- C. The logical model ----
   {
     id: "calc",
@@ -393,7 +739,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "calc", why: "using a copied value in a calculation" },
       { topic: "roles", why: "two references to one dimension" },
       { soon: "Relationships and cardinality", why: "drawing the reference itself" },
-      { soon: "Classifications", why: "Business key and Personal data on source columns" },
+      { topic: "b_class", why: "Business key and Personal data on source columns" },
     ],
     open: { canvas: "keys", select: { t: "attr", key: "attribute:bike.model_code" } },
   },
@@ -985,7 +1331,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The canvas Topic: Direct copy with the source table CUSTOMER selected." },
       { do: "Read its Data Vault reading.", see: "«Hub on CUST_NO», and «Satellite with 5 descriptive columns; 4 with personal data: consider a separate satellite for FIRST_NAME, LAST_NAME, EMAIL, PHONE»." },
-      { do: "Open Topic: Transformation and select RENTAL.", see: "«Hub on RENTAL_NO», a link to CUSTOMER via CUST_ID and one to STATION via START_STATION_ID (foreign keys, not marked Link key), and a satellite with 7 descriptive columns." },
+      { do: "Open Topic: Transformation and select RENTAL.", see: "«Hub on RENTAL_NO», a link to CUSTOMER via CUST_ID and one to STATION via START_STATION_ID (foreign keys, not marked Link key), «Link key END_STATION_ID with no relationship known: which table does it point to?», and a satellite with 6 descriptive columns." },
       { do: "Select CODE.", see: "No business key, so no hub: only «Satellite with 1 descriptive column»." },
     ],
     rules: [
@@ -1000,8 +1346,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     related: [
       { topic: "keys", why: "business keys in the logical model" },
-      { soon: "Classifications", why: "what the reading is built from" },
-      { soon: "The Data Vault reading of a table", why: "the reading in full" },
+      { topic: "b_class", why: "what the reading is built from" },
+      { topic: "b_dvread", why: "the reading in full" },
     ],
     open: { canvas: "direct", select: { t: "table", key: "table:customer" } },
   },
@@ -1009,21 +1355,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
 
 /** The topics still to come, greyed out with the help slice that brings them, by chapter (the prototype's `SOON`). */
 export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; titles: readonly string[] }>>> = {
-  B: {
-    slice: "Help 2",
-    titles: [
-      "Source systems and tables",
-      "Importing sources",
-      "Re-import and changes to resolve",
-      "Missing, back, retired and not needed",
-      "Relationships between source tables",
-      "Classifications",
-      "Notes on tables and columns",
-      "The Data Vault reading of a table",
-    ],
-  },
   C: {
-    slice: "Help 2",
+    slice: "Help 2b",
     titles: [
       "Concepts and colours",
       "Entities and stereotypes",
@@ -1039,7 +1372,7 @@ export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; ti
     ],
   },
   D: {
-    slice: "Help 2",
+    slice: "Help 2b",
     titles: [
       "A combined mapping at the logical level",
       "Statuses",

@@ -14,6 +14,8 @@ import { workspaceModelOf, type StoredRows } from "@/domain/model/workspace-mode
 import type { SourceColumn, SourceTable, Workspace } from "@/domain/types";
 import { EXAMPLE_IDS, EXAMPLE_PEOPLE, EXAMPLE_SOURCES_AT, exampleId } from "@/data/example/ids";
 import { standardText } from "@/data/example/imports";
+import { classificationIndex } from "@/domain/model/classifications";
+import { dataVaultReading, readingText } from "@/domain/model/data-vault-reading";
 
 const { db } = buildExample();
 const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
@@ -91,6 +93,27 @@ describe("the example's sources (slice 50)", () => {
     expect(db.source_table.find((t) => t.id === exampleId("table:customer"))!.comment).toBe("Customers with an account in the booking app.");
     expect(column("rental.STATUS_CD").note_text).toBe("Three letters; see CODE, category RENTAL_STATUS.");
     expect(db.source_table.find((t) => t.id === exampleId("table:daily_weather"))).toMatchObject({ object_type: "file", file_format: "csv" });
+  });
+
+  it("reads RENTAL, BIKE and STATION_STATUS in Data Vault 2.0 mode as B8 says (END_STATION_ID a Link key, Łukasz, 11 December 2026)", () => {
+    const cls = classificationIndex(live(db.classification), live(db.classification_link));
+    const reading = (key: string) => {
+      const table = db.source_table.find((t) => t.id === exampleId(`table:${key}`))!;
+      const name = (id: string) => db.source_table.find((t) => t.id === id)!.name;
+      return dataVaultReading({ table, columns: db.source_column, relationships: db.source_relationship, relationshipColumns: db.source_relationship_column, tableName: name }, cls).map(readingText);
+    };
+    expect(reading("rental")).toEqual([
+      "Hub on RENTAL_NO",
+      "Link to CUSTOMER via CUST_ID (foreign key; not marked Link key)",
+      "Link to STATION via START_STATION_ID (foreign key; not marked Link key)",
+      "Link key END_STATION_ID with no relationship known: which table does it point to?",
+      "Satellite with 6 descriptive columns",
+    ]);
+    expect(reading("bike")).toEqual(["Hub on SERIAL_NO", "Satellite with 1 descriptive column"]);
+    expect(reading("station_status")).toEqual(["Satellite with 4 descriptive columns"]);
+    // the Link key came with the other classifications, before the sign-off
+    const lk = live(db.classification_link).find((l) => l.source_column_id === exampleId("column:rental.END_STATION_ID"))!;
+    expect(lk.created_at < "2026-12-08T12:00:00.000Z").toBe(true);
   });
 
   it("holds 8 December's tables and columns exactly as the engine imports each system's file into an empty workspace", () => {

@@ -27,7 +27,7 @@ const ALEX = EXAMPLE_PEOPLE.alex.id;
 const SAM = EXAMPLE_PEOPLE.sam.id;
 const WS = EXAMPLE_IDS.workspace;
 
-type Flags = string; // "PK", "FK", "PII", "BK" (a column's classification, an attribute's flag), "TECH", "GPS" (the workspace's own GPS data, slice 50), and "NN" (a column marked Not needed), combined with spaces
+type Flags = string; // "PK", "FK", "PII", "BK" (a column's classification, an attribute's flag), "TECH", "LK" (Link key: RENTAL.END_STATION_ID, whose key BOOKING does not declare; Łukasz, 11 December 2026), "GPS" (the workspace's own GPS data, slice 50), and "NN" (a column marked Not needed), combined with spaces
 const has = (flags: Flags | undefined, flag: string) => (flags ?? "").split(" ").includes(flag);
 
 /** A row's standard columns, written by Alex (or `by`). */
@@ -117,7 +117,7 @@ export const TABLES: [key: string, system: string, database: string, schema: str
   ["station", "BOOKING", "booking", "dbo", "STATION", 64, [["STATION_ID", "int", "PK"], ["STATION_CD", "varchar(6)", "BK"], ["STATION_NAME", "nvarchar(60)"], ["DISTRICT", "nvarchar(40)"]]],
   ["rental", "BOOKING", "booking", "dbo", "RENTAL", 912400, [
     ["RENTAL_ID", "bigint", "PK"], ["RENTAL_NO", "varchar(14)", "BK"], ["CUST_ID", "int", "FK"], ["BIKE_SERIAL", "varchar(16)"],
-    ["START_STATION_ID", "int", "FK"], ["END_STATION_ID", "int"], ["START_TS", "datetime"], ["END_TS", "datetime"], ["PRICE", "decimal(8,2)"], ["DISTANCE_M", "int"], ["STATUS_CD", "varchar(3)"],
+    ["START_STATION_ID", "int", "FK"], ["END_STATION_ID", "int", "LK"], ["START_TS", "datetime"], ["END_TS", "datetime"], ["PRICE", "decimal(8,2)"], ["DISTANCE_M", "int"], ["STATUS_CD", "varchar(3)"],
   ], { comment: "One row per rental, written when the bike is taken." }],
   ["code", "BOOKING", "booking", "dbo", "CODE", 140, [["CATEGORY", "varchar(30)", "PK"], ["CODE", "varchar(10)", "PK"], ["LABEL", "nvarchar(60)"]]],
   ["bike", "FLEET", "FLEET.xlsx", "Sheets", "BIKE", 1180, [["SERIAL_NO", "varchar(16)", "PK BK"], ["MODEL_CODE", "varchar(8)"], ["PURCHASED", "date"]]],
@@ -418,7 +418,7 @@ export function addExampleModel(db: DevDb): void {
         // step 2a, G7: left out on purpose; Help 2 ("A relationship to itself") maps REFERRED_BY and clears its mark
         not_needed: has(flags, "NN"),
       });
-      for (const code of ["BK", "PII", "TECH", "GPS"] as const) {
+      for (const code of ["BK", "PII", "TECH", "LK", "GPS"] as const) {
         if (has(flags, code)) addSeedClassificationLink(db, WS, ALEX, at, code as ClassificationCode, { columnId: id(`column:${key}.${c.name}`) });
       }
     });

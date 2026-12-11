@@ -12,11 +12,12 @@ import { helpMarkError, helpPlain } from "@/domain/help/inline";
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
 describe("the help's topics", () => {
-  it("are 22, with unique ids: 6 guides, 10 terms, 6 modules; the page opens on Organizations and workspaces", () => {
-    expect(HELP_TOPICS).toHaveLength(22);
-    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(22);
+  it("are 30, with unique ids: 8 guides, 16 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8)", () => {
+    expect(HELP_TOPICS).toHaveLength(30);
+    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(30);
     const count = (k: string) => HELP_TOPICS.filter((t) => t.kind === k).length;
-    expect([count("guide"), count("term"), count("module")]).toEqual([6, 10, 6]);
+    expect([count("guide"), count("term"), count("module")]).toEqual([8, 16, 6]);
+    expect(HELP_TOPICS.filter((t) => t.chapter === "B").map((t) => t.id)).toEqual(["b_systems", "b_import", "b_changes", "b_states", "b_rels", "b_class", "b_notes", "b_dvread"]);
     expect(byId[FIRST_HELP_TOPIC]!.title).toBe("Organizations and workspaces");
   });
 
@@ -54,13 +55,14 @@ describe("the help's topics", () => {
     }
   });
 
-  it("sit in the 12 chapters A–L; the 75 still to come carry Help 2 to Help 5", () => {
+  it("sit in the 12 chapters A–L; the 67 still to come carry Help 2b to Help 5 (slice 50, D-B5)", () => {
     expect(Object.keys(HELP_CHAPTERS)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]);
     for (const t of HELP_TOPICS) expect(Object.keys(HELP_CHAPTERS)).toContain(t.chapter);
     const soon = Object.values(HELP_SOON);
-    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(75);
-    for (const s of soon) expect(s!.slice).toMatch(/^Help [2-5]$/);
-    expect(new Set(Object.keys(HELP_SOON))).toEqual(new Set(["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]));
+    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(67);
+    for (const s of soon) expect(s!.slice).toMatch(/^Help (2b|[3-5])$/);
+    expect([HELP_SOON.C!.slice, HELP_SOON.D!.slice]).toEqual(["Help 2b", "Help 2b"]);
+    expect(new Set(Object.keys(HELP_SOON))).toEqual(new Set(["C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]));
   });
 
   // fix/help-1-content: a few of the changes the app made to the accepted texts (step 1's §2, step 3's list)
@@ -73,6 +75,15 @@ describe("the help's topics", () => {
     expect(all("m_baselines")).toContain("«Give the baseline a name.»");
     expect(all("m_infocube")).toContain("only while the workspace has no facts or dimensions");
     expect(all("m_dv2")).toContain("«Satellite with 1 descriptive column»");
+    // slice 50: the app's words where they differ from help-2a-topics.md (slice-50-acceptance.md, §2 and §12)
+    expect(all("b_changes")).toContain("varchar(16) → varchar(20)");
+    expect(all("b_changes")).toContain("`Decide column by column`");
+    expect(all("b_changes")).toContain("«Not in the file. Was varchar(30).»");
+    expect(all("b_systems")).toContain("with the ⋯ button beside its name");
+    expect(all("b_import")).toContain("`Import into {system}`");
+    expect(all("b_class")).toContain("Owners, Admins and Modelers");
+    expect(all("b_dvread")).toContain("«Satellite with 4 descriptive columns»");
+    expect(all("b_dvread")).toContain("«Link key END_STATION_ID with no relationship known: which table does it point to?»");
     for (const t of HELP_TOPICS) expect(all(t.id), t.id).not.toMatch(/\[CC:|\[seed:|Copy of|If not found|send a proposal|An organization's owner or admin/);
   });
 });
@@ -87,9 +98,9 @@ describe("Open in example", () => {
   // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(22);
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(30);
     const hrefs = HELP_TOPICS.map((t) => places[t.id]!.href);
-    expect(new Set(hrefs).size, "no two topics share a place").toBe(22);
+    expect(new Set(hrefs).size, "no two topics share a place").toBe(30);
     expect(Object.fromEntries(HELP_TOPICS.map((t) => [t.id, places[t.id]!.where]))).toEqual(PLACE_WORDS);
     expect(places[EXAMPLE_OVERVIEW_PLACE]).toEqual({ href: expect.stringContaining(exampleId("canvas:overview")), where: "on its overview" });
   });
@@ -104,6 +115,11 @@ describe("Open in example", () => {
     expect(places.m_dv2!.href).toContain(`?card=source:${exampleId("table:customer")}`);
     expect(places.m_infocatalog!.href).toBe(`/catalog?org=${EXAMPLE_IDS.organization}&item=entity:${EXAMPLE_IDS.workspace}:${exampleId("entity:customer")}`);
     expect(places.a_show!.href).not.toContain("?");
+    // slice 50: a source system's panel and a source column's row
+    expect(places.b_import!.href).toContain(`?system=${exampleId("system:BOOKING")}`);
+    expect(places.b_changes!.href).toContain(`?system=${exampleId("system:FLEET")}`);
+    expect(places.b_class!.href).toContain(`?row=${exampleId("column:customer.CUST_NO")}`);
+    expect(places.b_dvread!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:b")}/c/${exampleId("canvas:sources")}?card=source:${exampleId("table:rental")}`);
   });
 
   it("selects an object that exists and is on the topic's canvas; a catalog item has its entry", () => {
@@ -122,6 +138,9 @@ describe("Open in example", () => {
       if (kind === "map") expect(onCanvas(entityOf(seed.mapping.find((m) => m.id === id)!.attribute_id)), t.id).toBe(true);
       if (kind === "cmap") expect(onCanvas(entityOf(seed.cube_mapping.find((m) => m.id === id)!.attribute_id)), t.id).toBe(true);
       if (kind === "table") expect(cards.some((c) => c.source_table_id === id), t.id).toBe(true);
+      // slice 50: a column's table is on the canvas; a system has a table there
+      if (kind === "column") expect(cards.some((c) => c.source_table_id === seed.source_column.find((x) => x.id === id)!.source_table_id), t.id).toBe(true);
+      if (kind === "system") expect(cards.some((c) => seed.source_table.find((x) => x.id === c.source_table_id)?.source_system_id === id), t.id).toBe(true);
       if (kind === "rel") {
         const r = seed.relationship.find((x) => x.id === id)!;
         expect(onCanvas(r.from_entity_id) && onCanvas(r.to_entity_id), t.id).toBe(true);
@@ -145,6 +164,14 @@ const PLACE_WORDS: Record<string, string> = {
   a_nav: "on the canvas Overview: logical model, with Customer.email selected",
   a_show: "on the canvas Topic: Role-playing dimensions",
   a_help: "on the canvas Topic: Direct copy, with CUSTOMER.FIRST_NAME → Customer.first_name selected",
+  b_systems: "on the canvas Topic: Source systems",
+  b_import: "on the canvas Topic: Source systems, with the system BOOKING selected",
+  b_changes: "on the canvas Topic: Re-import, with the system FLEET selected",
+  b_states: "on the canvas Topic: Re-import, with the table CUSTOMER selected",
+  b_rels: "on the canvas Topic: Re-import, with the table RENTAL selected",
+  b_class: "on the canvas Topic: Re-import, with the column CUSTOMER.CUST_NO selected",
+  b_notes: "on the canvas Topic: Re-import, with the column RENTAL.STATUS_CD selected",
+  b_dvread: "on the canvas Topic: Source systems, with the table RENTAL selected",
   calc: "on the canvas Topic: Calculated attribute, with Rental.duration_min selected",
   keys: "on the canvas Topic: Keys and copies, with Bike.model_code selected",
   direct: "on the canvas Topic: Direct copy, with CUSTOMER.EMAIL → Customer.email selected",
