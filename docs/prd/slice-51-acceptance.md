@@ -445,3 +445,45 @@ help-c-,example-c-,example-conventions --widths 1280,1440 --themes light,dark` (
 on the help page and their ten places and the Metadata conventions tab in the example): 88 views, 0 overlaps, 0 text out
 of its control, 0 words run together, 0 controls past the edge, 0 cut text, **0 texts under 12 px**; targets under 24 px
 2 or 3 a view in the example's places, all spaced (existing controls).
+
+## 12. Step 3 accepted; step 4, the closing (11 December 2026)
+
+Step 3 accepted with the second two-row exception and the text changes of §11 (Łukasz reviews the wording on `dev`; any
+wording he dislikes is fixed before the tag).
+
+**ui:check at 1,920 px** (`npm run ui:check -- --label s51-closing --only help-c-,example-c-,example-conventions --widths
+1920 --themes light,dark`, the 22 screens of step 3): 44 views, 0 overlaps, 0 text out of its control, 0 words run
+together, 0 controls past the edge, 0 cut text, **0 texts under 12 px**; targets under 24 px 2 or 3 a view in the
+example's places (existing controls), all spaced. With step 3's 1,280 and 1,440 px: 132 views, no finding.
+
+**The full run** (the closing): [E2E run 48854944681](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48854944681)
+on `fd9c2ef` (contains `dev`'s head `0912ddc`), 19:08 to 19:24 UTC, 15 min 20 s wall-clock: **1,221 passed, 0 failed, 17
+skipped, 0 flaky, no expected failures.** S48-03 «the figure in the example window too», which timed out once on the
+laptop in step 3, passed. Its parts (minutes, server heap peak in MB): 1: 9.6, 1,435 · 2: 12.1, 1,404 · 3: 4.3, 1,230 · 4:
+5.5, 1,382 · 5: 3.7, 1,045 · 6: 6.4, 1,168 · 7: 6.2, 1,344 · 8: 2.4, 895 · 9: 5.6, 1,480 · 10: 3.0, 950 · 11: 5.3,
+**1,664** · 12: 4.2, 1,366 · 13: 7.1, 1,288 · 14: 3.6, 1,267 · 15: 5.0, 1,127 · 16: 6.2, 1,354 · 17: 8.0, 1,273 · 18: 1.9,
+927 · 19: 5.7, 1,574 · 20: 6.8, 1,246 · 21: 3.2, 842 · 22: 2.6, 972 · 23: 8.4, 1,264. The highest peak is part 11's 1,664
+MB, under the heap rule's 1,700 MB: no part needs cutting. Part 23 (slices 48 to 51) took 8.4 minutes, not the longest
+(part 2's 12.1): the recut rule does not apply. Lint, typecheck and `npm test` (3,132 passed) pass on the same code; the
+commits after it change only Markdown in `docs/` and the root (`git diff --stat fd9c2ef..HEAD`).
+
+**Docs:** a note under D-100 (chapter C's content, the second two-row exception with its reason, one canvas per term
+topic, Topic: Relationships without Station) and one under AD-46 (hand-written rows checked by the domain's rules, the
+types from the mapped columns, `EXAMPLE_TWO_ROW_CANVASES`), quoted in the step 4 report for Łukasz's approval;
+`docs/help/README.md` (step 3); `CLAUDE.md` (slice 51's line, the example's two-row canvases and types). Nothing for
+`docs/known-limitations.md`.
+
+### The acceptance criteria
+
+| ID | Criterion | Evidence |
+| --- | --- | --- |
+| S51-01 | Chapter C's 11 topics active with the accepted texts and form; every change listed with its reason | `e2e/slice-51/S51-01`; `tests/help-topics.test.ts`; the changes in §2, §10 and §11 |
+| S51-02 | Each opens its own place; each term topic its own canvas and figure; every walk-through can be followed | `S51-02` (the eleven places in one example window); `tests/help-figures.test.ts` (26 figures, 26 canvases); the click-through of §11; ui:check's 22 screens |
+| S51-03 | The example shows the additions read-only | `S51-03` (stereotypes, lengths, the custom type, aliases, Customer refers Customer and its "?", Weather, City Mobility Report and rainy_days In review, the naming conventions, nothing written); `tests/example-story.test.ts` |
+| S51-04 | Help 1's and 2a's topics still hold; Compare shows nine changes | `S51-04`; `S50-03`, `S50-04`, `S48-03`; `tests/example-seed.test.ts` (Compare's nine lines, the gaps) |
+| S51-05 | Nothing breaks: the help test and the full run pass; KB untouched by CC | the help test in `npm test` (CI's `check`); run 48854944681; KB was never opened, read, written or measured |
+
+### Manual review (Łukasz, on `dev` after the merge)
+
+In PR #148's description: Help → chapter C, each new topic → Open in example → its walk-through; then Baselines →
+Compare… on Stage 1 sign-off: «9 changes».
