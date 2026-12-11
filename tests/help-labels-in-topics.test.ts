@@ -20,6 +20,9 @@ const BUILT: readonly { shown: RegExp; source: string; where: string }[] = [
   { shown: /^Key in Fact Rental$/, source: "Key in ", where: "src/modules/infocube/app/sections.tsx" },
   { shown: /^Back \(Alt\+←\)$/, source: "Back", where: "src/app/_components/history-nav.tsx (its title with the key)" },
   { shown: /^Forward \(Alt\+→\)$/, source: "Forward", where: "src/app/_components/history-nav.tsx" },
+  // slice 50: the wizard's last button and a system panel's re-import, with the system's name
+  { shown: /^Import into \{system\}$/, source: "Import into {name}", where: "src/app/_panels/import/import-wizard.tsx" },
+  { shown: /^Re-import \{system\}…$/, source: "Re-import {s.name}…", where: "src/app/_panels/system-panel.tsx" },
 ];
 
 function sourceText(): string {

@@ -1,13 +1,15 @@
 // The help's example "Example – Bike rental" (slice 48, H5.1, H5.4, AD-46 as proposed): one model, the same for everyone,
 // defined in the repository and changed only by slices, never in the app. `buildExample` joins InfoMapper's part
-// (`addExampleModel`), InfoCube's (`addExampleStar`), the baseline "Stage 1 sign-off" (`addExampleBaseline`),
+// (`addExampleModel`, the rows as they stood at the sign-off), InfoCube's (`addExampleStar`), the baseline "Stage 1
+// sign-off" (`addExampleBaseline`), what came after it (`addExampleLaterChanges`, slice 50),
 // InfoDocumenter's document on it (`addExampleDocument`) and InfoCatalog's entries (`addExampleCatalog`) into the rows of one data file and checks them by the local
 // adapter's rules; `npm run example:build` writes the rows to `src/data/example/example-db.json` and the baseline's content
 // to `src/data/example/example-baselines.json`, which the app reads (step 2b; fix/help-1-content, Q4), and
 // `tests/example-seed.test.ts` fails when either file is not what the builder makes now.
 
-import { EXAMPLE_BASELINE, EXAMPLE_IDS, EXAMPLE_PEOPLE, EXAMPLE_APPROVED_AT, exampleId } from "@/data/example/ids";
-import { ADDED_AFTER_SIGN_OFF, addExampleModel, REWRITTEN_AFTER_SIGN_OFF } from "@/data/example/seed";
+import { EXAMPLE_BASELINE, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId } from "@/data/example/ids";
+import { addExampleLaterChanges } from "@/data/example/later";
+import { addExampleModel } from "@/data/example/seed";
 import { emptyDb, findViolation } from "@/data/local/schema";
 import { baselineSummary, type BaselineContent } from "@/domain/baseline/content";
 import { baselineNameKey } from "@/domain/baseline/names";
@@ -32,36 +34,15 @@ export interface ExampleBuild {
 }
 
 /**
- * The baseline "Stage 1 sign-off" (fix/help-1-content, B1): the content is the example's model now, by the rule every
- * baseline is taken with (`baselineContentOfRows`), minus Alex's two changes after it: without Customer.phone and its
- * mapping, and with Rental.status's mapping as Sam approved it: STATUS_CD its one input, its rule without the category
- * filter. No change event,
- * as the seed's other rows.
+ * The baseline "Stage 1 sign-off" (fix/help-1-content, B1; slice 50, F7): taken by the rule every baseline is taken with
+ * (`baselineContentOfRows`) from the rows as they stood at the sign-off: the builder adds what came after it only once the
+ * baseline is taken (`addExampleLaterChanges`). No change event, as the seed's other rows.
  */
 export function addExampleBaseline(db: ComposedDb): { row: Baseline; content: BaselineContent } {
   const now = baselineContentOfRows(db, EXAMPLE_IDS.workspace);
   if (!now) throw new Error("Example: no workspace for the baseline");
-  const content = structuredClone(now) as { -readonly [K in keyof BaselineContent]: BaselineContent[K] };
-  const m = content.model;
-  const phone = exampleId(ADDED_AFTER_SIGN_OFF.attribute);
-  const phoneMapping = exampleId(ADDED_AFTER_SIGN_OFF.mapping);
-  m.attributes = m.attributes.filter((a) => a.id !== phone);
-  m.mappings = m.mappings.filter((x) => x.id !== phoneMapping);
-  m.mappingInputs = m.mappingInputs.filter((i) => i.mapping_id !== phoneMapping);
-  // the signed-off mapping read STATUS_CD alone: CODE's columns were added with the new rule
-  const statusId = exampleId(REWRITTEN_AFTER_SIGN_OFF.mapping);
-  m.mappingInputs = m.mappingInputs.filter((i) => i.mapping_id !== statusId || i.sort_order === 0);
-  const status = m.mappings.find((x) => x.id === statusId);
-  if (!status) throw new Error("Example: no Rental.status mapping");
-  Object.assign(status, {
-    rule_expression: REWRITTEN_AFTER_SIGN_OFF.rule,
-    status: "approved",
-    approved_by: EXAMPLE_PEOPLE.sam.id,
-    approved_at: EXAMPLE_APPROVED_AT,
-    version: 2,
-    updated_at: EXAMPLE_APPROVED_AT,
-    updated_by: EXAMPLE_PEOPLE.sam.id,
-  });
+  // a copy: the later changes update some of these rows in place
+  const content = structuredClone(now);
   const alex = EXAMPLE_PEOPLE.alex.id;
   const row: Baseline = {
     id: exampleId(EXAMPLE_BASELINE.key),
@@ -99,6 +80,8 @@ export function buildExample(): ExampleBuild {
   addExampleModel(db);
   addExampleStar(db);
   const baseline = addExampleBaseline(db);
+  // 9 December (slice 50): Alex's two model changes, BOOKING's and FLEET's re-imports, PURCHASED retired
+  addExampleLaterChanges(db);
   addExampleDocument(db, DOCUMENT_SECTION_KINDS.values());
   // after the baseline: catalog entries are no baseline content (flag "out")
   addExampleCatalog(db);

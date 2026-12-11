@@ -4,13 +4,14 @@
 import { describe, expect, it } from "vitest";
 import { FIGURE_TOPICS, exampleSnapshot, hasHelpFigure, helpFigure, helpFigureDrawing } from "@/compose/help-figures";
 import { helpPlace } from "@/data/example/places";
+import { EXAMPLE_IDS } from "@/data/example/ids";
 import { HELP_TOPICS } from "@/domain/help/topics";
 
 const canvasOfPlace = (href: string) => /\/c\/([^/?]+)/.exec(href)![1]!;
 
 describe("the help's figures", () => {
-  it("are the ten term topics', and no guide's or module's", () => {
-    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(10);
+  it("are the sixteen term topics' (slice 50: chapter B's six), and no guide's or module's", () => {
+    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(16);
     for (const t of HELP_TOPICS) expect(hasHelpFigure(t.id)).toBe(t.kind === "term");
   });
 
@@ -24,11 +25,15 @@ describe("the help's figures", () => {
       const items = snapshot.canvasItems.filter((i) => i.canvas_id === canvasId && i.deleted_at === null);
       expect(items.length, topic.id).toBeGreaterThan(0);
       expect(drawing.content.cards.map((c) => c.id).sort(), topic.id).toEqual(items.map((i) => i.id).sort());
-      // each card under its object's name, on the canvas's own row: one row, left to right (H3.1), so a landscape figure
+      // each card under its object's name, on the canvas's own row: one row, left to right (H3.1), so a landscape figure;
+      // Topic: Source systems in two rows of four, the one exception (Łukasz, 11 December 2026: `EXAMPLE_TWO_ROW_CANVASES`)
       const names = new Map([...snapshot.model.entities, ...snapshot.model.sourceTables].map((x) => [x.id, x.name]));
-      const leftToRight = [...items].sort((a, b) => a.x - b.x);
-      expect(drawing.content.cards.map((c) => c.name), topic.id).toEqual(leftToRight.map((i) => names.get((i.entity_id ?? i.source_table_id)!)));
-      expect(new Set(items.map((i) => i.y)).size, topic.id).toBe(1);
+      const twoRows = canvasId === EXAMPLE_IDS.canvas("sources");
+      const readingOrder = [...items].sort((a, b) => (twoRows ? a.y - b.y : 0) || a.x - b.x);
+      const drawnNames = drawing.content.cards.map((c) => c.name);
+      const expected = readingOrder.map((i) => names.get((i.entity_id ?? i.source_table_id)!));
+      expect(twoRows ? [...drawnNames].sort() : drawnNames, topic.id).toEqual(twoRows ? [...expected].sort() : expected);
+      expect(new Set(items.map((i) => i.y)).size, topic.id).toBe(twoRows ? 2 : 1);
       expect(drawing.box.w, topic.id).toBeGreaterThan(drawing.box.h);
     }
   });

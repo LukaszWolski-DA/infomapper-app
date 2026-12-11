@@ -23,7 +23,7 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     everything; the help test fails a mark that is not closed, empty or inside another. Every walk-through is clicked
     through in the example before it is accepted: the app wins.
   - `HELP_SOON`: the topics still to come, by chapter, each chapter with its help slice. The page shows them greyed,
-    not clickable, with "Help 2" to "Help 5".
+    not clickable, with "Help 2b" to "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8).
 - **The "?"** is one registry, `src/domain/help/terms.ts`: `HELP_TERMS` (a "?" next to a panel's label) and
   `HELP_MODULES` (next to a module's or a feature's heading, a check box or a tab), joined in `HELP_LABELS`. Each key has
   its label as the app shows it (`prefix` when only its start is fixed: "Role of …", "Baselines (…)"), the topics its
@@ -48,13 +48,26 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     example's window for everyone signed in, read-only, and is on nobody's list of catalogs.
   - Since fix/help-1-content its story: Alex took the baseline "Stage 1 sign-off" after Sam's approvals, then added
     Customer.phone with its mapping and rewrote Rental.status's rule with CODE's columns as inputs; both In review.
-  - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G), each canvas laid out in one row, left
-    to right (H3.1). Its two made-up people are Alex Modeller (Modeler, the mappings' author) and Sam Reviewer
+  - Since slice 50 (Help 2a) its sources' story: before the sign-off, BOOKING's and FLEET's first imports (8 December),
+    the new systems WEATHER (DAILY_WEATHER, a CSV file, WIND_DIR not needed) and DOCK_FEED (STATION_STATUS, LAT and LON
+    classified with the workspace's own GPS data), the source comments on CUSTOMER and RENTAL and the notes on RENTAL and
+    RENTAL.STATUS_CD; after it (9 December), BOOKING's re-import by a DDL script (STATION_NAME renamed STATION_NM,
+    STATION.CAPACITY new, CUSTOMER.CREATED_BY gone) and FLEET's by the standard (BIKE.SERIAL_NO varchar(16) →
+    varchar(20), its mapping back In review; BIKE.PURCHASED gone and retired by Alex). The re-imports and the retirement
+    run through the app's own commands in the builder (`src/data/example/later.ts`); the first imports' counts are the
+    engine's (`src/data/example/imports.ts`); `tests/example-story.test.ts` checks the story.
+  - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G; Help 2a: B), each canvas laid out in one row, left
+    to right (H3.1), but for one exception: "Topic: Source systems" in two rows of four (Łukasz, 11 December 2026: in one row
+    its figure is too small to read; `EXAMPLE_TWO_ROW_CANVASES` in `src/data/example/seed.ts`, which the tests read). Its two made-up people are Alex Modeller (Modeler, the mappings' author) and Sam Reviewer
     (Reviewer, their approver; four-eyes is on), both on example.com.
   - **Deliberate gaps:** only a gap a topic names may stay in the seed (Dim Date without an unknown member,
     `CUSTOMER.PHONE → Customer.phone` and `RENTAL.STATUS_CD → Rental.status` In review, the dimensions' surrogate keys
     and Dim Date's calendar not fed; the CODE table's columns are read since fix/help-1-content, as the status rule's
-    inputs); every other gap the app finds is fixed in
+    inputs; since slice 50: `BIKE.SERIAL_NO → Bike.serial_number` In review after FLEET's re-import, with InfoCube's
+    check "Approved feeds over logical attributes not yet covered" on Dim Bike.serial_number and a Model consistency line
+    in each project showing Bike; Bike.purchase_date fed only by a historical mapping (BIKE.PURCHASED retired), a Model
+    consistency line too; BOOKING's and FLEET's open changes to resolve; STATION.CAPACITY, DAILY_WEATHER's and
+    STATION_STATUS's columns not read by a mapping yet); every other gap the app finds is fixed in
     the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these.
 - **The figures:** a term topic shows its canvas under "In the example", drawn by InfoDocumenter's figure engine (D-82)
   from the example's seed (`src/compose/help-figures.ts`), served by `/help/figure/{topic}`, prerendered once per build,
@@ -101,7 +114,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The topics in Help 1 (22)
+## The active topics (30: Help 1's 22, Help 2a's 8)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -127,23 +140,20 @@ and its topics too, or put the label back.
 | D. Mappings | Four-eyes approval | module | `m_foureyes` |
 | L. A Data Vault 2.0 reading | Data Vault 2.0 mode | module | `m_dv2` |
 | I. Baselines | Baselines | module | `m_baselines` |
+| B. Sources | Source systems and tables | guide | `b_systems` |
+| B. Sources | Importing sources | guide | `b_import` |
+| B. Sources | Re-import and changes to resolve | term | `b_changes` |
+| B. Sources | Missing, back, retired and not needed | term | `b_states` |
+| B. Sources | Relationships between source tables | term | `b_rels` |
+| B. Sources | Classifications | term | `b_class` |
+| B. Sources | Notes on tables and columns | term | `b_notes` |
+| B. Sources | The Data Vault reading of a table | term | `b_dvread` |
 
 ## The help backlog
 
-### The topics still to come (75)
+### The topics still to come (67)
 
-### B. Sources (Help 2, 8)
-
-- Source systems and tables
-- Importing sources
-- Re-import and changes to resolve
-- Missing, back, retired and not needed
-- Relationships between source tables
-- Classifications
-- Notes on tables and columns
-- The Data Vault reading of a table
-
-### C. The logical model (Help 2, 11)
+### C. The logical model (Help 2b, 11)
 
 - Concepts and colours
 - Entities and stereotypes
@@ -157,7 +167,7 @@ and its topics too, or put the label back.
 - An Informative entity (a report)
 - Metadata conventions
 
-### D. Mappings (Help 2, 5)
+### D. Mappings (Help 2b, 5)
 
 - A combined mapping at the logical level
 - Statuses
@@ -242,13 +252,16 @@ and its topics too, or put the label back.
 
 ### Notes for later help slices
 
-- **Help 2, "A relationship to itself":** map `CUSTOMER.REFERRED_BY` (to a self-relationship of Customer) and clear its
+- **Help 2b, "A relationship to itself":** map `CUSTOMER.REFERRED_BY` (to a self-relationship of Customer) and clear its
   Not needed mark in the seed (slice 48, step 2a, G7).
-- **Help 2, "A relationship to itself":** a relationship to itself labels its ends "Role at the right end" and "Role at
+- **Help 2b, "A relationship to itself":** since slice 50 CUSTOMER.REFERRED_BY and RENTAL.END_STATION_ID carry no
+  foreign key flag: BOOKING declares no key on them, and an import (the example's re-import of 9 December) sets the flag
+  only for a declared key. If the topic wants REFERRED_BY as a source key, BOOKING's file declares it.
+- **Help 2b, "A relationship to itself":** a relationship to itself labels its ends "Role at the right end" and "Role at
   the top end", which have no "?" in Help 1 (the "?" is "Role of …"); add them to `HELP_TERMS` (slice 48, step 4a).
 - **Help 5, chapter J, "Proposals from InfoCatalog to InfoMapper":** the feature does not exist yet; the topic waits for
   InfoCatalog 3 (D-99's "Not in this slice"; slice 48, step 1).
-- **Help 2, "An Informative entity (a report)":** the example's "City Mobility Report" changes with the idea "A report
+- **Help 2b, "An Informative entity (a report)":** the example's "City Mobility Report" changes with the idea "A report
   entity reads attributes of several entities" (`docs/ideas.md`), if it is built first.
 - **Help 3, "The bus matrix":** since slice 49 it opens on the whole screen (an overlay with "← Back" and Esc),
   dimensions upright in 32 px columns, a crosshair on hover (D-102); the topic describes that layout.
@@ -257,6 +270,6 @@ and its topics too, or put the label back.
   Alt+click, the panel's head) and "Search, Back and Forward" (the details panel's ‹ ›, apart from the browser's Back).
   The Baselines tab's "?" is a 16 px icon 4 px after its label; its registry entry is unchanged.
 - **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
-  (Help 2: Weather and the City Mobility Report; Help 3: the four new facts; Help 4: documents, a baseline, labels, the
+  (Help 2b: Weather and the City Mobility Report; Help 3: the four new facts; Help 4: documents, a baseline, labels, the
   second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
   Data Vault 2.0 mode, the baseline and its two later changes, one document, three catalog entries.

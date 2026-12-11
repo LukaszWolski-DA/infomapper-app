@@ -17,19 +17,21 @@ import { parseColumnLines } from "@/domain/model/column-lines";
 import { plainTextPair } from "@/domain/model/plain-text";
 import type { BuiltinStereotypeCode } from "@/domain/model/stereotypes";
 import type { DevDb } from "../local/schema";
-import { addBuiltinClassifications, addBuiltinStereotypes, addSeedClassificationLink } from "../local/seed-model";
-import { EXAMPLE_APPROVED_AT, EXAMPLE_AT, EXAMPLE_CHANGED_AT, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId, type ExampleCanvas, type ExampleProject } from "./ids";
+import { normClassification } from "@/domain/model/classifications";
+import { addBuiltinClassifications, addBuiltinStereotypes, addSeedClassificationLink, seedId } from "../local/seed-model";
+import { EXAMPLE_APPROVED_AT, EXAMPLE_AT, EXAMPLE_IDS, EXAMPLE_PEOPLE, EXAMPLE_SOURCES_AT, exampleId, type ExampleCanvas, type ExampleProject } from "./ids";
+import { addFirstImport } from "./imports";
 
 const AT = EXAMPLE_AT;
 const ALEX = EXAMPLE_PEOPLE.alex.id;
 const SAM = EXAMPLE_PEOPLE.sam.id;
 const WS = EXAMPLE_IDS.workspace;
 
-type Flags = string; // "PK", "FK", "PII", "BK" (a column's classification, an attribute's flag), "TECH", and "NN" (a column marked Not needed), combined with spaces
+type Flags = string; // "PK", "FK", "PII", "BK" (a column's classification, an attribute's flag), "TECH", "LK" (Link key: RENTAL.END_STATION_ID, whose key BOOKING does not declare; Łukasz, 11 December 2026), "GPS" (the workspace's own GPS data, slice 50), and "NN" (a column marked Not needed), combined with spaces
 const has = (flags: Flags | undefined, flag: string) => (flags ?? "").split(" ").includes(flag);
 
 /** A row's standard columns, written by Alex (or `by`). */
-const std = (key: string, by: string = ALEX, at: string = AT) => ({
+export const std = (key: string, by: string = ALEX, at: string = AT) => ({
   id: exampleId(key),
   workspace_id: WS,
   version: 1,
@@ -40,7 +42,10 @@ const std = (key: string, by: string = ALEX, at: string = AT) => ({
   deleted_at: null,
 });
 
-/** What Alex added after the baseline "Stage 1 sign-off" (B1): Customer.phone and its mapping, at `EXAMPLE_CHANGED_AT`. */
+/**
+ * What Alex added after the baseline "Stage 1 sign-off" (B1): Customer.phone and its mapping, at `EXAMPLE_CHANGED_AT`;
+ * written by `addExampleLaterChanges` (`./later.ts`, slice 50), after the baseline is taken.
+ */
 export const ADDED_AFTER_SIGN_OFF = { attribute: "attribute:customer.phone", mapping: "mapping:customer.PHONE>customer.phone" } as const;
 /**
  * The mapping whose rule Alex rewrote after the sign-off, and its rule as it was signed off (without the category filter);
@@ -50,6 +55,7 @@ export const ADDED_AFTER_SIGN_OFF = { attribute: "attribute:customer.phone", map
 export const REWRITTEN_AFTER_SIGN_OFF = {
   mapping: "mapping:rental.STATUS_CD>rental.status",
   rule: "The LABEL from CODE where CODE = STATUS_CD",
+  newRule: "The LABEL from CODE where CATEGORY = 'RENTAL_STATUS' and CODE = STATUS_CD",
   addedInputs: ["code.CATEGORY", "code.CODE", "code.LABEL"],
 } as const;
 
@@ -69,7 +75,7 @@ const ENTITIES: [key: string, concept: string, name: string, stereotype: Builtin
 ];
 
 /** The prototype's attributes, its types in the app's words (Integer → integer, Date → date, …). */
-const ATTRIBUTES: Record<string, [name: string, type: LogicalType, flags?: Flags][]> = {
+export const ATTRIBUTES: Record<string, [name: string, type: LogicalType, flags?: Flags][]> = {
   customer: [["customer_id", "integer", "PK"], ["customer_number", "string", "BK"], ["first_name", "string", "PII"], ["last_name", "string", "PII"], ["email", "string", "PII"], ["phone", "string", "PII"], ["home_district", "string"], ["created_at", "date"]],
   station: [["station_id", "integer", "PK"], ["station_code", "string", "BK"], ["station_name", "string"], ["district", "string"]],
   bikemodel: [["model_code", "string", "PK BK"], ["model_name", "string"], ["bike_type", "string"]],
@@ -98,20 +104,49 @@ const COPIES: [copy: string, original: string][] = [
 /** Calculated attributes of the logical model (slice 18): the attribute, its rule and its inputs of the same entity. */
 const CALCULATIONS: [attribute: string, rule: string, inputs: string[]][] = [["rental.duration_min", "DATEDIFF(minute, start_time, end_time)", ["rental.start_time", "rental.end_time"]]];
 
-const TABLES: [key: string, system: string, database: string, schema: string, name: string, rows: number, columns: [string, string, Flags?][]][] = [
+/**
+ * A source table as its system's first import brought it (slice 50: a file's format, the source's comment, when it was
+ * imported). A column's "FK" says the source declares a key on it (`SOURCE_RELATIONSHIPS`): an import sets the flag only
+ * then, so RENTAL.END_STATION_ID and CUSTOMER.REFERRED_BY, which BOOKING does not declare, carry none (slice 50, step 2).
+ */
+export const TABLES: [key: string, system: string, database: string, schema: string, name: string, rows: number, columns: [string, string, Flags?][], meta?: { file?: string; comment?: string; at?: string }][] = [
   ["customer", "BOOKING", "booking", "dbo", "CUSTOMER", 48210, [
     ["CUST_ID", "int", "PK"], ["CUST_NO", "varchar(12)", "BK"], ["FIRST_NAME", "nvarchar(50)", "PII"], ["LAST_NAME", "nvarchar(50)", "PII"],
-    ["EMAIL", "varchar(120)", "PII"], ["PHONE", "varchar(20)", "PII"], ["HOME_DISTRICT", "nvarchar(40)"], ["REFERRED_BY", "int", "FK NN"], ["CREATED_BY", "varchar(30)", "TECH NN"], ["CREATED_AT", "datetime", "TECH"],
-  ]],
+    ["EMAIL", "varchar(120)", "PII"], ["PHONE", "varchar(20)", "PII"], ["HOME_DISTRICT", "nvarchar(40)"], ["REFERRED_BY", "int", "NN"], ["CREATED_BY", "varchar(30)", "TECH NN"], ["CREATED_AT", "datetime", "TECH"],
+  ], { comment: "Customers with an account in the booking app." }],
   ["station", "BOOKING", "booking", "dbo", "STATION", 64, [["STATION_ID", "int", "PK"], ["STATION_CD", "varchar(6)", "BK"], ["STATION_NAME", "nvarchar(60)"], ["DISTRICT", "nvarchar(40)"]]],
   ["rental", "BOOKING", "booking", "dbo", "RENTAL", 912400, [
     ["RENTAL_ID", "bigint", "PK"], ["RENTAL_NO", "varchar(14)", "BK"], ["CUST_ID", "int", "FK"], ["BIKE_SERIAL", "varchar(16)"],
-    ["START_STATION_ID", "int", "FK"], ["END_STATION_ID", "int", "FK"], ["START_TS", "datetime"], ["END_TS", "datetime"], ["PRICE", "decimal(8,2)"], ["DISTANCE_M", "int"], ["STATUS_CD", "varchar(3)"],
-  ]],
+    ["START_STATION_ID", "int", "FK"], ["END_STATION_ID", "int", "LK"], ["START_TS", "datetime"], ["END_TS", "datetime"], ["PRICE", "decimal(8,2)"], ["DISTANCE_M", "int"], ["STATUS_CD", "varchar(3)"],
+  ], { comment: "One row per rental, written when the bike is taken." }],
   ["code", "BOOKING", "booking", "dbo", "CODE", 140, [["CATEGORY", "varchar(30)", "PK"], ["CODE", "varchar(10)", "PK"], ["LABEL", "nvarchar(60)"]]],
   ["bike", "FLEET", "FLEET.xlsx", "Sheets", "BIKE", 1180, [["SERIAL_NO", "varchar(16)", "PK BK"], ["MODEL_CODE", "varchar(8)"], ["PURCHASED", "date"]]],
   ["bikemodel", "FLEET", "FLEET.xlsx", "Sheets", "BIKE_MODEL", 9, [["MODEL_CODE", "varchar(8)", "PK BK"], ["MODEL_NAME", "nvarchar(40)"], ["TYPE", "varchar(10)"]]],
+  // slice 50 (Q4, D-B3): the city's open data as a CSV file, and the docks' status feed, both imported before the sign-off
+  ["daily_weather", "WEATHER", "open-data", "weather", "DAILY_WEATHER", 21900, [
+    ["OBS_DATE", "date"], ["DISTRICT", "varchar(40)"], ["TEMP_MIN_C", "decimal(4,1)"], ["TEMP_MAX_C", "decimal(4,1)"], ["PRECIP_MM", "decimal(5,1)"], ["WIND_SPEED_KMH", "decimal(4,1)"], ["WIND_DIR", "varchar(3)", "NN"],
+  ], { file: "csv", at: EXAMPLE_SOURCES_AT.weather }],
+  ["station_status", "DOCK_FEED", "dockfeed", "public", "STATION_STATUS", 1840000, [
+    ["STATION_CD", "varchar(6)", "PK"], ["TS", "timestamptz", "PK"], ["BIKES_DOCKED", "int"], ["DOCKS_FREE", "int"], ["LAT", "numeric(9,6)", "GPS"], ["LON", "numeric(9,6)", "GPS"],
+  ], { at: EXAMPLE_SOURCES_AT.dockFeed }],
 ];
+
+/** The systems' first imports (slice 50, D-B3): channel, the label the import keeps, and when; their counts are the engine's. */
+const FIRST_IMPORTS: [system: string, channel: "file" | "query", label: string, at: string][] = [
+  ["BOOKING", "query", "pasted query result", AT],
+  ["FLEET", "file", "FLEET.csv", AT],
+  ["WEATHER", "file", "weather-columns.csv", EXAMPLE_SOURCES_AT.weather],
+  ["DOCK_FEED", "query", "pasted query result", EXAMPLE_SOURCES_AT.dockFeed],
+];
+
+/** The workspace's own classification (slice 50, B6), on STATION_STATUS.LAT and LON. */
+export const GPS_CLASSIFICATION = { code: "GPS", name: "GPS data", definition: "Latitude or longitude of a place, in decimal degrees." } as const;
+
+/** The modeller's notes (slice 50, B7; written before the sign-off, D-B3). */
+const NOTES = {
+  table: ["rental", "Loaded every night at 02:00 from the booking app's replica; rentals still running have END_TS empty."],
+  column: ["rental.STATUS_CD", "Three letters; see CODE, category RENTAL_STATUS."],
+} as const;
 
 /** The prototype's declared keys between source tables. */
 const SOURCE_RELATIONSHIPS: [name: string, from: string, fromColumn: string, to: string, toColumn: string][] = [
@@ -120,13 +155,12 @@ const SOURCE_RELATIONSHIPS: [name: string, from: string, fromColumn: string, to:
 ];
 
 /** The prototype's mappings: approved unless named; a rule makes a transformation. */
-const MAPPINGS: [table: string, column: string, entity: string, attribute: string, status?: MappingStatus, rule?: string, note?: string][] = [
+export const MAPPINGS: [table: string, column: string, entity: string, attribute: string, status?: MappingStatus, rule?: string, note?: string][] = [
   ["customer", "CUST_ID", "customer", "customer_id"],
   ["customer", "CUST_NO", "customer", "customer_number"],
   ["customer", "FIRST_NAME", "customer", "first_name"],
   ["customer", "LAST_NAME", "customer", "last_name"],
   ["customer", "EMAIL", "customer", "email"],
-  ["customer", "PHONE", "customer", "phone", "review"],
   ["customer", "HOME_DISTRICT", "customer", "home_district"],
   ["customer", "CREATED_AT", "customer", "created_at", "approved", "CAST(CREATED_AT AS date)"],
   ["station", "STATION_ID", "station", "station_id"],
@@ -149,7 +183,8 @@ const MAPPINGS: [table: string, column: string, entity: string, attribute: strin
   ["rental", "END_TS", "rental", "end_time"],
   ["rental", "PRICE", "rental", "price"],
   ["rental", "DISTANCE_M", "rental", "distance_km", "approved", "DISTANCE_M / 1000.0"],
-  ["rental", "STATUS_CD", "rental", "status", "review", "The LABEL from CODE where CATEGORY = 'RENTAL_STATUS' and CODE = STATUS_CD", "CODE holds every code list of the booking app; the category picks the right one."],
+  // as Sam approved it for the sign-off; Alex rewrites it on 9 December (`addExampleLaterChanges`)
+  ["rental", "STATUS_CD", "rental", "status", "approved", REWRITTEN_AFTER_SIGN_OFF.rule, "CODE holds every code list of the booking app; the category picks the right one."],
 ];
 
 /** The logical relationships: the first end 1..1, the second 0..n; a role at the first end where the prototype has one. */
@@ -170,6 +205,7 @@ const REQUIREMENTS: { key: string; kind: RequirementKind; name: string; descript
 /** The projects (H5.7) with their canvases in tab order. */
 const PROJECTS: [key: ExampleProject, name: string, description: string, canvases: ExampleCanvas[]][] = [
   ["a", "Learn: A Getting started", "The small core: two sources, five entities and the Rental star.", ["overview"]],
+  ["b", "Learn: B Sources", "Four source systems, their imports and re-imports, and what is left to resolve.", ["sources", "reimport"]],
   ["c", "Learn: C The logical model", "Keys, foreign key copies and calculated attributes.", ["keys", "calc"]],
   ["d", "Learn: D Mappings", "Direct copies, transformations and several inputs.", ["direct", "transform", "inputs"]],
   ["g", "Learn: G InfoCube", "The Rental star: grain, measures, history, roles and the unknown member.", ["fact", "measures", "scd", "roles", "unknown"]],
@@ -181,6 +217,13 @@ const PROJECTS: [key: ExampleProject, name: string, description: string, canvase
  */
 export const EXAMPLE_CANVAS_LAYOUT: Record<ExampleCanvas, { name: string; entities?: Record<string, [number, number]>; tables?: Record<string, [number, number]>; requirements?: Record<string, [number, number]> }> = {
   overview: { name: "Overview: logical model", entities: { bikemodel: [40, 40], bike: [420, 40], rental: [800, 40], customer: [1180, 40], station: [1560, 40] }, requirements: { "BR-3": [1560, 300] } },
+  // slice 50: one card per table of the four systems, in two rows of four (`EXAMPLE_TWO_ROW_CANVASES`): BOOKING's four,
+  // then FLEET's two, WEATHER's and DOCK_FEED's; the re-imported tables with the logical Rental last (D-T2)
+  sources: {
+    name: "Topic: Source systems",
+    tables: { customer: [40, 40], station: [420, 40], rental: [800, 40], code: [1180, 40], bike: [40, 480], bikemodel: [420, 480], daily_weather: [800, 480], station_status: [1180, 480] },
+  },
+  reimport: { name: "Topic: Re-import", tables: { customer: [40, 40], station: [420, 40], bike: [800, 40], rental: [1180, 40] }, entities: { rental: [1560, 40] } },
   direct: { name: "Topic: Direct copy", entities: { customer: [440, 40] }, tables: { customer: [40, 40] } },
   transform: { name: "Topic: Transformation", entities: { rental: [800, 40] }, tables: { code: [40, 40], rental: [420, 40] } },
   inputs: { name: "Topic: Several inputs", entities: { customer: [40, 40] } },
@@ -191,6 +234,63 @@ export const EXAMPLE_CANVAS_LAYOUT: Record<ExampleCanvas, { name: string; entiti
   scd: { name: "Topic: History (SCD)", entities: { customer: [40, 40] } },
   roles: { name: "Topic: Role-playing dimensions" },
   unknown: { name: "Topic: Unknown member", entities: { bikemodel: [40, 40], bike: [420, 40] } },
+};
+
+/** The attribute at `index` of an entity in `ATTRIBUTES`, written by Alex at `at`. */
+export function exampleAttribute(entity: string, index: number, at: string) {
+  const [attr, type, flags] = ATTRIBUTES[entity]![index]!;
+  const definition = plainTextPair(ATTRIBUTE_DEFINITIONS[`${entity}.${attr}`]);
+  return {
+    ...std(`attribute:${entity}.${attr}`, ALEX, at),
+    entity_id: exampleId(`entity:${entity}`),
+    name: attr,
+    alias: null,
+    sort_order: index,
+    data_type: type,
+    custom_type: null,
+    type_length: null,
+    type_precision: null,
+    type_scale: null,
+    is_primary_key: has(flags, "PK"),
+    is_foreign_key: has(flags, "FK"),
+    is_business_key: has(flags, "BK"),
+    is_pii: has(flags, "PII"),
+    is_nullable: !has(flags, "PK") && !has(flags, "FK"),
+    definition_html: definition.html,
+    definition_text: definition.text,
+    copied_from_attribute_id: null,
+    is_calculated: false,
+    calc_rule: null,
+  };
+}
+
+/** A mapping of `MAPPINGS` with its one input, written by Alex at `at`; an approved one approved by Sam (H5.10). */
+export function addExampleMapping(db: DevDb, [table, column, entity, attr, status = "approved", rule, note]: (typeof MAPPINGS)[number], at: string): void {
+  const key = `mapping:${table}.${column}>${entity}.${attr}`;
+  const text = plainTextPair(note);
+  const approved = status === "approved";
+  db.mapping.push({
+    ...std(key, ALEX, at),
+    ...(approved ? { version: 2, updated_at: EXAMPLE_APPROVED_AT, updated_by: SAM } : {}),
+    attribute_id: exampleId(`attribute:${entity}.${attr}`),
+    kind: rule ? "transform" : "direct",
+    rule_expression: rule ?? null,
+    status,
+    note_html: text.html,
+    note_text: text.text,
+    approved_by: approved ? SAM : null,
+    approved_at: approved ? EXAMPLE_APPROVED_AT : null,
+    review_reason: null,
+  });
+  db.mapping_input.push({ ...std(`${key}#0`, ALEX, at), mapping_id: exampleId(key), source_column_id: exampleId(`column:${table}.${column}`), sort_order: 0 });
+}
+
+/**
+ * The one exception to H3.1's single row (Łukasz, 11 December 2026, slice 50): the canvas and why. The help's tests read
+ * it, so no other canvas may leave its row.
+ */
+export const EXAMPLE_TWO_ROW_CANVASES: Readonly<Partial<Record<ExampleCanvas, string>>> = {
+  sources: "eight tables of four systems: in one row the help's figure is too small to read, so two rows of four, one system's tables together where they fit",
 };
 
 /** A card on a canvas (an entity, a source table or a requirement), its id from the canvas and the object's key. */
@@ -258,31 +358,9 @@ export function addExampleModel(db: DevDb): void {
   for (const [key, concept, name, stereotype, definition] of ENTITIES) {
     const text = plainTextPair(definition);
     db.entity.push({ ...std(`entity:${key}`), concept_id: id(`concept:${concept}`), name, alias: null, model_level: "logical", stereotype, definition_html: text.html, definition_text: text.text });
-    ATTRIBUTES[key]!.forEach(([attr, type, flags], i) => {
-      const definition = plainTextPair(ATTRIBUTE_DEFINITIONS[`${key}.${attr}`]);
-      const attributeKey = `attribute:${key}.${attr}`;
-      db.attribute.push({
-        ...std(attributeKey, ALEX, attributeKey === ADDED_AFTER_SIGN_OFF.attribute ? EXAMPLE_CHANGED_AT : AT),
-        entity_id: id(`entity:${key}`),
-        name: attr,
-        alias: null,
-        sort_order: i,
-        data_type: type,
-        custom_type: null,
-        type_length: null,
-        type_precision: null,
-        type_scale: null,
-        is_primary_key: has(flags, "PK"),
-        is_foreign_key: has(flags, "FK"),
-        is_business_key: has(flags, "BK"),
-        is_pii: has(flags, "PII"),
-        is_nullable: !has(flags, "PK") && !has(flags, "FK"),
-        definition_html: definition.html,
-        definition_text: definition.text,
-        copied_from_attribute_id: null,
-        is_calculated: false,
-        calc_rule: null,
-      });
+    ATTRIBUTES[key]!.forEach((_, i) => {
+      // Customer.phone came after the sign-off (`addExampleLaterChanges`)
+      if (`attribute:${key}.${ATTRIBUTES[key]![i]![0]}` !== ADDED_AFTER_SIGN_OFF.attribute) db.attribute.push(exampleAttribute(key, i, AT));
     });
   }
   const attribute = (key: string) => {
@@ -296,18 +374,33 @@ export function addExampleModel(db: DevDb): void {
     inputs.forEach((input, i) => db.attribute_input.push({ ...std(`attribute-input:${key}<${input}`), attribute_id: id(`attribute:${key}`), input_attribute_id: id(`attribute:${input}`), sort_order: i }));
   }
 
-  for (const system of [...new Set(TABLES.map((t) => t[1]))]) db.source_system.push({ ...std(`system:${system}`), name: system, description: null });
-  for (const [key, system, database, schema, name, rows, columns] of TABLES) {
+  for (const system of [...new Set(TABLES.map((t) => t[1]))]) {
+    const at = TABLES.find((t) => t[1] === system)![7]?.at ?? AT;
+    db.source_system.push({ ...std(`system:${system}`, ALEX, at), name: system, description: null });
+  }
+  // the workspace's own classification GPS data (slice 50, B6), made with DOCK_FEED's import
+  db.classification.push({
+    ...std(`classification:${GPS_CLASSIFICATION.code}`, ALEX, EXAMPLE_SOURCES_AT.dockFeed),
+    id: seedId(WS, `classification:${GPS_CLASSIFICATION.code}`),
+    code: GPS_CLASSIFICATION.code,
+    name: GPS_CLASSIFICATION.name,
+    name_key: normClassification(GPS_CLASSIFICATION.name),
+    scope: "column",
+    origin: "own",
+    definition: GPS_CLASSIFICATION.definition,
+  });
+  for (const [key, system, database, schema, name, rows, columns, meta] of TABLES) {
+    const at = meta?.at ?? AT;
     db.source_table.push({
-      ...std(`table:${key}`),
+      ...std(`table:${key}`, ALEX, at),
       source_system_id: id(`system:${system}`),
       database_name: database,
       schema_name: schema,
       name,
-      object_type: "table",
-      file_format: null,
+      object_type: meta?.file ? "file" : "table",
+      file_format: meta?.file ?? null,
       row_count: rows,
-      comment: null,
+      comment: meta?.comment ?? null,
       note_html: null,
       note_text: null,
       missing_since: null,
@@ -318,7 +411,7 @@ export function addExampleModel(db: DevDb): void {
     parsed.columns.forEach((c, i) => {
       const flags = columns[i]![2];
       db.source_column.push({
-        ...std(`column:${key}.${c.name}`),
+        ...std(`column:${key}.${c.name}`, ALEX, at),
         source_table_id: id(`table:${key}`),
         ...c,
         ordinal: i + 1,
@@ -334,11 +427,19 @@ export function addExampleModel(db: DevDb): void {
         // step 2a, G7: left out on purpose; Help 2 ("A relationship to itself") maps REFERRED_BY and clears its mark
         not_needed: has(flags, "NN"),
       });
-      for (const code of ["BK", "PII", "TECH"] as const satisfies readonly ClassificationCode[]) {
-        if (has(flags, code)) addSeedClassificationLink(db, WS, ALEX, AT, code, { columnId: id(`column:${key}.${c.name}`) });
+      for (const code of ["BK", "PII", "TECH", "LK", "GPS"] as const) {
+        if (has(flags, code)) addSeedClassificationLink(db, WS, ALEX, at, code as ClassificationCode, { columnId: id(`column:${key}.${c.name}`) });
       }
     });
   }
+  // the notes (B7), written before the sign-off
+  const noted = <R extends { version: number; updated_at: string; note_html: string | null; note_text: string | null }>(row: R | undefined, text: string) => {
+    if (!row) throw new Error("Example: no row for a note");
+    const note = plainTextPair(text);
+    Object.assign(row, { version: row.version + 1, updated_at: EXAMPLE_SOURCES_AT.notes, note_html: note.html, note_text: note.text });
+  };
+  noted(db.source_table.find((t) => t.id === id(`table:${NOTES.table[0]}`)), NOTES.table[1]);
+  noted(db.source_column.find((c) => c.id === id(`column:${NOTES.column[0]}`)), NOTES.column[1]);
 
   for (const [name, from, fromColumn, to, toColumn] of SOURCE_RELATIONSHIPS) {
     const key = `source-relationship:${from}.${name}`;
@@ -347,34 +448,10 @@ export function addExampleModel(db: DevDb): void {
   }
 
   // written by Alex; an approved one approved by Sam, its last change (H5.10: four-eyes on, the author never approves)
-  for (const [table, column, entity, attr, status = "approved", rule, note] of MAPPINGS) {
-    const key = `mapping:${table}.${column}>${entity}.${attr}`;
-    const text = plainTextPair(note);
-    const approved = status === "approved";
-    const added = key === ADDED_AFTER_SIGN_OFF.mapping;
-    // approved by Sam, then the rule rewritten by Alex after the sign-off: back to review (D-51), its third version
-    const rewritten = key === REWRITTEN_AFTER_SIGN_OFF.mapping ? { version: 3, updated_at: EXAMPLE_CHANGED_AT, updated_by: ALEX } : {};
-    db.mapping.push({
-      ...std(key, ALEX, added ? EXAMPLE_CHANGED_AT : AT),
-      ...(approved ? { version: 2, updated_at: EXAMPLE_APPROVED_AT, updated_by: SAM } : {}),
-      ...rewritten,
-      attribute_id: id(`attribute:${entity}.${attr}`),
-      kind: rule ? "transform" : "direct",
-      rule_expression: rule ?? null,
-      status,
-      note_html: text.html,
-      note_text: text.text,
-      approved_by: approved ? SAM : null,
-      approved_at: approved ? EXAMPLE_APPROVED_AT : null,
-      review_reason: null,
-    });
-    db.mapping_input.push({ ...std(`${key}#0`, ALEX, added ? EXAMPLE_CHANGED_AT : AT), mapping_id: id(key), source_column_id: id(`column:${table}.${column}`), sort_order: 0 });
-    if (key === REWRITTEN_AFTER_SIGN_OFF.mapping) {
-      REWRITTEN_AFTER_SIGN_OFF.addedInputs.forEach((col, i) =>
-        db.mapping_input.push({ ...std(`${key}#${i + 1}`, ALEX, EXAMPLE_CHANGED_AT), mapping_id: id(key), source_column_id: id(`column:${col}`), sort_order: i + 1 }),
-      );
-    }
-  }
+  for (const m of MAPPINGS) addExampleMapping(db, m, AT);
+
+  // each system's first import, its counts the engine's (slice 50, Q1): after the tables it brought
+  for (const [system, channel, label, at] of FIRST_IMPORTS) addFirstImport(db, { systemId: id(`system:${system}`), channel, label, at, by: ALEX });
 
   for (const [key, from, to, label, fromRole] of RELATIONSHIPS) {
     db.relationship.push({

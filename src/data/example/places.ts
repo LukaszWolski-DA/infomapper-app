@@ -1,6 +1,6 @@
 // Where each help topic's "Open in example" goes (slice 48, step 3a; fix/help-1-content, step 4): a canvas of the example
 // with its object selected and centred by slice 47's arrivals (`?map=`, `?ext=cube_mapping:`, `?row=`, `?entity=`,
-// `?rel=`, `?card=source:`) or nothing selected; the workspace home on a tab; a project's home; the example's catalog with
+// `?rel=`, `?card=source:`; slice 50: `?system=`, `?row=` for a column) or nothing selected; the workspace home on a tab; a project's home; the example's catalog with
 // an item open. And the words under the button ("on the canvas …, with … selected", "on its Baselines tab", …). Read from the committed seed on the server; a key the
 // seed lacks throws (the help test reads every topic's).
 
@@ -51,6 +51,16 @@ function target(select: HelpTarget): { query: string; words: string } {
     case "table": {
       const t = must(seed.source_table.find((x) => x.id === id), `source table ${select.key}`);
       return { query: `card=source:${id}`, words: `the table ${t.name}` };
+    }
+    // slice 50: a source system's panel (slice 7b's arrival) and a source column's row on its table's card (slice 47's)
+    case "system": {
+      const x = must(seed.source_system.find((r) => r.id === id), `source system ${select.key}`);
+      return { query: `system=${id}`, words: `the system ${x.name}` };
+    }
+    case "column": {
+      const c = must(seed.source_column.find((r) => r.id === id), `source column ${select.key}`);
+      const t = must(seed.source_table.find((r) => r.id === c.source_table_id), `table of ${select.key}`);
+      return { query: `row=${id}`, words: `the column ${t.name}.${c.name}` };
     }
   }
 }

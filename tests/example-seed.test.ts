@@ -10,6 +10,7 @@ import { baselineContentOfRows } from "@/compose/baselines";
 import { compareBaselines } from "@/domain/baseline/compare";
 import { baselineSummary } from "@/domain/baseline/content";
 import { EXAMPLE_BASELINE, EXAMPLE_CHANGED_AT, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId } from "@/data/example/ids";
+import { EXAMPLE_TWO_ROW_CANVASES } from "@/data/example/seed";
 import { lastContentEditor } from "@/domain/model/mapping-rules";
 
 const { db, baselines } = buildExample();
@@ -60,18 +61,24 @@ describe("the example's seed", () => {
   });
 
   // fix/help-1-content, decision (a) 2 and B1
-  it("holds the baseline Stage 1 sign-off, taken before Alex's two changes: Customer.phone added, Rental.status's rule rewritten", () => {
+  it("holds the baseline Stage 1 sign-off, taken before Alex's two changes and the two re-imports of 9 December (slice 50, D-B3)", () => {
     expect(db.baseline.map((b) => [b.name, b.created_by, b.created_at, b.note])).toEqual([[EXAMPLE_BASELINE.name, alex.id, EXAMPLE_BASELINE.at, EXAMPLE_BASELINE.note]]);
     const content = baselines[db.baseline[0]!.id]!;
     expect(db.baseline[0]).toMatchObject(baselineSummary(content));
     const changes = compareBaselines(content, baselineContentOfRows(db, EXAMPLE_IDS.workspace)!);
-    expect(changes.map((c) => [c.kind, c.change, c.label])).toEqual([
-      ["attribute", "added", "Customer.phone"],
-      ["mapping", "added", "CUSTOMER.PHONE → Customer.phone"],
-      ["mapping", "changed", "RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL → Rental.status"],
+    // slice 50 (D-B3): only what came after the sign-off; the notes, the comments and the new systems came before it
+    expect(changes.map((c) => [c.kind, c.change, c.label, c.fields.map((f) => f.field).join(" ")])).toEqual([
+      ["attribute", "added", "Customer.phone", ""],
+      ["mapping", "added", "CUSTOMER.PHONE → Customer.phone", ""],
+      ["mapping", "changed", "BIKE.SERIAL_NO → Bike.serial_number", "status"],
+      // Łukasz's decision of 10 December 2026: the live mapping reads CODE's three columns too; the baseline's read STATUS_CD alone
+      ["mapping", "changed", "RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL → Rental.status", "status source_columns rule"],
+      ["source_column", "added", "BOOKING · STATION.CAPACITY", ""],
+      ["source_column", "changed", "BOOKING · CUSTOMER.CREATED_BY", "missing"],
+      ["source_column", "changed", "BOOKING · STATION.STATION_NM", "name"],
+      ["source_column", "changed", "FLEET · BIKE.PURCHASED", "missing"],
+      ["source_column", "changed", "FLEET · BIKE.SERIAL_NO", "type"],
     ]);
-    // Łukasz's decision of 10 December 2026: the live mapping reads CODE's three columns too; the baseline's read STATUS_CD alone
-    expect(changes[2]!.fields.map((f) => f.field)).toEqual(["status", "source_columns", "rule"]);
     const status = db.mapping.find((m) => m.id === exampleId("mapping:rental.STATUS_CD>rental.status"))!;
     expect(status).toMatchObject({ status: "review", approved_by: null, updated_by: alex.id, updated_at: EXAMPLE_CHANGED_AT, version: 3 });
     expect(content.model.mappings.find((m) => m.id === status.id)).toMatchObject({ status: "approved", approved_by: sam.id, rule_expression: "The LABEL from CODE where CODE = STATUS_CD" });
@@ -96,10 +103,10 @@ describe("the example's seed", () => {
     ]);
   });
 
-  it("holds the core model: 2 systems, 6 tables, 5 logical entities, the Rental star of 5, 3 requirements, 2 source keys", () => {
+  it("holds the core model: 4 systems, 8 tables, 5 logical entities, the Rental star of 5, 3 requirements, 2 source keys", () => {
     const entities = live(db.entity);
-    expect(live(db.source_system).map((s) => s.name)).toEqual(["BOOKING", "FLEET"]);
-    expect(live(db.source_table).map((t) => t.name)).toEqual(["CUSTOMER", "STATION", "RENTAL", "CODE", "BIKE", "BIKE_MODEL"]);
+    expect(live(db.source_system).map((s) => s.name)).toEqual(["BOOKING", "FLEET", "WEATHER", "DOCK_FEED"]);
+    expect(live(db.source_table).map((t) => t.name)).toEqual(["CUSTOMER", "STATION", "RENTAL", "CODE", "BIKE", "BIKE_MODEL", "DAILY_WEATHER", "STATION_STATUS"]);
     expect(entities.filter((e) => e.model_level === "logical").map((e) => e.name)).toEqual(["Customer", "Station", "Bike Model", "Bike", "Rental"]);
     expect(entities.filter((e) => e.model_level === "dimensional").map((e) => e.name)).toEqual(["Fact Rental", "Dim Customer", "Dim Bike", "Dim Station", "Dim Date"]);
     expect(live(db.concept).map((c) => c.name)).toEqual(["Customer", "Rental", "Fleet", "Stations"]);
@@ -114,11 +121,12 @@ describe("the example's seed", () => {
     ]);
   });
 
-  it("has the four Learn projects with their canvases in tab order", () => {
+  it("has the five Learn projects with their canvases in tab order", () => {
     const canvasName = new Map(db.canvas.map((c) => [c.id, c.name]));
     const projects = db.project.map((p) => [p.name, db.project_canvas.filter((l) => l.project_id === p.id).sort((a, b) => a.sort_order - b.sort_order).map((l) => canvasName.get(l.canvas_id))]);
     expect(projects).toEqual([
       ["Learn: A Getting started", ["Overview: logical model"]],
+      ["Learn: B Sources", ["Topic: Source systems", "Topic: Re-import"]],
       ["Learn: C The logical model", ["Topic: Keys and copies", "Topic: Calculated attribute"]],
       ["Learn: D Mappings", ["Topic: Direct copy", "Topic: Transformation", "Topic: Several inputs"]],
       ["Learn: G InfoCube", ["Topic: Fact and grain", "Topic: Measures", "Topic: History (SCD)", "Topic: Role-playing dimensions", "Topic: Unknown member"]],
@@ -128,10 +136,13 @@ describe("the example's seed", () => {
     expect(db.canvas_item.every((i) => canvasName.has(i.canvas_id))).toBe(true);
   });
 
-  it("lays every canvas out in one row (H3.1)", () => {
+  it("lays every canvas out in one row (H3.1), but Topic: Source systems in two rows of four, its one exception (Łukasz, 11 December 2026)", () => {
+    expect(Object.keys(EXAMPLE_TWO_ROW_CANVASES)).toEqual(["sources"]);
     for (const c of db.canvas) {
-      const ys = new Set(db.canvas_item.filter((i) => i.canvas_id === c.id && !i.requirement_id).map((i) => i.y));
-      expect(ys.size, c.name).toBe(1);
+      const items = db.canvas_item.filter((i) => i.canvas_id === c.id && !i.requirement_id);
+      const ys = [...new Set(items.map((i) => i.y))];
+      if (c.id !== EXAMPLE_IDS.canvas("sources")) expect(ys.length, c.name).toBe(1);
+      else expect(ys.map((y) => items.filter((i) => i.y === y).length), c.name).toEqual([4, 4]);
     }
   });
 
@@ -152,28 +163,39 @@ describe("the example's seed", () => {
     for (const word of ["Retail", "InfoMate", "Kanton"]) expect(text).not.toContain(word);
   });
 
-  it("has the approved fixes: HOME_DISTRICT fed through to Dim Customer, two columns Not needed, a rental's times datetime (G5, G7, G8)", () => {
+  it("has the approved fixes: HOME_DISTRICT fed through to Dim Customer, two columns Not needed (and WIND_DIR, slice 50), a rental's times datetime (G5, G7, G8)", () => {
     const col = (table: string, name: string) => db.source_column.find((c) => c.name === name && db.source_table.find((t) => t.id === c.source_table_id)?.name === table)!;
     const attr = (entity: string, name: string) => db.attribute.find((a) => a.name === name && db.entity.find((e) => e.id === a.entity_id)?.name === entity)!;
     expect(col("CUSTOMER", "HOME_DISTRICT")).toMatchObject({ data_type: "nvarchar", type_length: 40 });
     expect(db.mapping.find((m) => m.attribute_id === attr("Customer", "home_district").id)).toMatchObject({ kind: "direct", status: "approved" });
     expect(db.cube_mapping.find((m) => m.attribute_id === attr("Dim Customer", "home_district").id)).toMatchObject({ kind: "direct", status: "approved" });
-    expect(db.source_column.filter((c) => c.not_needed).map((c) => c.name)).toEqual(["REFERRED_BY", "CREATED_BY"]);
+    expect(db.source_column.filter((c) => c.not_needed).map((c) => c.name)).toEqual(["REFERRED_BY", "CREATED_BY", "WIND_DIR"]);
     expect([attr("Rental", "start_time").data_type, attr("Rental", "end_time").data_type]).toEqual(["datetime", "datetime"]);
   });
 
-  it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6; Łukasz, 8 December 2026; CODE's columns read since 10 December)", () => {
+  it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6; Łukasz, 8 December 2026; CODE's columns read since 10 December; slice 50's D-B1, D-B2)", () => {
+    const serial = "Mappings back in review after a source change: BIKE.SERIAL_NO → Bike.serial_number (business key column changed type, varchar(16) → varchar(20))";
+    const purchase = "Attributes without an active source: Bike.purchase_date (historical source only)";
     expect(exampleGaps(db)).toEqual({
-      // G1: Unknown member; "Show on canvas and model checks"
-      checks: ["Dimensions without an unknown member: Dim Date — used by Fact Rental"],
-      consistency: [],
+      // G1: Unknown member; "Show on canvas and model checks"; slice 50 (D-B1): FLEET's re-import sent Bike.serial_number's mapping back
+      checks: [
+        "Dimensions without an unknown member: Dim Date — used by Fact Rental",
+        "Approved feeds over logical attributes not yet covered: Bike.serial_number → Dim Bike.serial_number — serial_number has no approved source mapping",
+      ],
+      // slice 50 (D-B1, D-B2): in every project that shows Bike
+      consistency: ["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: G InfoCube"].flatMap((p) => [`${p}: ${purchase}`, `${p}: ${serial}`]),
       requirements: [],
-      // G2: Four-eyes approval; G3: Transformation
-      notApproved: ["CUSTOMER.PHONE → Customer.phone: review", "RENTAL.STATUS_CD + CODE.CATEGORY + CODE.CODE + CODE.LABEL → Rental.status: review"],
+      // G2: Four-eyes approval; G3: Transformation; slice 50: Re-import and changes to resolve
+      notApproved: ["BIKE.SERIAL_NO → Bike.serial_number: review", "RENTAL.STATUS_CD + CODE.CATEGORY + CODE.CODE + CODE.LABEL → Rental.status: review", "CUSTOMER.PHONE → Customer.phone: review"],
       // G6: InfoCube (the surrogate keys and Dim Date's calendar, made by the warehouse)
       notFed: ["Dim Bike.bike_key", "Dim Customer.customer_key", "Dim Date.calendar_date", "Dim Date.date_key", "Dim Date.month", "Dim Date.year", "Dim Station.station_key"],
       // G7's CODE columns are read since fix/help-1-content (Łukasz, 10 December 2026: the status rule's inputs)
-      unreadColumns: [],
+      // slice 50: the new column STATION.CAPACITY to decide (B3), WEATHER waiting for Help 2b's Weather (B4), DOCK_FEED not mapped yet (B6, B8)
+      unreadColumns: [
+        ...["DISTRICT", "OBS_DATE", "PRECIP_MM", "TEMP_MAX_C", "TEMP_MIN_C", "WIND_SPEED_KMH"].map((c) => `DAILY_WEATHER.${c}`),
+        "STATION.CAPACITY",
+        ...["BIKES_DOCKED", "DOCKS_FREE", "LAT", "LON", "STATION_CD", "TS"].map((c) => `STATION_STATUS.${c}`),
+      ],
       coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1"],
     });
   });
