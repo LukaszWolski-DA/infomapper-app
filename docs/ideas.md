@@ -1672,3 +1672,5 @@ the DWH or the reporting tool).
   screens (the results' heads and kinds, the drawer's headings and lineage, the lineage table's small lines and chips,
   `src/ui/components/drawer.tsx`, `data-table.tsx`) at 10.5 to 11.5 px; D-102's rule was measured on slice 49's screens
   only. A later design slice brings them to 12 px and adds InfoCatalog to the rule.
+  **Done** by `fix/12px-panel-and-catalog` (11 December 2026): every InfoCatalog text at 12 px, 0 under 12 px on its
+  screens at 1,440 px light and dark.
