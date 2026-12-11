@@ -332,6 +332,7 @@ WIND_DIR. **Compare with Stage 1 sign-off: 9 changes**, the same lines as before
 | Topic | Was | Now |
 | --- | --- | --- |
 | Direct copy, how 4 and walk 2 | «varchar(120) fits string.» | «varchar(120) fits string(120).» |
+| Source systems and tables, walk 3 | «4 tables, 29 columns, 26 mapped, 1 missing from source» | «… 27 mapped …» (REFERRED_BY is read; found by the full run's S50-03, missed in step 1) |
 | The panels and the object browser, walk 4 | «… with their five entities» | «… with their seven entities» |
 | Source systems and tables, walk 5 | «… under `Feeds entities` «This table does not feed any entity yet.»: it waits for Help 2b's Weather.» | «… under `Feeds entities` Weather with 6 mappings and City Mobility Report with 1.» |
 | Missing, back, retired and not needed, walk 4 | «WIND_DIR: not needed; the others not used, waiting for Help 2b's Weather.» | «WIND_DIR: not needed; each of the others goes to Weather, and OBS_DATE, DISTRICT and PRECIP_MM also to City Mobility Report.rainy_days.» |

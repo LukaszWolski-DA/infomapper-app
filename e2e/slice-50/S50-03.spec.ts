@@ -17,7 +17,8 @@ test("S50-03: the systems' imports and changes to resolve, read-only", async ({ 
 
   await page.goto(SOURCES_CANVAS(`?system=${SOURCES.system("BOOKING")}`));
   const system = page.getByTestId("panel-source-system");
-  await expect(system.getByTestId("system-counts")).toHaveText("4 tables, 29 columns, 26 mapped, 1 missing from source");
+  // slice 51: 27 mapped since REFERRED_BY feeds Customer.referred_by
+  await expect(system.getByTestId("system-counts")).toHaveText("4 tables, 29 columns, 27 mapped, 1 missing from source");
   await expect(system.getByTestId("change-card")).toHaveCount(2);
   await expect(system.getByTestId("change-title")).toHaveText(["New column to decide", "Column left the source"]);
   await expect(system.getByTestId("change-detail")).toHaveText(["New in the source, int.", "Not in the file. Was varchar(30)."]);
