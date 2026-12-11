@@ -1,4 +1,4 @@
-// The full e2e run in twenty-one parts (chore e2e reliability, P2 B; four since slice 14b; seven since chore CI e2e; eight
+// The full e2e run in twenty-two parts (chore e2e reliability, P2 B; four since slice 14b; seven since chore CI e2e; eight
 // since chore e2e eight parts, cut in folder order by the median folder times of five full runs in GitHub Actions on
 // slices 17 to 20; recut by chore recut e2e parts on the median folder times of the three full runs on slice 26 and
 // PR 59, with slice-07b and slice-07c, the heaviest folders on the server's heap, in one part of their own folders and
@@ -28,12 +28,13 @@
 // 2026), part 3 (peak 1,882 MB in run 48423316188) cut at `slice-04b1`, after `slice-04a` where its heap grew most,
 // `docs/prd/slice-49-acceptance.md`; twenty-one since fix/12px-rest, part 16 (1,820 and 1,705 MB in
 // runs 48733383645 and 48754606539, two in a row above 1,700 MB) cut at `slice-35`, where its heap grew most (915 to
-// 1,650 MB)): each part runs with its own fresh dev server, so the server's heap, which grows about 6 MB per
+// 1,650 MB); twenty-two since chore/e2e-part-5, part 5 (1,706 and 1,717 MB in runs 48754606539 and
+// 48757716604) cut at `slice-07a`, after `slice-06b` where its heap grew most): each part runs with its own fresh dev server, so the server's heap, which grows about 6 MB per
 // test, never comes near Next.js's restart threshold, and in GitHub Actions the parts run side by side
 // (`.github/workflows/e2e.yml` reads this list). A part is a run of folders in Playwright's order (alphabetical), from
 // its first folder up to the next part's first; a folder added later falls into the part before it, a new slice into
 // the last one. Recut in folder order when the last part is the longest by more than about a minute on the median of
-// the last three full runs (CLAUDE.md, "The full run in twenty-one parts").
+// the last three full runs (CLAUDE.md, "The full run in twenty-two parts").
 
 import { readdirSync } from "node:fs";
 import path from "node:path";
@@ -45,7 +46,7 @@ import path from "node:path";
 export const POSTGRES_ONLY_FOLDERS: readonly string[] = ["slice-29"];
 
 /** The first folder of parts 2 to 19. */
-export const PART_STARTS = ["slice-02a", "slice-03b", "slice-04b1", "slice-06a", "slice-07c", "slice-09", "slice-10a", "slice-11", "slice-12b", "slice-15a", "slice-16", "slice-19", "slice-22", "slice-25", "slice-27", "slice-35", "slice-36", "slice-41", "slice-45", "slice-47"] as const;
+export const PART_STARTS = ["slice-02a", "slice-03b", "slice-04b1", "slice-06a", "slice-07a", "slice-07c", "slice-09", "slice-10a", "slice-11", "slice-12b", "slice-15a", "slice-16", "slice-19", "slice-22", "slice-25", "slice-27", "slice-35", "slice-36", "slice-41", "slice-45", "slice-47"] as const;
 export const PART_COUNT = PART_STARTS.length + 1;
 
 /** The folders under `e2e/` that part `part` (1-based) runs. */
