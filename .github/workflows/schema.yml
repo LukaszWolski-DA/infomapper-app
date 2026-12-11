@@ -51,7 +51,7 @@ jobs:
   # this runner (Postgres and Auth only, throwaway; its keys are the CLI's local ones, not infomapper-dev's). The app
   # runs as a production build (next start, INFOMAPPER_DATA=postgres), as on Vercel.
   smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       SUPABASE_CLI: supabase@2.122.0
@@ -103,7 +103,18 @@ jobs:
       - run: npm run build
       # slice 33 (Q3, F1): the secret key (here the local stack's throwaway one) is in no file the browser gets
       - run: npx tsx scripts/check-client-bundle.ts
-      - run: npx playwright install --with-deps chromium
+      # chore/e2e-browser-fonts: the browser's system packages (fonts among them) from an Ubuntu mirror that was out of
+      # step with its index on ubuntu-latest's new images ("fonts-freefont-ttf has no installation candidate"); the job is
+      # pinned to ubuntu-24.04 and the install refreshes the index and tries again before it fails
+      - name: Install Chromium with its system packages
+        run: |
+          for try in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "::warning::playwright install failed (try $try of 3); refreshing the package index"
+            sudo apt-get update -o Acquire::Retries=3 || true
+            sleep 20
+          done
+          exit 1
       - run: npx playwright test --config playwright.pg.config.ts
         env:
           PG_SERVE: "1"

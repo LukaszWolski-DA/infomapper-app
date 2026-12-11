@@ -103,7 +103,7 @@ jobs:
     name: e2e-part
     needs: plan
     if: needs.plan.outputs.mode == 'full'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -118,7 +118,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # chore/e2e-browser-fonts: the browser's system packages (fonts among them) from an Ubuntu mirror that was out of
+      # step with its index on ubuntu-latest's new images ("fonts-freefont-ttf has no installation candidate"); the job is
+      # pinned to ubuntu-24.04 and the install refreshes the index and tries again before it fails
+      - name: Install Chromium with its system packages
+        run: |
+          for try in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "::warning::playwright install failed (try $try of 3); refreshing the package index"
+            sudo apt-get update -o Acquire::Retries=3 || true
+            sleep 20
+          done
+          exit 1
       - name: Part ${{ matrix.part }}
         id: run
         env:
@@ -212,7 +223,7 @@ jobs:
     name: e2e-check
     needs: plan
     if: needs.plan.outputs.mode == 'check'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -227,7 +238,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # chore/e2e-browser-fonts: the browser's system packages (fonts among them) from an Ubuntu mirror that was out of
+      # step with its index on ubuntu-latest's new images ("fonts-freefont-ttf has no installation candidate"); the job is
+      # pinned to ubuntu-24.04 and the install refreshes the index and tries again before it fails
+      - name: Install Chromium with its system packages
+        run: |
+          for try in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "::warning::playwright install failed (try $try of 3); refreshing the package index"
+            sudo apt-get update -o Acquire::Retries=3 || true
+            sleep 20
+          done
+          exit 1
       - name: Round ${{ matrix.round }}
         id: run
         env:
