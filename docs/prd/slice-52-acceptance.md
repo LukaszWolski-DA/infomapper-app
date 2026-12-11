@@ -310,3 +310,63 @@ Step 1 accepted.
 - **D-E2, D-E3, D-E4, D-E6, D-E7, D-E8** as recommended.
 
 **Technical:** D-T1 to D-T6 as proposed (Claude's decisions, quoted at the closing).
+
+## 10. Step 2 (11 December 2026): the example's mappings story, the layouts and Help 1's, 2a's and 2b's texts
+
+**The builder** (`src/data/example/seed.ts`, `ids.ts`, `src/modules/infocube/data/example.ts`), every row before the
+sign-off, so in the content of Stage 1 sign-off and in Now alike:
+
+| What | In the seed |
+| --- | --- |
+| The Drafts (D-D1, D-T1) | STATION_STATUS.LAT → Station.geo_point and STATION_STATUS.LON → Station.geo_point, two entries of `MAPPINGS`, `draft`, by Alex, version 1, no approval; written at `EXAMPLE_MODEL_AT.drafts` (11:50 UTC, 8 December) through `MAPPING_AT` (a mapping's own time, by its key). Each type check: «numeric(9,6) does not fit geography. Add a transformation rule or change the attribute's data type.» |
+| The Note | On LAT's: «First try. LAT and LON are two halves of one point: merge them into one transformation once the dock feed's coordinate system is confirmed.» |
+| Station.geo_point's definition (D-E7) | «Where the station stands on the map.» |
+| Learn: D Mappings (D-E6, D-T2) | Its description «Direct copies, transformations, combined mappings, statuses, the type check, approvals and notes.»; its canvases Topic: Direct copy, Transformation, Combined mapping, Several inputs, Statuses, Type check, Sent back to review, Mapping notes, the five new ones as §4 (keys `combined`, `statuses`, `typecheck`, `sentback`, `mapnotes`; Topic: Mapping notes with DAILY_WEATHER and City Mobility Report, D-E4) |
+| Topic: Informative entity (D-E3) | RENTAL, City Mobility Report, Station; DAILY_WEATHER under RENTAL, STATION_STATUS under the report |
+| The eight canvases (D-E5) | Topic: Aliases: Customer, Rental, Station. Topic: Source systems' first row: CUSTOMER, RENTAL, STATION, CODE. Two rows: Overview: logical model (Bike Model, Bike, Rental, Customer; Station under Rental, BR-3 under Customer); Topic: Source relationships (CUSTOMER, RENTAL, Rental; STATION under RENTAL); Topic: Concepts (Customer, Rental, Bike, Bike Model; Station under Rental); Topic: Transformation (RENTAL, Rental; CODE under RENTAL); Topic: Fact and grain (Rental, Fact Rental, Dim Customer; Dim Bike under Dim Customer); Topic: Unknown member (Bike, Dim Bike, Fact Rental; Bike Model under Bike). `EXAMPLE_TWO_ROW_CANVASES` names each with its reason. |
+
+**The tests:** `tests/example-story.test.ts` gains chapter D (the two Drafts, their type check in the app's words, the
+Note, the dates after DOCK_FEED's import and before the sign-off, geo_point's definition, the five canvases in one row) and
+follows the new layouts; `tests/example-seed.test.ts` (Learn: D's eight canvases; the two-row canvases and their rows; the
+gaps); `tests/help-figures.test.ts` (D-T3): **no line through a card on any of the example's 33 canvases**, read from the
+figure engine's SVG by `tests/lib/figure-lines.ts` (each card's box, every relationship, mapping, dimensional mapping,
+source key and trace path sampled; checked to fail on the old Topic: Aliases); `src/compose/help-figures.ts` exports
+`exampleCanvasDrawing` for it (the same drawing a topic's figure uses). `npm run example:build` in the same commit.
+
+**The gaps now** (`exampleGaps`): model checks unchanged; Model consistency + «Type conflicts: STATION_STATUS.LAT →
+Station.geo_point (Draft: numeric(9,6) into geography)» and LON's in Learn: A, B, C and D, and in Learn: D Bike's two lines;
+`notApproved` + the two Drafts; `notFed` − Station.geo_point; `unreadColumns` STATION.CAPACITY and STATION_STATUS.DOCKS_FREE.
+**Compare with Stage 1 sign-off: 9 changes**, the same lines (`tests/example-seed.test.ts`, passed).
+
+**Help 1's, 2a's and 2b's texts changed** (`src/domain/help/topics.ts`):
+
+| Topic | Was | Now | Why |
+| --- | --- | --- | --- |
+| Attributes and data types, walk «Select Station.geo_point» | «… No source feeds it yet: its dot on the card is empty.» | «… Alex's two drafts from the dock feed's LAT and LON feed it, both with a type problem: its dot on the card is orange, with 2.» | The Drafts feed it (the dot: `CardNode.tsx:97`, `:134`) |
+| Four-eyes approval, rule «A note or a status changes» | «That does not make you the author: a reviewer may add a note and still approve.» | «Someone who changes only the Note or the Status does not become the author: a Modeler who adds a note may still approve.» | D-D5, D-E1 (a Reviewer cannot write a mapping's Note) |
+| Four-eyes approval, intro | «… and approved by Sam Reviewer (Reviewer). Four mappings still wait for Sam.» | «…; Sam Reviewer (Reviewer) approves them. Four mappings wait for Sam, and two of Alex's drafts are not ready for review yet.» | D-E8: the Drafts are neither approved nor waiting |
+
+No help text describes the position of a card on a re-laid canvas (checked: `topics.ts`). The related links to chapter D's
+topics come with step 3 (the topics do not exist before it). `docs/help/README.md`: the mappings' story, the layout rule
+(one row unless a line would pass through a card) with the two-row canvases and the test, the gaps.
+
+**Runs (step 2):** lint, `npm run typecheck` (the whole project) and `npm test` (3,138 passed, 18 skipped) pass. The first
+full run ([48876533885](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48876533885), on `10081b6`) was
+incomplete: part 14 never ran its tests (the runner could not install Chromium: `packages.microsoft.com` answered 403, three
+tries), and part 1 failed one test, `e2e/fixes/settle-page-not-answering.spec.ts` (the settle fixture's own timing check:
+8,542 ms against its bound of 6,000). **The second full run**
+([48879485938](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48879485938), on `10081b6`, which contains
+`dev`'s head `fa8b8d4`), 21:28 to 21:48 UTC: **1,221 passed, 0 failed, 17 skipped, 0 flaky, no expected failures.** Its
+parts (minutes, server heap peak in MB): 1: 15.2, 1,510 · 2: 8.8, **1,670** · 3: 4.6, 1,474 · 4: 5.2, 1,505 · 5: 3.7, 1,075 ·
+6: 7.0, 1,123 · 7: 5.5, 1,511 · 8: 3.3, 942 · 9: 6.0, 1,546 · 10: 2.9, 1,041 · 11: 8.1, 1,271 · 12: 4.3, 1,401 · 13: 4.7,
+1,433 · 14: 5.1, 1,031 · 15: 4.6, 1,123 · 16: 6.2, 1,213 · 17: 6.5, 1,082 · 18: 2.0, 721 · 19: 7.1, 1,309 · 20: 5.2, 1,658 ·
+21: 3.2, 909 · 22: 2.6, 901 · 23: 8.2, 1,262. The highest peak is part 2's 1,670 MB, under the heap rule's 1,700 MB.
+**The single-file check** of the failing spec
+([48879471650](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48879471650), 3 rounds): rounds 1 and 2
+passed, round 3 failed the same way (8,545 ms). It failed 2 of 5 times, always at about 8.5 s; it is the e2e fixture's own
+check (shared infrastructure, untouched by this slice), so it is reported, not fixed here (The slice cycle, 4): a `fix/`
+branch from `dev`.
+
+**Screens** (the demo server on 127.0.0.1:3001, as a reader of the example, 1,440 × 900; `.data/screens/s52-step2/before/`
+and `after/`, git-ignored): the eight re-laid canvases and Topic: Informative entity before and after, and the five new
+canvases.
