@@ -94,7 +94,10 @@ describe("the help's topics", () => {
     expect(all("c_aliases")).toContain("«Only editors change what this canvas shows»");
     expect(all("c_self")).toContain("«Each Customer belongs to zero or one Customer as Referrer.»");
     expect(all("direct")).toContain("«varchar(120) fits string(120).»");
-    expect(all("m_foureyes")).toContain("Four mappings still wait for Sam.");
+    // slice 52 (D-E8, D-D5, D-E1): the two Drafts, and a Modeler who adds a note may still approve
+    expect(all("m_foureyes")).toContain("Four mappings wait for Sam, and two of Alex's drafts are not ready for review yet.");
+    expect(all("m_foureyes")).toContain("a Modeler who adds a note may still approve");
+    expect(all("c_attrs")).toContain("its dot on the card is orange, with 2");
     for (const t of HELP_TOPICS) expect(all(t.id), t.id).not.toMatch(/\[CC:|\[seed:|Copy of|If not found|send a proposal|An organization's owner or admin/);
   });
 });

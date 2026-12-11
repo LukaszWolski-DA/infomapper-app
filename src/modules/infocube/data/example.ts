@@ -91,15 +91,18 @@ const MAPPINGS: [target: string, inputs: string[], kind: CubeMappingKind, rule: 
   ["rental.end_station_key", ["rental.end_station_id"], "transform", "Look up station_key in Dim Station by end_station_id"],
 ];
 
-/** The star's cards on the topic canvases, in one row (H3.1), at the prototype's places. */
+/**
+ * The star's cards on the topic canvases, in one row (H3.1), at the prototype's places; Topic: Fact and grain and Topic:
+ * Unknown member in two rows since slice 52 (D-E5, `EXAMPLE_TWO_ROW_CANVASES`: no line through a card).
+ */
 export const EXAMPLE_STAR_LAYOUT: Partial<Record<ExampleCanvas, Record<string, [number, number]>>> = {
   inputs: { customer: [440, 40] },
   calc: { rental: [840, 40] },
-  fact: { rental: [420, 40], customer: [800, 40], bike: [1180, 40] },
+  fact: { rental: [420, 40], customer: [800, 40], bike: [800, 480] },
   measures: { rental: [440, 40] },
   scd: { customer: [440, 40], rental: [840, 40] },
   roles: { station: [40, 40], rental: [420, 40], date: [800, 40] },
-  unknown: { bike: [800, 40], rental: [1180, 40] },
+  unknown: { bike: [420, 40], rental: [800, 40] },
 };
 
 /** Adds InfoCube's part of the example to the file `addExampleModel` filled. */

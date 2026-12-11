@@ -2,7 +2,8 @@
 // example's seed, from the canvas its "Open in example" opens, with the same cards; the guides and modules have none.
 
 import { describe, expect, it } from "vitest";
-import { FIGURE_TOPICS, exampleSnapshot, hasHelpFigure, helpFigure, helpFigureDrawing } from "@/compose/help-figures";
+import { FIGURE_TOPICS, exampleCanvasDrawing, exampleSnapshot, hasHelpFigure, helpFigure, helpFigureDrawing } from "@/compose/help-figures";
+import { figureBoxes, linesThroughCards } from "./lib/figure-lines";
 import { helpPlace } from "@/data/example/places";
 import { EXAMPLE_IDS } from "@/data/example/ids";
 import { EXAMPLE_TWO_ROW_CANVASES } from "@/data/example/seed";
@@ -54,6 +55,21 @@ describe("the help's figures", () => {
     expect(byCanvas.size).toBe(FIGURE_TOPICS.length);
     // Topic: Source systems is no term topic's: it is chapter B's guides' (B1, B2)
     expect(canvases.some(([, c]) => c === EXAMPLE_IDS.canvas("sources"))).toBe(false);
+  });
+
+  // slice 52 (D-E5, D-T3; Łukasz, 11 December 2026): one row, unless a line would pass through a card; then two rows. On
+  // every canvas of the example, a topic's or not, no line passes through a card, with no exception
+  it("draw no line through a card, on any canvas of the example", async () => {
+    const snapshot = await exampleSnapshot();
+    expect(snapshot.canvases.length).toBe(33);
+    for (const canvas of snapshot.canvases) {
+      const drawing = exampleCanvasDrawing(snapshot, canvas.id);
+      expect(drawing.kind, canvas.name).toBe("drawn");
+      if (drawing.kind !== "drawn") continue;
+      // the reader finds every card (the requirement cards included), so a box it missed cannot hide a line
+      expect(figureBoxes(drawing.svg).length, canvas.name).toBe(snapshot.canvasItems.filter((i) => i.canvas_id === canvas.id && i.deleted_at === null).length);
+      expect(linesThroughCards(drawing.svg), canvas.name).toEqual([]);
+    }
   });
 
   it("are answered with the SVG, its faces and the canvas's name as the caption, drawn once per process", async () => {

@@ -132,7 +132,11 @@ describe("the example's seed", () => {
         "Learn: C The logical model",
         ["Topic: Concepts", "Topic: Entities and stereotypes", "Topic: Attributes", "Topic: Keys and copies", "Topic: Copy and paste", "Topic: Calculated attribute", "Topic: Aliases", "Topic: Relationships", "Topic: Roles", "Topic: Self relationship", "Topic: Context entity", "Topic: Informative entity"],
       ],
-      ["Learn: D Mappings", ["Topic: Direct copy", "Topic: Transformation", "Topic: Several inputs"]],
+      // slice 52 (D-E6): chapter D's order, Help 1's three slotted in
+      [
+        "Learn: D Mappings",
+        ["Topic: Direct copy", "Topic: Transformation", "Topic: Combined mapping", "Topic: Several inputs", "Topic: Statuses", "Topic: Type check", "Topic: Sent back to review", "Topic: Mapping notes"],
+      ],
       ["Learn: G InfoCube", ["Topic: Fact and grain", "Topic: Measures", "Topic: History (SCD)", "Topic: Role-playing dimensions", "Topic: Unknown member"]],
     ]);
     // every canvas in exactly one project, every card's canvas a canvas of the example
@@ -140,9 +144,23 @@ describe("the example's seed", () => {
     expect(db.canvas_item.every((i) => canvasName.has(i.canvas_id))).toBe(true);
   });
 
-  it("lays every canvas out in one row (H3.1), but its two exceptions in two rows: Topic: Source systems and Topic: Informative entity (Łukasz, 11 December 2026)", () => {
-    expect(Object.keys(EXAMPLE_TWO_ROW_CANVASES)).toEqual(["sources", "informative"]);
-    const rows = { [EXAMPLE_IDS.canvas("sources")]: [4, 4], [EXAMPLE_IDS.canvas("informative")]: [3, 2] };
+  // slice 52 (D-E5, Łukasz, 11 December 2026): one row, unless a line would pass through a card; then two rows
+  it("lays every canvas out in one row (H3.1), but in two rows where a line would pass through a card, and Topic: Source systems", () => {
+    expect(Object.keys(EXAMPLE_TWO_ROW_CANVASES)).toEqual(["sources", "informative", "overview", "relationships", "concepts", "transform", "fact", "unknown"]);
+    const rows = Object.fromEntries(
+      (
+        [
+          ["sources", [4, 4]],
+          ["informative", [3, 2]],
+          ["overview", [4, 1]],
+          ["relationships", [3, 1]],
+          ["concepts", [4, 1]],
+          ["transform", [2, 1]],
+          ["fact", [3, 1]],
+          ["unknown", [3, 1]],
+        ] as const
+      ).map(([k, r]) => [EXAMPLE_IDS.canvas(k), r]),
+    ) as Record<string, readonly number[]>;
     for (const c of db.canvas) {
       const items = db.canvas_item.filter((i) => i.canvas_id === c.id && !i.requirement_id);
       const ys = [...new Set(items.map((i) => i.y))].sort((a, b) => a - b);
@@ -178,9 +196,10 @@ describe("the example's seed", () => {
     expect([attr("Rental", "start_time").data_type, attr("Rental", "end_time").data_type]).toEqual(["datetime", "datetime"]);
   });
 
-  it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6; Łukasz, 8 December 2026; CODE's columns read since 10 December; slice 50's D-B1, D-B2; slice 51's C3 and C10)", () => {
+  it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6; Łukasz, 8 December 2026; CODE's columns read since 10 December; slice 50's D-B1, D-B2; slice 51's C3 and C10; slice 52's D-E2)", () => {
     const serial = "Mappings back in review after a source change: BIKE.SERIAL_NO → Bike.serial_number (business key column changed type, varchar(16) → varchar(20))";
     const purchase = "Attributes without an active source: Bike.purchase_date (historical source only)";
+    const draft = (c: string) => `Type conflicts: STATION_STATUS.${c} → Station.geo_point (Draft: numeric(9,6) into geography)`;
     expect(exampleGaps(db)).toEqual({
       // G1: Unknown member; "Show on canvas and model checks"; slice 50 (D-B1): FLEET's re-import sent Bike.serial_number's mapping back
       checks: [
@@ -188,7 +207,11 @@ describe("the example's seed", () => {
         "Approved feeds over logical attributes not yet covered: Bike.serial_number → Dim Bike.serial_number — serial_number has no approved source mapping",
       ],
       // slice 50 (D-B1, D-B2): in every project that shows Bike
-      consistency: ["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: G InfoCube"].flatMap((p) => [`${p}: ${purchase}`, `${p}: ${serial}`]),
+      // slice 52 (D-E2): Alex's two Drafts in every project that shows Station or STATION_STATUS (The type check); Learn: D
+      // shows Bike since Topic: Sent back to review
+      consistency: ["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: D Mappings", "Learn: G InfoCube"].flatMap((p) =>
+        p === "Learn: G InfoCube" ? [`${p}: ${purchase}`, `${p}: ${serial}`] : [`${p}: ${purchase}`, ...["LAT", "LON"].map((c) => `${p}: ${draft(c)}`), `${p}: ${serial}`],
+      ),
       requirements: [],
       // G2: Four-eyes approval; G3: Transformation; slice 50: Re-import and changes to resolve
       // slice 51: City Mobility Report.rainy_days, whose join the booking team must confirm (An Informative entity)
@@ -196,14 +219,18 @@ describe("the example's seed", () => {
         "BIKE.SERIAL_NO → Bike.serial_number: review",
         "RENTAL.STATUS_CD + CODE.CATEGORY + CODE.CODE + CODE.LABEL → Rental.status: review",
         "DAILY_WEATHER.OBS_DATE + DAILY_WEATHER.DISTRICT + DAILY_WEATHER.PRECIP_MM + STATION.DISTRICT → City Mobility Report.rainy_days: review",
+        // slice 52: Alex's first try at Station.geo_point (Statuses, The type check, A combined mapping)
+        "STATION_STATUS.LAT → Station.geo_point: draft",
+        "STATION_STATUS.LON → Station.geo_point: draft",
         "CUSTOMER.PHONE → Customer.phone: review",
       ],
-      // G6: InfoCube (the surrogate keys and Dim Date's calendar, made by the warehouse); slice 51: Station.geo_point, no source yet (Attributes and data types)
-      notFed: ["Dim Bike.bike_key", "Dim Customer.customer_key", "Dim Date.calendar_date", "Dim Date.date_key", "Dim Date.month", "Dim Date.year", "Dim Station.station_key", "Station.geo_point"],
+      // G6: InfoCube (the surrogate keys and Dim Date's calendar, made by the warehouse); Station.geo_point fed by two Drafts since slice 52
+      notFed: ["Dim Bike.bike_key", "Dim Customer.customer_key", "Dim Date.calendar_date", "Dim Date.date_key", "Dim Date.month", "Dim Date.year", "Dim Station.station_key"],
       // G7's CODE columns are read since fix/help-1-content (Łukasz, 10 December 2026: the status rule's inputs)
       // slice 50: the new column STATION.CAPACITY to decide (B3); since slice 51 Weather reads DAILY_WEATHER and City
       // Mobility Report STATION_STATUS's station, time and bikes docked; the rest of DOCK_FEED is not mapped yet (B6, B8)
-      unreadColumns: ["STATION.CAPACITY", ...["DOCKS_FREE", "LAT", "LON"].map((c) => `STATION_STATUS.${c}`)],
+      // slice 52: LAT and LON read by Alex's two Drafts
+      unreadColumns: ["STATION.CAPACITY", "STATION_STATUS.DOCKS_FREE"],
       coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1"],
     });
   });

@@ -12,8 +12,8 @@ import { readStandard } from "@/domain/import/standard";
 import { uuidv7 } from "@/domain/ids";
 import { workspaceModelOf, type StoredRows } from "@/domain/model/workspace-model";
 import type { SourceColumn, SourceTable, Workspace } from "@/domain/types";
-import { EXAMPLE_BASELINE, EXAMPLE_IDS, EXAMPLE_PEOPLE, EXAMPLE_SOURCES_AT, exampleId } from "@/data/example/ids";
-import { EXAMPLE_CANVAS_LAYOUT, EXAMPLE_NAMING_CONVENTIONS, REPORT_RULES } from "@/data/example/seed";
+import { EXAMPLE_BASELINE, EXAMPLE_IDS, EXAMPLE_MODEL_AT, EXAMPLE_PEOPLE, EXAMPLE_SOURCES_AT, exampleId } from "@/data/example/ids";
+import { EXAMPLE_CANVAS_LAYOUT, EXAMPLE_NAMING_CONVENTIONS, EXAMPLE_TWO_ROW_CANVASES, REPORT_RULES } from "@/data/example/seed";
 import { FOLLOWED_COLUMNS } from "@/domain/model/copies";
 import { relationshipSentences } from "@/domain/model/relationship-sentences";
 import { checkMappingTypes } from "@/domain/model/type-check";
@@ -132,10 +132,11 @@ describe("the example's sources (slice 50)", () => {
       return [canvas.name, items.map(nameOf)];
     });
     expect(canvases).toEqual([
-      ["Topic: Source systems", ["CUSTOMER", "STATION", "RENTAL", "CODE", "BIKE", "BIKE_MODEL", "DAILY_WEATHER", "STATION_STATUS"]],
+      // slice 52 (D-E5): RENTAL between the tables its keys point to; STATION under RENTAL on Topic: Source relationships
+      ["Topic: Source systems", ["CUSTOMER", "RENTAL", "STATION", "CODE", "BIKE", "BIKE_MODEL", "DAILY_WEATHER", "STATION_STATUS"]],
       ["Topic: Re-import", ["BIKE", "Bike (logical)"]],
       ["Topic: Column states", ["CUSTOMER", "BIKE", "DAILY_WEATHER"]],
-      ["Topic: Source relationships", ["CUSTOMER", "STATION", "RENTAL", "Rental (logical)"]],
+      ["Topic: Source relationships", ["CUSTOMER", "RENTAL", "Rental (logical)", "STATION"]],
       ["Topic: Classifications", ["CUSTOMER", "STATION_STATUS"]],
       ["Topic: Notes", ["RENTAL"]],
       ["Topic: Data Vault reading", ["RENTAL", "BIKE", "STATION_STATUS"]],
@@ -211,15 +212,16 @@ describe("the example's logical model (slice 51)", () => {
     expect(attr("Rental", "price")).toMatchObject({ data_type: "decimal", type_precision: 8, type_scale: 2 });
     expect(attr("Bike", "serial_number")).toMatchObject({ type_length: 20 });
     expect(attr("Station", "geo_point")).toMatchObject({ data_type: "custom", custom_type: "geography" });
-    expect(model.mappings.some((m) => m.attribute_id === attr("Station", "geo_point").id)).toBe(false);
+    // slice 52: fed only by Alex's two Drafts (chapter D's story below)
+    expect(model.mappings.filter((m) => m.attribute_id === attr("Station", "geo_point").id).map((m) => m.status)).toEqual(["draft", "draft"]);
   });
 
-  it("passes every mapping's type check, before and after the re-imports", () => {
+  it("passes every mapping's type check, before and after the re-imports, but the two Drafts of slice 52", () => {
     const column = new Map(model.sourceColumns.map((c) => [c.id, c]));
     const attribute = new Map(model.attributes.map((a) => [a.id, a]));
     const failing = model.mappings
       .map((m) => ({ m, check: checkMappingTypes(m, attribute.get(m.attribute_id)!, model.mappingInputs.filter((i) => i.mapping_id === m.id).map((i) => column.get(i.source_column_id)!)) }))
-      .filter((x) => !x.check.ok)
+      .filter((x) => !x.check.ok && x.m.attribute_id !== attr("Station", "geo_point").id)
       .map((x) => x.check.message);
     expect(failing).toEqual([]);
     const email = model.mappings.find((m) => m.attribute_id === attr("Customer", "email").id)!;
@@ -277,7 +279,7 @@ describe("the example's logical model (slice 51)", () => {
     expect(db.workspace[0]!.naming_conventions).toBe(EXAMPLE_NAMING_CONVENTIONS);
   });
 
-  it("writes everything of chapter C before the sign-off, and each canvas holds its layout's cards in one row (Topic: Informative entity in two)", () => {
+  it("writes everything of chapter C before the sign-off, and each canvas holds its layout's cards in one row (Topic: Informative entity and Topic: Concepts in two)", () => {
     const projectC = exampleId("project:c");
     const canvases = db.project_canvas.filter((l) => l.project_id === projectC).map((l) => l.canvas_id);
     const rows = [
@@ -293,8 +295,61 @@ describe("the example's logical model (slice 51)", () => {
       expect(items.map((i) => i.entity_id ?? i.source_table_id).sort(), key).toEqual(
         [...Object.keys(layout.entities ?? {}).map((k) => exampleId(`entity:${k}`)), ...Object.keys(layout.tables ?? {}).map((k) => exampleId(`table:${k}`))].sort(),
       );
-      expect(new Set(items.map((i) => i.y)).size, key).toBe(key === "informative" ? 2 : 1);
+      // slice 52 (D-E5): Topic: Concepts in two rows too
+      expect(new Set(items.map((i) => i.y)).size, key).toBe(key in EXAMPLE_TWO_ROW_CANVASES ? 2 : 1);
     }
     expect(db.canvas_item.filter((i) => i.canvas_id === EXAMPLE_IDS.canvas("entities")).map((i) => db.entity.find((e) => e.id === i.entity_id)!.stereotype)).toEqual(["object", "link", "dictionary", "context", "informative"]);
+  });
+});
+
+// Chapter D's story (slice 52, Help 2c; D-D1, D-E2, D-T1): Alex's first try at Station.geo_point, two Drafts with a type
+// problem and a Note, written before the sign-off, checked by the domain's own rules.
+describe("the example's mappings (slice 52)", () => {
+  const model = workspaceModelOf(db as unknown as StoredRows, EXAMPLE_IDS.workspace);
+  const geo = exampleId("attribute:station.geo_point");
+  const drafts = model.mappings.filter((m) => m.attribute_id === geo);
+  const inputsOf = (id: string) => model.mappingInputs.filter((i) => i.mapping_id === id).map((i) => model.sourceColumns.find((c) => c.id === i.source_column_id)!);
+
+  it("holds two Draft direct copies from STATION_STATUS.LAT and LON into Station.geo_point, by Alex, never approved", () => {
+    expect(drafts.map((m) => [inputsOf(m.id).map((c) => c.name), m.kind, m.status, m.created_by, m.approved_by, m.version])).toEqual([
+      [["LAT"], "direct", "draft", alex.id, null, 1],
+      [["LON"], "direct", "draft", alex.id, null, 1],
+    ]);
+    expect(model.mappings.filter((m) => m.status === "draft")).toHaveLength(2);
+  });
+
+  it("gives each a type problem in the app's words (D3)", () => {
+    const geoPoint = model.attributes.find((a) => a.id === geo)!;
+    for (const m of drafts) {
+      expect(checkMappingTypes(m, geoPoint, inputsOf(m.id)).message).toBe("numeric(9,6) does not fit geography. Add a transformation rule or change the attribute's data type.");
+    }
+  });
+
+  it("writes the Note on LAT's only, the file's text (D5)", () => {
+    expect(drafts.map((m) => m.note_text)).toEqual([
+      "First try. LAT and LON are two halves of one point: merge them into one transformation once the dock feed's coordinate system is confirmed.",
+      null,
+    ]);
+  });
+
+  it("dates them after DOCK_FEED's import and before the sign-off (D-T1)", () => {
+    for (const m of drafts) {
+      expect([m.created_at, m.updated_at]).toEqual([EXAMPLE_MODEL_AT.drafts, EXAMPLE_MODEL_AT.drafts]);
+      expect(m.created_at > EXAMPLE_SOURCES_AT.dockFeed && m.created_at < EXAMPLE_BASELINE.at).toBe(true);
+    }
+    expect(model.attributes.find((a) => a.id === geo)!.definition_text).toBe("Where the station stands on the map.");
+  });
+
+  it("gives Learn: D Mappings its eight canvases, the five new ones from before the sign-off, each with its layout's cards in one row", () => {
+    for (const key of ["combined", "statuses", "typecheck", "sentback", "mapnotes"] as const) {
+      const layout = EXAMPLE_CANVAS_LAYOUT[key];
+      const canvas = db.canvas.find((c) => c.id === EXAMPLE_IDS.canvas(key))!;
+      const items = db.canvas_item.filter((i) => i.canvas_id === canvas.id);
+      expect([canvas.created_at, ...items.map((i) => i.created_at)].every((at) => at < EXAMPLE_BASELINE.at), key).toBe(true);
+      expect(items.map((i) => i.entity_id ?? i.source_table_id).sort(), key).toEqual(
+        [...Object.keys(layout.entities ?? {}).map((k) => exampleId(`entity:${k}`)), ...Object.keys(layout.tables ?? {}).map((k) => exampleId(`table:${k}`))].sort(),
+      );
+      expect(new Set(items.map((i) => i.y)).size, key).toBe(1);
+    }
   });
 });

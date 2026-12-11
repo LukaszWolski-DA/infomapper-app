@@ -766,7 +766,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The canvas Topic: Attributes, Customer.email selected." },
       { do: "Read Data type.", see: "`string`, `Length` 120; in `Flags`, `Personal data`." },
       { do: "Select Rental.price.", see: "`decimal`, `Precision` 8, `Scale` 2." },
-      { do: "Select Station.geo_point.", see: "`custom`, ⟦geography⟧: a type the logical list does not have. No source feeds it yet: its dot on the card is empty." },
+      { do: "Select Station.geo_point.", see: "`custom`, ⟦geography⟧: a type the logical list does not have. Alex's two drafts from the dock feed's LAT and LON feed it, both with a type problem: its dot on the card is orange, with 2." },
       { do: "Select Customer.email again and open CUSTOMER.EMAIL under `Comes from`.", see: "The mapping's type check compares the lengths: «varchar(120) fits string(120).»" },
     ],
     rules: [
@@ -1717,7 +1717,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "The reviewer sets `Approved`; for a requirement, `Agreed`. A `Reviewer` can do this without being able to change the model.",
       "The mapping panel then shows «Approved by {person} · {date}», in every workspace, for everyone who can read it.",
     ],
-    exampleIntro: "Four-eyes is on in the example. Every mapping was written by the made-up Alex Modeller (Modeler) and approved by Sam Reviewer (Reviewer). Four mappings still wait for Sam.",
+    exampleIntro: "Four-eyes is on in the example. Every mapping was written by the made-up Alex Modeller (Modeler); Sam Reviewer (Reviewer) approves them. Four mappings wait for Sam, and two of Alex's drafts are not ready for review yet.",
     walk: [
       { do: "Open the example on this topic.", see: "The canvas Topic: Direct copy opens with CUSTOMER.PHONE → Customer.phone selected: `In review`, waiting for Sam's check." },
       { do: "Click the line from CUSTOMER.EMAIL to Customer.email.", see: "Its Status is `Approved`, and under it: «Approved by Sam Reviewer · 2026-12-08». Alex wrote it; Sam approved it." },
@@ -1728,7 +1728,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { when: "The author of the last change to a mapping's inputs, kind or rule sets Approved", what: "Refused: «Four-eyes is on: someone else has to approve your change.»" },
       { when: "The last author of a requirement's content sets Agreed", what: "Refused the same way." },
       { when: "An approved mapping's inputs, kind or rule change", what: "It goes back to In review, and the person who changed it becomes its author. Four-eyes or not." },
-      { when: "A note or a status changes", what: "That does not make you the author: a reviewer may add a note and still approve." },
+      { when: "A note or a status changes", what: "Someone who changes only the Note or the Status does not become the author: a Modeler who adds a note may still approve." },
       { when: "Changes to resolve after a re-import, \"approve all\"", what: "The changes you made yourself are kept apart for someone else." },
       { when: "Four-eyes is off", what: "Nobody is refused. Every approval is still logged with who and when." },
     ],

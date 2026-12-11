@@ -64,11 +64,21 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     CUSTOMER.REFERRED_BY; Weather (Context) from DAILY_WEATHER; City Mobility Report (Informative) with station_id and
     station_code copied from Station and its figures mapped from RENTAL, STATION_STATUS, DAILY_WEATHER and STATION by
     rules; the naming conventions. Hand-written rows, checked by `tests/example-story.test.ts` with the domain's rules.
+  - Since slice 52 (Help 2c) its mappings' story, before the sign-off: Alex's first try at Station.geo_point, two direct
+    copies from DOCK_FEED, STATION_STATUS.LAT and LON, both `Draft` and each with a type problem (numeric(9,6) into
+    geography), the Note on LAT's (merge them once the dock feed's coordinate system is confirmed), at 11:50 UTC on 8
+    December; Station.geo_point's definition no longer says no source gives it. Hand-written rows, checked by
+    `tests/example-story.test.ts`.
   - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G; Help 2a: B), each canvas laid out in one row, left
-    to right (H3.1), but for two exceptions in two rows (`EXAMPLE_TWO_ROW_CANVASES` in `src/data/example/seed.ts`, which the
-    tests read): "Topic: Source systems", two rows of four (Łukasz, 11 December 2026: in one row its figure is too small to
-    read), and since slice 51 "Topic: Informative entity" (Łukasz, 11 December 2026: no line may pass through a card; the
-    report is linked to four cards and a row gives it two neighbours).
+    to right (H3.1), **unless a line would pass through a card; then in two rows** (Łukasz, 11 December 2026, slice 52's
+    D-E5). Each two-row canvas is named with its reason in `EXAMPLE_TWO_ROW_CANVASES` (`src/data/example/seed.ts`, which the
+    tests read): "Topic: Source systems", two rows of four (in one row its figure is too small to read); "Topic: Informative
+    entity" (slice 51; since slice 52 DAILY_WEATHER under RENTAL and STATION_STATUS under the report); and since slice 52
+    "Overview: logical model", "Topic: Source relationships", "Topic: Concepts", "Topic: Transformation", "Topic: Fact and
+    grain" and "Topic: Unknown member", each with a card that has three neighbours (Rental, RENTAL, Fact Rental, Dim Bike).
+    "Topic: Aliases" (Customer, Rental, Station) and "Topic: Source systems"' first row (CUSTOMER, RENTAL, STATION, CODE)
+    took a new order instead. `tests/help-figures.test.ts` fails any line through a card on any canvas of the example
+    (`tests/lib/figure-lines.ts`), with no exception.
     **Every term topic opens a canvas of its own** (fix/help-2a-canvases, Łukasz's option (a), 11 December 2026): a term's
     figure is the whole canvas its "Open in example" opens, so a canvas holds only what its topic is about and no two
     term topics share one (`tests/help-figures.test.ts`); a guide or a module may open a term's canvas, since it draws no
@@ -85,9 +95,11 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     inputs; since slice 50: `BIKE.SERIAL_NO → Bike.serial_number` In review after FLEET's re-import, with InfoCube's
     check "Approved feeds over logical attributes not yet covered" on Dim Bike.serial_number and a Model consistency line
     in each project showing Bike; Bike.purchase_date fed only by a historical mapping (BIKE.PURCHASED retired), a Model
-    consistency line too; BOOKING's and FLEET's open changes to resolve; STATION.CAPACITY and STATION_STATUS's DOCKS_FREE,
-    LAT and LON not read by a mapping yet; since slice 51: Station.geo_point, a custom type no source feeds yet, and
-    `DAILY_WEATHER.OBS_DATE + … → City Mobility Report.rainy_days` In review); every other gap the app finds is fixed in
+    consistency line too; BOOKING's and FLEET's open changes to resolve; STATION.CAPACITY and STATION_STATUS's DOCKS_FREE
+    not read by a mapping yet (LAT and LON are read since slice 52); since slice 51: `DAILY_WEATHER.OBS_DATE + … →
+    City Mobility Report.rainy_days` In review; since slice 52: Station.geo_point fed only by two Drafts with a type problem,
+    `STATION_STATUS.LAT → Station.geo_point` and `STATION_STATUS.LON → Station.geo_point`, also listed under Model
+    consistency's «Type conflicts» in every project that shows Station or STATION_STATUS (The type check)); every other gap the app finds is fixed in
     the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these.
 - **The figures:** a term topic shows its canvas under "In the example", drawn by InfoDocumenter's figure engine (D-82)
   from the example's seed (`src/compose/help-figures.ts`), served by `/help/figure/{topic}`, prerendered once per build,
