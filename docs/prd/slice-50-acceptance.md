@@ -406,3 +406,111 @@ skipped, 0 flaky, no expected failures.** Its parts (minutes, server heap peak i
 11: 5.5, **1,664** · 12: 4.2, 1,343 · 13: 4.7, 1,362 · 14: 3.5, 1,064 · 15: 3.3, 1,298 · 16: 5.3, 1,356 · 17: 9.5, 1,296 ·
 18: 1.9, 791 · 19: 5.0, 1,612 · 20: 5.3, 1,281 · 21: 2.3, 911 · 22: 8.9, 1,348. The highest peak is part 11's 1,664 MB,
 under the heap rule's 1,700 MB.
+
+## 12. Step 2 accepted; END_STATION_ID a Link key; step 3 (11 December 2026)
+
+**Łukasz's decision (11 December 2026):** RENTAL.END_STATION_ID is classified **Link key**, with the other classifications
+before the sign-off (`seed.ts`: the flag `LK`, written at 09:00 UTC on 8 December). RENTAL's Data Vault reading then
+says «Link key END_STATION_ID with no relationship known: which table does it point to?» and its satellite keeps 6
+descriptive columns. Compare with Stage 1 sign-off still shows the 9 lines of §11 (the link is in the baseline's content;
+`tests/example-seed.test.ts`); `tests/example-story.test.ts` checks RENTAL's, BIKE's and STATION_STATUS's readings and
+the link's date. M6 (Data Vault 2.0 mode) is back at 6, with the new line: «…, «Link key END_STATION_ID with no
+relationship known: which table does it point to?», and a satellite with 6 descriptive columns.»
+
+**Step 3:** B1 to B8 in `HELP_TOPICS` (`src/domain/help/topics.ts`, between A and C), from `help-2a-topics.md` word for
+word but the changes below; `HelpTarget` gains `system` (`?system=`) and `column` (`?row=`), `places.ts` their words («the
+system BOOKING», «the column CUSTOMER.CUST_NO»); chapter B left `HELP_SOON` (67 still to come), C and D say «Help 2b»
+(D-B5); Help 1's related topics that are active now are links (a_panels «Importing sources», keys «Classifications», m_dv2
+«Classifications» and «The Data Vault reading of a table»); `docs/help/README.md` (the 30 active topics, the backlog of
+67, «Help 2b» in the notes for later help slices).
+
+**Changes to the accepted texts** (the app wins; step 1's, accepted on 11 December, and those the click-through found):
+
+| Topic | Accepted | In the app | Why |
+| --- | --- | --- | --- |
+| B1 how 1 | «a table's count chip says how many columns it has» | «a table shows its column count, a file its format» | a file shows «csv file» (`tree-data.ts:240`) |
+| B1 how 2 | «Click a system's name (or its open button)» | «Open a system's panel with the ⋯ button beside its name: … A red count after the name is its open changes to resolve.» | the name folds the system (`left-panel.tsx:396-422`) |
+| B1 how 3 | «`Add all to this canvas` adds all its tables» | «A table's `Feeds entities` places the entities it feeds with `Add all to this canvas`.» | `source-panels.tsx:189-224` |
+| B1 walk 2 | «BOOKING (`dbo`, four tables), FLEET (`Sheets`, two), WEATHER (one) and DOCK_FEED (one)» | «BOOKING (⟦booking.dbo⟧, four tables), DOCK_FEED (⟦dockfeed.public⟧, one), FLEET (⟦FLEET.xlsx.Sheets⟧, two) and WEATHER (⟦open-data.weather⟧, one). BOOKING and FLEET carry a red count …» | the tree sorts systems by name and heads a schema with its database (click-through) |
+| B1 walk 3 | «Click BOOKING.» → «`Changes to resolve (2)` and `Imports (2)`, the first of 8 December and the re-import of 9 December» | «Open BOOKING's panel with its ⋯ button.» → ««4 tables, 29 columns, 26 mapped, 1 missing from source», `Changes to resolve` (2) and `Imports` (2): the re-import of 9 December, then the first import of 8 December.» | the counts line; newest first |
+| B1 walk 4 | «`From the source:` and the `Note`» | ««912,400 rows · From the source: One row per rental, written when the bike is taken.», the `Note` …» | the comment is D-B4's; the row count stands before it |
+| B1 walk 5 | «Click DAILY_WEATHER.» | «Click the card DAILY_WEATHER.» → ««Source file (csv) of WEATHER», and under `Feeds entities` …» | a file's kind line |
+| B1 related | «Mappings: Direct copy» | «Direct copy» | the topic's title |
+| B2 how 1 | «Open the wizard from the Sources tab … *"Three steps: …"*» | «An Owner, Admin or Modeler opens the wizard with `Import sources…` …: «Import sources into …», in three steps, `Source`, `Scope` and `Review changes`. Nothing is written until you import.» | the sentence is the dialog's screen-reader description (`import-wizard.tsx:189`) |
+| B2 how 4 | «*"Suggestions only. Untick what does not fit …"*» | the whole sentence | `review-step.tsx:463` |
+| B2 how 5, note 1 | «Import.»; «until you press Import:» | «`Import into {system}`.»; «until you press Import into.» | `import-wizard.tsx:234` |
+| B2 walk 2 | «the query of 8 December, and the DDL re-import of 9 December» | newest first, with their labels «booking-dbo.sql (translated)», «pasted query result» | the panel's order and labels |
+| B2 walk 4 | «Click WEATHER and DOCK_FEED.» → «a CSV file and a PostgreSQL query, both new systems» | «Open WEATHER's and DOCK_FEED's panels.» → «One import each, both on 8 December: …» | the ⋯ button; D-B3 dates them before the sign-off |
+| B2 walk 5 | «Not offered: the example is read-only.» | «Not offered, and neither is `Import sources…`: …» | `left-panel.tsx:381` |
+| B3 how 4 | the actions | adds `Decide column by column` | `texts.ts:51` |
+| B3 walk 2 | «Business key column changed type, varchar(20) → varchar(30). Hash keys built on it change too.» | «One, `High`: … «The approved mapping to Bike.serial_number went back to review: business key column changed type, varchar(16) → varchar(20).» No action buttons: the example is read-only.» | F2, F5; a Reader gets no actions |
+| B3 walk 3 | «Click the mapping it names.» → «back `In review`: Sam has to approve it again.» | «Click Sheets.BIKE.SERIAL_NO on the card, then its mapping under Feeds.» → «… back `In review`, with «Sent back to review after a source change: …» Sam has to approve it again. Until then InfoCube's model check … names Dim Bike.serial_number» | the label opens the column; the mapping panel's line (click-through); D-B1's gap named |
+| B3 walk 4 | «Read the resolved history.» | «Open 1 resolved change.» → «BIKE.PURCHASED: `Column left the source`, «Retired: kept as historical», by Alex Modeller.» | the history is folded |
+| B3 walk 5 | CREATED_BY «Was varchar(50), with 0 mappings.» | «Not in the file. Was varchar(30).» | F5; no mapping, no words on mappings |
+| B3 rules | business key row | adds the text without a mapping («… Hash keys built on it change too.») | `texts.ts:69-70` |
+| B4 how 2 | «the tree strikes it through and its tooltip starts *Missing from source.*» | «the card strikes the row through; in the Sources tab its table shows a dot: «Some columns are missing from source.»» | the tree lists tables (`left-panel.tsx:892`) |
+| B4 how 3 | «*"Back in the source on {date}"*» | «… its change to resolve settles itself: «Back in the source on {date}».» | a resolution (`texts.ts:102-104`) |
+| B4 walk 2 | «CREATED_BY: *missing*» | adds «(it was marked not needed already; its panel shows both)» | slice 48's G7 |
+| B4 walk 3 | «PURCHASED: *retired*» | adds «… the project's Model consistency lists Bike.purchase_date under «Attributes without an active source»: kept on purpose.» | D-B2's gap named |
+| B4 walk 4 | «Select DAILY_WEATHER on Topic: Source systems.» | «Open Topic: Source systems and select DAILY_WEATHER.» | another canvas |
+| B5 walk 2 | «FK_RENTAL_CUSTOMER (CUST_ID → CUSTOMER) and …» | «Two: CUST_ID → dbo.CUSTOMER, named FK_RENTAL_CUSTOMER, and START_STATION_ID → dbo.STATION, named FK_RENTAL_START_STATION.» | the panel's rows (click-through) |
+| B5 walk 3 | «No relationship: BOOKING does not declare that foreign key.» | adds «It is classified `Link key`, so the Data Vault reading asks which table it points to.» | Łukasz's decision of 11 December |
+| B5 walk 4 | «Both station references are there, with their roles» | «`Relationships` lists both station references, «Station starts Rental» and «Station ends Rental», each with its role (Start station, End station) …» | the entity panel lists sentences (click-through); D-T2 put Rental on the canvas |
+| B6 how 1–3 | «pick from the list»; the groups mixed; «(Owners and Admins, in Metadata conventions)» | «press the ones that apply»; the groups per column and per table; «… where Owners, Admins and Modelers add …» | toggles; `classifications.ts:57-75`; `model.edit` |
+| B6 walk 2, 4, 5 | «*Business key*»; «*GPS data*»; «GPS data under the workspace's own list» | «`Business key` pressed»; «GPS data under `This workspace`»; «Press Edit the list….» → «Metadata conventions: GPS data among the columns' classifications, marked own, code GPS, used 2×, with its definition …» | the tab's list (click-through) |
+| B6 related | «Personal data» | dropped | no such topic |
+| B7 how 4 | «printed in InfoDocumenter's documents [CC: check]» | «printed by InfoDocumenter's `Source tables` and `Classification register` sections» | `sections-sources.ts` |
+| B7 walk 1–3 | step 1 «The table RENTAL», step 3 «Select STATUS_CD» | step 1 «The column STATUS_CD of RENTAL», step 2 its note, step 3 «Click the card RENTAL's header.» → its note beside the source's comment | the place is the column; «D2's rule» named as «the Transformation's rule» |
+| B8 walk 1 | «The table RENTAL on Topic: Re-import.» | «… on Topic: Source systems.» | D-T1 |
+| B8 walk 2 | «*Hub on RENTAL_NO*, *Link to CUSTOMER …*, *Link to STATION …*, and its satellite» | the five lines, the Link key's included, «Satellite with 6 descriptive columns» | the reading; Łukasz's decision |
+| B8 walk 3 | «B3's change says its hash keys change too» | «the business key whose type FLEET's re-import just changed (Re-import and changes to resolve)» | F2: the change's detail is the mapping's |
+| B8 walk 4 | «*"Classify columns …"* or a satellite only» | «No business key, so no hub: «Satellite with 4 descriptive columns».» | Q4's key |
+
+**The 30 places** (`helpPlaces`, all different; the help test checks each object on its canvas):
+
+| Ch. | Topic | Id | Kind | Opens | Arrival |
+| --- | --- | --- | --- | --- | --- |
+| A | Organizations and workspaces | `a_orgs` | guide | on its workspace home | – |
+| A | Projects and canvases | `a_projects` | guide | on the project home of Learn: A Getting started | – |
+| A | The panels and the object browser | `a_panels` | guide | on the canvas Overview: logical model, with Rental selected | `?entity=` |
+| A | Search, Back and Forward | `a_nav` | guide | on the canvas Overview: logical model, with Customer.email selected | `?row=` |
+| A | Show on canvas and model checks | `a_show` | guide | on the canvas Topic: Role-playing dimensions | – |
+| A | Help, the "?" and the example | `a_help` | guide | on the canvas Topic: Direct copy, with CUSTOMER.FIRST_NAME → Customer.first_name selected | `?map=` |
+| B | Source systems and tables | `b_systems` | guide | on the canvas Topic: Source systems | – |
+| B | Importing sources | `b_import` | guide | on the canvas Topic: Source systems, with the system BOOKING selected | `?system=` |
+| B | Re-import and changes to resolve | `b_changes` | term | on the canvas Topic: Re-import, with the system FLEET selected | `?system=` |
+| B | Missing, back, retired and not needed | `b_states` | term | on the canvas Topic: Re-import, with the table CUSTOMER selected | `?card=source:` |
+| B | Relationships between source tables | `b_rels` | term | on the canvas Topic: Re-import, with the table RENTAL selected | `?card=source:` |
+| B | Classifications | `b_class` | term | on the canvas Topic: Re-import, with the column CUSTOMER.CUST_NO selected | `?row=` |
+| B | Notes on tables and columns | `b_notes` | term | on the canvas Topic: Re-import, with the column RENTAL.STATUS_CD selected | `?row=` |
+| B | The Data Vault reading of a table | `b_dvread` | term | on the canvas Topic: Source systems, with the table RENTAL selected | `?card=source:` |
+| C | Calculated attribute | `calc` | term | on the canvas Topic: Calculated attribute, with Rental.duration_min selected | `?row=` |
+| C | Keys and foreign key copies | `keys` | term | on the canvas Topic: Keys and copies, with Bike.model_code selected | `?row=` |
+| D | Direct copy | `direct` | term | on the canvas Topic: Direct copy, with CUSTOMER.EMAIL → Customer.email selected | `?map=` |
+| D | Transformation | `transform` | term | on the canvas Topic: Transformation, with RENTAL.STATUS_CD → Rental.status selected | `?map=` |
+| D | Several inputs | `inputs` | term | on the canvas Topic: Several inputs, with the mapping into Dim Customer.full_name selected | `?ext=` |
+| G | Fact type and grain | `fact` | term | on the canvas Topic: Fact and grain, with Fact Rental selected | `?entity=` |
+| G | Measures and additivity | `measures` | term | on the canvas Topic: Measures, with Fact Rental.price selected | `?row=` |
+| G | A dimension's history (SCD) | `scd` | term | on the canvas Topic: History (SCD), with Dim Customer selected | `?entity=` |
+| G | Role-playing dimensions | `roles` | term | on the canvas Topic: Role-playing dimensions, with the relationship Start station selected | `?rel=` |
+| G | Unknown member | `unknown` | term | on the canvas Topic: Unknown member, with Dim Bike selected | `?entity=` |
+| G | InfoCube | `m_infocube` | module | on the project home of Learn: G InfoCube | – |
+| H | InfoDocumenter | `m_infodoc` | module | on its Documentation tab | `?tab=docs` |
+| I | Baselines | `m_baselines` | module | on its Baselines tab | `?tab=baselines` |
+| J | InfoCatalog | `m_infocatalog` | module | in its catalog, with Customer open | `/catalog?org=…&item=` |
+| D | Four-eyes approval | `m_foureyes` | module | on the canvas Topic: Direct copy, with CUSTOMER.PHONE → Customer.phone selected | `?map=` |
+| L | Data Vault 2.0 mode | `m_dv2` | module | on the canvas Topic: Direct copy, with the table CUSTOMER selected | `?card=source:` |
+
+**The click-through** (11 December, the demo server on 127.0.0.1:3001 with the example; the browser pane opens "Open in
+example" in its own tab): every B topic's place and its steps were followed; what differed from the texts is in the table
+above (B1 walk 2, B3 walk 3, B5 walk 2 and 4, B6 walk 5). Seen: B2's Changes view «2 tables, 0 mappings, 0 attributes»
+(STATION and CUSTOMER), the classification groups General, Data Vault 2.0 and This workspace with Business key pressed on
+CUST_NO, B7's two notes and the comment, the Role-playing canvas's one check and Learn: G's two.
+
+**Tests:** `tests/help-topics.test.ts` (30 topics: 8 guides, 16 terms, 6 modules; chapter B's order; 67 still to come
+with «Help 2b» on C and D; 30 places, their words, the two new kinds on their canvas; B's app words), `help-figures.test.ts`
+(16 figures), `help-labels-in-topics.test.ts` (`Import into {system}`, `Re-import {system}…` built at run time),
+`help.test.ts` (the README), `example-story.test.ts` (the readings). Specs: `e2e/slice-50/S50-01` (the topics, their
+sections, figures, «Help 2b», the app's words, a related link), `S50-02` (the eight places in one example window),
+`S50-03` (the story read-only, nothing written), `S50-04` (M3's Compare: 9 lines and the filter; A3's four systems; A2's
+five projects); S50-05 is the help test and the full run. `e2e/slice-48/S48-03` counts 30 and 67, «Help 2b».
