@@ -644,3 +644,11 @@ and the module topics are active; the rest greyed with "Help 2" to "Help 5".
 
 **Your own work.** Close the example's window: KB's canvas, selection and undo are as you left them, and KB's lists
 (workspaces, catalogs) show no "Example".
+
+## 19. Accepted and tagged (11 December 2026)
+
+Łukasz reviewed Help 1 on `dev`'s preview on 11 December 2026 ("Wygląda fenomenalnie!") and accepted it. On his
+command the annotated tag `slice-48` (tag object `9ed19ba8afefaefd64ac8a53a69989d62ec633cd`) was put on
+`99704275d2e749d5803bd502709b00848e8c5f35`, the merge of PR #137 (this fix) into `dev`, with the message "Slice 48 -
+Help 1: help pages, the "?" and the bike rental example, with the 22 topics rewritten and each with its own place in
+the example (D-100, D-101, AD-46). Accepted by Lukasz on dev on 11 December 2026."
