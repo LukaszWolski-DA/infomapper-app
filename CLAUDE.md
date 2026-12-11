@@ -194,6 +194,12 @@ the bike rental example: one read-only workspace "Example – Bike rental", the 
 repository as a seed, opened in a window of its own by "Open in example" on the topic's canvas and object; a term topic
 shows that canvas as a figure drawn once per build; the mapping panels say "Approved by {person} · {date}". Help goes
 with development: a slice updates its help in the same pull request, checked by the help test. No migration.
+Slice 50 (D-100's note, AD-46's note) is Help 2a: chapter B's 8 topics (Sources) active, each with its place in the example
+(a source system's panel by `?system=`, a column by `?row=`, a table by `?card=source:`); the example's sources story:
+before the sign-off each system's first import, WEATHER, DOCK_FEED, GPS data, comments, notes; after it BOOKING's and
+FLEET's re-imports and a retirement, run through the app's own commands in the builder (`src/data/example/later.ts`,
+`imports.ts`, `tests/example-story.test.ts`); "Learn: B Sources", its "Topic: Source systems" the one canvas in two rows;
+chapters C and D's topics still to come say "Help 2b". No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -757,7 +763,12 @@ list up to date in each sub-slice):
   - **The example** is a seed: built by `src/compose/example-seed.ts` (InfoMapper's part `src/data/example/seed.ts`,
     InfoCube's `src/modules/infocube/data/example.ts`, fixed ids `src/data/example/ids.ts`), committed as
     `src/data/example/example-db.json` by `npm run example:build`; `npx tsx scripts/example-gaps.ts` prints the gaps the
-    app's own rules find in it. It is served read-only in every mode by `src/data/example/store.ts` (the local adapter's
+    app's own rules find in it. Since slice 50 the builder writes the rows as at the sign-off, takes the baseline, then
+    adds 9 December through the app's own commands (`src/data/example/later.ts`: `importSources`, `retireChange`, a fixed
+    context); a system's first import is recorded with the engine's counts (`src/data/example/imports.ts`); **a later
+    change of the example's sources** goes through those commands, checked by `tests/example-story.test.ts`. Every canvas
+    is one row (H3.1) but those named in `EXAMPLE_TWO_ROW_CANVASES` ("Topic: Source systems").
+    It is served read-only in every mode by `src/data/example/store.ts` (the local adapter's
     reads, `src/data/local/reads.ts`, over the file in memory; every write refused, the undo history empty, everyone its
     Reader) through the router in front of either adapter (`withExample`, `src/data/example/router.ts`, in
     `getDataStore`): its workspace, organization and two made-up people go to the example; the lists across workspaces

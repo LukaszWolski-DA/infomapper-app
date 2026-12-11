@@ -524,3 +524,49 @@ help-b-term,example-system,example-column --widths 1440 --themes light,dark` (th
 B3 with its figure, FLEET's panel by `?system=`, CUSTOMER.CUST_NO by `?row=`): no overlaps, spills, run-together words,
 controls past the edge or cut text, **no text under 12 px**; targets under 24 px 6 and 3, all spaced (the change card's
 label, «1 resolved change», «Edit the list…», the table chip: existing controls).
+
+## 13. Step 3 accepted; two rows; step 4, the closing (11 December 2026)
+
+Step 3 accepted with its 36 text changes. **Łukasz's decision (11 December 2026), option (b):** the canvas *Topic: Source
+systems* is laid out in two rows of four cards, one system's tables together where they fit (BOOKING's CUSTOMER, STATION,
+RENTAL, CODE; then FLEET's BIKE and BIKE_MODEL, WEATHER's DAILY_WEATHER, DOCK_FEED's STATION_STATUS), and the help test's
+one-row check names it as its only exception, with this reason: «eight tables of four systems: in one row the help's
+figure is too small to read, so two rows of four, one system's tables together where they fit» (`EXAMPLE_TWO_ROW_CANVASES`,
+`src/data/example/seed.ts`, read by `tests/example-seed.test.ts` and `tests/help-figures.test.ts`). **Its figure at 1,440
+px:** drawn 1,436 px wide, shown 818 px (57 %), the same scale as Help 1's four-card figures (*Topic: Keys and copies*,
+*Topic: Fact and grain*: 1,436 → 818 px); in one row it was drawn about 3,000 px wide (about 27 %). *Topic: Re-import*
+(five cards) shows at 45 % (1,816 → 818 px).
+
+**Docs:** a note under D-100 and one under AD-46 (`docs/decisions.md`, quoted in full in the report), `docs/help/README.md`
+(the exception), `CLAUDE.md` (slice 50's line, the example's builder). Nothing for `docs/known-limitations.md`.
+
+### Manual review (Łukasz, on `dev`'s preview after the merge)
+
+1. In a workspace of yours, press **Help** in the top bar. Chapter B lists eight topics; C and D's greyed ones say «Help 2b».
+2. For each topic of chapter B, in order: click it, read it, press **Open in example**, and in the example's window follow
+   **In the example** step by step; then come back to the help.
+   - **Source systems and tables:** two rows on *Topic: Source systems*; the Sources tab's four systems; BOOKING's ⋯; the
+     cards RENTAL and DAILY_WEATHER.
+   - **Importing sources:** BOOKING's panel; its two imports; «Show what it touched on the canvas»; WEATHER's and
+     DOCK_FEED's panels; no «Re-import BOOKING…».
+   - **Re-import and changes to resolve:** FLEET's high change; Sheets.BIKE.SERIAL_NO, then its mapping (In review); «1
+     resolved change»; BOOKING's two normal changes.
+   - **Missing, back, retired and not needed:** CUSTOMER (CREATED_BY missing); BIKE (PURCHASED retired); DAILY_WEATHER and
+     WIND_DIR on *Topic: Source systems*.
+   - **Relationships between source tables:** RENTAL's two keys; END_STATION_ID; the logical Rental.
+   - **Classifications:** CUST_NO; FIRST_NAME to PHONE; STATION_STATUS.LAT; «Edit the list…».
+   - **Notes on tables and columns:** STATUS_CD's note; RENTAL's header.
+   - **The Data Vault reading of a table:** RENTAL's five lines; BIKE; STATION_STATUS.
+3. Once, **Baselines** (chapter I): Open in example, **Compare…** on Stage 1 sign-off: «9 changes»; filter «status»: Rental.status
+   only.
+
+The import times in a system's `Imports` are the server's local time: one hour earlier on the preview (UTC) than on the
+laptop; the walk-throughs quote dates only.
+
+**ui:check** (`npm run ui:check -- --label s50-closing --only help-b-,example-sources,example-reimport,example-booking,example-fleet,example-column --widths 1280,1440,1920 --themes light,dark`;
+the screens are new in `scripts/ui-check.ts`: chapter B's eight topics on the help page, a term's figure drawn, and the
+example's *Topic: Source systems*, *Topic: Re-import* with RENTAL, BOOKING's and FLEET's panels and CUSTOMER.CUST_NO):
+78 screen views, **0 overlaps, 0 text out of its control, 0 words run together, 0 controls past the edge, 0 cut text, 0
+pages wider than the screen, 0 texts under 12 px**; targets under 24 px only in the example's panels (2 to 6 a view), all
+spaced (WCAG 2.5.8): existing controls (a change card's label, «1 resolved change», «Edit the list…», the table chip,
+«Show what it touched on the canvas»).
