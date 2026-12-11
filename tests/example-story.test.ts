@@ -277,7 +277,7 @@ describe("the example's logical model (slice 51)", () => {
     expect(db.workspace[0]!.naming_conventions).toBe(EXAMPLE_NAMING_CONVENTIONS);
   });
 
-  it("writes everything of chapter C before the sign-off, and each canvas holds its layout's cards in one row", () => {
+  it("writes everything of chapter C before the sign-off, and each canvas holds its layout's cards in one row (Topic: Informative entity in two)", () => {
     const projectC = exampleId("project:c");
     const canvases = db.project_canvas.filter((l) => l.project_id === projectC).map((l) => l.canvas_id);
     const rows = [
@@ -293,7 +293,7 @@ describe("the example's logical model (slice 51)", () => {
       expect(items.map((i) => i.entity_id ?? i.source_table_id).sort(), key).toEqual(
         [...Object.keys(layout.entities ?? {}).map((k) => exampleId(`entity:${k}`)), ...Object.keys(layout.tables ?? {}).map((k) => exampleId(`table:${k}`))].sort(),
       );
-      expect(new Set(items.map((i) => i.y)).size, key).toBe(1);
+      expect(new Set(items.map((i) => i.y)).size, key).toBe(key === "informative" ? 2 : 1);
     }
     expect(db.canvas_item.filter((i) => i.canvas_id === EXAMPLE_IDS.canvas("entities")).map((i) => db.entity.find((e) => e.id === i.entity_id)!.stereotype)).toEqual(["object", "link", "dictionary", "context", "informative"]);
   });

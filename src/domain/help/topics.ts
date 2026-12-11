@@ -1,7 +1,8 @@
 // The help's topics (slice 48, Help 1; D-100; fix/help-1-content): the 22 active topics as Łukasz accepted them in
 // `docs/prd/help-1-topics-v2.md` (10 December 2026), word for word but where the app says otherwise (the app wins; every
-// change is listed in `docs/prd/fix-help-1-content-acceptance.md`), and the 75 topics still to come with the help slice
-// that brings them. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
+// change is listed in `docs/prd/fix-help-1-content-acceptance.md`), chapter B's 8 (slice 50, Help 2a) and chapter C's 11
+// (slice 51, Help 2b; `docs/prd/help-2b-topics.md`, the changes in `slice-51-acceptance.md`), and the 56 topics still to
+// come with the help slice that brings them. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
 // escaped, as every text of the app. Pure.
 //
 // `open`: where "Open in example" goes, by keys of the example's seed (`src/data/example/`): the canvas and, for a term,
@@ -97,7 +98,7 @@ export interface HelpTopic {
  */
 export type HelpOpen =
   | { readonly canvas: string; readonly select?: HelpTarget }
-  | { readonly home: "overview" | "docs" | "baselines" }
+  | { readonly home: "overview" | "docs" | "baselines" | "conventions" }
   | { readonly project: string }
   | { readonly catalog: { readonly kind: "entity"; readonly key: string } };
 
@@ -133,7 +134,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "a_projects", why: "inside a workspace" },
       { soon: "Roles", why: "who may do what in a workspace" },
       { topic: "m_baselines", why: "what was signed off" },
-      { soon: "Metadata conventions", why: "a workspace's classifications, stereotypes and naming" },
+      { topic: "c_conventions", why: "a workspace's classifications, stereotypes and naming" },
     ],
     open: { home: "overview" },
   },
@@ -202,7 +203,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "a_nav", why: "finding an object and going back" },
       { topic: "a_show", why: "the canvas's model checks" },
-      { soon: "Attributes and data types", why: "what an entity's panel holds" },
+      { topic: "c_attrs", why: "what an entity's panel holds" },
       { topic: "b_import", why: "where the Sources tab's tables come from" },
     ],
     open: { canvas: "overview", select: { t: "entity", key: "entity:rental" } },
@@ -518,7 +519,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "b_systems", why: "a table's panel" },
       { topic: "keys", why: "the logical side of a key" },
-      { soon: "Relationships and cardinality", why: "drawing the logical relationship" },
+      { topic: "c_rels", why: "drawing the logical relationship" },
       { topic: "b_dvread", why: "links from the source's keys" },
     ],
     open: { canvas: "relationships", select: { t: "table", key: "table:rental" } },
@@ -566,7 +567,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "b_dvread", why: "what the reading is built from" },
       { topic: "keys", why: "business keys in the logical model" },
-      { soon: "Metadata conventions", why: "the workspace's own list" },
+      { topic: "c_conventions", why: "the workspace's own list" },
     ],
     open: { canvas: "classifications", select: { t: "column", key: "column:customer.CUST_NO" } },
   },
@@ -654,7 +655,221 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     open: { canvas: "dvreading", select: { t: "table", key: "table:rental" } },
   },
 
-  // ---- C. The logical model ----
+  // ---- C. The logical model (Help 1's Keys and Calculated; slice 51, Help 2b, the rest; the chapter's order, D-C8) ----
+  {
+    id: "c_concepts",
+    chapter: "C",
+    kind: "term",
+    title: "Concepts and colours",
+    short: "A concept groups the entities of one business subject (Customer, Rental, Fleet, Stations) and gives them a colour, so a canvas and the object browser show at once where each entity belongs.",
+    problem:
+      "A model of a hundred entities read as one list is a phone book. People think in subjects: \"everything about the fleet\", \"everything about our customers\". Without that grouping, ownership, scope and the first questions of a new reader (\"where do I start?\") have no answer.",
+    callout: { label: "Rule of thumb.", text: "A concept is a subject the business would put a person in charge of. Five to fifteen concepts for a warehouse; not one per entity." },
+    how: [
+      "At the foot of the `Model` tab, `New concept` («Concept name, then Enter»); the `+` on a concept's head adds an entity to it.",
+      { text: "A concept's `Concept options` menu:", items: ["`New entity in {concept}`;", "`Rename` (or a double-click on its head);", "`Write a definition…` or `Edit definition…`;", "`Delete concept…`."] },
+      "Write its definition: what the subject covers and what it does not.",
+      "Choose its colour in `Metadata conventions` under `Concept colours`. Cards, tree heads and frames take it.",
+      "Move an entity to another concept with its panel's `Concept` field.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Concepts, Customer selected." },
+      { do: "Look at the cards.", see: "Four colours: blue Customer, teal Rental, pink Fleet (Bike Model and Bike), green Stations (Station)." },
+      { do: "Open the Model tab.", see: "The same four concepts as group heads, each with its entities and their count." },
+      { do: "Point at Customer's head in the Model tab.", see: "Its tooltip is its definition: «Customer: People who hold an account and rent bikes: their account, contact data and who referred them.»" },
+      { do: "Select Bike Model.", see: "`Concept`: Fleet." },
+    ],
+    rules: [
+      { when: "A concept is deleted", what: "Its entities are not: «Entities are not deleted with a concept; move them first.», and `Move them to` says where they go" },
+      { when: "A concept has no definition", what: "Its menu offers `Write a definition…`; its head's tooltip says «no definition yet.»" },
+      { when: "A new entity is made outside a concept frame", what: "The app asks for its concept, «Concept for the new entity», and can create one" },
+    ],
+    notes: [
+      { title: "One concept per source system.", text: "Concepts are business subjects; BOOKING's tables belong to Customer, Rental and Stations." },
+      { title: "Colours chosen per canvas.", text: "The colour belongs to the concept, everywhere; that is what makes it readable." },
+    ],
+    related: [
+      { topic: "c_entities", why: "what a concept groups" },
+      { topic: "a_panels", why: "the Model tab of the object browser" },
+      { topic: "c_conventions", why: "where the colours are chosen" },
+      { soon: "A concept's definition", why: "how InfoCatalog shows it" },
+    ],
+    open: { canvas: "concepts", select: { t: "entity", key: "entity:customer" } },
+  },
+  {
+    id: "c_entities",
+    chapter: "C",
+    kind: "term",
+    title: "Entities and stereotypes",
+    short: "An entity is a thing the business keeps data about; its stereotype says what kind of thing: Object, Link, Dictionary, Context or Informative.",
+    problem:
+      "\"Customer\", \"Rental\", \"Bike Model\" and \"City Mobility Report\" are all entities, but they behave differently: one has its own life, one connects others, one is a code list, one only reports. Treated alike, their keys, history and loading are designed alike, and wrongly.",
+    callout: { label: "Rule of thumb.", text: "Ask what gives the entity its identity: itself (Object), the things it connects (Link), a code (Dictionary), another object and a time (Context), or nothing of its own (Informative)." },
+    how: [
+      "Create an entity with the canvas's Entity tool, or `New entity in {concept}` in the object browser.",
+      "In its panel: `Name`, `Alias`, `Stereotype`, `Concept`, `Definition` («What this entity means for the business. Click to write it.»).",
+      {
+        text: "Choose the `Stereotype`; its definition shows under the fields:",
+        items: [
+          "`Object`: «A business thing with its own identity and life cycle: customer, product, order.»",
+          "`Link`: «Connects objects and takes its identity from them, e.g. an order line.»",
+          "`Dictionary`: «A list of codes and their meanings (reference data).»",
+          "`Context`: «Describes another object in a given context or over time, e.g. a role or a changing set of attributes.»",
+          "`Informative`: «Derived or reported information, not a business object of its own.»",
+        ],
+      },
+      "The panel's head reads «Entity · {stereotype}»; the tree shows the stereotype after the name.",
+      "A workspace may add its own stereotypes in `Metadata conventions` (`Entity stereotypes`).",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Entities and stereotypes, Customer selected." },
+      { do: "Read the head and Stereotype.", see: "«Entity · Object», and Object's definition under the fields." },
+      { do: "Select Rental, Bike Model, Weather and City Mobility Report in turn.", see: "Link, Dictionary, Context, Informative: one of each." },
+      { do: "Read Rental's Definition.", see: "«One hire of one bike by one customer, from taking it at a station to returning it.»" },
+    ],
+    rules: [
+      { when: "A stereotype is changed", what: "The head and the tree follow once saved" },
+      { when: "An own stereotype is removed", what: "You choose the stereotype its entities get instead; «One undo step brings back the stereotype and every entity's.»" },
+      { when: "An entity is deleted", what: "The delete dialog lists what goes with it: its attributes, mappings and relationships, and the canvases it leaves" },
+    ],
+    notes: [
+      { title: "Everything an Object.", text: "Rental is a Link: its identity is a customer, a bike and a time, not its own." },
+      { title: "A report modelled as an Object.", text: "City Mobility Report has no life of its own; it is Informative." },
+      { title: "No definition.", text: "The name is not the meaning: \"Rental\" can be a contract, a ride or a payment." },
+    ],
+    related: [
+      { topic: "c_concepts", why: "the subject an entity belongs to" },
+      { topic: "c_context", why: "the Context stereotype in use" },
+      { topic: "c_informative", why: "the Informative stereotype in use" },
+      { topic: "c_conventions", why: "the workspace's own stereotypes" },
+    ],
+    open: { canvas: "entities", select: { t: "entity", key: "entity:customer" } },
+  },
+  {
+    id: "c_attrs",
+    chapter: "C",
+    kind: "term",
+    title: "Attributes and data types",
+    short: "An attribute is one fact the entity holds; its data type, with its length or precision, says what values it can take, platform-neutral.",
+    problem:
+      "A logical type decides what the physical column will be and whether a source fits. \"string\" without a length lets a 500-character value through review and breaks the load; a price without scale rounds money. The type check against sources is only as good as the types you give.",
+    callout: { label: "Rule of thumb.", text: "Give every string a length and every decimal a precision and scale; use the source's as a start." },
+    how: [
+      "`Add attribute` in the entity's panel or its card's menu, or drop a source column on the card's header: the new attribute takes the column's name, type and length.",
+      "`Data type`: `string`, `integer`, `decimal`, `boolean`, `date`, `datetime`, `json`, `custom`, each with its line in the list («Text of any length.» …).",
+      "`Length` for string; `Precision` and `Scale` for decimal; for `custom`, the type's name («The type’s name, e.g. uuid.»).",
+      "`Flags`: `Primary key`, `Foreign key`, `Business key`, `Personal data`, `Can be empty`.",
+      "`Definition`: «What this attribute means for the business. Click to write it.»",
+      "`Position on the entity`: move it up or down (Ctrl ↑ ↓).",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Attributes, Customer.email selected." },
+      { do: "Read Data type.", see: "`string`, `Length` 120; in `Flags`, `Personal data`." },
+      { do: "Select Rental.price.", see: "`decimal`, `Precision` 8, `Scale` 2." },
+      { do: "Select Station.geo_point.", see: "`custom`, ⟦geography⟧: a type the logical list does not have. No source feeds it yet: its dot on the card is empty." },
+      { do: "Select Customer.email again and open CUSTOMER.EMAIL under `Comes from`.", see: "The mapping's type check compares the lengths: «varchar(120) fits string(120).»" },
+    ],
+    rules: [
+      { when: "A source column does not fit the type", what: "The mapping's type check says why; the status bar counts it under Type problems" },
+      { when: "A copy follows its original", what: "Its type, length, precision, scale and Personal data are read-only: «Follows …»" },
+      { when: "`custom` is chosen", what: "The type check fits only a column whose type has that name, e.g. ⟦geography⟧" },
+    ],
+    notes: [
+      { title: "\"string\" without a length.", text: "It hides the decision the developer then makes alone." },
+      { title: "A money amount as float.", text: "Use decimal with a scale." },
+      { title: "Units only in the definition.", text: "Put them in the name (⟦distance_km⟧) as the conventions say." },
+    ],
+    related: [
+      { topic: "keys", why: "the key flags" },
+      { topic: "direct", why: "the type check on a mapping" },
+      { soon: "The type check", why: "how a column's type is compared" },
+      { topic: "c_copy", why: "a type that follows its original" },
+      { topic: "c_conventions", why: "names with units" },
+    ],
+    open: { canvas: "attributes", select: { t: "attr", key: "attribute:customer.email" } },
+  },
+  {
+    id: "keys",
+    chapter: "C",
+    kind: "term",
+    title: "Keys and foreign key copies",
+    short: "A primary key identifies a row; a business key is how the business recognises it; a foreign key is a copy of another entity's key that follows its original.",
+    problem:
+      "A reference between entities only works if the foreign key has the same type as the key it points to. Typed by hand, the two drift apart the first time someone widens the key. And a database's surrogate id is not what the business uses to find a customer: you need to know which attribute is the business key.",
+    callout: { label: "Rule of thumb.", text: "Never type a foreign key: copy the key. The copy then follows its original's type for you." },
+    how: [
+      "In the attribute's `Flags`, mark `Primary key`, `Business key`, `Foreign key`, `Personal data` or `Can be empty`.",
+      "To make a foreign key, use `Copy` in the key's row menu, then `Paste attribute “…”` in the other entity's card menu. A copy of a primary key is flagged `Foreign key` at once.",
+      "The copy's panel says `Copied from` with a link to its original; the original's panel lists its `Copies`.",
+      "The copy follows its original's data type, length, precision and scale, and `Personal data`: they are read-only on the copy, and a change on the original reaches every copy in the same step.",
+      "`Stop following` makes the copy independent, e.g. when it is deliberately of another type.",
+      "Draw the relationship between the two entities; for two references to the same entity give each its role.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Keys and copies, Bike.model_code selected." },
+      { do: "Read the note under its name.", see: "`Copied from` Bike Model.model_code. Its type is read-only: «Follows …»." },
+      { do: "Click the link.", see: "Bike Model.model_code: `Primary key` and `Business key`, and under `Copies`, Bike.model_code." },
+      { do: "Select Rental.", see: "Five copies of keys: customer_id, serial_number, start_station_id and end_station_id, the last two both copies of Station.station_id, one per role (Start station, End station)." },
+      { do: "Select Customer.customer_number.", see: "`Business key`: what the booking team uses to find a customer, while customer_id is the system's id. The source says so too: CUSTOMER.CUST_NO is classified Business key in Sources." },
+    ],
+    rules: [
+      { when: "You change a followed field on a copy", what: "Refused: «This attribute follows …. Use \"Stop following\" to change it.»" },
+      { when: "The original's type changes", what: "Every copy, and every copy of a copy, takes the new type in the same step; one undo reverts all" },
+      { when: "The original is deleted", what: "The copies stay; each says it was copied from an attribute «which was deleted» until undo brings it back" },
+      { when: "A copy of a primary key is made", what: "It is flagged `Foreign key`" },
+      { when: "A key is marked `Personal data`", what: "Its copies are too" },
+    ],
+    notes: [
+      { title: "A foreign key typed by hand.", text: "It looks right until the key is widened. Copy it instead." },
+      { title: "A surrogate id as the business key.", text: "⟦customer_id⟧ changes when systems migrate; ⟦customer_number⟧ is what people use." },
+      { title: "Two references without roles.", text: "Rental points to Station twice; without \"Start station\" and \"End station\" nobody knows which copy is which." },
+    ],
+    related: [
+      { topic: "calc", why: "using a copied value in a calculation" },
+      { topic: "roles", why: "two references to one dimension" },
+      { topic: "c_rels", why: "drawing the reference itself" },
+      { topic: "b_class", why: "Business key and Personal data on source columns" },
+    ],
+    open: { canvas: "keys", select: { t: "attr", key: "attribute:bike.model_code" } },
+  },
+  {
+    id: "c_copy",
+    chapter: "C",
+    kind: "term",
+    title: "Copy and paste an attribute",
+    short: "Copy an attribute and paste it into another entity: the copy follows its original's type and personal data, and says where it was copied from.",
+    problem:
+      "The same fact appears in several entities: a station's code in the station and in the city's report. Typed twice, the two drift: one is widened, the other is not. A copy that follows its original keeps them in step.",
+    callout: { label: "Rule of thumb.", text: "Paste, do not retype: any attribute that means the same as another one somewhere else." },
+    how: [
+      "In the attribute's row menu on the card, `Copy`.",
+      "In the other entity's card menu, `Paste attribute “…”`.",
+      "A copy of a primary key is flagged `Foreign key` at once; any other copy is a plain copy that follows.",
+      "The copy takes the original's alias and definition, which you may change. Its panel says `Copied from` with a link; the original's lists its `Copies`.",
+      "`Stop following` makes the copy independent.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Copy and paste, City Mobility Report.station_code selected." },
+      { do: "Read Copied from.", see: "Station.station_code; its type is read-only: «Follows Station.station_code.»" },
+      { do: "Click the link.", see: "Station.station_code: `Business key`, and under `Copies`, City Mobility Report.station_code." },
+      { do: "Select City Mobility Report.station_id.", see: "A copy of Station.station_id, a primary key: flagged `Foreign key`. station_code, a copy of a business key, is not; its panel asks «Is station_code a business key too?», since STATION.STATION_CD is one in the source: not in the report, whose key is the station and the month." },
+    ],
+    rules: [
+      { when: "The original's type changes", what: "Every copy follows in the same step; one undo reverts all" },
+      { when: "You change a followed field on a copy", what: "Refused: «This attribute follows …. Use “Stop following” to change it.»" },
+      { when: "A primary key is pasted", what: "The copy is flagged `Foreign key`" },
+    ],
+    notes: [
+      { title: "Pasting to \"save typing\" a different meaning.", text: "A copy says \"the same fact\"; a lookalike with another meaning should be a new attribute." },
+      { title: "Stop following to fix a type quickly.", text: "Fix the original instead; every copy follows." },
+    ],
+    related: [
+      { topic: "keys", why: "copies of keys" },
+      { topic: "c_attrs", why: "the type a copy follows" },
+      { topic: "c_rels", why: "the relationship a key's copy carries" },
+    ],
+    open: { canvas: "copy", select: { t: "attr", key: "attribute:report.station_code" } },
+  },
   {
     id: "calc",
     chapter: "C",
@@ -700,48 +915,266 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     open: { canvas: "calc", select: { t: "attr", key: "attribute:rental.duration_min" } },
   },
   {
-    id: "keys",
+    id: "c_aliases",
     chapter: "C",
     kind: "term",
-    title: "Keys and foreign key copies",
-    short: "A primary key identifies a row; a business key is how the business recognises it; a foreign key is a copy of another entity's key that follows its original.",
+    title: "Aliases",
+    short: "An alias is another name for an entity or attribute (a business word, a translation); a canvas can show aliases instead of names.",
     problem:
-      "A reference between entities only works if the foreign key has the same type as the key it points to. Typed by hand, the two drift apart the first time someone widens the key. And a database's surrogate id is not what the business uses to find a customer: you need to know which attribute is the business key.",
-    callout: { label: "Rule of thumb.", text: "Never type a foreign key: copy the key. The copy then follows its original's type for you." },
+      "The model's names follow conventions (⟦duration_min⟧); the business says \"ride time\"; the operations team says \"rider\" for customer. One name cannot serve all audiences, and a second copy of the model for each would drift.",
+    callout: { label: "Rule of thumb.", text: "The name is for the model and its conventions; the alias is for a reader. Show aliases on the canvas you present." },
     how: [
-      "In the attribute's `Flags`, mark `Primary key`, `Business key`, `Foreign key`, `Personal data` or `Can be empty`.",
-      "To make a foreign key, use `Copy` in the key's row menu, then `Paste attribute “…”` in the other entity's card menu. A copy of a primary key is flagged `Foreign key` at once.",
-      "The copy's panel says `Copied from` with a link to its original; the original's panel lists its `Copies`.",
-      "The copy follows its original's data type, length, precision and scale, and `Personal data`: they are read-only on the copy, and a change on the original reaches every copy in the same step.",
-      "`Stop following` makes the copy independent, e.g. when it is deliberately of another type.",
-      "Draw the relationship between the two entities; for two references to the same entity give each its role.",
+      "In an entity's or attribute's panel, `Alias` («Another name, e.g. a translation»).",
+      "On a canvas, `Names` in the toolbar: `Entity aliases`, `Attribute aliases`.",
+      "A card can show its alias or its name on its own: its menu's `Entity name` and `Attribute names`, `Name` or `Alias`.",
+      "Outside the canvas (panels, toasts) the name stays primary; the data dictionary prints both with its `Alias` field.",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The canvas Topic: Keys and copies, Bike.model_code selected." },
-      { do: "Read the note under its name.", see: "`Copied from` Bike Model.model_code. Its type is read-only: «Follows …»." },
-      { do: "Click the link.", see: "Bike Model.model_code: `Primary key` and `Business key`, and under `Copies`, Bike.model_code." },
-      { do: "Select Rental.", see: "Five copies of keys: customer_id, serial_number, start_station_id and end_station_id, the last two both copies of Station.station_id, one per role (Start station, End station)." },
-      { do: "Select Customer.customer_number.", see: "`Business key`: what the booking team uses to find a customer, while customer_id is the system's id. The source says so too: CUSTOMER.CUST_NO is classified Business key in Sources." },
+      { do: "Open the example on this topic.", see: "The canvas Topic: Aliases, Customer selected." },
+      { do: "Look at the cards.", see: "Rider, Dock and, in Rental, Ride time (min): the canvas shows aliases." },
+      { do: "Read Customer's panel.", see: "`Name` Customer, `Alias` Rider: the panel keeps the name first." },
+      { do: "Open Names in the toolbar.", see: "`Entity aliases` and `Attribute aliases` are ticked and greyed; their tooltip: «Only editors change what this canvas shows»." },
     ],
     rules: [
-      { when: "You change a followed field on a copy", what: "Refused: «This attribute follows …. Use \"Stop following\" to change it.»" },
-      { when: "The original's type changes", what: "Every copy, and every copy of a copy, takes the new type in the same step; one undo reverts all" },
-      { when: "The original is deleted", what: "The copies stay; each says it was copied from an attribute «which was deleted» until undo brings it back" },
-      { when: "A copy of a primary key is made", what: "It is flagged `Foreign key`" },
-      { when: "A key is marked `Personal data`", what: "Its copies are too" },
+      { when: "A canvas shows aliases", what: "An entity or attribute without one shows its name" },
+      { when: "A toast or question names a card", what: "It uses the name" },
+      { when: "A reader opens Names", what: "The check boxes are greyed: «Only editors change what this canvas shows»" },
     ],
     notes: [
-      { title: "A foreign key typed by hand.", text: "It looks right until the key is widened. Copy it instead." },
-      { title: "A surrogate id as the business key.", text: "⟦customer_id⟧ changes when systems migrate; ⟦customer_number⟧ is what people use." },
-      { title: "Two references without roles.", text: "Rental points to Station twice; without \"Start station\" and \"End station\" nobody knows which copy is which." },
+      { title: "An alias as the real name.", text: "If the business never says \"Customer\", rename it; an alias is for a second audience." },
+      { title: "Aliases on the canvas only, a document for the business without them.", text: "Turn on the data dictionary's `Alias`: it prints both." },
     ],
     related: [
-      { topic: "calc", why: "using a copied value in a calculation" },
-      { topic: "roles", why: "two references to one dimension" },
-      { soon: "Relationships and cardinality", why: "drawing the reference itself" },
-      { topic: "b_class", why: "Business key and Personal data on source columns" },
+      { topic: "c_entities", why: "the panel that holds the alias" },
+      { topic: "c_conventions", why: "the names aliases stand beside" },
+      { soon: "Names or aliases on a canvas", why: "the canvas's switch in detail" },
     ],
-    open: { canvas: "keys", select: { t: "attr", key: "attribute:bike.model_code" } },
+    open: { canvas: "aliases", select: { t: "entity", key: "entity:customer" } },
+  },
+  {
+    id: "c_rels",
+    chapter: "C",
+    kind: "term",
+    title: "Relationships and cardinality",
+    short: "A relationship says how two entities belong together, read both ways as sentences, with how many on each end.",
+    problem:
+      "\"A rental has a customer\" leaves out the important part: can a rental exist without one? can a customer have many rentals? These answers decide keys, joins and the counts in every report.",
+    callout: { label: "Rule of thumb.", text: "Read the two sentences aloud to the business. If they hesitate, the cardinality is wrong." },
+    how: [
+      "Draw it from an entity's card: `Draw a relationship from this entity`, onto the other card.",
+      "In its panel: `Verb phrase` (e.g. ⟦rents⟧), and the cardinality of each end, `At the {entity} end`: `0..1`, `Exactly 1`, `0..*`, `1..*`.",
+      "Read the two sentences the panel writes, e.g. «Each Customer rents zero or more Rental.» and «Each Rental belongs to exactly one Customer.»",
+      "Copy the key to make the foreign key (Keys and foreign key copies).",
+      "`Delete relationship` removes it, not the entities.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Relationships, Customer rents Rental selected." },
+      { do: "Read the sentences.", see: "«Each Customer rents zero or more Rental.» and «Each Rental belongs to exactly one Customer.»" },
+      { do: "Select Bike Model classifies Bike.", see: "A Dictionary on the one end: «Each Bike belongs to exactly one Bike Model.»" },
+      { do: "Select Bike is ridden in Rental.", see: "The same shape: a rental needs exactly one bike." },
+    ],
+    rules: [
+      { when: "No verb phrase", what: "The sentence reads «is related to»" },
+      { when: "A relationship is deleted", what: "«Relationship deleted»; the foreign key copy stays, and Model checks lists it under «Keys copied without a relationship»" },
+      { when: "An entity is deleted", what: "Its relationships go with it, counted in the dialog" },
+    ],
+    notes: [
+      { title: "Every end \"0..*\".", text: "It reads as \"anything goes\"; decide each end." },
+      { title: "A verb that only works one way.", text: "\"has\" reads badly backwards; choose a verb that reads from the first entity." },
+      { title: "Relationship without the key copy.", text: "The model shows the line, but no attribute carries it." },
+    ],
+    related: [
+      { topic: "c_roles", why: "two relationships between the same pair" },
+      { topic: "c_self", why: "an entity related to itself" },
+      { topic: "keys", why: "the key a relationship needs" },
+      { topic: "b_rels", why: "the source's own keys" },
+    ],
+    open: { canvas: "lrels", select: { t: "rel", key: "relationship:cust-rental" } },
+  },
+  {
+    id: "c_roles",
+    chapter: "C",
+    kind: "term",
+    title: "Relationship roles",
+    short: "A role names what an entity is in one relationship, when the same two entities are related more than once.",
+    problem:
+      "A rental starts at a station and ends at a station. Two relationships between Station and Rental with no names make two identical lines and two foreign keys nobody can tell apart.",
+    callout: { label: "Rule of thumb.", text: "Two relationships between the same pair need two roles, and their keys say the role in their name." },
+    how: [
+      "Draw each relationship.",
+      "In its panel, `Role of {entity}` (e.g. Role of Station: Start station).",
+      "The sentences add the role: «Each Rental belongs to exactly one Station as Start station.»",
+      "Name the foreign key copies after the role: ⟦start_station_id⟧, ⟦end_station_id⟧.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Roles, Station starts Rental selected." },
+      { do: "Read Role of Station.", see: "Start station." },
+      { do: "Select Station ends Rental.", see: "End station; its key is Rental.end_station_id (Keys and foreign key copies)." },
+      { do: "Read the sentences.", see: "«… as Start station.» and «… as End station.»" },
+      { do: "Compare with InfoCube (Role-playing dimensions).", see: "The same roles reach Dim Station." },
+    ],
+    rules: [
+      { when: "A role is given", what: "The sentences end with «as {role}»" },
+      { when: "On a relationship to itself", what: "The role fields read `Role at the right end` and `Role at the top end`" },
+    ],
+    notes: [
+      { title: "Roles named after columns.", text: "⟦end_station_id⟧ is a key; \"End station\" is the role." },
+      { title: "One relationship with a role, the other without.", text: "Name both." },
+    ],
+    related: [
+      { topic: "c_rels", why: "the relationship a role belongs to" },
+      { topic: "roles", why: "the same roles in InfoCube" },
+      { topic: "keys", why: "a key per role" },
+    ],
+    open: { canvas: "lroles", select: { t: "rel", key: "relationship:start" } },
+  },
+  {
+    id: "c_self",
+    chapter: "C",
+    kind: "term",
+    title: "A relationship to itself",
+    short: "An entity related to itself: a customer referred by another customer, an employee and their manager.",
+    problem:
+      "Hierarchies and referrals live inside one entity. Modelled as a second entity (\"Referrer\"), the same person is stored twice; not modelled at all, the source's REFERRED_BY column has nowhere to go.",
+    callout: { label: "Rule of thumb.", text: "If both ends are the same kind of thing, it is one entity with a relationship to itself." },
+    how: [
+      "In the entity card header's menu, `Relate to itself` (the relate button on the same card refuses: «Pick a different entity, or use “Relate to itself” in the card's menu.»).",
+      "The line is a loop at the card's top right corner.",
+      "In the panel, `Role at the right end` and `Role at the top end`, and the cardinality `At the right end` and `At the top end`.",
+      "Copy the key into the same entity for the foreign key (here ⟦referred_by⟧).",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Self relationship, Customer refers Customer selected." },
+      { do: "Read the roles.", see: "Referrer at the right end, 0..1; Referred customer at the top end, 0..*." },
+      { do: "Read the sentences.", see: "«Each Customer refers zero or more Customer as Referred customer.» and «Each Customer belongs to zero or one Customer as Referrer.»" },
+      { do: "Select Customer.referred_by.", see: "`Copied from` Customer.customer_id, `Foreign key`, fed from CUSTOMER.REFERRED_BY." },
+    ],
+    rules: [
+      { when: "The relate button is used on the same card", what: "«Pick a different entity, or use “Relate to itself” in the card's menu.»" },
+      { when: "A relationship to itself", what: "A loop on the card; no line on the Overview's miniature" },
+    ],
+    notes: [
+      { title: "A second entity for the other end.", text: "One person, two rows." },
+      { title: "Both ends \"Exactly 1\".", text: "Then every customer needs a referrer, endlessly; one end is optional." },
+    ],
+    related: [
+      { topic: "c_rels", why: "relationships in general" },
+      { topic: "c_roles", why: "naming the two ends" },
+      { topic: "keys", why: "the key's copy in the same entity" },
+    ],
+    open: { canvas: "self", select: { t: "rel", key: "relationship:referral" } },
+  },
+  {
+    id: "c_context",
+    chapter: "C",
+    kind: "term",
+    title: "A Context entity",
+    short: "An entity that describes something else in a given context or over time: weather in a district on a day, a customer's role in a scheme.",
+    problem:
+      "Some data is not a business object, yet the business needs it next to its objects: weather explains why rentals drop on rainy days. Forced into an Object it gets an identity it does not have; left out, the question \"was it the rain?\" cannot be answered from the model.",
+    callout: { label: "Rule of thumb.", text: "A Context entity's key is what it describes plus when or where: district and date." },
+    how: [
+      "Create the entity and choose the stereotype `Context`.",
+      "Its key: the thing it describes and the context (here district and obs_date), both flagged `Primary key`.",
+      "Map its attributes from the source (here WEATHER's DAILY_WEATHER).",
+      "Relate it to what it describes, or say in its definition how it is joined when no key relationship exists.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Context entity, Weather selected." },
+      { do: "Read the head and Definition.", see: "«Entity · Context»; «The weather in one district of the city on one day, from the city's open data. …»" },
+      { do: "Read Attributes and their sources.", see: "Six attributes, each fed from DAILY_WEATHER; on its card WIND_DIR feeds nothing: it is marked not needed." },
+      { do: "Select Station.district.", see: "`string`, `Length` 40, as Weather.district: rentals meet the weather through the start station's district and the day, as Weather's definition says; there is no key relationship." },
+    ],
+    rules: [
+      { when: "The stereotype is Context", what: "Its definition shows under the fields" },
+      { when: "Its attributes are mapped", what: "The coverage of requirements that need them counts them" },
+    ],
+    notes: [
+      { title: "Weather as an Object.", text: "It has no life of its own; it describes a place and a day." },
+      { title: "A key without the time.", text: "\"district\" alone keeps one weather forever." },
+    ],
+    related: [
+      { topic: "c_entities", why: "the five stereotypes" },
+      { topic: "c_informative", why: "the other stereotype that is no object" },
+      { topic: "b_import", why: "where WEATHER's table came from" },
+      { topic: "scd", why: "describing over time in a dimension" },
+    ],
+    open: { canvas: "context", select: { t: "entity", key: "entity:weather" } },
+  },
+  {
+    id: "c_informative",
+    chapter: "C",
+    kind: "term",
+    title: "An Informative entity (a report)",
+    short: "An entity for derived or reported information, e.g. a report the city requires, mapped from sources with rules, not a business object of its own.",
+    problem:
+      "Reports with fixed formats (a regulator's, a city's) mix grains and sources: rentals, revenue, bikes docked and rainy days per station and month. Modelled as Objects they pollute the model; kept outside it, nobody sees which source columns they depend on, and a source change breaks them silently.",
+    callout: { label: "Rule of thumb.", text: "Model the report as Informative, map it from sources with rules, and let impact analysis find it." },
+    how: [
+      "Create the entity with the stereotype `Informative`; its definition says who receives it and how often.",
+      "Relate it to what it reports on (Station 1 → 0..* City Mobility Report) and copy the key (Copy and paste an attribute).",
+      "Map each figure from source columns with a `Transformation` rule (counts, sums, averages in words or SQL).",
+      "The limit: `Calculated from` reads only the same entity's attributes, so a figure built from Rental or Weather is mapped from their source columns, not calculated from those entities. Lineage then reaches source columns, not Rental or Weather.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Informative entity, City Mobility Report selected." },
+      { do: "Read the head and Definition.", see: "«Entity · Informative»; «The city's monthly report per station: …»" },
+      { do: "Select rentals, then its mapping under `Comes from`.", see: "Two inputs, RENTAL.START_STATION_ID and RENTAL.START_TS, and the rule ⟦Count of RENTAL rows whose START_STATION_ID is the station and whose START_TS falls in the month.⟧, `Approved`." },
+      { do: "Select rainy_days.", see: "From DAILY_WEATHER's OBS_DATE, DISTRICT and PRECIP_MM and STATION.DISTRICT, `In review`: it reads weather data joined by district, a rule the booking team must confirm. A deliberate gap." },
+      { do: "Select station_code.", see: "A copy of Station.station_code (Copy and paste an attribute), mapped from STATION.STATION_CD." },
+    ],
+    rules: [
+      { when: "A figure reads several columns", what: "A transformation with every column as an input" },
+      { when: "A source column it reads changes", what: "The change to resolve names the mapping; impact analysis lists the report" },
+      { when: "`Calculated from` is tried with another entity's attribute", what: "Not offered: only the same entity's attributes" },
+    ],
+    notes: [
+      { title: "A report as an Object.", text: "It has no identity of its own beyond station and month." },
+      { title: "Figures typed in a document only.", text: "Without mappings, a source change breaks the report unseen." },
+      { title: "Expecting lineage through Rental.", text: "Today it reaches the source columns (the limit above)." },
+    ],
+    related: [
+      { topic: "c_entities", why: "the five stereotypes" },
+      { topic: "c_context", why: "the weather the report reads" },
+      { topic: "transform", why: "a rule over source columns" },
+      { topic: "calc", why: "what Calculated from can and cannot read" },
+      { soon: "Dependencies and lineage", why: "finding the report from a column" },
+    ],
+    open: { canvas: "informative", select: { t: "entity", key: "entity:report" } },
+  },
+  {
+    id: "c_conventions",
+    chapter: "C",
+    kind: "guide",
+    title: "Metadata conventions",
+    short: "The workspace's conventions in one place: classifications, entity stereotypes, concept colours and naming conventions.",
+    problem:
+      "A model built by several people stays readable only if they name and classify alike. Conventions written in a wiki are not where people work; in Metadata conventions they sit next to the model, and the app uses them: stereotypes in entity panels, classifications in sources, colours on canvases.",
+    callout: { label: "Rule of thumb.", text: "Agree the conventions before the second modeller joins; change them rarely, and say why." },
+    how: [
+      "On the workspace home, the `Metadata conventions` tab.",
+      "`Classifications`: for source columns and for source tables; built-in ones keep a code the app's rules read; add your own («New column classification, e.g. Hash candidate»), optionally with a code.",
+      "`Entity stereotypes`: the five built-in and your own («New stereotype, e.g. Event»), each with its definition.",
+      "`Concept colours`.",
+      "`Naming conventions`: plain text for the team; documents print it, nothing checks names against it yet.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The example's `Metadata conventions` tab." },
+      { do: "Read Classifications.", see: "The built-in lists and the own GPS data, used 2×." },
+      { do: "Read Entity stereotypes.", see: "The five built-in with their definitions." },
+      { do: "Read Naming conventions.", see: "«- Entities: singular, Title Case (Bike Model)», then the attributes' snake_case with units as a suffix, and the keys' endings." },
+    ],
+    notes: [
+      { title: "Renaming a built-in classification keeps it working:", text: "the app reads its code." },
+      { title: "The language of a new workspace", text: "decides the built-in names; changing it later renames nothing." },
+    ],
+    related: [
+      { topic: "b_class", why: "classifications on sources" },
+      { topic: "c_entities", why: "stereotypes on entities" },
+      { topic: "c_concepts", why: "the concepts' colours" },
+      { soon: "Settings", why: "the workspace's other settings" },
+    ],
+    open: { home: "conventions" },
   },
 
   // ---- D. Mappings ----
@@ -1355,24 +1788,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
 
 /** The topics still to come, greyed out with the help slice that brings them, by chapter (the prototype's `SOON`). */
 export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; titles: readonly string[] }>>> = {
-  C: {
-    slice: "Help 2b",
-    titles: [
-      "Concepts and colours",
-      "Entities and stereotypes",
-      "Attributes and data types",
-      "Copy and paste an attribute",
-      "Aliases",
-      "Relationships and cardinality",
-      "Relationship roles",
-      "A relationship to itself",
-      "A Context entity",
-      "An Informative entity (a report)",
-      "Metadata conventions",
-    ],
-  },
   D: {
-    slice: "Help 2b",
+    slice: "Help 2c",
     titles: [
       "A combined mapping at the logical level",
       "Statuses",

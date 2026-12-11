@@ -365,3 +365,83 @@ git-ignored): Topic: Entities and stereotypes with Customer (Object), Rental (Li
 and top ends; City Mobility Report's panel with its seven attributes and their sources, and the mapping into rainy_days
 (four inputs, Transformation, In review, its note); Weather's panel (Entity · Context, six attributes from DAILY_WEATHER);
 Compare with Stage 1 sign-off, «9 changes», the same nine lines as before.
+
+## 11. Step 2 accepted; step 3 (11 December 2026)
+
+**Łukasz's decisions on step 2 (19:26):** *Topic: Relationships* stays without Station. *Topic: Informative entity* must
+not keep lines crossing cards.
+
+**Topic: Informative entity, two rows.** City Mobility Report is linked to four cards (RENTAL, STATION_STATUS,
+DAILY_WEATHER by mappings, Station by its relationship), and a row gives a card two neighbours: in one row two of its
+lines must pass through a card (a mapping curve leaves and enters on the facing sides, `curve` in
+`src/domain/canvas/geometry.ts`). So the canvas is the second named two-row exception (`EXAMPLE_TWO_ROW_CANVASES`, with its
+reason): RENTAL, City Mobility Report and Station in the first row, STATION_STATUS under RENTAL and DAILY_WEATHER under
+Station, each curve in the gap between two columns. Before and after at 1,440 px: `.data/screens/s51-step3/
+informative-before.png` and `informative-after.png` (no line through a card after). The tests read the exception
+(`tests/example-seed.test.ts`: rows of 3 and 2; `tests/help-figures.test.ts`; `tests/example-story.test.ts`).
+
+**Step 3:** C1–C11 in `HELP_TOPICS` (`src/domain/help/topics.ts`) in the chapter's order with Help 1's Keys and
+Calculated (D-C8); C11's place `?tab=conventions` (`HelpOpen`'s `home: "conventions"`, `places.ts`); a relationship without
+a role is named by its sentence under "Open in example" (D-T5: «the relationship Customer rents Rental»); the "?" of D-C6
+(`terms.ts`: `roleOf` lists `c_roles` then `roles`; `roleAtEnd`, «Role at the », for `c_self`, drawn by the relationship
+panel's role fields on a relationship to itself); chapter C out of `HELP_SOON`, D «Help 2c»; Help 1's and 2a's related
+topics that point to chapter C are links (a_orgs and b_class → Metadata conventions, a_panels → Attributes and data types,
+b_rels and keys → Relationships and cardinality); `docs/help/README.md` (41 active, 56 to come, chapter C's canvases, the
+second two-row exception, the notes for Help 2b closed).
+
+**Changes to the accepted texts** (`help-2b-topics.md`), besides those accepted in step 1 (§2) and step 2 (§10):
+
+| Topic | Accepted | In the app | Why |
+| --- | --- | --- | --- |
+| C1 Open, walk 1 | «Topic: Concepts, nothing selected» | «… Customer selected» | the help test's rule since Help 1: a term opens its canvas with its object selected |
+| C1 how 2 | the menu's items in one line | a list; `Rename` «(or a double-click on its head)» | the menu shows «Rename Dbl-click» |
+| C1 walk 2, 3 | «Four colours: blue Customer, …»; «each with its entities and count» | adds which cards carry each colour; «their count» | the canvas holds five cards (D-C5) |
+| C1 walk 4 | step 1's change (the tooltip) | «Its tooltip is its definition: «Customer: People who hold an account …»» | click-through |
+| C2 how 3, 4 | *italic* quotes | «» marks; the head «Entity · {stereotype}» | the help's marks |
+| C3 walk 2 | «flags *Personal data*» | «in `Flags`, `Personal data`» | the flags are toggles |
+| C3 walk 4 | «on Topic: Context entity» | on the same canvas; «its dot on the card is empty» | D-C5; click-through |
+| C3 walk 5 | step 1's change | «Select Customer.email again and open CUSTOMER.EMAIL under `Comes from`.» | the attribute's panel lists its mapping |
+| C3 rules 1–2 | «the status bar counts a type problem»; «type, length, precision and scale» | «… counts it under Type problems»; adds Personal data | the status bar's words; `FOLLOWED_COLUMNS` |
+| C4 lead | `Copy` and `Paste attribute "…"` marked | plain words | a lead has no marks (the "?" popover shows it as is) |
+| C4 how 4 | `Copied from` and `Copies` | adds «The copy takes the original's alias and definition, which you may change.» | step 1's optional addition, `pasteAttribute` |
+| C4 walk 2 | «*"Follows …"*» | «Follows Station.station_code.» | the panel |
+| C4 walk 4 | «Compare with Rental.customer_id» | «Select City Mobility Report.station_id.» → a key's copy flagged `Foreign key`, station_code not; its panel asks «Is station_code a business key too?», since STATION.STATION_CD is one in the source: not in the report | D-C2 put the key's copy on the same canvas; the click-through showed the question |
+| C5 how 2–4, walk 4 | step 1's changes | `Names`; the card menu's segments; «ticked and greyed» | click-through |
+| C6 walk 3 | «A Dictionary on the "one" end.» | adds «Each Bike belongs to exactly one Bike Model.» | the panel |
+| C7 how 2 | «*Role of Station*: *Start station*» | «(e.g. Role of Station: Start station)» | the label pattern is `Role of {entity}` |
+| C8 how 3 | «and the cardinality of each end» | «… the cardinality `At the right end` and `At the top end`» | the panel's labels |
+| C8 walk 2 | «*Referrer* and *Referred customer*; 0..1 and 0..*» | «Referrer at the right end, 0..1; Referred customer at the top end, 0..*.» | which end holds which |
+| C8 rules | «no line on the overview» | «no line on the Overview's miniature» | the miniature panel is "Overview" |
+| C9 walk 3 | «WIND_DIR is not needed» | «on its card WIND_DIR feeds nothing: it is marked not needed» | the entity panel lists only Weather's attributes |
+| C10 walk 3 | «Select rentals.» → the rule | «Select rentals, then its mapping under `Comes from`.» → «Two inputs, …, and the rule ⟦Count of RENTAL rows …⟧, `Approved`.» | the attribute's panel shows the inputs and the status, the mapping's the rule; D-C11 |
+| C10 walk 4, 5 | «From DAILY_WEATHER»; «A copy of Station.station_code» | the four inputs named; «…, mapped from STATION.STATION_CD.» | the panel |
+| C10 how 2 | «copy the key (C4)» | «(Copy and paste an attribute)» | topic titles, not numbers |
+| C11 how 2, 5 | «for source tables and for source columns»; «plain text for the team» | the tab's order (columns first); «documents print it, nothing checks names against it yet» | the tab and its hint |
+| C11 walk 2, 4 | «used twice»; «*"Entities: singular, Title Case. …"*» | «used 2×»; «- Entities: singular, Title Case (Bike Model)», then … | the tab; D-C9's text |
+
+**Help 1's and 2a's texts changed in step 3:** only the related links above (their texts are unchanged).
+
+**The click-through** (11 December, the demo server on 127.0.0.1:3001 with the example, as Marek Lis, a reader; a script
+followed every step of C1–C11 and printed what the screen shows): every step matches the texts above. Two steps the
+accepted text had wrong were changed (C4 walk 4, the business key question; C10 walk 3, the rule is on the mapping), and
+both are in the table.
+
+**Tests:** `tests/help-topics.test.ts` (41 topics: 9 guides, 26 terms, 6 modules; chapter C's order; 56 still to come,
+D «Help 2c»; 41 places and their words, C11's `?tab=conventions`; chapter C's app words), `help-figures.test.ts` (26
+figures; Topic: Aliases drawn with its aliases; the two-row exceptions), `help-labels-in-topics.test.ts` (four labels
+built at run time), `help.test.ts` (the "?" `roleAtEnd`; `tests/lib/help-labels.ts` reads a key given as a conditional of
+two literals), `example-seed.test.ts` and `example-story.test.ts` (the second two-row canvas). Specs: `e2e/slice-51`
+S51-01 (the topics, their sections and figures, the order, «Help 2c», the app's words, a related link), S51-02 (the
+eleven places in one example window), S51-03 (the additions read-only, the "?" of both role labels, nothing written),
+S51-04 (Compare's nine lines, four concepts with seven entities, DAILY_WEATHER feeds Weather); S51-05 is the help test
+and the full run. Earlier specs: S48-03 (41 and 56, «Help 2c»), S48-01 (the `roleAtEnd` place), S50-01.
+
+**Runs (step 3):** lint, typecheck and `npm test` (3,132 passed) pass. The help specs on the laptop (`npm run e2e --
+e2e/slice-48 e2e/slice-50 e2e/slice-51`): 45 passed, 1 skipped, 3 failed: S48-01's registry check (the new key's place
+missing in the spec) and S51-02 (an alias is an input's value, not the panel's text), both fixed; and S48-03 «the figure in
+the example window too» (the help topic not found in the example's window), which passed on the rerun with the two fixed
+specs (13 passed): watched in the closing full run. `npm run ui:check -- --label s51-step3 --only
+help-c-,example-c-,example-conventions --widths 1280,1440 --themes light,dark` (22 new screens: chapter C's eleven topics
+on the help page and their ten places and the Metadata conventions tab in the example): 88 views, 0 overlaps, 0 text out
+of its control, 0 words run together, 0 controls past the edge, 0 cut text, **0 texts under 12 px**; targets under 24 px
+2 or 3 a view in the example's places, all spaced (existing controls).

@@ -1,5 +1,5 @@
 // S50-01: chapter B's 8 topics are active on the help page with the accepted texts and form (the app's words where they
-// differ, slice-50-acceptance.md); chapters C and D's topics still to come say "Help 2b" (D-B5).
+// differ, slice-50-acceptance.md); chapters C and D's topics still to come said "Help 2b" (D-B5); since slice 51 C is active and D says "Help 2c".
 
 import { signInAs } from "../slice-00/helpers";
 import { canvasUrl } from "../slice-01a/helpers";
@@ -12,10 +12,11 @@ test("S50-01: chapter B's eight topics, each with its kind's sections, the app's
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(30);
-  await expect(page.getByTestId("help-soon")).toHaveCount(67);
-  await expect(page.getByTestId("help-soon").filter({ hasText: "Concepts and colours" })).toContainText("Help 2b");
-  await expect(page.getByTestId("help-soon").filter({ hasText: "Statuses" })).toContainText("Help 2b");
+  // slice 51: chapter C is active, chapter D's still to come say "Help 2c"
+  await expect(page.getByTestId("help-topic")).toHaveCount(41);
+  await expect(page.getByTestId("help-soon")).toHaveCount(56);
+  await expect(page.getByTestId("help-soon").filter({ hasText: "Concepts and colours" })).toHaveCount(0);
+  await expect(page.getByTestId("help-soon").filter({ hasText: "Statuses" })).toContainText("Help 2c");
   await expect(page.getByTestId("help-soon").filter({ hasText: "Importing sources" })).toHaveCount(0);
 
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();

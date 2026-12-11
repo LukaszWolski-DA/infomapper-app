@@ -30,6 +30,8 @@ const PLACES: readonly [topic: string, terms: readonly HelpTermKey[]][] = [
   ["measures", ["flags", "measure", "additivity"]],
   ["scd", ["history", "unknownMember"]],
   ["roles", ["roleOf", "roleOf"]],
+  // slice 51 (D-C6): a relationship to itself's ends
+  ["c_self", ["roleAtEnd", "roleAtEnd"]],
   ["unknown", ["history", "unknownMember"]],
 ];
 

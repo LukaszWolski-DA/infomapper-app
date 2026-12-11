@@ -23,6 +23,11 @@ const BUILT: readonly { shown: RegExp; source: string; where: string }[] = [
   // slice 50: the wizard's last button and a system panel's re-import, with the system's name
   { shown: /^Import into \{system\}$/, source: "Import into {name}", where: "src/app/_panels/import/import-wizard.tsx" },
   { shown: /^Re-import \{system\}…$/, source: "Re-import {s.name}…", where: "src/app/_panels/system-panel.tsx" },
+  // slice 51: a concept's menu item and a relationship's cardinality fields, with the concept's and the entity's names
+  { shown: /^New entity in \{concept\}$/, source: "New entity in {c.name}", where: "src/app/_panels/left-panel.tsx" },
+  { shown: /^At the \{entity\} end$/, source: "`At the ${from} end`", where: "src/app/_panels/relationship-panel.tsx" },
+  { shown: /^Role of \{entity\}$/, source: "Role of ", where: "src/app/_panels/relationship-panel.tsx" },
+  { shown: /^Role at the (right|top) end$/, source: "`Role at the ${", where: "src/app/_panels/relationship-panel.tsx (roleLabel)" },
 ];
 
 function sourceText(): string {

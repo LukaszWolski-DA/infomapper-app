@@ -370,7 +370,8 @@ export const EXAMPLE_CANVAS_LAYOUT: Record<ExampleCanvas, { name: string; entiti
   lroles: { name: "Topic: Roles", entities: { station: [40, 40], rental: [420, 40] } },
   self: { name: "Topic: Self relationship", entities: { customer: [40, 40] } },
   context: { name: "Topic: Context entity", tables: { daily_weather: [40, 40] }, entities: { weather: [420, 40], station: [800, 40] } },
-  informative: { name: "Topic: Informative entity", tables: { rental: [40, 40], station_status: [420, 40], daily_weather: [800, 40] }, entities: { report: [1180, 40], station: [1560, 40] } },
+  // two rows (`EXAMPLE_TWO_ROW_CANVASES`): the report between RENTAL and Station, the two other sources under its sides
+  informative: { name: "Topic: Informative entity", tables: { rental: [40, 40], station_status: [40, 480], daily_weather: [800, 480] }, entities: { report: [420, 40], station: [800, 40] } },
 };
 
 /** The canvas that shows aliases (slice 51, C5): its entity and attribute names in that mode (D-64). */
@@ -462,6 +463,8 @@ export function addExampleMapping(db: DevDb, [table, column, entity, attr, statu
  */
 export const EXAMPLE_TWO_ROW_CANVASES: Readonly<Partial<Record<ExampleCanvas, string>>> = {
   sources: "eight tables of four systems: in one row the help's figure is too small to read, so two rows of four, one system's tables together where they fit",
+  // Łukasz, 11 December 2026 (slice 51, step 2): no line may pass through a card
+  informative: "the report is linked to four cards (RENTAL, STATION_STATUS, DAILY_WEATHER and Station) and a row gives it only two neighbours, so its other lines would pass through cards: RENTAL, the report and Station in the first row, STATION_STATUS and DAILY_WEATHER under the report's two sides",
 };
 
 /** A card on a canvas (an entity, a source table or a requirement), its id from the canvas and the object's key. */

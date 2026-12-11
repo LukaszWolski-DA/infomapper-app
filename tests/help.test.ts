@@ -48,7 +48,7 @@ describe("every \"?\" in the app", () => {
 });
 
 describe("the help's label registry", () => {
-  it("holds the twelve term labels of Łukasz's list, each with term topics that exist", () => {
+  it("holds the twelve term labels of Łukasz's list and slice 51's relationship ends (D-C6), each with term topics that exist", () => {
     expect(TERM_KEYS.map((k) => HELP_TERMS[k].label)).toEqual([
       "How the value is carried",
       "Reads from the logical model",
@@ -61,6 +61,7 @@ describe("the help's label registry", () => {
       "Additivity",
       "History",
       "Role of ",
+      "Role at the ",
       "Unknown member",
     ]);
     for (const k of TERM_KEYS) {
@@ -87,6 +88,10 @@ describe("the help's label registry", () => {
     expect(termMatches("roleOf", "Role of Dim Station")).toBe(true);
     expect(termMatches("roleOf", "Role of ")).toBe(false);
     expect(termMatches("roleOf", "Role at the right end")).toBe(false);
+    // slice 51 (D-C6): a relationship to itself's ends, and the logical roles topic first
+    expect(termMatches("roleAtEnd", "Role at the top end")).toBe(true);
+    expect(termTopics("roleAtEnd", "Role at the right end").map((t) => t.id)).toEqual(["c_self"]);
+    expect(termTopics("roleOf", "Role of Station").map((t) => t.id)).toEqual(["c_roles", "roles"]);
     expect(termMatches("baselines", "Baselines (3)")).toBe(true);
     expect(termMatches("baselines", "Baselines")).toBe(false);
     expect(termMatches("infoCube", "InfoCube")).toBe(true);

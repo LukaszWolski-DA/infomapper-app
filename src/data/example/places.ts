@@ -46,7 +46,8 @@ function target(select: HelpTarget): { query: string; words: string } {
       return { query: `entity=${id}`, words: entityName(id) };
     case "rel": {
       const r = must(seed.relationship.find((x) => x.id === id), `relationship ${select.key}`);
-      return { query: `rel=${id}`, words: `the relationship ${r.from_role ?? r.label}` };
+      // a role names it; without one, its sentence (slice 51, D-T5: "the relationship Customer rents Rental")
+      return { query: `rel=${id}`, words: `the relationship ${r.from_role ?? `${entityName(r.from_entity_id)} ${r.label} ${entityName(r.to_entity_id)}`}` };
     }
     case "table": {
       const t = must(seed.source_table.find((x) => x.id === id), `source table ${select.key}`);
@@ -67,7 +68,13 @@ function target(select: HelpTarget): { query: string; words: string } {
 
 const WS = EXAMPLE_IDS.workspace;
 /** The workspace home's tabs a place may name, with their words. */
-const HOME_TABS = { overview: { query: "", words: "on its workspace home" }, docs: { query: "?tab=docs", words: "on its Documentation tab" }, baselines: { query: "?tab=baselines", words: "on its Baselines tab" } } as const;
+const HOME_TABS = {
+  overview: { query: "", words: "on its workspace home" },
+  docs: { query: "?tab=docs", words: "on its Documentation tab" },
+  baselines: { query: "?tab=baselines", words: "on its Baselines tab" },
+  // slice 51 (C11): the workspace's conventions (D-78)
+  conventions: { query: "?tab=conventions", words: "on its Metadata conventions tab" },
+} as const;
 
 /** A canvas's place: its address in its "Learn: …" project, and its name. */
 function canvasPlace(key: string): { path: string; name: string } {

@@ -28,7 +28,9 @@ export const HELP_TERMS = {
   measure: { label: "Measure", topics: ["measures"], where: ["src/modules/infocube/app/sections.tsx"] },
   additivity: { label: "Additivity", topics: ["measures"], where: ["src/modules/infocube/app/sections.tsx"] },
   history: { label: "History", topics: ["scd"], where: ["src/modules/infocube/app/sections.tsx"] },
-  roleOf: { label: "Role of ", prefix: true, topics: ["roles"], where: ["src/app/_panels/relationship-panel.tsx"] },
+  // slice 51 (D-C6): the logical topic first, then InfoCube's; a relationship to itself labels its ends by the loop
+  roleOf: { label: "Role of ", prefix: true, topics: ["c_roles", "roles"], where: ["src/app/_panels/relationship-panel.tsx"] },
+  roleAtEnd: { label: "Role at the ", prefix: true, topics: ["c_self"], where: ["src/app/_panels/relationship-panel.tsx"] },
   unknownMember: { label: "Unknown member", topics: ["unknown"], where: ["src/modules/infocube/app/sections.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 

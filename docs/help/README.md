@@ -23,7 +23,8 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     everything; the help test fails a mark that is not closed, empty or inside another. Every walk-through is clicked
     through in the example before it is accepted: the app wins.
   - `HELP_SOON`: the topics still to come, by chapter, each chapter with its help slice. The page shows them greyed,
-    not clickable, with "Help 2b" to "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8).
+    not clickable, with "Help 2c" to "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b, slice 51:
+    chapter C's 11).
 - **The "?"** is one registry, `src/domain/help/terms.ts`: `HELP_TERMS` (a "?" next to a panel's label) and
   `HELP_MODULES` (next to a module's or a feature's heading, a check box or a tab), joined in `HELP_LABELS`. Each key has
   its label as the app shows it (`prefix` when only its start is fixed: "Role of …", "Baselines (…)"), the topics its
@@ -64,13 +65,19 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     station_code copied from Station and its figures mapped from RENTAL, STATION_STATUS, DAILY_WEATHER and STATION by
     rules; the naming conventions. Hand-written rows, checked by `tests/example-story.test.ts` with the domain's rules.
   - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G; Help 2a: B), each canvas laid out in one row, left
-    to right (H3.1), but for one exception: "Topic: Source systems" in two rows of four (Łukasz, 11 December 2026: in one row
-    its figure is too small to read; `EXAMPLE_TWO_ROW_CANVASES` in `src/data/example/seed.ts`, which the tests read).
+    to right (H3.1), but for two exceptions in two rows (`EXAMPLE_TWO_ROW_CANVASES` in `src/data/example/seed.ts`, which the
+    tests read): "Topic: Source systems", two rows of four (Łukasz, 11 December 2026: in one row its figure is too small to
+    read), and since slice 51 "Topic: Informative entity" (Łukasz, 11 December 2026: no line may pass through a card; the
+    report is linked to four cards and a row gives it two neighbours).
     **Every term topic opens a canvas of its own** (fix/help-2a-canvases, Łukasz's option (a), 11 December 2026): a term's
     figure is the whole canvas its "Open in example" opens, so a canvas holds only what its topic is about and no two
     term topics share one (`tests/help-figures.test.ts`); a guide or a module may open a term's canvas, since it draws no
     figure. Chapter B's are "Topic: Re-import", "Topic: Column states", "Topic: Source relationships", "Topic:
-    Classifications", "Topic: Notes" and "Topic: Data Vault reading"; "Topic: Source systems" is B1's and B2's. Its two made-up people are Alex Modeller (Modeler, the mappings' author) and Sam Reviewer
+    Classifications", "Topic: Notes" and "Topic: Data Vault reading"; "Topic: Source systems" is B1's and B2's. Chapter C's
+    (slice 51) are "Topic: Concepts", "Topic: Entities and stereotypes", "Topic: Attributes", "Topic: Copy and paste",
+    "Topic: Aliases" (it shows aliases), "Topic: Relationships", "Topic: Roles", "Topic: Self relationship", "Topic:
+    Context entity" and "Topic: Informative entity", with Help 1's "Topic: Keys and copies" and "Topic: Calculated
+    attribute" in the chapter's order; Metadata conventions (a guide) opens the workspace home's `?tab=conventions`. Its two made-up people are Alex Modeller (Modeler, the mappings' author) and Sam Reviewer
     (Reviewer, their approver; four-eyes is on), both on example.com.
   - **Deliberate gaps:** only a gap a topic names may stay in the seed (Dim Date without an unknown member,
     `CUSTOMER.PHONE → Customer.phone` and `RENTAL.STATUS_CD → Rental.status` In review, the dimensions' surrogate keys
@@ -111,8 +118,8 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
   every key is drawn; every topic a key names exists; this file lists every topic still to come.
-- `tests/help-topics.test.ts`: the 22 topics with their sections by kind, their marks, their related topics, the
-  chapters, the 75 still to come with their help slice; every topic's place built from the seed, no two the same, its
+- `tests/help-topics.test.ts`: the 41 topics with their sections by kind, their marks, their related topics, the
+  chapters, the 56 still to come with their help slice; every topic's place built from the seed, no two the same, its
   words, its object on its canvas.
 - `tests/help-labels-in-topics.test.ts`: every `label` a topic names is in `src/` (an allow-list for labels built at
   run time).
@@ -127,7 +134,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (30: Help 1's 22, Help 2a's 8)
+## The active topics (41: Help 1's 22, Help 2a's 8, Help 2b's 11)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -161,26 +168,23 @@ and its topics too, or put the label back.
 | B. Sources | Classifications | term | `b_class` |
 | B. Sources | Notes on tables and columns | term | `b_notes` |
 | B. Sources | The Data Vault reading of a table | term | `b_dvread` |
+| C. The logical model | Concepts and colours | term | `c_concepts` |
+| C. The logical model | Entities and stereotypes | term | `c_entities` |
+| C. The logical model | Attributes and data types | term | `c_attrs` |
+| C. The logical model | Copy and paste an attribute | term | `c_copy` |
+| C. The logical model | Aliases | term | `c_aliases` |
+| C. The logical model | Relationships and cardinality | term | `c_rels` |
+| C. The logical model | Relationship roles | term | `c_roles` |
+| C. The logical model | A relationship to itself | term | `c_self` |
+| C. The logical model | A Context entity | term | `c_context` |
+| C. The logical model | An Informative entity (a report) | term | `c_informative` |
+| C. The logical model | Metadata conventions | guide | `c_conventions` |
 
 ## The help backlog
 
-### The topics still to come (67)
+### The topics still to come (56)
 
-### C. The logical model (Help 2b, 11)
-
-- Concepts and colours
-- Entities and stereotypes
-- Attributes and data types
-- Copy and paste an attribute
-- Aliases
-- Relationships and cardinality
-- Relationship roles
-- A relationship to itself
-- A Context entity
-- An Informative entity (a report)
-- Metadata conventions
-
-### D. Mappings (Help 2b, 5)
+### D. Mappings (Help 2c, 5)
 
 - A combined mapping at the logical level
 - Statuses
@@ -265,17 +269,15 @@ and its topics too, or put the label back.
 
 ### Notes for later help slices
 
-- **Help 2b, "A relationship to itself":** map `CUSTOMER.REFERRED_BY` (to a self-relationship of Customer) and clear its
-  Not needed mark in the seed (slice 48, step 2a, G7).
-- **Help 2b, "A relationship to itself":** since slice 50 CUSTOMER.REFERRED_BY and RENTAL.END_STATION_ID carry no
-  foreign key flag: BOOKING declares no key on them, and an import (the example's re-import of 9 December) sets the flag
-  only for a declared key. If the topic wants REFERRED_BY as a source key, BOOKING's file declares it.
-- **Help 2b, "A relationship to itself":** a relationship to itself labels its ends "Role at the right end" and "Role at
-  the top end", which have no "?" in Help 1 (the "?" is "Role of …"); add them to `HELP_TERMS` (slice 48, step 4a).
+- **Done in Help 2b (slice 51):** CUSTOMER.REFERRED_BY feeds Customer.referred_by (the self relationship's key) and
+  is no longer Not needed; it still carries no source foreign key flag, as BOOKING declares none. "Role at the right end"
+  and "Role at the top end" have their "?" (`roleAtEnd`, A relationship to itself); "Role of …" lists Relationship roles
+  first, then Role-playing dimensions.
 - **Help 5, chapter J, "Proposals from InfoCatalog to InfoMapper":** the feature does not exist yet; the topic waits for
   InfoCatalog 3 (D-99's "Not in this slice"; slice 48, step 1).
-- **Help 2b, "An Informative entity (a report)":** the example's "City Mobility Report" changes with the idea "A report
-  entity reads attributes of several entities" (`docs/ideas.md`), if it is built first.
+- **"An Informative entity (a report)"** (Help 2b): the example's "City Mobility Report" changes with the idea "A report
+  entity reads attributes of several entities" (`docs/ideas.md`), if it is built: its figures would then be calculated
+  from Rental and Weather, and the topic's limit goes.
 - **Help 3, "The bus matrix":** since slice 49 it opens on the whole screen (an overlay with "← Back" and Esc),
   dimensions upright in 32 px columns, a crosshair on hover (D-102); the topic describes that layout.
 - **Slice 49 (D-102, D-103)** changed three guides of Help 1: "Projects and canvases" (one path at the top: a project
@@ -283,6 +285,6 @@ and its topics too, or put the label back.
   Alt+click, the panel's head) and "Search, Back and Forward" (the details panel's ‹ ›, apart from the browser's Back).
   The Baselines tab's "?" is a 16 px icon 4 px after its label; its registry entry is unchanged.
 - **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
-  (Help 2b: Weather and the City Mobility Report; Help 3: the four new facts; Help 4: documents, a baseline, labels, the
+  (Help 2b, done: Weather and the City Mobility Report; Help 3: the four new facts; Help 4: documents, a baseline, labels, the
   second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
   Data Vault 2.0 mode, the baseline and its two later changes, one document, three catalog entries.
