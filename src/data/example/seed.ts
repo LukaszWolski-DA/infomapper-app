@@ -11,15 +11,16 @@
 //
 // The viewer is not in the seed: every signed-in person reads the example as a Reader, added when it is read (step 2b).
 
-import { DEFAULT_CANVAS_LOOK, type CanvasItem, type LogicalType, type MappingStatus, type RequirementKind, type RequirementPriority, type RequirementSeverity, type RequirementStatus } from "@/domain/types";
+import { DEFAULT_CANVAS_LOOK, type AttributeType, type CanvasItem, type LogicalType, type MappingStatus, type RequirementKind, type RequirementPriority, type RequirementSeverity, type RequirementStatus } from "@/domain/types";
 import type { ClassificationCode } from "@/domain/model/classifications";
 import { parseColumnLines } from "@/domain/model/column-lines";
+import { logicalTypeOf } from "@/domain/model/type-check";
 import { plainTextPair } from "@/domain/model/plain-text";
 import type { BuiltinStereotypeCode } from "@/domain/model/stereotypes";
 import type { DevDb } from "../local/schema";
 import { normClassification } from "@/domain/model/classifications";
 import { addBuiltinClassifications, addBuiltinStereotypes, addSeedClassificationLink, seedId } from "../local/seed-model";
-import { EXAMPLE_APPROVED_AT, EXAMPLE_AT, EXAMPLE_IDS, EXAMPLE_PEOPLE, EXAMPLE_SOURCES_AT, exampleId, type ExampleCanvas, type ExampleProject } from "./ids";
+import { EXAMPLE_APPROVED_AT, EXAMPLE_AT, EXAMPLE_IDS, EXAMPLE_MODEL_AT, EXAMPLE_PEOPLE, EXAMPLE_SOURCES_AT, exampleId, type ExampleCanvas, type ExampleProject } from "./ids";
 import { addFirstImport } from "./imports";
 
 const AT = EXAMPLE_AT;
@@ -60,7 +61,8 @@ export const REWRITTEN_AFTER_SIGN_OFF = {
 } as const;
 
 const CONCEPTS: [key: string, name: string, color: string, description: string][] = [
-  ["cust", "Customer", "#2F7DD1", "People who rent bikes: their account and contact data."],
+  // slice 51 (D-C1): in the words C1's walk-through quotes
+  ["cust", "Customer", "#2F7DD1", "People who hold an account and rent bikes: their account, contact data and who referred them."],
   ["rent", "Rental", "#0F8B8D", "One ride: a customer takes a bike at one station and returns it at another."],
   ["fleet", "Fleet", "#C0437A", "The bikes and their models, kept by the service team."],
   ["place", "Stations", "#5F8A2E", "Where bikes are taken and returned."],
@@ -71,25 +73,86 @@ const ENTITIES: [key: string, concept: string, name: string, stereotype: Builtin
   ["station", "place", "Station", "object", "A docking station where a rental starts or ends."],
   ["bikemodel", "fleet", "Bike Model", "dictionary", "A model of bike: classic or e-bike."],
   ["bike", "fleet", "Bike", "object", "One physical bike, known by its serial number."],
-  ["rental", "rent", "Rental", "link", "One ride of one customer on one bike, from a start station to an end station."],
+  // slice 51 (D-C1): in the words C2's walk-through quotes
+  ["rental", "rent", "Rental", "link", "One hire of one bike by one customer, from taking it at a station to returning it."],
+  // slice 51 (Help 2b, C9 and C10): a Context entity and an Informative one, both of the concept Stations
+  ["weather", "place", "Weather", "context", "The weather in one district of the city on one day, from the city's open data. Rentals meet it through the start station's district and the day the ride starts; there is no key relationship."],
+  ["report", "place", "City Mobility Report", "informative", "The city's monthly report per station: rentals, revenue, bikes docked and rainy days, sent to the city's mobility office by the 10th of the next month."],
 ];
+
+/** When an entity and its attributes were written (slice 51, D-T3): the core at `EXAMPLE_AT`, Weather and the report later. */
+const ENTITY_AT: Record<string, string> = { weather: EXAMPLE_MODEL_AT.weather, report: EXAMPLE_MODEL_AT.report };
+/** When Sam approved an entity's mappings: the core's at `EXAMPLE_APPROVED_AT`, Weather's and the report's later. */
+const APPROVED_AT: Record<string, string> = { weather: EXAMPLE_MODEL_AT.approved, report: EXAMPLE_MODEL_AT.approved };
+
+/** Aliases (slice 51, C5): entities and attributes, shown on the canvas Topic: Aliases. */
+const ENTITY_ALIASES: Record<string, string> = { customer: "Rider", station: "Dock" };
+const ATTRIBUTE_ALIASES: Record<string, string> = { "rental.duration_min": "Ride time (min)" };
 
 /** The prototype's attributes, its types in the app's words (Integer → integer, Date → date, …). */
 export const ATTRIBUTES: Record<string, [name: string, type: LogicalType, flags?: Flags][]> = {
-  customer: [["customer_id", "integer", "PK"], ["customer_number", "string", "BK"], ["first_name", "string", "PII"], ["last_name", "string", "PII"], ["email", "string", "PII"], ["phone", "string", "PII"], ["home_district", "string"], ["created_at", "date"]],
-  station: [["station_id", "integer", "PK"], ["station_code", "string", "BK"], ["station_name", "string"], ["district", "string"]],
+  // slice 51: referred_by (C8, a copy of customer_id), Station.geo_point (C3, a custom type no source feeds)
+  customer: [["customer_id", "integer", "PK"], ["customer_number", "string", "BK"], ["first_name", "string", "PII"], ["last_name", "string", "PII"], ["email", "string", "PII"], ["phone", "string", "PII"], ["home_district", "string"], ["created_at", "date"], ["referred_by", "integer", "FK"]],
+  station: [["station_id", "integer", "PK"], ["station_code", "string", "BK"], ["station_name", "string"], ["district", "string"], ["geo_point", "custom"]],
   bikemodel: [["model_code", "string", "PK BK"], ["model_name", "string"], ["bike_type", "string"]],
   bike: [["serial_number", "string", "PK BK"], ["model_code", "string", "FK"], ["purchase_date", "date"]],
   rental: [
     ["rental_id", "integer", "PK"], ["rental_number", "string", "BK"], ["customer_id", "integer", "FK"], ["serial_number", "string", "FK"], ["start_station_id", "integer", "FK"], ["end_station_id", "integer", "FK"],
     ["start_time", "datetime"], ["end_time", "datetime"], ["duration_min", "integer"], ["price", "decimal"], ["distance_km", "decimal"], ["status", "string"],
   ],
+  // slice 51 (C9): one row per district and day
+  weather: [["obs_date", "date", "PK"], ["district", "string", "PK"], ["temp_min_c", "decimal"], ["temp_max_c", "decimal"], ["precip_mm", "decimal"], ["wind_speed_kmh", "decimal"]],
+  // slice 51 (C10, D-C2, D-C3): one row per station and month; station_id the relationship's key, station_code the city's
+  report: [["station_id", "integer", "PK FK"], ["station_code", "string"], ["month", "date", "PK"], ["rentals", "integer"], ["revenue", "decimal"], ["avg_bikes_docked", "decimal"], ["rainy_days", "integer"]],
 };
 
-/** Definitions of single attributes (the prototype's). */
+/** Definitions of the attributes: the prototype's two, and every other one since slice 51 (D-C1), in the business's words. */
 const ATTRIBUTE_DEFINITIONS: Record<string, string> = {
+  "customer.customer_id": "The booking app's own number for a customer; never shown to the customer.",
+  "customer.customer_number": "The number on the customer's card and in every e-mail: what the service desk asks for.",
+  "customer.first_name": "The customer's first name, as given when the account was opened.",
+  "customer.last_name": "The customer's last name, as given when the account was opened.",
   "customer.email": "The address the booking app sends receipts to. Personal data.",
+  "customer.phone": "The mobile number the app sends ride codes to.",
+  "customer.home_district": "The city district the customer gave as home; used to plan new stations.",
+  "customer.created_at": "The day the account was opened.",
+  "customer.referred_by": "The customer who recommended this one, if any.",
+  "station.station_id": "The booking app's own number for a station.",
+  "station.station_code": "The code painted on the station's first dock; never reused.",
+  "station.station_name": "The station's name as the app shows it, usually a street or a square.",
+  "station.district": "The city district the station stands in, as the city names its districts.",
+  "station.geo_point": "Where the station stands on the map. No source gives it yet.",
+  "bikemodel.model_code": "The fleet team's code for a model of bike.",
+  "bikemodel.model_name": "The model's name as the manufacturer sells it.",
+  "bikemodel.bike_type": "Classic or E-bike.",
+  "bike.serial_number": "The number on the frame, given by the manufacturer.",
+  "bike.model_code": "The bike's model.",
+  "bike.purchase_date": "The day the fleet team bought the bike.",
+  "rental.rental_id": "The booking app's own number for a rental.",
+  "rental.rental_number": "The number on the customer's receipt.",
+  "rental.customer_id": "Who rented the bike.",
+  "rental.serial_number": "Which bike was ridden.",
+  "rental.start_station_id": "Where the ride started: the station in the role Start station.",
+  "rental.end_station_id": "Where the ride ended: the station in the role End station.",
+  "rental.start_time": "When the bike was taken from its dock.",
+  "rental.end_time": "When the bike was returned to a dock. Empty while the ride runs.",
   "rental.duration_min": "How long the ride took, in whole minutes.",
+  "rental.price": "What the customer paid for the ride, in euros, after any discount.",
+  "rental.distance_km": "How far the bike went, from its GPS, in kilometres.",
+  "rental.status": "Where the rental stands, in the business's words: running, finished or cancelled.",
+  "weather.obs_date": "The day the weather was observed.",
+  "weather.district": "The city district the observation is for, as the city names its districts.",
+  "weather.temp_min_c": "The lowest temperature of the day, in degrees Celsius.",
+  "weather.temp_max_c": "The highest temperature of the day, in degrees Celsius.",
+  "weather.precip_mm": "Rain and snow over the day, in millimetres.",
+  "weather.wind_speed_kmh": "The day's average wind speed, in kilometres per hour.",
+  "report.station_id": "The station reported on.",
+  "report.station_code": "The station's code, as the city knows it.",
+  "report.month": "The month reported on, as its first day.",
+  "report.rentals": "How many rentals started at the station in the month.",
+  "report.revenue": "What those rentals earned, in euros.",
+  "report.avg_bikes_docked": "How many bikes stood at the station on average over the month.",
+  "report.rainy_days": "Days of the month with at least 1 mm of rain in the station's district.",
 };
 
 /** Foreign key copies (slice 10c): the copy and its original. */
@@ -99,7 +162,29 @@ const COPIES: [copy: string, original: string][] = [
   ["rental.serial_number", "bike.serial_number"],
   ["rental.start_station_id", "station.station_id"],
   ["rental.end_station_id", "station.station_id"],
+  // slice 51: a key's copy into its own entity (C8), a key's and a business key's copy into the report (C4, D-C2)
+  ["customer.referred_by", "customer.customer_id"],
+  ["report.station_id", "station.station_id"],
+  ["report.station_code", "station.station_code"],
 ];
+
+/**
+ * Types given by hand (slice 51, D-T2): every other attribute takes its mapped column's type and parameters by the app's
+ * own rule (`logicalTypeOf`, a column dropped on a card's header), a copy its original's. Bike.serial_number has room for
+ * SERIAL_NO before and after FLEET's re-import (varchar(16), varchar(20); D-C4); a transformation's target its own;
+ * Station.geo_point a custom type.
+ */
+const TYPE_GIVEN: Record<string, Partial<AttributeType>> = {
+  "bike.serial_number": { type_length: 20 },
+  // its mapping from PHONE varchar(20) is Alex's after the sign-off (`later.ts`), so not in `MAPPINGS`
+  "customer.phone": { type_length: 20 },
+  "bikemodel.bike_type": { type_length: 10 },
+  "rental.distance_km": { type_precision: 9, type_scale: 3 },
+  "rental.status": { type_length: 60 },
+  "station.geo_point": { custom_type: "geography" },
+  "report.revenue": { type_precision: 12, type_scale: 2 },
+  "report.avg_bikes_docked": { type_precision: 6, type_scale: 1 },
+};
 
 /** Calculated attributes of the logical model (slice 18): the attribute, its rule and its inputs of the same entity. */
 const CALCULATIONS: [attribute: string, rule: string, inputs: string[]][] = [["rental.duration_min", "DATEDIFF(minute, start_time, end_time)", ["rental.start_time", "rental.end_time"]]];
@@ -112,7 +197,7 @@ const CALCULATIONS: [attribute: string, rule: string, inputs: string[]][] = [["r
 export const TABLES: [key: string, system: string, database: string, schema: string, name: string, rows: number, columns: [string, string, Flags?][], meta?: { file?: string; comment?: string; at?: string }][] = [
   ["customer", "BOOKING", "booking", "dbo", "CUSTOMER", 48210, [
     ["CUST_ID", "int", "PK"], ["CUST_NO", "varchar(12)", "BK"], ["FIRST_NAME", "nvarchar(50)", "PII"], ["LAST_NAME", "nvarchar(50)", "PII"],
-    ["EMAIL", "varchar(120)", "PII"], ["PHONE", "varchar(20)", "PII"], ["HOME_DISTRICT", "nvarchar(40)"], ["REFERRED_BY", "int", "NN"], ["CREATED_BY", "varchar(30)", "TECH NN"], ["CREATED_AT", "datetime", "TECH"],
+    ["EMAIL", "varchar(120)", "PII"], ["PHONE", "varchar(20)", "PII"], ["HOME_DISTRICT", "nvarchar(40)"], ["REFERRED_BY", "int"], ["CREATED_BY", "varchar(30)", "TECH NN"], ["CREATED_AT", "datetime", "TECH"],
   ], { comment: "Customers with an account in the booking app." }],
   ["station", "BOOKING", "booking", "dbo", "STATION", 64, [["STATION_ID", "int", "PK"], ["STATION_CD", "varchar(6)", "BK"], ["STATION_NAME", "nvarchar(60)"], ["DISTRICT", "nvarchar(40)"]]],
   ["rental", "BOOKING", "booking", "dbo", "RENTAL", 912400, [
@@ -148,14 +233,25 @@ const NOTES = {
   column: ["rental.STATUS_CD", "Three letters; see CODE, category RENTAL_STATUS."],
 } as const;
 
+/** City Mobility Report's rules (slice 51, C10, D-C11): as the mappings store them and C10 quotes them. */
+export const REPORT_RULES = {
+  rentals: "Count of RENTAL rows whose START_STATION_ID is the station and whose START_TS falls in the month.",
+  revenue: "Sum of PRICE over RENTAL rows whose START_STATION_ID is the station and whose START_TS falls in the month.",
+  docked: "Average of BIKES_DOCKED over the month's STATION_STATUS rows whose STATION_CD is the station's code.",
+  rainy: "Count of the month's days with PRECIP_MM of 1 or more in DAILY_WEATHER, where DISTRICT is the station's DISTRICT.",
+} as const;
+
 /** The prototype's declared keys between source tables. */
 const SOURCE_RELATIONSHIPS: [name: string, from: string, fromColumn: string, to: string, toColumn: string][] = [
   ["FK_RENTAL_CUSTOMER", "rental", "CUST_ID", "customer", "CUST_ID"],
   ["FK_RENTAL_START_STATION", "rental", "START_STATION_ID", "station", "STATION_ID"],
 ];
 
-/** The prototype's mappings: approved unless named; a rule makes a transformation. */
-export const MAPPINGS: [table: string, column: string, entity: string, attribute: string, status?: MappingStatus, rule?: string, note?: string][] = [
+/**
+ * The prototype's mappings: approved unless named; a rule makes a transformation; `more` are further inputs
+ * ("table.COLUMN", slice 51), each column a rule reads.
+ */
+export const MAPPINGS: [table: string, column: string, entity: string, attribute: string, status?: MappingStatus, rule?: string, note?: string, more?: string[]][] = [
   ["customer", "CUST_ID", "customer", "customer_id"],
   ["customer", "CUST_NO", "customer", "customer_number"],
   ["customer", "FIRST_NAME", "customer", "first_name"],
@@ -185,15 +281,38 @@ export const MAPPINGS: [table: string, column: string, entity: string, attribute
   ["rental", "DISTANCE_M", "rental", "distance_km", "approved", "DISTANCE_M / 1000.0"],
   // as Sam approved it for the sign-off; Alex rewrites it on 9 December (`addExampleLaterChanges`)
   ["rental", "STATUS_CD", "rental", "status", "approved", REWRITTEN_AFTER_SIGN_OFF.rule, "CODE holds every code list of the booking app; the category picks the right one."],
+  // slice 51 (C8): REFERRED_BY into the self relationship's key
+  ["customer", "REFERRED_BY", "customer", "referred_by"],
+  // slice 51 (C9): Weather, each attribute a direct copy of its column (WIND_DIR stays not needed)
+  ["daily_weather", "OBS_DATE", "weather", "obs_date"],
+  ["daily_weather", "DISTRICT", "weather", "district"],
+  ["daily_weather", "TEMP_MIN_C", "weather", "temp_min_c"],
+  ["daily_weather", "TEMP_MAX_C", "weather", "temp_max_c"],
+  ["daily_weather", "PRECIP_MM", "weather", "precip_mm"],
+  ["daily_weather", "WIND_SPEED_KMH", "weather", "wind_speed_kmh"],
+  // slice 51 (C10): the report's figures from source columns with rules, every column read an input; rainy_days in review
+  ["rental", "START_STATION_ID", "report", "station_id"],
+  ["station", "STATION_CD", "report", "station_code"],
+  ["rental", "START_TS", "report", "month", "approved", "The first day of START_TS's month."],
+  ["rental", "START_STATION_ID", "report", "rentals", "approved", REPORT_RULES.rentals, undefined, ["rental.START_TS"]],
+  ["rental", "START_STATION_ID", "report", "revenue", "approved", REPORT_RULES.revenue, undefined, ["rental.START_TS", "rental.PRICE"]],
+  ["station_status", "STATION_CD", "report", "avg_bikes_docked", "approved", REPORT_RULES.docked, undefined, ["station_status.TS", "station_status.BIKES_DOCKED"]],
+  ["daily_weather", "OBS_DATE", "report", "rainy_days", "review", REPORT_RULES.rainy, "Reads the weather of the start station's district: the booking team has to confirm the join.", ["daily_weather.DISTRICT", "daily_weather.PRECIP_MM", "station.DISTRICT"]],
 ];
 
-/** The logical relationships: the first end 1..1, the second 0..n; a role at the first end where the prototype has one. */
-const RELATIONSHIPS: [key: string, from: string, to: string, label: string, fromRole: string | null][] = [
+/**
+ * The logical relationships: the first end 1..1, the second 0..n unless given; a role at the first end where the prototype
+ * has one, at the second where given (slice 51).
+ */
+const RELATIONSHIPS: [key: string, from: string, to: string, label: string, fromRole: string | null, toRole?: string, ends?: { from: [0 | 1, "1" | "n"]; to: [0 | 1, "1" | "n"] }][] = [
   ["cust-rental", "customer", "rental", "rents", null],
   ["bike-rental", "bike", "rental", "is ridden in", null],
   ["start", "station", "rental", "starts", "Start station"],
   ["end", "station", "rental", "ends", "End station"],
   ["model-bike", "bikemodel", "bike", "classifies", null],
+  // slice 51: a relationship to itself (C8; the right end 0..1, the top end 0..*), and the report's (C10)
+  ["referral", "customer", "customer", "refers", "Referrer", "Referred customer", { from: [0, "1"], to: [0, "n"] }],
+  ["station-report", "station", "report", "is reported in", null],
 ];
 
 const REQUIREMENTS: { key: string; kind: RequirementKind; name: string; description: string; status: RequirementStatus; priority: RequirementPriority; owner: string; parent?: string; expression?: string; severity?: RequirementSeverity; links: string[] }[] = [
@@ -204,9 +323,10 @@ const REQUIREMENTS: { key: string; kind: RequirementKind; name: string; descript
 
 /** The projects (H5.7) with their canvases in tab order. */
 const PROJECTS: [key: ExampleProject, name: string, description: string, canvases: ExampleCanvas[]][] = [
-  ["a", "Learn: A Getting started", "The small core: two sources, five entities and the Rental star.", ["overview"]],
+  ["a", "Learn: A Getting started", "The small core: the five core entities and the Rental star.", ["overview"]],
   ["b", "Learn: B Sources", "Four source systems, their imports and re-imports, and what is left to resolve.", ["sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading"]],
-  ["c", "Learn: C The logical model", "Keys, foreign key copies and calculated attributes.", ["keys", "calc"]],
+  // slice 51 (D-C8): in the chapter's order, Help 1's Keys and Calculated slotted in
+  ["c", "Learn: C The logical model", "Concepts, entities, attributes, keys, copies, aliases, relationships and conventions.", ["concepts", "entities", "attributes", "keys", "copy", "calc", "aliases", "lrels", "lroles", "self", "context", "informative"]],
   ["d", "Learn: D Mappings", "Direct copies, transformations and several inputs.", ["direct", "transform", "inputs"]],
   ["g", "Learn: G InfoCube", "The Rental star: grain, measures, history, roles and the unknown member.", ["fact", "measures", "scd", "roles", "unknown"]],
 ];
@@ -240,23 +360,66 @@ export const EXAMPLE_CANVAS_LAYOUT: Record<ExampleCanvas, { name: string; entiti
   scd: { name: "Topic: History (SCD)", entities: { customer: [40, 40] } },
   roles: { name: "Topic: Role-playing dimensions" },
   unknown: { name: "Topic: Unknown member", entities: { bikemodel: [40, 40], bike: [420, 40] } },
+  // slice 51: chapter C's term topics, each a canvas of its own with what its walk-through selects (D-C5)
+  concepts: { name: "Topic: Concepts", entities: { customer: [40, 40], rental: [420, 40], bikemodel: [800, 40], bike: [1180, 40], station: [1560, 40] } },
+  entities: { name: "Topic: Entities and stereotypes", entities: { customer: [40, 40], rental: [420, 40], bikemodel: [800, 40], weather: [1180, 40], report: [1560, 40] } },
+  attributes: { name: "Topic: Attributes", entities: { customer: [40, 40], rental: [420, 40], station: [800, 40] } },
+  copy: { name: "Topic: Copy and paste", entities: { station: [40, 40], report: [420, 40] } },
+  aliases: { name: "Topic: Aliases", entities: { customer: [40, 40], station: [420, 40], rental: [800, 40] } },
+  lrels: { name: "Topic: Relationships", entities: { bikemodel: [40, 40], bike: [420, 40], rental: [800, 40], customer: [1180, 40] } },
+  lroles: { name: "Topic: Roles", entities: { station: [40, 40], rental: [420, 40] } },
+  self: { name: "Topic: Self relationship", entities: { customer: [40, 40] } },
+  context: { name: "Topic: Context entity", tables: { daily_weather: [40, 40] }, entities: { weather: [420, 40], station: [800, 40] } },
+  // two rows (`EXAMPLE_TWO_ROW_CANVASES`): the report between RENTAL and Station, the two other sources under its sides
+  informative: { name: "Topic: Informative entity", tables: { rental: [40, 40], station_status: [40, 480], daily_weather: [800, 480] }, entities: { report: [420, 40], station: [800, 40] } },
 };
+
+/** The canvas that shows aliases (slice 51, C5): its entity and attribute names in that mode (D-64). */
+export const EXAMPLE_ALIAS_CANVAS: ExampleCanvas = "aliases";
+
+/** The workspace's naming conventions (slice 51, C11, D-C9), in the example's own names. */
+export const EXAMPLE_NAMING_CONVENTIONS = "- Entities: singular, Title Case (Bike Model)\n- Attributes: snake_case; units as a suffix (_km, _kmh, _min, _c, _mm)\n- Keys: _id; business keys: _number or _code";
+
+/** A column's type in `TABLES` ("table.COLUMN"), read as an import reads it. */
+function columnType(table: string, column: string) {
+  const declared = TABLES.find((t) => t[0] === table)?.[6].find((c) => c[0] === column)?.[1];
+  const parsed = declared && parseColumnLines(`${column} ${declared}`);
+  if (!parsed || !parsed.ok) throw new Error(`Example: no column ${table}.${column}`);
+  return parsed.columns[0]!;
+}
+
+/**
+ * An attribute's type with its parameters (slice 51, D-T2): given by hand, else its original's for a copy, else what a
+ * direct copy's column makes by the app's own rule (`logicalTypeOf`), else none.
+ */
+export function exampleType(entity: string, attr: string): AttributeType {
+  const [, type] = ATTRIBUTES[entity]!.find(([name]) => name === attr)!;
+  const none: AttributeType = { data_type: type, custom_type: null, type_length: null, type_precision: null, type_scale: null };
+  const key = `${entity}.${attr}`;
+  const given = TYPE_GIVEN[key];
+  if (given) return { ...none, ...given };
+  const copy = COPIES.find(([c]) => c === key);
+  if (copy) {
+    const [e, a] = copy[1].split(".") as [string, string];
+    return exampleType(e, a);
+  }
+  const direct = MAPPINGS.find((m) => m[2] === entity && m[3] === attr && !m[5]);
+  if (!direct) return none;
+  const made = logicalTypeOf(columnType(direct[0], direct[1]));
+  return made.data_type === type ? made : none;
+}
 
 /** The attribute at `index` of an entity in `ATTRIBUTES`, written by Alex at `at`. */
 export function exampleAttribute(entity: string, index: number, at: string) {
-  const [attr, type, flags] = ATTRIBUTES[entity]![index]!;
+  const [attr, , flags] = ATTRIBUTES[entity]![index]!;
   const definition = plainTextPair(ATTRIBUTE_DEFINITIONS[`${entity}.${attr}`]);
   return {
     ...std(`attribute:${entity}.${attr}`, ALEX, at),
     entity_id: exampleId(`entity:${entity}`),
     name: attr,
-    alias: null,
+    alias: ATTRIBUTE_ALIASES[`${entity}.${attr}`] ?? null,
     sort_order: index,
-    data_type: type,
-    custom_type: null,
-    type_length: null,
-    type_precision: null,
-    type_scale: null,
+    ...exampleType(entity, attr),
     is_primary_key: has(flags, "PK"),
     is_foreign_key: has(flags, "FK"),
     is_business_key: has(flags, "BK"),
@@ -271,13 +434,14 @@ export function exampleAttribute(entity: string, index: number, at: string) {
 }
 
 /** A mapping of `MAPPINGS` with its one input, written by Alex at `at`; an approved one approved by Sam (H5.10). */
-export function addExampleMapping(db: DevDb, [table, column, entity, attr, status = "approved", rule, note]: (typeof MAPPINGS)[number], at: string): void {
+export function addExampleMapping(db: DevDb, [table, column, entity, attr, status = "approved", rule, note, more = []]: (typeof MAPPINGS)[number], at: string): void {
   const key = `mapping:${table}.${column}>${entity}.${attr}`;
   const text = plainTextPair(note);
   const approved = status === "approved";
+  const approvedAt = APPROVED_AT[entity] ?? EXAMPLE_APPROVED_AT;
   db.mapping.push({
     ...std(key, ALEX, at),
-    ...(approved ? { version: 2, updated_at: EXAMPLE_APPROVED_AT, updated_by: SAM } : {}),
+    ...(approved ? { version: 2, updated_at: approvedAt, updated_by: SAM } : {}),
     attribute_id: exampleId(`attribute:${entity}.${attr}`),
     kind: rule ? "transform" : "direct",
     rule_expression: rule ?? null,
@@ -285,10 +449,12 @@ export function addExampleMapping(db: DevDb, [table, column, entity, attr, statu
     note_html: text.html,
     note_text: text.text,
     approved_by: approved ? SAM : null,
-    approved_at: approved ? EXAMPLE_APPROVED_AT : null,
+    approved_at: approved ? approvedAt : null,
     review_reason: null,
   });
-  db.mapping_input.push({ ...std(`${key}#0`, ALEX, at), mapping_id: exampleId(key), source_column_id: exampleId(`column:${table}.${column}`), sort_order: 0 });
+  [`${table}.${column}`, ...more].forEach((input, i) =>
+    db.mapping_input.push({ ...std(`${key}#${i}`, ALEX, at), mapping_id: exampleId(key), source_column_id: exampleId(`column:${input}`), sort_order: i }),
+  );
 }
 
 /**
@@ -297,6 +463,8 @@ export function addExampleMapping(db: DevDb, [table, column, entity, attr, statu
  */
 export const EXAMPLE_TWO_ROW_CANVASES: Readonly<Partial<Record<ExampleCanvas, string>>> = {
   sources: "eight tables of four systems: in one row the help's figure is too small to read, so two rows of four, one system's tables together where they fit",
+  // Łukasz, 11 December 2026 (slice 51, step 2): no line may pass through a card
+  informative: "the report is linked to four cards (RENTAL, STATION_STATUS, DAILY_WEATHER and Station) and a row gives it only two neighbours, so its other lines would pass through cards: RENTAL, the report and Station in the first row, STATION_STATUS and DAILY_WEATHER under the report's two sides",
 };
 
 /** A card on a canvas (an entity, a source table or a requirement), its id from the canvas and the object's key. */
@@ -338,7 +506,7 @@ export function addExampleModel(db: DevDb): void {
     infocube: false,
     infodoc: false,
     catalog_shown: false,
-    naming_conventions: null,
+    naming_conventions: EXAMPLE_NAMING_CONVENTIONS,
     archived_at: null,
     archived_by: null,
     requirement_key_next: REQUIREMENTS.length + 1,
@@ -363,10 +531,11 @@ export function addExampleModel(db: DevDb): void {
 
   for (const [key, concept, name, stereotype, definition] of ENTITIES) {
     const text = plainTextPair(definition);
-    db.entity.push({ ...std(`entity:${key}`), concept_id: id(`concept:${concept}`), name, alias: null, model_level: "logical", stereotype, definition_html: text.html, definition_text: text.text });
+    const at = ENTITY_AT[key] ?? AT;
+    db.entity.push({ ...std(`entity:${key}`, ALEX, at), concept_id: id(`concept:${concept}`), name, alias: ENTITY_ALIASES[key] ?? null, model_level: "logical", stereotype, definition_html: text.html, definition_text: text.text });
     ATTRIBUTES[key]!.forEach((_, i) => {
       // Customer.phone came after the sign-off (`addExampleLaterChanges`)
-      if (`attribute:${key}.${ATTRIBUTES[key]![i]![0]}` !== ADDED_AFTER_SIGN_OFF.attribute) db.attribute.push(exampleAttribute(key, i, AT));
+      if (`attribute:${key}.${ATTRIBUTES[key]![i]![0]}` !== ADDED_AFTER_SIGN_OFF.attribute) db.attribute.push(exampleAttribute(key, i, at));
     });
   }
   const attribute = (key: string) => {
@@ -454,24 +623,24 @@ export function addExampleModel(db: DevDb): void {
   }
 
   // written by Alex; an approved one approved by Sam, its last change (H5.10: four-eyes on, the author never approves)
-  for (const m of MAPPINGS) addExampleMapping(db, m, AT);
+  for (const m of MAPPINGS) addExampleMapping(db, m, ENTITY_AT[m[2]] ?? AT);
 
   // each system's first import, its counts the engine's (slice 50, Q1): after the tables it brought
   for (const [system, channel, label, at] of FIRST_IMPORTS) addFirstImport(db, { systemId: id(`system:${system}`), channel, label, at, by: ALEX });
 
-  for (const [key, from, to, label, fromRole] of RELATIONSHIPS) {
+  for (const [key, from, to, label, fromRole, toRole, ends] of RELATIONSHIPS) {
     db.relationship.push({
-      ...std(`relationship:${key}`),
+      ...std(`relationship:${key}`, ALEX, ENTITY_AT[to] ?? AT),
       from_entity_id: id(`entity:${from}`),
       to_entity_id: id(`entity:${to}`),
       label,
-      from_min: 1,
-      from_max: "1",
-      to_min: 0,
-      to_max: "n",
+      from_min: ends?.from[0] ?? 1,
+      from_max: ends?.from[1] ?? "1",
+      to_min: ends?.to[0] ?? 0,
+      to_max: ends?.to[1] ?? "n",
       description: null,
       from_role: fromRole,
-      to_role: null,
+      to_role: toRole ?? null,
     });
   }
 
@@ -510,7 +679,8 @@ export function addExampleModel(db: DevDb): void {
     db.project.push({ ...std(`project:${key}`), id: EXAMPLE_IDS.project(key), name, description });
     canvases.forEach((canvas, i) => {
       if (!db.canvas.some((c) => c.id === EXAMPLE_IDS.canvas(canvas))) {
-        db.canvas.push({ ...std(`canvas:${canvas}`), id: EXAMPLE_IDS.canvas(canvas), name: EXAMPLE_CANVAS_LAYOUT[canvas].name, live_label_id: null, look: { ...DEFAULT_CANVAS_LOOK }, entity_names: null, attribute_names: null });
+        const names = canvas === EXAMPLE_ALIAS_CANVAS ? "alias" : null;
+        db.canvas.push({ ...std(`canvas:${canvas}`), id: EXAMPLE_IDS.canvas(canvas), name: EXAMPLE_CANVAS_LAYOUT[canvas].name, live_label_id: null, look: { ...DEFAULT_CANVAS_LOOK }, entity_names: names, attribute_names: names });
       }
       db.project_canvas.push({ project_id: EXAMPLE_IDS.project(key), canvas_id: EXAMPLE_IDS.canvas(canvas), workspace_id: WS, sort_order: i, added_at: AT, added_by: ALEX });
     });

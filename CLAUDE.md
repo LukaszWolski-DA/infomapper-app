@@ -200,6 +200,12 @@ before the sign-off each system's first import, WEATHER, DOCK_FEED, GPS data, co
 FLEET's re-imports and a retirement, run through the app's own commands in the builder (`src/data/example/later.ts`,
 `imports.ts`, `tests/example-story.test.ts`); "Learn: B Sources", its "Topic: Source systems" the one canvas in two rows;
 chapters C and D's topics still to come say "Help 2b". No migration.
+Slice 51 (D-100's note, AD-46's note) is Help 2b: chapter C's 11 topics (the logical model) active, in the chapter's order
+with Help 1's Keys and Calculated; the example's logical model before the sign-off (definitions, lengths from the mapped
+columns, aliases on "Topic: Aliases", Customer refers Customer, Weather (Context), City Mobility Report (Informative), the
+naming conventions), one canvas per term topic, "Topic: Informative entity" the second two-row canvas; Metadata
+conventions opens `?tab=conventions`; the "?" of "Role at the right/top end"; chapter D's still to come say "Help 2c". No
+migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -235,6 +241,7 @@ If these disagree, stop and ask. Do not resolve a conflict silently.
   `main` except `dev`, in a release (The slice cycle, 8). A hotfix path into `main` comes with production (slice D).
 - **Done means:** the PRD’s acceptance tests pass, `npm run lint`, `npm run typecheck` and `npm test` pass, the full
   run (Testing, "Test runs") passes, and you have described anything you assumed.
+  A report's "typecheck passes" means `npm run typecheck` on the whole project, never a narrower tsc call.
 - Help goes with development (Definition of Done)
   A slice that changes what a user sees or does updates the help in the same pull request:
   - a new feature or term: its help topic, its "?" and its place in the example's seed;
@@ -767,7 +774,9 @@ list up to date in each sub-slice):
     adds 9 December through the app's own commands (`src/data/example/later.ts`: `importSources`, `retireChange`, a fixed
     context); a system's first import is recorded with the engine's counts (`src/data/example/imports.ts`); **a later
     change of the example's sources** goes through those commands, checked by `tests/example-story.test.ts`. Every canvas
-    is one row (H3.1) but those named in `EXAMPLE_TWO_ROW_CANVASES` ("Topic: Source systems").
+    is one row (H3.1) but those named in `EXAMPLE_TWO_ROW_CANVASES` ("Topic: Source systems", "Topic: Informative
+    entity"). Since slice 51 an attribute's type parameters come from its mapped column (`exampleType`, `logicalTypeOf`)
+    and the hand-written rows are checked by the domain's rules in `tests/example-story.test.ts`.
     It is served read-only in every mode by `src/data/example/store.ts` (the local adapter's
     reads, `src/data/local/reads.ts`, over the file in memory; every write refused, the undo history empty, everyone its
     Reader) through the router in front of either adapter (`withExample`, `src/data/example/router.ts`, in

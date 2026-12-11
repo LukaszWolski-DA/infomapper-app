@@ -156,6 +156,21 @@ function literalValue(a: ts.JsxAttribute | undefined): string | undefined {
   return undefined;
 }
 
+/**
+ * A key named as a literal, or as a conditional of two literals (slice 51: `help={self ? "roleAtEnd" : "roleOf"}` on the
+ * relationship panel's role fields): each literal is a place of its own, read against the same label.
+ */
+function literalValues(a: ts.JsxAttribute | undefined): string[] {
+  const one = literalValue(a);
+  if (one !== undefined) return [one];
+  const init = a?.initializer;
+  if (!init || !ts.isJsxExpression(init) || !init.expression) return [];
+  const e = unwrap(init.expression);
+  if (!ts.isConditionalExpression(e)) return [];
+  const [t, f] = [unwrap(e.whenTrue), unwrap(e.whenFalse)];
+  return ts.isStringLiteral(t) && ts.isStringLiteral(f) ? [t.text, f.text] : [];
+}
+
 function valueExpr(a: ts.JsxAttribute | undefined): ts.Expression | undefined {
   const init = a?.initializer;
   if (!init) return undefined;
@@ -204,8 +219,7 @@ export function helpPlaces(dir = path.join(ROOT, "src")): HelpPlace[] {
       if (ts.isJsxSelfClosingElement(n) || ts.isJsxOpeningElement(n)) {
         const tag = n.tagName.getText();
         const isTerm = tag === "HelpTerm";
-        const key = literalValue(attribute(n, isTerm ? "term" : "help"));
-        if (key !== undefined) {
+        for (const key of literalValues(attribute(n, isTerm ? "term" : "help"))) {
           const labelAttr = isTerm ? attribute(n, "label") : LABEL_ATTRIBUTES.map((a) => attribute(n, a)).find((a) => a);
           const expr = valueExpr(labelAttr);
           out.push({

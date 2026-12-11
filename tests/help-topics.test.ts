@@ -12,12 +12,14 @@ import { helpMarkError, helpPlain } from "@/domain/help/inline";
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
 describe("the help's topics", () => {
-  it("are 30, with unique ids: 8 guides, 16 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8)", () => {
-    expect(HELP_TOPICS).toHaveLength(30);
-    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(30);
+  it("are 41, with unique ids: 9 guides, 26 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11)", () => {
+    expect(HELP_TOPICS).toHaveLength(41);
+    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(41);
     const count = (k: string) => HELP_TOPICS.filter((t) => t.kind === k).length;
-    expect([count("guide"), count("term"), count("module")]).toEqual([8, 16, 6]);
+    expect([count("guide"), count("term"), count("module")]).toEqual([9, 26, 6]);
     expect(HELP_TOPICS.filter((t) => t.chapter === "B").map((t) => t.id)).toEqual(["b_systems", "b_import", "b_changes", "b_states", "b_rels", "b_class", "b_notes", "b_dvread"]);
+    // slice 51 (D-C8): the chapter's order, Help 1's Keys and Calculated slotted in
+    expect(HELP_TOPICS.filter((t) => t.chapter === "C").map((t) => t.id)).toEqual(["c_concepts", "c_entities", "c_attrs", "keys", "c_copy", "calc", "c_aliases", "c_rels", "c_roles", "c_self", "c_context", "c_informative", "c_conventions"]);
     expect(byId[FIRST_HELP_TOPIC]!.title).toBe("Organizations and workspaces");
   });
 
@@ -55,14 +57,14 @@ describe("the help's topics", () => {
     }
   });
 
-  it("sit in the 12 chapters A–L; the 67 still to come carry Help 2b to Help 5 (slice 50, D-B5)", () => {
+  it("sit in the 12 chapters A–L; the 56 still to come carry Help 2c to Help 5 (slice 51: chapter C done, D Help 2c)", () => {
     expect(Object.keys(HELP_CHAPTERS)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]);
     for (const t of HELP_TOPICS) expect(Object.keys(HELP_CHAPTERS)).toContain(t.chapter);
     const soon = Object.values(HELP_SOON);
-    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(67);
-    for (const s of soon) expect(s!.slice).toMatch(/^Help (2b|[3-5])$/);
-    expect([HELP_SOON.C!.slice, HELP_SOON.D!.slice]).toEqual(["Help 2b", "Help 2b"]);
-    expect(new Set(Object.keys(HELP_SOON))).toEqual(new Set(["C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]));
+    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(56);
+    for (const s of soon) expect(s!.slice).toMatch(/^Help (2c|[3-5])$/);
+    expect(HELP_SOON.D!.slice).toBe("Help 2c");
+    expect(new Set(Object.keys(HELP_SOON))).toEqual(new Set(["D", "E", "F", "G", "H", "I", "J", "K", "L"]));
   });
 
   // fix/help-1-content: a few of the changes the app made to the accepted texts (step 1's §2, step 3's list)
@@ -84,6 +86,15 @@ describe("the help's topics", () => {
     expect(all("b_class")).toContain("Owners, Admins and Modelers");
     expect(all("b_dvread")).toContain("«Satellite with 4 descriptive columns»");
     expect(all("b_dvread")).toContain("«Link key END_STATION_ID with no relationship known: which table does it point to?»");
+    // slice 51: the app's words where they differ from help-2b-topics.md (slice-51-acceptance.md, §2, §10, §11)
+    expect(all("c_concepts")).toContain("`New concept`");
+    expect(all("c_concepts")).toContain("«Entities are not deleted with a concept; move them first.»");
+    expect(all("c_attrs")).toContain("«varchar(120) fits string(120).»");
+    expect(all("c_copy")).toContain("«This attribute follows …. Use “Stop following” to change it.»");
+    expect(all("c_aliases")).toContain("«Only editors change what this canvas shows»");
+    expect(all("c_self")).toContain("«Each Customer belongs to zero or one Customer as Referrer.»");
+    expect(all("direct")).toContain("«varchar(120) fits string(120).»");
+    expect(all("m_foureyes")).toContain("Four mappings still wait for Sam.");
     for (const t of HELP_TOPICS) expect(all(t.id), t.id).not.toMatch(/\[CC:|\[seed:|Copy of|If not found|send a proposal|An organization's owner or admin/);
   });
 });
@@ -98,9 +109,9 @@ describe("Open in example", () => {
   // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(30);
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(41);
     const hrefs = HELP_TOPICS.map((t) => places[t.id]!.href);
-    expect(new Set(hrefs).size, "no two topics share a place").toBe(30);
+    expect(new Set(hrefs).size, "no two topics share a place").toBe(41);
     expect(Object.fromEntries(HELP_TOPICS.map((t) => [t.id, places[t.id]!.where]))).toEqual(PLACE_WORDS);
     expect(places[EXAMPLE_OVERVIEW_PLACE]).toEqual({ href: expect.stringContaining(exampleId("canvas:overview")), where: "on its overview" });
   });
@@ -110,6 +121,8 @@ describe("Open in example", () => {
     expect(places.a_orgs!.href).toBe(`/w/${EXAMPLE_IDS.workspace}`);
     expect(places.m_infodoc!.href).toBe(`/w/${EXAMPLE_IDS.workspace}?tab=docs`);
     expect(places.m_baselines!.href).toBe(`/w/${EXAMPLE_IDS.workspace}?tab=baselines`);
+    // slice 51 (C11): the workspace's conventions
+    expect(places.c_conventions!.href).toBe(`/w/${EXAMPLE_IDS.workspace}?tab=conventions`);
     expect(places.a_projects!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:a")}`);
     expect(places.m_infocube!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:g")}`);
     expect(places.m_dv2!.href).toContain(`?card=source:${exampleId("table:customer")}`);
@@ -172,8 +185,19 @@ const PLACE_WORDS: Record<string, string> = {
   b_class: "on the canvas Topic: Classifications, with the column CUSTOMER.CUST_NO selected",
   b_notes: "on the canvas Topic: Notes, with the column RENTAL.STATUS_CD selected",
   b_dvread: "on the canvas Topic: Data Vault reading, with the table RENTAL selected",
-  calc: "on the canvas Topic: Calculated attribute, with Rental.duration_min selected",
+  c_concepts: "on the canvas Topic: Concepts, with Customer selected",
+  c_entities: "on the canvas Topic: Entities and stereotypes, with Customer selected",
+  c_attrs: "on the canvas Topic: Attributes, with Customer.email selected",
   keys: "on the canvas Topic: Keys and copies, with Bike.model_code selected",
+  c_copy: "on the canvas Topic: Copy and paste, with City Mobility Report.station_code selected",
+  calc: "on the canvas Topic: Calculated attribute, with Rental.duration_min selected",
+  c_aliases: "on the canvas Topic: Aliases, with Customer selected",
+  c_rels: "on the canvas Topic: Relationships, with the relationship Customer rents Rental selected",
+  c_roles: "on the canvas Topic: Roles, with the relationship Start station selected",
+  c_self: "on the canvas Topic: Self relationship, with the relationship Referrer selected",
+  c_context: "on the canvas Topic: Context entity, with Weather selected",
+  c_informative: "on the canvas Topic: Informative entity, with City Mobility Report selected",
+  c_conventions: "on its Metadata conventions tab",
   direct: "on the canvas Topic: Direct copy, with CUSTOMER.EMAIL → Customer.email selected",
   transform: "on the canvas Topic: Transformation, with RENTAL.STATUS_CD → Rental.status selected",
   inputs: "on the canvas Topic: Several inputs, with the mapping into Dim Customer.full_name selected",

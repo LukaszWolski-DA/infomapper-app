@@ -17,7 +17,8 @@ test("S50-03: the systems' imports and changes to resolve, read-only", async ({ 
 
   await page.goto(SOURCES_CANVAS(`?system=${SOURCES.system("BOOKING")}`));
   const system = page.getByTestId("panel-source-system");
-  await expect(system.getByTestId("system-counts")).toHaveText("4 tables, 29 columns, 26 mapped, 1 missing from source");
+  // slice 51: 27 mapped since REFERRED_BY feeds Customer.referred_by
+  await expect(system.getByTestId("system-counts")).toHaveText("4 tables, 29 columns, 27 mapped, 1 missing from source");
   await expect(system.getByTestId("change-card")).toHaveCount(2);
   await expect(system.getByTestId("change-title")).toHaveText(["New column to decide", "Column left the source"]);
   await expect(system.getByTestId("change-detail")).toHaveText(["New in the source, int.", "Not in the file. Was varchar(30)."]);
@@ -47,7 +48,10 @@ test("S50-03: the systems' imports and changes to resolve, read-only", async ({ 
   await page.goto(SOURCES_CANVAS(`?card=source:${SOURCES.table("DAILY_WEATHER")}`));
   await expect(table).toContainText("Source file (csv) of");
   await expect(table.getByTestId("list-table-columns")).toContainText("not needed");
-  await expect(table).toContainText("This table does not feed any entity yet.");
+  // slice 51: Weather reads six of its columns, City Mobility Report.rainy_days three
+  await expect(table.getByText("Weather", { exact: true })).toBeVisible();
+  await expect(table.getByText("6 mappings", { exact: true })).toBeVisible();
+  await expect(table.getByText("City Mobility Report", { exact: true })).toBeVisible();
   await page.goto(SOURCES_CANVAS(`?card=source:${SOURCES.table("RENTAL")}`));
   await expect(table.getByTestId("source-table-facts")).toHaveText("912,400 rows · From the source: One row per rental, written when the bike is taken.");
   await expect(table.getByTestId("input-source-note")).toHaveValue("Loaded every night at 02:00 from the booking app's replica; rentals still running have END_TS empty.");

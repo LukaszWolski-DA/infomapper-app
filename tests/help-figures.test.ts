@@ -5,13 +5,14 @@ import { describe, expect, it } from "vitest";
 import { FIGURE_TOPICS, exampleSnapshot, hasHelpFigure, helpFigure, helpFigureDrawing } from "@/compose/help-figures";
 import { helpPlace } from "@/data/example/places";
 import { EXAMPLE_IDS } from "@/data/example/ids";
+import { EXAMPLE_TWO_ROW_CANVASES } from "@/data/example/seed";
 import { HELP_TOPICS } from "@/domain/help/topics";
 
 const canvasOfPlace = (href: string) => /\/c\/([^/?]+)/.exec(href)![1]!;
 
 describe("the help's figures", () => {
-  it("are the sixteen term topics' (slice 50: chapter B's six), and no guide's or module's", () => {
-    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(16);
+  it("are the 26 term topics' (slice 50: chapter B's six; slice 51: chapter C's ten), and no guide's or module's", () => {
+    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(26);
     for (const t of HELP_TOPICS) expect(hasHelpFigure(t.id)).toBe(t.kind === "term");
   });
 
@@ -27,8 +28,11 @@ describe("the help's figures", () => {
       expect(drawing.content.cards.map((c) => c.id).sort(), topic.id).toEqual(items.map((i) => i.id).sort());
       // each card under its object's name, on the canvas's own row: one row, left to right (H3.1), so a landscape figure;
       // Topic: Source systems in two rows of four, the one exception (Łukasz, 11 December 2026: `EXAMPLE_TWO_ROW_CANVASES`)
-      const names = new Map([...snapshot.model.entities, ...snapshot.model.sourceTables].map((x) => [x.id, x.name]));
-      const twoRows = canvasId === EXAMPLE_IDS.canvas("sources");
+      // Topic: Aliases shows the entities' aliases (slice 51, C5), as the canvas does
+      const aliases = canvasId === EXAMPLE_IDS.canvas("aliases");
+      const names = new Map([...snapshot.model.entities.map((e) => [e.id, (aliases && e.alias) || e.name] as const), ...snapshot.model.sourceTables.map((t) => [t.id, t.name] as const)]);
+      // the two-row exceptions (Łukasz, 11 December 2026): Topic: Source systems (no term's) and Topic: Informative entity
+      const twoRows = Object.keys(EXAMPLE_TWO_ROW_CANVASES).some((k) => canvasId === EXAMPLE_IDS.canvas(k as keyof typeof EXAMPLE_TWO_ROW_CANVASES));
       const readingOrder = [...items].sort((a, b) => (twoRows ? a.y - b.y : 0) || a.x - b.x);
       const drawnNames = drawing.content.cards.map((c) => c.name);
       const expected = readingOrder.map((i) => names.get((i.entity_id ?? i.source_table_id)!));
