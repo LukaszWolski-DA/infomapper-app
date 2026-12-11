@@ -19,7 +19,7 @@ export const DRAWER_WIDTH = 560
 export const DRAWER_ROOM = "min-[1100px]:w-auto min-[1100px]:mr-[560px] min-[1100px]:ml-[max(0px,calc((100%_-_1660px)/2))]"
 
 /** A section's heading inside the drawer: small capitals, the third ink. */
-export const DRAWER_HEADING = "m-0 mb-1.5 flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[.05em] text-im-ink-3"
+export const DRAWER_HEADING = "m-0 mb-1.5 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[.05em] text-im-ink-3"
 
 /** A connected item: a full-width row with its name and a short note at the right end (the prototype's `.pf-rel`). */
 export const DRAWER_LINK =
@@ -42,13 +42,13 @@ export const DRAWER_INLINE_LINK =
  */
 export const LINEAGE_LAYER = "grid grid-cols-[124px_minmax(0,1fr)] items-start gap-2 max-[600px]:grid-cols-[minmax(0,1fr)] max-[600px]:gap-1"
 /** A layer's name (`.pf-lay .lh`), its count in `<b>`. */
-export const LINEAGE_LAYER_NAME = "pt-1 text-[11.5px] text-im-ink-3 [&_b]:font-semibold [&_b]:text-im-ink-2"
+export const LINEAGE_LAYER_NAME = "pt-1 text-[12px] text-im-ink-3 [&_b]:font-semibold [&_b]:text-im-ink-2"
 /** The ↓ between two Lineage layers (`.pf-arr`), under the nodes' column. */
 export const LINEAGE_ARROW = "pl-[140px] text-xs leading-[14px] text-im-ink-3 max-[600px]:pl-2"
 /** "+{n} more" after a layer's first nodes (`.pf-more`): not a button. */
-export const LINEAGE_MORE = "self-center text-[11.5px] text-im-ink-3"
+export const LINEAGE_MORE = "self-center text-[12px] text-im-ink-3"
 /** "DQ rule" before a data quality rule's name (`.pf-dq`). */
-export const LINEAGE_DQ = "rounded-[3px] bg-im-warn-soft px-1 font-sans text-[10.5px] font-medium text-im-warn"
+export const LINEAGE_DQ = "rounded-[3px] bg-im-warn-soft px-1 font-sans text-[12px] font-medium text-im-warn"
 
 /**
  * A node of Lineage or Impact (`.pf-node`): a source's in mono with the physical edge, a model object's with the logical
@@ -60,7 +60,7 @@ export const lineageNodeVariants = cva(
   {
     variants: {
       look: {
-        physical: "border-[color-mix(in_srgb,var(--im-physical)_40%,var(--im-line))] font-mono text-[11.5px]",
+        physical: "border-[color-mix(in_srgb,var(--im-physical)_40%,var(--im-line))] font-mono text-[12px]",
         logical: "border-[color-mix(in_srgb,var(--im-logical)_40%,var(--im-line))]",
         req: "border-[color-mix(in_srgb,var(--im-req)_40%,var(--im-line))]",
         context: "border-dashed border-im-line text-im-ink-2",

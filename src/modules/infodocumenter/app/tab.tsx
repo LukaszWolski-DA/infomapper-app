@@ -60,7 +60,7 @@ export function DocumentationTab({
       className="mb-2 flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-im-surface px-3.5 py-2.5 shadow-[0_0_0_1px_var(--im-line)]"
     >
       <div className="min-w-0">
-        <Link href={documentHref(workspaceId, d.id)} className="font-semibold text-im-ink hover:underline" data-testid="link-document-name">
+        <Link href={documentHref(workspaceId, d.id)} className="inline-flex min-h-target items-center font-semibold text-im-ink hover:underline" data-testid="link-document-name">
           {d.name}
         </Link>
         <div className="text-[12px] text-im-ink-3" data-testid="text-document-meta">

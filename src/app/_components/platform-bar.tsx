@@ -62,7 +62,7 @@ function AccountMenu({ user }: { user: PlatformUser }) {
         title={user.name}
         className="inline-flex h-control-bar flex-none items-center gap-1.5 rounded-full bg-im-hover py-0 pl-[3px] pr-2 text-im-ink-2 outline-none hover:text-im-ink hover:shadow-[0_0_0_1px_var(--im-line)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-im-logical"
       >
-        <span className="grid size-6 place-items-center rounded-full bg-im-logical text-[11px] font-semibold text-white">{initials}</span>
+        <span className="grid size-6 place-items-center rounded-full bg-im-logical text-[12px] font-semibold text-white">{initials}</span>
         <span className="whitespace-nowrap text-xs font-medium max-[601px]:hidden">{user.name}</span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className={cn("min-w-[230px] max-w-[300px]", MENU_CONTENT)} data-testid="menu-account">

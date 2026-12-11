@@ -126,7 +126,7 @@ function FacetChip({ facet, onToggle, onClear }: { facet: FacetView; onToggle: (
             ) : (
               groups.map(([group, options]) => (
                 <div key={group ?? "-"}>
-                  {group && <div className="pt-1.5 text-[11.5px] text-im-ink-3">{group}</div>}
+                  {group && <div className="pt-1.5 text-[12px] text-im-ink-3">{group}</div>}
                   {options.map((o) => (
                     <Check
                       key={o.token}

@@ -60,7 +60,7 @@ export function SortHeader({ label, direction, onSort, testId, column }: { label
         title="Sort by this column"
         onClick={onSort}
         className={cn(
-          "flex min-h-target w-full items-center gap-1 whitespace-nowrap px-2.5 py-1.5 text-left text-[11.5px] font-medium text-im-ink-3 outline-none hover:text-im-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-im-logical",
+          "flex min-h-target w-full items-center gap-1 whitespace-nowrap px-2.5 py-1.5 text-left text-[12px] font-medium text-im-ink-3 outline-none hover:text-im-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-im-logical",
           direction && "text-im-ink",
         )}
       >

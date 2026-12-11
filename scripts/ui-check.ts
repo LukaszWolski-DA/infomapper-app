@@ -998,7 +998,9 @@ interface SmallText {
   text: string;
 }
 const SMALL_TEXT = String.raw`(() => {
-  const EXEMPT = ".react-flow__viewport, .pagedjs_pages, .dpages, [data-testid=document-host], [data-testid=document-quick-box]";
+  // D-102's two named exceptions are left out too (fix/12px-panel-and-catalog): the drag grip "⋮⋮" ([data-grip]) and
+  // React Flow's attribution link
+  const EXEMPT = ".react-flow__viewport, .pagedjs_pages, .dpages, [data-testid=document-host], [data-testid=document-quick-box], .react-flow__attribution, [data-grip]";
   const out = [];
   const seen = new Set();
   const modals = [...document.querySelectorAll('[aria-modal="true"], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')];

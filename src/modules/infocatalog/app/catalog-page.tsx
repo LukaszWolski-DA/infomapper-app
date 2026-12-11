@@ -801,7 +801,7 @@ function Results({ view, current, onOpen, exportButtons }: { view: CatalogView; 
         {exportButtons}
       </div>
       <div role="table" aria-label="Results" data-testid="table-catalog-results" className="flex flex-col">
-        <div role="row" className={cn("grid items-baseline gap-x-4 border-b border-im-line px-2.5 py-1.5 text-[11.5px] text-im-ink-3 max-[900px]:hidden", cols)}>
+        <div role="row" className={cn("grid items-baseline gap-x-4 border-b border-im-line px-2.5 py-1.5 text-[12px] text-im-ink-3 max-[900px]:hidden", cols)}>
           <span role="columnheader">Item</span>
           <span role="columnheader">Kind</span>
           <span role="columnheader">Details</span>
@@ -855,7 +855,7 @@ function Row({ row, cols, many, current, onOpen }: { row: CatalogRowView; cols: 
           </small>
         )}
       </span>
-      <span role="cell" data-testid="text-result-kind" className="text-[11px] uppercase tracking-[.05em] text-im-ink-3">
+      <span role="cell" data-testid="text-result-kind" className="text-[12px] uppercase tracking-[.05em] text-im-ink-3">
         {row.kindLabel}
       </span>
       <span role="cell" data-testid="cell-result-details" className="min-w-0 text-[12.5px] text-im-ink-2 [overflow-wrap:anywhere]">
