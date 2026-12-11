@@ -241,6 +241,7 @@ If these disagree, stop and ask. Do not resolve a conflict silently.
   `main` except `dev`, in a release (The slice cycle, 8). A hotfix path into `main` comes with production (slice D).
 - **Done means:** the PRD’s acceptance tests pass, `npm run lint`, `npm run typecheck` and `npm test` pass, the full
   run (Testing, "Test runs") passes, and you have described anything you assumed.
+  A report's "typecheck passes" means `npm run typecheck` on the whole project, never a narrower tsc call.
 - Help goes with development (Definition of Done)
   A slice that changes what a user sees or does updates the help in the same pull request:
   - a new feature or term: its help topic, its "?" and its place in the example's seed;

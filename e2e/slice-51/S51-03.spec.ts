@@ -14,7 +14,7 @@ test("S51-03: the logical model's additions, read-only", async ({ page }) => {
   const kind = (p = entity) => p.locator("[data-kind-line]");
 
   // one entity of each stereotype
-  for (const [name, stereotype] of [["Customer", "Object"], ["Rental", "Link"], ["Bike Model", "Dictionary"], ["Weather", "Context"], ["City Mobility Report", "Informative"]]) {
+  for (const [name, stereotype] of [["Customer", "Object"], ["Rental", "Link"], ["Bike Model", "Dictionary"], ["Weather", "Context"], ["City Mobility Report", "Informative"]] as const) {
     await page.goto(learnC("Entities and stereotypes", `?entity=${MODEL.entity(name)}`));
     await expect(kind(), name).toContainText(`Entity · ${stereotype}`);
   }
