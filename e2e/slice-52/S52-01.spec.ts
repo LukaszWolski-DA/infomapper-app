@@ -18,7 +18,8 @@ test("S52-01: chapter D's five topics, each with a term's sections, the app's wo
   await expect(page.getByTestId("help-soon").first()).toContainText("Help 4");
   const chapterD = HELP_TOPICS.filter((t) => t.chapter === "D").map((t) => t.title);
   expect(chapterD).toEqual(["Direct copy", "Transformation", "A combined mapping at the logical level", "Several inputs", "Statuses", "The type check", "An approved mapping sent back to review", "Notes on a mapping", "Four-eyes approval"]);
-  await expect(page.locator("[data-testid=help-chapter][data-chapter=D] [data-testid=help-topic]")).toHaveText(chapterD);
+  // a title is followed by its mark (Several inputs: "InfoCube")
+  await expect(page.locator("[data-testid=help-chapter][data-chapter=D] [data-testid=help-topic]")).toHaveText(chapterD.map((t) => new RegExp(`^${t}`)));
 
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();
   for (const id of D_TOPICS) {

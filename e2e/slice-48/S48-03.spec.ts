@@ -71,7 +71,8 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   expect(await sections()).toEqual(["What it is for", "How to use it", "In the example", "Rules the app applies", "Common mistakes", "Related topics"]);
   await expect(page.getByTestId("help-example")).toContainText("CUSTOMER.PHONE → Customer.phone selected: In review, waiting for Sam's check.");
   // a related topic opens its page; one still to come is greyed with its help slice
-  await expect(page.getByTestId("help-related-soon").filter({ hasText: "Statuses" })).toContainText("Help 2");
+  // slice 52: Statuses is a link now; Roles is still to come
+  await expect(page.getByTestId("help-related-soon").filter({ hasText: "Roles" })).toContainText("Help 5");
   await page.getByTestId("help-related-topic").filter({ hasText: "Transformation" }).click();
   await expect(help(page)).toHaveAttribute("data-topic", "transform");
   await topic(page, "m_foureyes").click();
