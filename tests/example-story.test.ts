@@ -116,6 +116,28 @@ describe("the example's sources (slice 50)", () => {
     expect(lk.created_at < "2026-12-08T12:00:00.000Z").toBe(true);
   });
 
+  // fix/help-2a-canvases (Łukasz's option (a), 11 December 2026): every term topic a canvas of its own, only its cards
+  it("gives Learn: B Sources a canvas per topic, each with only its topic's cards, all from before the sign-off", () => {
+    const project = db.project_canvas.filter((l) => l.project_id === EXAMPLE_IDS.project("b")).sort((a, b) => a.sort_order - b.sort_order);
+    const nameOf = (i: { entity_id: string | null; source_table_id: string | null }) =>
+      i.source_table_id ? db.source_table.find((t) => t.id === i.source_table_id)!.name : `${db.entity.find((e) => e.id === i.entity_id)!.name} (logical)`;
+    const canvases = project.map((l) => {
+      const canvas = db.canvas.find((c) => c.id === l.canvas_id)!;
+      const items = live(db.canvas_item).filter((i) => i.canvas_id === canvas.id).sort((a, b) => a.y - b.y || a.x - b.x);
+      expect([canvas.created_at, ...items.map((i) => i.created_at)].every((at) => at < "2026-12-08T12:00:00.000Z"), canvas.name).toBe(true);
+      return [canvas.name, items.map(nameOf)];
+    });
+    expect(canvases).toEqual([
+      ["Topic: Source systems", ["CUSTOMER", "STATION", "RENTAL", "CODE", "BIKE", "BIKE_MODEL", "DAILY_WEATHER", "STATION_STATUS"]],
+      ["Topic: Re-import", ["BIKE", "Bike (logical)"]],
+      ["Topic: Column states", ["CUSTOMER", "BIKE", "DAILY_WEATHER"]],
+      ["Topic: Source relationships", ["CUSTOMER", "STATION", "RENTAL", "Rental (logical)"]],
+      ["Topic: Classifications", ["CUSTOMER", "STATION_STATUS"]],
+      ["Topic: Notes", ["RENTAL"]],
+      ["Topic: Data Vault reading", ["RENTAL", "BIKE", "STATION_STATUS"]],
+    ]);
+  });
+
   it("holds 8 December's tables and columns exactly as the engine imports each system's file into an empty workspace", () => {
     const workspace = db.workspace.find((w) => w.id === EXAMPLE_IDS.workspace) as Workspace;
     const member = db.workspace_member.find((m) => m.user_id === alex.id)!;

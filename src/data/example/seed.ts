@@ -205,7 +205,7 @@ const REQUIREMENTS: { key: string; kind: RequirementKind; name: string; descript
 /** The projects (H5.7) with their canvases in tab order. */
 const PROJECTS: [key: ExampleProject, name: string, description: string, canvases: ExampleCanvas[]][] = [
   ["a", "Learn: A Getting started", "The small core: two sources, five entities and the Rental star.", ["overview"]],
-  ["b", "Learn: B Sources", "Four source systems, their imports and re-imports, and what is left to resolve.", ["sources", "reimport"]],
+  ["b", "Learn: B Sources", "Four source systems, their imports and re-imports, and what is left to resolve.", ["sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading"]],
   ["c", "Learn: C The logical model", "Keys, foreign key copies and calculated attributes.", ["keys", "calc"]],
   ["d", "Learn: D Mappings", "Direct copies, transformations and several inputs.", ["direct", "transform", "inputs"]],
   ["g", "Learn: G InfoCube", "The Rental star: grain, measures, history, roles and the unknown member.", ["fact", "measures", "scd", "roles", "unknown"]],
@@ -218,12 +218,18 @@ const PROJECTS: [key: ExampleProject, name: string, description: string, canvase
 export const EXAMPLE_CANVAS_LAYOUT: Record<ExampleCanvas, { name: string; entities?: Record<string, [number, number]>; tables?: Record<string, [number, number]>; requirements?: Record<string, [number, number]> }> = {
   overview: { name: "Overview: logical model", entities: { bikemodel: [40, 40], bike: [420, 40], rental: [800, 40], customer: [1180, 40], station: [1560, 40] }, requirements: { "BR-3": [1560, 300] } },
   // slice 50: one card per table of the four systems, in two rows of four (`EXAMPLE_TWO_ROW_CANVASES`): BOOKING's four,
-  // then FLEET's two, WEATHER's and DOCK_FEED's; the re-imported tables with the logical Rental last (D-T2)
+  // then FLEET's two, WEATHER's and DOCK_FEED's. Every term topic of chapter B has a canvas of its own (fix/help-2a-canvases,
+  // Łukasz's option (a)), holding only what its topic is about: its figure is that canvas.
   sources: {
     name: "Topic: Source systems",
     tables: { customer: [40, 40], station: [420, 40], rental: [800, 40], code: [1180, 40], bike: [40, 480], bikemodel: [420, 480], daily_weather: [800, 480], station_status: [1180, 480] },
   },
-  reimport: { name: "Topic: Re-import", tables: { customer: [40, 40], station: [420, 40], bike: [800, 40], rental: [1180, 40] }, entities: { rental: [1560, 40] } },
+  reimport: { name: "Topic: Re-import", tables: { bike: [40, 40] }, entities: { bike: [420, 40] } },
+  states: { name: "Topic: Column states", tables: { customer: [40, 40], bike: [420, 40], daily_weather: [800, 40] } },
+  relationships: { name: "Topic: Source relationships", tables: { customer: [40, 40], station: [420, 40], rental: [800, 40] }, entities: { rental: [1180, 40] } },
+  classifications: { name: "Topic: Classifications", tables: { customer: [40, 40], station_status: [420, 40] } },
+  notes: { name: "Topic: Notes", tables: { rental: [40, 40] } },
+  dvreading: { name: "Topic: Data Vault reading", tables: { rental: [40, 40], bike: [420, 40], station_status: [800, 40] } },
   direct: { name: "Topic: Direct copy", entities: { customer: [440, 40] }, tables: { customer: [40, 40] } },
   transform: { name: "Topic: Transformation", entities: { rental: [800, 40] }, tables: { code: [40, 40], rental: [420, 40] } },
   inputs: { name: "Topic: Several inputs", entities: { customer: [40, 40] } },

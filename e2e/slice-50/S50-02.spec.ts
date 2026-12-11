@@ -14,11 +14,11 @@ const SHOWN: Record<string, [canvas: string, panel: string | null, name: string 
   b_systems: ["Topic: Source systems", null, null],
   b_import: ["Topic: Source systems", "panel-source-system", "BOOKING"],
   b_changes: ["Topic: Re-import", "panel-source-system", "FLEET"],
-  b_states: ["Topic: Re-import", "panel-source-table", "CUSTOMER"],
-  b_rels: ["Topic: Re-import", "panel-source-table", "RENTAL"],
-  b_class: ["Topic: Re-import", "panel-source-column", "CUST_NO"],
-  b_notes: ["Topic: Re-import", "panel-source-column", "STATUS_CD"],
-  b_dvread: ["Topic: Source systems", "panel-source-table", "RENTAL"],
+  b_states: ["Topic: Column states", "panel-source-table", "CUSTOMER"],
+  b_rels: ["Topic: Source relationships", "panel-source-table", "RENTAL"],
+  b_class: ["Topic: Classifications", "panel-source-column", "CUST_NO"],
+  b_notes: ["Topic: Notes", "panel-source-column", "STATUS_CD"],
+  b_dvread: ["Topic: Data Vault reading", "panel-source-table", "RENTAL"],
 };
 
 test("S50-02: Open in example goes to each B topic's own place, in the one example window", async ({ page }) => {
