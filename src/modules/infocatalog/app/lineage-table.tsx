@@ -235,12 +235,12 @@ function Cell({ cell, column, cellRef: ref, current, onOpen }: { cell: TableCell
   const body = (
     <>
       <span className="inline-flex max-w-full items-baseline gap-1">
-        {cell.dq && <span className="flex-none rounded-[3px] bg-im-warn-soft px-1 text-[10.5px] font-medium text-im-warn">DQ</span>}
+        {cell.dq && <span className="flex-none rounded-[3px] bg-im-warn-soft px-1 text-[12px] font-medium text-im-warn">DQ</span>}
         <span data-testid="text-lineage-cell" className={cn("min-w-0", cell.m && "font-mono text-[12px]", cell.mu && "text-im-ink-3")}>
           <BreakAt text={cell.t} />
         </span>
       </span>
-      {cell.s && <small className="block text-[11.5px] text-im-ink-3">
+      {cell.s && <small className="block text-[12px] text-im-ink-3">
           <BreakAt text={cell.s} />
         </small>}
       {cell.mk && cell.mk.length > 0 && (
@@ -254,12 +254,12 @@ function Cell({ cell, column, cellRef: ref, current, onOpen }: { cell: TableCell
       )}
       {/* slice 45 (S45-04): Show's Tags and Owner and steward */}
       {cell.tg && cell.tg.length > 0 && (
-        <span data-testid="text-lineage-tags" className="mt-0.5 block text-[11.5px] text-im-ink-3 [overflow-wrap:anywhere]">
+        <span data-testid="text-lineage-tags" className="mt-0.5 block text-[12px] text-im-ink-3 [overflow-wrap:anywhere]">
           {cell.tg.map((t) => `#${t}`).join(" ")}
         </span>
       )}
       {cell.pp && (
-        <span data-testid="text-lineage-people" className="mt-0.5 block text-[11.5px] text-im-ink-3 [overflow-wrap:anywhere]">
+        <span data-testid="text-lineage-people" className="mt-0.5 block text-[12px] text-im-ink-3 [overflow-wrap:anywhere]">
           {cell.pp}
         </span>
       )}

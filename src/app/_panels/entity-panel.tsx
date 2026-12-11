@@ -219,7 +219,7 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
                   }}
                   onDragEnd={() => setOrder({ dragging: null, over: null })}
                 >
-                  <span className="w-3 flex-none text-[11px] tracking-[-2px] text-im-ink-3" aria-hidden>
+                  <span className="w-3 flex-none text-[11px] tracking-[-2px] text-im-ink-3" aria-hidden data-grip>
                     ⋮⋮
                   </span>
                   {/* slice 38 (S38-05): the name wins, the physical names shorten, their full text in the title */}

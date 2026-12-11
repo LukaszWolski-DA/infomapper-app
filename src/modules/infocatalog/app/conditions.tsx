@@ -188,7 +188,7 @@ export function QueryLine({ query, onCopy }: { query: string; onCopy: () => void
   if (!query) return null;
   return (
     <div data-testid="line-catalog-query" className="flex min-w-0 items-center gap-2 pt-2 text-[12px] max-[700px]:flex-wrap">
-      <span className="flex-none text-[11px] font-medium uppercase tracking-[.05em] text-im-ink-3">Query</span>
+      <span className="flex-none text-[12px] font-medium uppercase tracking-[.05em] text-im-ink-3">Query</span>
       <code data-testid="text-catalog-query" title={query} className="min-w-0 flex-1 truncate font-mono text-im-ink-2 max-[700px]:basis-full max-[700px]:whitespace-normal max-[700px]:[overflow-wrap:anywhere]">
         {query}
       </code>

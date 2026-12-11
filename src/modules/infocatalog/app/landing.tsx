@@ -91,7 +91,7 @@ function Tile(p: {
         <div>
           <h2 className="m-0 text-[17px] font-semibold">
             {p.name}
-            {p.isNew && <span className="ml-1.5 rounded-sm bg-im-map-soft px-1.5 py-0.5 align-middle text-[11px] font-semibold uppercase tracking-[.04em] text-im-map">New</span>}
+            {p.isNew && <span className="ml-1.5 rounded-sm bg-im-map-soft px-1.5 py-0.5 align-middle text-[12px] font-semibold uppercase tracking-[.04em] text-im-map">New</span>}
             {p.help && <HelpTerm term={p.help} label={p.name} className="ml-1" />}
           </h2>
           <div className="text-xs text-im-ink-3">{p.tag}</div>

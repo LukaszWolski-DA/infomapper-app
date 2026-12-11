@@ -38,6 +38,7 @@ import {
 import { buttonVariants } from "@/ui/components/button";
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { inputVariants } from "@/ui/components/input";
+import { CHECK_LABEL } from "@/ui/components/check";
 import { useToast } from "@/ui/components/toast";
 import { cn } from "@/ui/lib/utils";
 import { DeleteConceptDialog } from "./delete-concept-dialog";
@@ -709,12 +710,13 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
           className={cn(inputVariants(), "pl-[30px]")}
         />
       </div>
-      <label className="mx-3 mb-1.5 flex items-center gap-2 text-xs text-im-ink-2">
+      {/* fix/12px-panel-and-catalog: each check box's row is its 24 px target (D-102, CHECK_LABEL) */}
+      <label className={cn(CHECK_LABEL, "mx-3 mb-0.5 text-xs text-im-ink-2")}>
         <input type="checkbox" checked={projectOnly} onChange={(e) => onProjectOnly(e.target.checked)} data-testid="check-project-only" />
         Only what this project uses
       </label>
       <div className="mb-1 ml-3 mr-2 flex items-center gap-1">
-        <label className="flex items-center gap-2 text-xs text-im-ink-2">
+        <label className={cn(CHECK_LABEL, "text-xs text-im-ink-2")}>
           <input type="checkbox" checked={canvasOnly} onChange={(e) => onCanvasOnly(e.target.checked)} data-testid="check-canvas-only" />
           Only on this canvas
         </label>

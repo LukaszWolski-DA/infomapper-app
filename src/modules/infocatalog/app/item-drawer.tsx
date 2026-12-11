@@ -146,7 +146,7 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
           </IconButton>
         )}
       </div>
-      <span data-testid="text-drawer-kind" className="text-[11px] font-semibold uppercase tracking-[.05em] text-im-ink-3">
+      <span data-testid="text-drawer-kind" className="text-[12px] font-semibold uppercase tracking-[.05em] text-im-ink-3">
         {item.kindLabel}
       </span>
       <h2 data-testid="text-drawer-name" className="m-0 mb-0.5 mt-1.5 text-[18px] font-semibold leading-snug [overflow-wrap:anywhere] [text-wrap:balance]">
@@ -372,7 +372,7 @@ function Layer({ layer, item, onOpen, go, onTable }: { layer: LineageLayer; item
         ))}
         {layer.more > 0 &&
           (onTable && opensTable(layer.key) ? (
-            <button type="button" data-testid="text-lineage-more" title={OPEN_AS_TABLE} className={cn(lineageNodeVariants({ look: "context", opens: true }), "text-[11.5px]")} onClick={() => onTable(layer.key)}>
+            <button type="button" data-testid="text-lineage-more" title={OPEN_AS_TABLE} className={cn(lineageNodeVariants({ look: "context", opens: true }), "text-[12px]")} onClick={() => onTable(layer.key)}>
               +{layer.more.toLocaleString("en")} more
             </button>
           ) : (
