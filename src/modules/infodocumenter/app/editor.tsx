@@ -90,6 +90,8 @@ export interface EditorSectionType {
 
 export const EDITOR_TEXTS = {
   archived: "This workspace is archived, so documents are read-only.",
+  /** Fix/help-1-content (B8): the help's example (AD-46). */
+  example: "The help's example is the same for everyone and read-only: open, preview and print its document.",
   sharedReadOnly: "A shared document is changed by modelers, admins and owners. Duplicate it to make your own copy.",
   privateReadOnly: "Only its author changes a private document.",
   duplicate: "Duplicate as my document",
@@ -143,6 +145,8 @@ export interface EditorProps {
   types: EditorSectionType[];
   rights: { edit: boolean; share: boolean; unshare: boolean; delete: boolean; duplicate: boolean };
   archived: boolean;
+  /** Fix/help-1-content (B8): the help's example: read-only for everyone, its panels' widths not remembered (AD-46). */
+  example?: boolean;
   author: string;
   /** Whether the author is still a member (F17 a: otherwise the document stays shared). */
   authorMember: boolean;
@@ -184,11 +188,11 @@ const readMode = (): PreviewMode => {
 export const TYPING_PAUSE_MS = 500;
 
 export function DocumentEditor(props: EditorProps) {
-  const { workspaceId, document: doc, types, rights, archived, author, authorMember, date, testHooks, dimensional, workspaceLanguage, userId, panels, server } = props;
+  const { workspaceId, document: doc, types, rights, archived, example = false, author, authorMember, date, testHooks, dimensional, workspaceLanguage, userId, panels, server } = props;
   const minute = useMinute();
   const bodyRef = useRef<HTMLDivElement>(null);
   const rightRef = useRef<HTMLElement>(null);
-  const docPanels = useDocPanels(userId, panels);
+  const docPanels = useDocPanels(userId, panels, !example);
   const { saveRow, run, pending } = useAction();
   const toast = useToast();
   const router = useRouter();
@@ -449,7 +453,7 @@ export function DocumentEditor(props: EditorProps) {
   );
 
   const ready = !!built && built.key === sourceKey;
-  const notice = archived ? EDITOR_TEXTS.archived : ro ? (doc.shared ? EDITOR_TEXTS.sharedReadOnly : EDITOR_TEXTS.privateReadOnly) : null;
+  const notice = example ? EDITOR_TEXTS.example : archived ? EDITOR_TEXTS.archived : ro ? (doc.shared ? EDITOR_TEXTS.sharedReadOnly : EDITOR_TEXTS.privateReadOnly) : null;
   const tabHref = `/w/${workspaceId}?tab=docs`;
   return (
     <div className="grid h-full min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] bg-im-canvas" data-testid="page-document-editor" data-version={doc.version}>

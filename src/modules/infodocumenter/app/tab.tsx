@@ -38,6 +38,7 @@ export function DocumentationTab({
   canCreate,
   canShare,
   hasBaseline = false,
+  everyoneReads = false,
 }: {
   workspaceId: string;
   language: DocLanguage;
@@ -46,6 +47,8 @@ export function DocumentationTab({
   canShare: boolean;
   /** Slice 36: whether the workspace has a live baseline (the sign-off preset is greyed out otherwise). */
   hasBaseline?: boolean;
+  /** Fix/help-1-content (B8): the help's example, where nobody makes a document of their own: no private list. */
+  everyoneReads?: boolean;
 }) {
   const shared = documents.filter((d) => d.shared);
   const mine = documents.filter((d) => !d.shared);
@@ -87,8 +90,12 @@ export function DocumentationTab({
       <div data-testid="list-shared-documents">
         {shared.length ? shared.map(row) : <Empty>{`${TAB_TEXTS.noneShared}${canShare ? ` ${TAB_TEXTS.noneSharedMay}` : ""}`}</Empty>}
       </div>
-      <H3>{TAB_TEXTS.private}</H3>
-      <div data-testid="list-private-documents">{mine.length ? mine.map(row) : <Empty>{TAB_TEXTS.nonePrivate}</Empty>}</div>
+      {!everyoneReads && (
+        <>
+          <H3>{TAB_TEXTS.private}</H3>
+          <div data-testid="list-private-documents">{mine.length ? mine.map(row) : <Empty>{TAB_TEXTS.nonePrivate}</Empty>}</div>
+        </>
+      )}
     </div>
   );
 }

@@ -43,7 +43,7 @@ async function search(input: CatalogState & { panel?: boolean }): Promise<{ ok: 
   // slice 41: every field read as the address reads it, the tab and the table's settings kept
   const state = stateFromInput(input);
   if (!state) return { ok: false };
-  const readable = await catalogReadableFor(session.user.id, session.unlocked);
+  const readable = await catalogReadableFor(session.user.id, session.unlocked, state.org);
   const view = await catalogSearchView(session.user.id, session.unlocked, readable, state, input.panel === true);
   return view ? { ok: true, view } : { ok: false };
 }
@@ -58,7 +58,7 @@ async function item(org: string, ref: string): Promise<{ ok: true; item: Catalog
   // slice 41 (S41-05): a session gone says so, so the details window reloads itself into the sign-in
   if (!session) return { ok: false, signedOut: true };
   if (typeof org !== "string" || typeof ref !== "string") return { ok: false };
-  const readable = await catalogReadableFor(session.user.id, session.unlocked);
+  const readable = await catalogReadableFor(session.user.id, session.unlocked, org);
   const item = await catalogItemView(session.user.id, session.unlocked, readable, org, ref);
   return item ? { ok: true, item } : { ok: false };
 }
@@ -72,7 +72,7 @@ async function table(input: CatalogState): Promise<{ ok: true; view: CatalogTabl
   const session = await getSession();
   const state = session ? stateFromInput(input) : null;
   if (!session || !state) return { ok: false };
-  const readable = await catalogReadableFor(session.user.id, session.unlocked);
+  const readable = await catalogReadableFor(session.user.id, session.unlocked, state.org);
   const view = await catalogTableView(session.user.id, session.unlocked, readable, state);
   return view ? { ok: true, view } : { ok: false };
 }

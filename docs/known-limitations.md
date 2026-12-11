@@ -2333,6 +2333,16 @@ The help's topics, the popovers and the example are in English in every workspac
 A deployment's figures are the ones its build drew from the example's seed: in development they are drawn once per
 server process, so a changed seed shows after a restart.
 
+### In the example's window ‹ › stay on one canvas (fix/help-1-content)
+The details panel's ‹ › (D-103) keep their steps in the browser's storage, and the example's window writes none: there
+they work while the person stays on one canvas, and a page of another canvas (an arrival, a link, another project)
+starts with no step before. Help 1's walk-through for "Search, Back and Forward" says so in the example.
+
+### The example's catalog is reached by its address only (fix/help-1-content)
+The example's catalog opens for everyone signed in, from "Open in example" on the InfoCatalog topic (its address names
+the example's organization); it is never in a person's list of catalogs, the landing zone or "All apps", and its page has
+no way back to the person's own catalogs (the window is the example's).
+
 ## Navigation to the canvas (slice 47, D-98)
 
 ### A reader's opened card closes again on a fresh page

@@ -60,10 +60,13 @@ export interface DocPanelsApi {
   keep: () => void;
 }
 
-export function useDocPanels(userId: string, initial: DocPanels): DocPanelsApi {
+export function useDocPanels(userId: string, initial: DocPanels, remember = true): DocPanelsApi {
   const current = useRef<DocPanels>({ ...initial });
   const [shown, setShown] = useState({ left: initial.left, right: initial.right });
-  const keep = () => writeCookie(userId, current.current);
+  // fix/help-1-content: the help's example window never writes the person's widths (AD-46, as the canvas's side panels)
+  const keep = () => {
+    if (remember) writeCookie(userId, current.current);
+  };
   const toggle = (side: PanelSide) => {
     current.current = { ...current.current, [side]: !current.current[side] };
     setShown({ left: current.current.left, right: current.current.right });

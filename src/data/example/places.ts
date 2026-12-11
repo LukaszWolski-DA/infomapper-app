@@ -1,9 +1,10 @@
-// Where each help topic's "Open in example" goes (slice 48, step 3a): the example's canvas by its key with, for a term, its
-// object selected and centred by slice 47's arrivals (`?map=`, `?ext=cube_mapping:`, `?row=`, `?entity=`, `?rel=`), and
-// the words under the button ("on the canvas …, with … selected"). Read from the committed seed on the server; a key the
+// Where each help topic's "Open in example" goes (slice 48, step 3a; fix/help-1-content, step 4): a canvas of the example
+// with its object selected and centred by slice 47's arrivals (`?map=`, `?ext=cube_mapping:`, `?row=`, `?entity=`,
+// `?rel=`, `?card=source:`) or nothing selected; the workspace home on a tab; a project's home; the example's catalog with
+// an item open. And the words under the button ("on the canvas …, with … selected", "on its Baselines tab", …). Read from the committed seed on the server; a key the
 // seed lacks throws (the help test reads every topic's).
 
-import { HELP_TOPICS, type HelpTopic } from "@/domain/help/topics";
+import { EXAMPLE_OVERVIEW_PLACE, HELP_TOPICS, type HelpTarget, type HelpTopic } from "@/domain/help/topics";
 import seed from "./example-db.json";
 import { EXAMPLE_IDS, exampleId } from "./ids";
 
@@ -25,12 +26,12 @@ const attributeLabel = (id: string) => {
 };
 
 /** The object's id, its arrival parameter and its words. */
-function target(select: NonNullable<HelpTopic["open"]["select"]>): { query: string; words: string } {
+function target(select: HelpTarget): { query: string; words: string } {
   const id = exampleId(select.key);
   switch (select.t) {
     case "map": {
       const m = must(seed.mapping.find((x) => x.id === id), `mapping ${select.key}`);
-      const input = must(seed.mapping_input.find((i) => i.mapping_id === id), `input of ${select.key}`);
+      const input = must(seed.mapping_input.find((i) => i.mapping_id === id && i.sort_order === 0), `input of ${select.key}`);
       const column = must(seed.source_column.find((c) => c.id === input.source_column_id), `column of ${select.key}`);
       const table = must(seed.source_table.find((t) => t.id === column.source_table_id), `table of ${select.key}`);
       return { query: `map=${id}`, words: `${table.name}.${column.name} → ${attributeLabel(m.attribute_id)}` };
@@ -47,24 +48,56 @@ function target(select: NonNullable<HelpTopic["open"]["select"]>): { query: stri
       const r = must(seed.relationship.find((x) => x.id === id), `relationship ${select.key}`);
       return { query: `rel=${id}`, words: `the relationship ${r.from_role ?? r.label}` };
     }
+    case "table": {
+      const t = must(seed.source_table.find((x) => x.id === id), `source table ${select.key}`);
+      return { query: `card=source:${id}`, words: `the table ${t.name}` };
+    }
   }
 }
 
-/** A topic's place: its canvas (in its "Learn: …" project) and its object, if it names one. */
-export function helpPlace(topic: HelpTopic): HelpPlace {
-  const canvasId = exampleId(`canvas:${topic.open.canvas}`);
-  const canvas = must(seed.canvas.find((c) => c.id === canvasId), `canvas ${topic.open.canvas}`);
-  const link = must(seed.project_canvas.find((l) => l.canvas_id === canvasId), `project of the canvas ${topic.open.canvas}`);
-  const path = `/w/${EXAMPLE_IDS.workspace}/p/${link.project_id}/c/${canvasId}`;
-  if (!topic.open.select) {
-    return { href: path, where: topic.open.canvas === "overview" ? "on its overview" : `on the canvas ${canvas.name}` };
-  }
-  const t = target(topic.open.select);
-  return { href: `${path}?${t.query}`, where: `on the canvas ${canvas.name}, with ${t.words} selected` };
+const WS = EXAMPLE_IDS.workspace;
+/** The workspace home's tabs a place may name, with their words. */
+const HOME_TABS = { overview: { query: "", words: "on its workspace home" }, docs: { query: "?tab=docs", words: "on its Documentation tab" }, baselines: { query: "?tab=baselines", words: "on its Baselines tab" } } as const;
+
+/** A canvas's place: its address in its "Learn: …" project, and its name. */
+function canvasPlace(key: string): { path: string; name: string } {
+  const canvasId = exampleId(`canvas:${key}`);
+  const canvas = must(seed.canvas.find((c) => c.id === canvasId), `canvas ${key}`);
+  const link = must(seed.project_canvas.find((l) => l.canvas_id === canvasId), `project of the canvas ${key}`);
+  return { path: `/w/${WS}/p/${link.project_id}/c/${canvasId}`, name: canvas.name };
 }
+
+/** A topic's place: a canvas (with its object, if it names one), the workspace home on a tab, a project's home, the catalog. */
+export function helpPlace(topic: HelpTopic): HelpPlace {
+  const open = topic.open;
+  if ("home" in open) {
+    const tab = HOME_TABS[open.home];
+    return { href: `/w/${WS}${tab.query}`, where: tab.words };
+  }
+  if ("project" in open) {
+    const id = exampleId(`project:${open.project}`);
+    const project = must(seed.project.find((p) => p.id === id), `project ${open.project}`);
+    return { href: `/w/${WS}/p/${id}`, where: `on the project home of ${project.name}` };
+  }
+  if ("catalog" in open) {
+    const id = exampleId(open.catalog.key);
+    const name = entityName(id);
+    const entry = must(seed.catalog_entry.find((e) => e.entity_id === id && e.deleted_at === null), `catalog entry of ${open.catalog.key}`);
+    return { href: `/catalog?org=${EXAMPLE_IDS.organization}&item=${open.catalog.kind}:${entry.workspace_id}:${id}`, where: `in its catalog, with ${name} open` };
+  }
+  const { path, name } = canvasPlace(open.canvas);
+  if (!open.select) return { href: path, where: open.canvas === "overview" ? "on its overview" : `on the canvas ${name}` };
+  const t = target(open.select);
+  return { href: `${path}?${t.query}`, where: `on the canvas ${name}, with ${t.words} selected` };
+}
+
+export { EXAMPLE_OVERVIEW_PLACE };
 
 let places: Readonly<Record<string, HelpPlace>> | null = null;
-/** Every topic's place, by the topic's id (made once). */
+/** Every topic's place, by the topic's id, and the example's overview (`EXAMPLE_OVERVIEW_PLACE`); made once. */
 export function helpPlaces(): Readonly<Record<string, HelpPlace>> {
-  return (places ??= Object.fromEntries(HELP_TOPICS.map((t) => [t.id, helpPlace(t)])));
+  return (places ??= {
+    ...Object.fromEntries(HELP_TOPICS.map((t) => [t.id, helpPlace(t)])),
+    [EXAMPLE_OVERVIEW_PLACE]: { href: canvasPlace("overview").path, where: "on its overview" },
+  });
 }

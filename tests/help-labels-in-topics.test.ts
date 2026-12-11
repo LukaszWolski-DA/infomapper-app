@@ -1,0 +1,61 @@
+// The labels a help topic names (fix/help-1-content, Q7): every `label` mark of every topic is a text the app's source
+// holds (a JSX text, a string or a template's fixed part, outside the help's own files and the tests), so a renamed
+// label fails here before a topic tells the reader to press a button that is gone. A label the app builds at run time
+// (a count, a name in it) is matched by its pattern in `BUILT`, each with where it is built. Messages («…») and code
+// (⟦…⟧) are not checked here: messages are checked by hand in each slice's click-through, code is the example's data.
+
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { helpRuns } from "@/domain/help/inline";
+import { HELP_TOPICS, type HelpTopic } from "@/domain/help/topics";
+
+/** Labels the app builds at run time: the shown label, the fixed text the source holds, and where it is built. */
+const BUILT: readonly { shown: RegExp; source: string; where: string }[] = [
+  { shown: /^Baselines \((n|\d+)\)$/, source: "Baselines (", where: "src/app/w/[workspaceId]/page.tsx" },
+  { shown: /^People \((n|\d+)\)$/, source: "People (", where: "src/app/w/[workspaceId]/page.tsx" },
+  { shown: /^Documentation \((\d+)\)$/, source: "Documentation (", where: "src/modules/infodocumenter/app/tab.tsx (TAB_TEXTS.label)" },
+  { shown: /^Paste attribute “…”$/, source: "Paste attribute “", where: "src/app/_panels/canvas-host.tsx" },
+  { shown: /^Role of Dim Station$/, source: "Role of ", where: "src/app/_panels/relationship-panel.tsx" },
+  { shown: /^Key in Fact Rental$/, source: "Key in ", where: "src/modules/infocube/app/sections.tsx" },
+  { shown: /^Back \(Alt\+←\)$/, source: "Back", where: "src/app/_components/history-nav.tsx (its title with the key)" },
+  { shown: /^Forward \(Alt\+→\)$/, source: "Forward", where: "src/app/_components/history-nav.tsx" },
+];
+
+function sourceText(): string {
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const full = path.join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (/\.(ts|tsx)$/.test(name) && !/\.test\.tsx?$/.test(name) && !full.includes(path.join("src", "domain", "help"))) files.push(full);
+    }
+  };
+  walk(path.resolve("src"));
+  return files.map((f) => readFileSync(f, "utf8")).join("\n");
+}
+
+const labelsOf = (t: HelpTopic): string[] => {
+  const texts = [t.problem, t.callout.text, ...t.how.flatMap((s) => (typeof s === "string" ? [s] : [s.text, ...s.items])), t.exampleIntro ?? "", ...t.walk.flatMap((w) => [w.do, w.see]), ...(t.rules ?? []).flatMap((r) => [r.when, r.what]), ...t.notes.flatMap((n) => [n.title, n.text])];
+  return texts.flatMap((x) => helpRuns(x).filter((r) => r.kind === "label").map((r) => r.text));
+};
+
+describe("the labels the help's topics name", () => {
+  const source = sourceText();
+
+  it("are each in the app's source, or built at run time by a known pattern", () => {
+    const missing: string[] = [];
+    for (const t of HELP_TOPICS) {
+      for (const label of new Set(labelsOf(t))) {
+        const built = BUILT.find((b) => b.shown.test(label));
+        if (built ? !source.includes(built.source) : !source.includes(label)) missing.push(`${t.id}: ${label}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it("reads a label that is gone as missing", () => {
+    expect(source.includes("A button nobody has")).toBe(false);
+    expect(source.includes("Search names and fields")).toBe(true);
+  });
+});

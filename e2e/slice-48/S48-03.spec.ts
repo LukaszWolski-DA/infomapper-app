@@ -8,7 +8,10 @@ import { readFileSync } from "node:fs";
 import { canvasUrl, RETAIL } from "../slice-01a/helpers";
 import { seedId } from "../../src/data/local/seed-model";
 import { signInAs } from "../slice-00/helpers";
+import { hydrated } from "../slice-09/helpers";
 import { E2E_DB } from "../config";
+import { helpPlace } from "../../src/data/example/places";
+import { helpTopic } from "../../src/domain/help/topics";
 import { test, expect, type Page } from "./fixtures";
 import { exampleCanvasUrl } from "./helpers";
 
@@ -47,13 +50,15 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   await expect(soon.first()).toContainText("Help 2");
   await expect(soon.filter({ hasText: "Proposals from InfoCatalog to InfoMapper" })).toContainText("Help 5");
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();
-  expect(await sections()).toEqual(["Why it matters", "How to use it", "In the example"]);
+  // fix/help-1-content: a guide's sections in the richer form (no rules)
+  expect(await sections()).toEqual(["Why it matters", "How to use it", "In the example", "Good to know", "Related topics"]);
+  await expect(page.getByTestId("help-callout")).toContainText("Rule of thumb.");
   await expect(page.getByTestId("help-example-box")).toBeVisible();
 
   await topic(page, "inputs").click();
   await expect(help(page)).toHaveAttribute("data-topic", "inputs");
   await expect(page.getByTestId("help-kicker")).toHaveText("D. Mappings · InfoCube");
-  expect(await sections()).toEqual(["The problem", "How to do it in InfoMapper", "In the example", "Common mistakes"]);
+  expect(await sections()).toEqual(["The problem", "How to do it in InfoMapper", "In the example", "Rules the app applies", "Common mistakes", "Related topics"]);
   await expect(page.getByTestId("help-open-note")).toHaveText(
     "Opens Example – Bike rental in a new window on the canvas Topic: Several inputs, with the mapping into Dim Customer.full_name selected. The example is the same for everyone and read-only; your work here stays as it is.",
   );
@@ -61,8 +66,13 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
 
   await topic(page, "m_foureyes").click();
   await expect(page.getByTestId("help-kicker")).toHaveText("D. Mappings · Module or feature");
-  expect(await sections()).toEqual(["What it is for", "How to use it", "In the example"]);
-  await expect(page.getByTestId("help-example")).toContainText("CUSTOMER.PHONE → Customer.phone is still In review: Sam has not approved it yet.");
+  expect(await sections()).toEqual(["What it is for", "How to use it", "In the example", "Rules the app applies", "Common mistakes", "Related topics"]);
+  await expect(page.getByTestId("help-example")).toContainText("CUSTOMER.PHONE → Customer.phone selected: In review, waiting for Sam's check.");
+  // a related topic opens its page; one still to come is greyed with its help slice
+  await expect(page.getByTestId("help-related-soon").filter({ hasText: "Statuses" })).toContainText("Help 2");
+  await page.getByTestId("help-related-topic").filter({ hasText: "Transformation" }).click();
+  await expect(help(page)).toHaveAttribute("data-topic", "transform");
+  await topic(page, "m_foureyes").click();
   await expect(page.getByTestId("help-figure")).toHaveCount(0);
 });
 
@@ -124,11 +134,11 @@ test("S48-04: Open in example opens the topic's place in the example window, reu
   await expect(popup).toHaveURL(new RegExp(`${exampleCanvasUrl("Learn: D Mappings", "Topic: Direct copy")}`));
   await expect(popup.getByTestId("text-approved-by")).toHaveText("Approved by Sam Reviewer · 2026-12-08");
   expect(await popup.evaluate(() => document.querySelector("[data-testid=panel-inspector]")?.textContent ?? "")).toContain("CUSTOMER.EMAIL");
-  // the help stays open here; a module's place is the overview, in the same window
+  // the help stays open here; a module's place (fix/help-1-content: InfoCube's is its project's home), in the same window
   await expect(help(page)).toBeVisible();
   await topic(page, "m_infocube").click();
   await page.getByTestId("button-help-open-in-example").click();
-  await expect(popup).toHaveURL(new RegExp(`${exampleCanvasUrl("Learn: A Getting started", "Overview: logical model")}$`));
+  await expect(popup).toHaveURL(new RegExp(`${helpPlace(helpTopic("m_infocube")).href}$`));
   // the model checks' topic: the Role-playing canvas, where Dim Date's check shows
   await topic(page, "a_show").click();
   await page.getByTestId("button-help-open-in-example").click();
@@ -136,8 +146,12 @@ test("S48-04: Open in example opens the topic's place in the example window, reu
   await expect(popup.getByTestId("mark-example")).toBeVisible();
   expect(page.context().pages()).toHaveLength(2);
 
-  // inside the example: Help works, its example box is not offered, and Open in example loads the place there
+  // inside the example: Help works, its example box is not offered, and Open in example loads the place there. The window
+  // has just loaded a page: a click before hydration is lost (fix/help-1-content's closing run), so wait for it, and for
+  // the help itself before asking what it does not show
+  await hydrated(popup);
   await popup.getByTestId("button-help").click();
+  await expect(help(popup)).toBeVisible();
   await expect(popup.getByTestId("help-example-box")).toHaveCount(0);
   await topic(popup, "calc").click();
   await popup.getByTestId("button-help-open-in-example").click();

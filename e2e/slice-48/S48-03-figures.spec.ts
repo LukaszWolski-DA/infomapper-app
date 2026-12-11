@@ -6,7 +6,7 @@
 
 import seed from "../../src/data/example/example-db.json";
 import { exampleId } from "../../src/data/example/ids";
-import { HELP_TOPICS } from "../../src/domain/help/topics";
+import { HELP_TOPICS, topicCanvas } from "../../src/domain/help/topics";
 import { signInAs } from "../slice-00/helpers";
 import { test, expect, type Page } from "./fixtures";
 import { exampleCanvasUrl, openExampleFromMenu } from "./helpers";
@@ -44,7 +44,7 @@ for (const person of ["Łukasz", "Kasia Zielińska", "Marek Lis"] as const) {
       await topic(page, t.id).click();
       await expect(help(page)).toHaveAttribute("data-topic", t.id);
       const { caption, svg } = await drawnFigure(page);
-      const canvas = canvasOf(t.open.canvas);
+      const canvas = canvasOf(topicCanvas(t)!);
       expect(caption).toBe(canvas.name.replace(/^Topic: /, ""));
       // the canvas "Open in example" opens, with its cards; IBM Plex embedded
       await expect(page.getByTestId("help-open-note")).toContainText(`on the canvas ${canvas.name}`);
@@ -78,7 +78,7 @@ test("S48-03: a figure that cannot be drawn says so; the rest of the page works"
   await topic(page, "roles").click();
   await expect(figure(page)).toHaveAttribute("data-state", "failed");
   await expect(page.getByTestId("help-figure-failed")).toHaveText("The figure could not be drawn.");
-  await expect(page.getByTestId("help-mistakes")).toBeVisible();
+  await expect(page.getByTestId("help-notes")).toBeVisible();
   // another topic draws its own; Open in example still opens the topic's place
   await topic(page, "scd").click();
   await drawnFigure(page);

@@ -6,7 +6,7 @@
 // so a deployment draws each figure once, at its build.
 
 import { ENGLISH_FIGURE_WORDS, figureDrawing, type FigureDrawing, type FigureSpec } from "@/domain/document/figure";
-import { HELP_TOPICS, helpTopic, type HelpTopic } from "@/domain/help/topics";
+import { HELP_TOPICS, helpTopic, topicCanvas, type HelpTopic } from "@/domain/help/topics";
 import type { Uuid } from "@/domain/ids";
 import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import type { ModuleTable } from "@/domain/types";
@@ -35,7 +35,11 @@ export const FIGURE_TOPICS: readonly HelpTopic[] = HELP_TOPICS.filter((t) => t.k
 export const hasHelpFigure = (topicId: string): boolean => FIGURE_TOPICS.some((t) => t.id === topicId);
 
 /** The canvas a topic's figure is drawn from: the one its "Open in example" opens. */
-export const figureCanvasId = (topic: HelpTopic): Uuid => exampleId(`canvas:${topic.open.canvas}`);
+export function figureCanvasId(topic: HelpTopic): Uuid {
+  const canvas = topicCanvas(topic);
+  if (!canvas) throw new Error(`The topic ${topic.id} opens no canvas, so it has no figure.`);
+  return exampleId(`canvas:${canvas}`);
+}
 
 const SPEC = (canvasId: Uuid): FigureSpec => ({
   canvasId,

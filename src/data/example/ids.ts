@@ -16,6 +16,21 @@ export const exampleId = (key: string): string => seedId(EXAMPLE_NAMESPACE, key)
 export const EXAMPLE_AT = "2026-12-08T09:00:00.000Z";
 export const EXAMPLE_APPROVED_AT = "2026-12-08T10:00:00.000Z";
 
+/**
+ * The baseline "Stage 1 sign-off" (fix/help-1-content, B1; D-87): taken by Alex after Sam's approvals. Its content is the
+ * model as it was then; after it Alex added Customer.phone with its mapping and rewrote Rental.status's rule
+ * (`EXAMPLE_CHANGED_AT`), both In review since. Its document (InfoDocumenter) was made from it at `documentAt`.
+ */
+export const EXAMPLE_BASELINE = {
+  key: "baseline:stage-1",
+  name: "Stage 1 sign-off",
+  note: "Signed off with the operations team on 8 December 2026.",
+  at: "2026-12-08T12:00:00.000Z",
+  documentAt: "2026-12-08T13:00:00.000Z",
+} as const;
+/** When Alex made the two changes after the sign-off. */
+export const EXAMPLE_CHANGED_AT = "2026-12-09T09:00:00.000Z";
+
 /** The example's two made-up people (round H5.10; Łukasz's answer 5): Alex writes the model, Sam approves it. */
 export const EXAMPLE_PEOPLE = {
   alex: { id: exampleId("user:alex"), email: "alex.modeller@example.com", display_name: "Alex Modeller" },

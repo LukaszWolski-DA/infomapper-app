@@ -22,6 +22,13 @@ export const cardVariants = cva("rounded-lg", {
 export const ADD_TILE =
   "grid min-h-[200px] place-items-center rounded-lg bg-transparent font-medium text-im-ink-2 shadow-[inset_0_0_0_1.5px_var(--im-line)] hover:text-im-logical hover:shadow-[inset_0_0_0_1.5px_var(--im-logical)] data-[state=open]:text-im-logical"
 
+/**
+ * A link that looks like a small card (fix/help-1-content: the help page's related topics): its title and a line under
+ * it, the whole card one target; the menu row's hover.
+ */
+export const LINK_CARD =
+  "flex min-h-target w-full flex-col items-start rounded-md border border-im-line bg-im-surface px-3 py-2 text-left hover:bg-im-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-im-logical"
+
 function Card({ className, tone, pad, ...props }: React.ComponentProps<"div"> & VariantProps<typeof cardVariants>) {
   return <div data-slot="card" className={cn(cardVariants({ tone, pad }), className)} {...props} />
 }

@@ -7,7 +7,8 @@ import type { DataStore } from "@/data";
 import type { Uuid } from "@/domain/ids";
 import type { WorkspaceAccess } from "@/domain/permissions";
 import type { AppUser } from "@/domain/types";
-import { canSee, documentRights, openRefusal } from "../domain/rights";
+import { isExampleWorkspace } from "@/data";
+import { canSee, documentRights, openRefusal, READ_ONLY_RIGHTS } from "../domain/rights";
 import type { DocumentDefinition } from "../domain/types";
 import { documentOrder } from "../domain/document-list";
 
@@ -50,7 +51,8 @@ export async function visibleDocuments(store: DataStore, access: WorkspaceAccess
       shared: d.shared,
       sections: d.sections.filter((s) => s.on).length,
       author: nameOf(people, d.author_id),
-      rights: documentRights(access, d),
+      // fix/help-1-content (B8): the help's example offers no document control
+      rights: isExampleWorkspace(access.workspace.id) ? READ_ONLY_RIGHTS : documentRights(access, d),
       version: d.version,
       baseline: d.source_kind === "baseline" ? (baselines.find((b) => b.id === d.baseline_id)?.name ?? "") : null,
       created_at: d.created_at,

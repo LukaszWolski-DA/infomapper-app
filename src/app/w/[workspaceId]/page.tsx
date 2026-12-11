@@ -65,7 +65,9 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
   );
   const orgName = (id: string) => organizations.find((o) => o?.id === id)?.name ?? "";
 
-  const access = { workspace, member: members.find((m) => m.user_id === shell.user.id) ?? null };
+  // fix/help-1-content: the help's example's Reader is no listed member (AD-46: every signed-in person, answered by
+  // `getMember`), so the person's membership is read as every other page reads it
+  const access = { workspace, member: members.find((m) => m.user_id === shell.user.id) ?? (await store.workspaces.getMember(workspaceId, shell.user.id)) };
   // slice 25 (F10): a module's tabs after Overview, while it shows them; `?tab=` naming another is Overview
   const moduleTabs = await homeTabs(access);
   const tab = chosenHomeTab(query.tab, moduleTabs);

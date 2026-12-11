@@ -54,6 +54,28 @@
       "deleted_at": null,
       "organization_id": "01a0f9e9-4199-7aa1-bc09-0f8849e901a2",
       "module": "infocube"
+    },
+    {
+      "id": "01a0f9e9-3965-7a66-9ad3-688db79acbd1",
+      "version": 1,
+      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null,
+      "organization_id": "01a0f9e9-4199-7aa1-bc09-0f8849e901a2",
+      "module": "infodoc"
+    },
+    {
+      "id": "01a0f9e9-2f50-7930-b294-4e405c0cf348",
+      "version": 1,
+      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null,
+      "organization_id": "01a0f9e9-4199-7aa1-bc09-0f8849e901a2",
+      "module": "infocatalog"
     }
   ],
   "workspace": [
@@ -64,11 +86,11 @@
       "client_name": "Example",
       "description": "The help's example: one bike rental model, the same for everyone and read-only. It grows with the app.",
       "doc_language": "en",
-      "dv2_mode": false,
+      "dv2_mode": true,
       "four_eyes": true,
       "infocube": true,
-      "infodoc": false,
-      "catalog_shown": false,
+      "infodoc": true,
+      "catalog_shown": true,
       "naming_conventions": null,
       "archived_at": null,
       "archived_by": null,
@@ -734,7 +756,7 @@
       "type_scale": null,
       "is_primary_key": false,
       "is_foreign_key": false,
-      "is_business_key": false,
+      "is_business_key": true,
       "is_pii": false,
       "is_nullable": true,
       "definition_html": null,
@@ -834,9 +856,9 @@
       "id": "01a0f9e9-d73f-764c-96d3-affbd2a53ccb",
       "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
       "version": 1,
-      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_at": "2026-12-09T09:00:00.000Z",
       "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
-      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_at": "2026-12-09T09:00:00.000Z",
       "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
       "deleted_at": null,
       "entity_id": "01a0f9e9-a8c1-7eff-be66-110c5722ce4e",
@@ -966,7 +988,7 @@
       "type_scale": null,
       "is_primary_key": false,
       "is_foreign_key": false,
-      "is_business_key": false,
+      "is_business_key": true,
       "is_pii": false,
       "is_nullable": true,
       "definition_html": null,
@@ -1053,7 +1075,7 @@
       "type_scale": null,
       "is_primary_key": true,
       "is_foreign_key": false,
-      "is_business_key": false,
+      "is_business_key": true,
       "is_pii": false,
       "is_nullable": false,
       "definition_html": null,
@@ -1140,7 +1162,7 @@
       "type_scale": null,
       "is_primary_key": true,
       "is_foreign_key": false,
-      "is_business_key": false,
+      "is_business_key": true,
       "is_pii": false,
       "is_nullable": false,
       "definition_html": null,
@@ -1256,7 +1278,7 @@
       "type_scale": null,
       "is_primary_key": false,
       "is_foreign_key": false,
-      "is_business_key": false,
+      "is_business_key": true,
       "is_pii": false,
       "is_nullable": true,
       "definition_html": null,
@@ -4387,9 +4409,9 @@
       "id": "01a0f9e9-f8c4-70a5-97df-4c266fea2cca",
       "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
       "version": 1,
-      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_at": "2026-12-09T09:00:00.000Z",
       "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
-      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_at": "2026-12-09T09:00:00.000Z",
       "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
       "deleted_at": null,
       "attribute_id": "01a0f9e9-d73f-764c-96d3-affbd2a53ccb",
@@ -4823,10 +4845,10 @@
     {
       "id": "01a0f9e9-eb56-7915-8498-3cc0288ec637",
       "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
-      "version": 1,
+      "version": 3,
       "created_at": "2026-12-08T09:00:00.000Z",
       "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
-      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_at": "2026-12-09T09:00:00.000Z",
       "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
       "deleted_at": null,
       "attribute_id": "01a0f9e9-d09d-729a-b0a4-024c540b3333",
@@ -4910,9 +4932,9 @@
       "id": "01a0f9e9-9f24-7c0a-98c9-38688314624a",
       "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
       "version": 1,
-      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_at": "2026-12-09T09:00:00.000Z",
       "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
-      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_at": "2026-12-09T09:00:00.000Z",
       "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
       "deleted_at": null,
       "mapping_id": "01a0f9e9-f8c4-70a5-97df-4c266fea2cca",
@@ -5217,6 +5239,45 @@
       "mapping_id": "01a0f9e9-eb56-7915-8498-3cc0288ec637",
       "source_column_id": "01a0f9e9-e493-77c0-b580-477148cb2032",
       "sort_order": 0
+    },
+    {
+      "id": "01a0f9e9-dee6-783d-91bb-6e0550362613",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "version": 1,
+      "created_at": "2026-12-09T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-09T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null,
+      "mapping_id": "01a0f9e9-eb56-7915-8498-3cc0288ec637",
+      "source_column_id": "01a0f9e9-7832-79df-a343-3e6b5cebf7f1",
+      "sort_order": 1
+    },
+    {
+      "id": "01a0f9e9-5e33-7131-9458-5b2213f2d8bf",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "version": 1,
+      "created_at": "2026-12-09T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-09T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null,
+      "mapping_id": "01a0f9e9-eb56-7915-8498-3cc0288ec637",
+      "source_column_id": "01a0f9e9-e480-78ca-8451-7433f1af33df",
+      "sort_order": 2
+    },
+    {
+      "id": "01a0f9e9-f77e-7876-9130-ba1561e8ec79",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "version": 1,
+      "created_at": "2026-12-09T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-09T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null,
+      "mapping_id": "01a0f9e9-eb56-7915-8498-3cc0288ec637",
+      "source_column_id": "01a0f9e9-9468-7dc5-aff0-a96b2e3f798d",
+      "sort_order": 3
     }
   ],
   "requirement": [
@@ -6204,7 +6265,25 @@
   "label_link": [],
   "project_pinned_label": [],
   "note": [],
-  "baseline": [],
+  "baseline": [
+    {
+      "id": "01a0f9e9-ce03-7bb0-be8b-7433692d44ec",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "version": 1,
+      "created_at": "2026-12-08T12:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-08T12:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null,
+      "name": "Stage 1 sign-off",
+      "name_key": "stage 1 sign-off",
+      "note": "Signed off with the operations team on 8 December 2026.",
+      "snapshot_schema": 1,
+      "entity_count": 5,
+      "mapping_count": 28,
+      "requirement_count": 3
+    }
+  ],
   "change_event": [],
   "cube_entity": [
     {
@@ -7099,7 +7178,512 @@
       "unknown_value": "Unknown model"
     }
   ],
-  "document_definition": [],
-  "catalog_entry": [],
+  "document_definition": [
+    {
+      "id": "01a0f9e9-8495-789a-8b46-f916ee776ab3",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "version": 1,
+      "created_at": "2026-12-08T13:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-08T13:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null,
+      "name": "Data dictionary for the business",
+      "author_id": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "shared": true,
+      "audience": "Business",
+      "preset": "dictionary",
+      "source_kind": "baseline",
+      "baseline_id": "01a0f9e9-ce03-7bb0-be8b-7433692d44ec",
+      "scope": {
+        "projects": [],
+        "concepts": [],
+        "logical": true,
+        "dimensional": true,
+        "mappings": "approved"
+      },
+      "cover": {
+        "title": null,
+        "subtitle": null,
+        "version": null,
+        "status": null,
+        "preparedBy": null
+      },
+      "style": {
+        "language": null,
+        "template": "standard",
+        "accent": "indigo",
+        "colours": "colour",
+        "paper": "A4",
+        "orientation": "portrait",
+        "notation": "ie",
+        "keepRows": 15,
+        "smallestPt": 6,
+        "cover": true,
+        "contents": true,
+        "listOfFigures": false,
+        "numbers": true,
+        "banded": false,
+        "runningHeader": true,
+        "watermark": true,
+        "header": {
+          "left": null,
+          "right": null
+        },
+        "footer": {
+          "left": null,
+          "right": null
+        }
+      },
+      "sections": [
+        {
+          "id": "01a0f9e9-27f6-77f7-a33b-5d257768f1c8",
+          "type": "text",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "body": "This document describes the data the warehouse will hold, in business terms. Definitions come from the model; ask the data owner listed for each requirement about anything unclear."
+          }
+        },
+        {
+          "id": "01a0f9e9-737f-7c04-b09b-86716b20bf5a",
+          "type": "overview",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "stats": true,
+            "concepts": true,
+            "figures": [],
+            "figuresAt": "end"
+          }
+        },
+        {
+          "id": "01a0f9e9-414a-7b91-acba-bdbe8c7dc60f",
+          "type": "conv",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "notation": true,
+            "statuses": false,
+            "marks": true,
+            "stereotypes": true,
+            "classifications": true,
+            "types": false,
+            "naming": ""
+          }
+        },
+        {
+          "id": "01a0f9e9-938c-7939-bf00-d361522316eb",
+          "type": "diagrams",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "figures": [
+              {
+                "id": "01a0f9e9-be9c-7c83-b2c3-9b9d9a29f0b8",
+                "on": true,
+                "canvasId": "01a0f9e9-b534-7b97-a291-a8e09af2ed9f",
+                "frameId": null,
+                "view": "custom",
+                "rows": "keys",
+                "lines": {
+                  "rel": true,
+                  "map": false,
+                  "src": false,
+                  "cube": false
+                },
+                "status": false,
+                "size": "auto",
+                "orientation": "doc",
+                "caption": ""
+              },
+              {
+                "id": "01a0f9e9-4d57-7f74-bfdd-d7d7a97e9bb1",
+                "on": true,
+                "canvasId": "01a0f9e9-b624-787c-9f74-1ce698f300c9",
+                "frameId": null,
+                "view": "custom",
+                "rows": "keys",
+                "lines": {
+                  "rel": true,
+                  "map": false,
+                  "src": false,
+                  "cube": false
+                },
+                "status": false,
+                "size": "auto",
+                "orientation": "doc",
+                "caption": ""
+              },
+              {
+                "id": "01a0f9e9-3cd7-7a44-bb5b-8057799ff899",
+                "on": true,
+                "canvasId": "01a0f9e9-7bb4-704a-81fe-fd39765260a8",
+                "frameId": null,
+                "view": "custom",
+                "rows": "keys",
+                "lines": {
+                  "rel": true,
+                  "map": false,
+                  "src": false,
+                  "cube": false
+                },
+                "status": false,
+                "size": "auto",
+                "orientation": "doc",
+                "caption": ""
+              },
+              {
+                "id": "01a0f9e9-d8a3-7522-9734-076ee29998b2",
+                "on": true,
+                "canvasId": "01a0f9e9-bf00-7a73-9dfe-9b31ad99ab6a",
+                "frameId": null,
+                "view": "custom",
+                "rows": "keys",
+                "lines": {
+                  "rel": true,
+                  "map": false,
+                  "src": false,
+                  "cube": false
+                },
+                "status": false,
+                "size": "auto",
+                "orientation": "doc",
+                "caption": ""
+              },
+              {
+                "id": "01a0f9e9-8cb3-7b3f-bc27-71d9403f33e0",
+                "on": true,
+                "canvasId": "01a0f9e9-ba0a-7a04-8c85-42cb551bdf40",
+                "frameId": null,
+                "view": "custom",
+                "rows": "keys",
+                "lines": {
+                  "rel": true,
+                  "map": false,
+                  "src": false,
+                  "cube": false
+                },
+                "status": false,
+                "size": "auto",
+                "orientation": "doc",
+                "caption": ""
+              },
+              {
+                "id": "01a0f9e9-a8d6-7a2d-b8ee-14e32297e2bc",
+                "on": true,
+                "canvasId": "01a0f9e9-9721-70ba-aa14-ce59f8a09a31",
+                "frameId": null,
+                "view": "custom",
+                "rows": "keys",
+                "lines": {
+                  "rel": true,
+                  "map": false,
+                  "src": false,
+                  "cube": false
+                },
+                "status": false,
+                "size": "auto",
+                "orientation": "doc",
+                "caption": ""
+              },
+              {
+                "id": "01a0f9e9-3572-7066-87d2-18a467539fbf",
+                "on": true,
+                "canvasId": "01a0f9e9-c95e-7b2e-8369-c0597ccebfb4",
+                "frameId": null,
+                "view": "custom",
+                "rows": "keys",
+                "lines": {
+                  "rel": true,
+                  "map": false,
+                  "src": false,
+                  "cube": false
+                },
+                "status": false,
+                "size": "auto",
+                "orientation": "doc",
+                "caption": ""
+              },
+              {
+                "id": "01a0f9e9-b433-7a3d-8702-a06b7fd85a57",
+                "on": true,
+                "canvasId": "01a0f9e9-8abe-72e8-9f46-412bee56a7ea",
+                "frameId": null,
+                "view": "custom",
+                "rows": "keys",
+                "lines": {
+                  "rel": true,
+                  "map": false,
+                  "src": false,
+                  "cube": false
+                },
+                "status": false,
+                "size": "auto",
+                "orientation": "doc",
+                "caption": ""
+              },
+              {
+                "id": "01a0f9e9-3b52-759e-803c-b8b8923164a2",
+                "on": true,
+                "canvasId": "01a0f9e9-31d4-7291-833a-11a639fc4ea9",
+                "frameId": null,
+                "view": "custom",
+                "rows": "keys",
+                "lines": {
+                  "rel": true,
+                  "map": false,
+                  "src": false,
+                  "cube": false
+                },
+                "status": false,
+                "size": "auto",
+                "orientation": "doc",
+                "caption": ""
+              },
+              {
+                "id": "01a0f9e9-a50d-7090-8bb6-892e69fff893",
+                "on": true,
+                "canvasId": "01a0f9e9-dc46-7042-b37a-78aed790362c",
+                "frameId": null,
+                "view": "custom",
+                "rows": "keys",
+                "lines": {
+                  "rel": true,
+                  "map": false,
+                  "src": false,
+                  "cube": false
+                },
+                "status": false,
+                "size": "auto",
+                "orientation": "doc",
+                "caption": ""
+              },
+              {
+                "id": "01a0f9e9-a858-7b8a-92dd-72e3cfa762c2",
+                "on": true,
+                "canvasId": "01a0f9e9-9ad2-74ec-883c-1761a77e095d",
+                "frameId": null,
+                "view": "custom",
+                "rows": "keys",
+                "lines": {
+                  "rel": true,
+                  "map": false,
+                  "src": false,
+                  "cube": false
+                },
+                "status": false,
+                "size": "auto",
+                "orientation": "doc",
+                "caption": ""
+              }
+            ],
+            "legend": true,
+            "notation": "doc",
+            "warnPt": 0
+          }
+        },
+        {
+          "id": "01a0f9e9-db95-7c48-a2d6-c7acbcf70414",
+          "type": "dict",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "entity": [
+              "alias",
+              "definition"
+            ],
+            "columns": [
+              "attribute",
+              "alias",
+              "type",
+              "pii",
+              "definition"
+            ],
+            "layout": "below",
+            "definitionWidth": 40,
+            "longDefinitions": 0,
+            "byConcept": true,
+            "conceptPage": false,
+            "conceptFigures": false
+          }
+        },
+        {
+          "id": "01a0f9e9-d489-712e-bb9b-b7bc8587607f",
+          "type": "reqs",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "layout": "list",
+            "columns": [
+              "key",
+              "name",
+              "kind",
+              "coverage"
+            ],
+            "onlyScope": true,
+            "longTexts": "row"
+          }
+        },
+        {
+          "id": "01a0f9e9-6821-7ac7-b23d-7e383bba928c",
+          "type": "dq",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "columns": [
+              "key",
+              "name",
+              "appliesTo",
+              "description"
+            ],
+            "onlyScope": true,
+            "longTexts": "row"
+          }
+        },
+        {
+          "id": "01a0f9e9-0a64-7bc5-9c70-88a9ba65aaf9",
+          "type": "classreg",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "classifications": [
+              "PII"
+            ],
+            "attributes": true,
+            "longTexts": "row"
+          }
+        }
+      ]
+    }
+  ],
+  "catalog_entry": [
+    {
+      "id": "01a0f9e9-12d7-72b1-a842-fc10904b4879",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "concept_id": null,
+      "entity_id": "01a0f9e9-a8c1-7eff-be66-110c5722ce4e",
+      "attribute_id": null,
+      "relationship_id": null,
+      "source_system_id": null,
+      "source_table_id": null,
+      "source_column_id": null,
+      "mapping_id": null,
+      "requirement_id": null,
+      "classification_id": null,
+      "stereotype_id": null,
+      "description": "Someone with an account in the booking app, whether they have ridden yet or not.\nOne customer per customer number: a person who signs up again with another e-mail address is a second customer until support merges the two.",
+      "examples": [
+        {
+          "value": "C-104233 · Maria Lopez · Riverside",
+          "note": "A customer as the booking app shows them",
+          "made_up": true
+        },
+        {
+          "value": "C-209981 · Tom Becker · Old Town",
+          "note": "A customer who has not ridden yet",
+          "made_up": true
+        }
+      ],
+      "tags": [
+        "customer",
+        "personal-data"
+      ],
+      "owner_text": "Operations team",
+      "steward_text": "Sam Reviewer",
+      "version": 1,
+      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null
+    },
+    {
+      "id": "01a0f9e9-eceb-7bad-96a1-d58757b91820",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "concept_id": null,
+      "entity_id": "01a0f9e9-abaa-74fe-9953-c16f059941d3",
+      "attribute_id": null,
+      "relationship_id": null,
+      "source_system_id": null,
+      "source_table_id": null,
+      "source_column_id": null,
+      "mapping_id": null,
+      "requirement_id": null,
+      "classification_id": null,
+      "stereotype_id": null,
+      "description": "One ride: it starts when the bike is taken from a station and ends when it is docked again.\nA ride cancelled within two minutes is kept with its status, so it can be left out of the revenue.",
+      "examples": [
+        {
+          "value": "R-2026-0045121 · Central Station → Harbour · 18 min · 3.40",
+          "note": "A finished ride",
+          "made_up": true
+        },
+        {
+          "value": "R-2026-0045130 · Old Town → Old Town · 1 min · 0.00",
+          "note": "A ride cancelled at once",
+          "made_up": true
+        }
+      ],
+      "tags": [
+        "rental"
+      ],
+      "owner_text": "Operations team",
+      "steward_text": "Sam Reviewer",
+      "version": 1,
+      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null
+    },
+    {
+      "id": "01a0f9e9-a570-7e7f-932e-ce70a7363d0d",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "concept_id": null,
+      "entity_id": "01a0f9e9-c057-7294-be53-e517fe5b0a09",
+      "attribute_id": null,
+      "relationship_id": null,
+      "source_system_id": null,
+      "source_table_id": null,
+      "source_column_id": null,
+      "mapping_id": null,
+      "requirement_id": null,
+      "classification_id": null,
+      "stereotype_id": null,
+      "description": "A docking station where rides start and end. The station code is painted on its first dock and never reused.",
+      "examples": [
+        {
+          "value": "CEN01 · Central Station · Riverside",
+          "note": "A busy station",
+          "made_up": true
+        },
+        {
+          "value": "HAR02 · Harbour · Old Town",
+          "note": "A station by the water",
+          "made_up": true
+        }
+      ],
+      "tags": [
+        "station"
+      ],
+      "owner_text": "Operations team",
+      "steward_text": "Sam Reviewer",
+      "version": 1,
+      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null
+    }
+  ],
   "catalog_editor": []
 }

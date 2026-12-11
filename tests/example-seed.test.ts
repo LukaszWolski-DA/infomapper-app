@@ -5,11 +5,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { exampleGaps } from "@/compose/example-gaps";
-import { buildExampleDb, EXAMPLE_DB_FILE, exampleDbText } from "@/compose/example-seed";
-import { EXAMPLE_IDS, EXAMPLE_PEOPLE } from "@/data/example/ids";
+import { buildExample, buildExampleDb, EXAMPLE_BASELINES_FILE, EXAMPLE_DB_FILE, exampleBaselinesText, exampleDbText } from "@/compose/example-seed";
+import { baselineContentOfRows } from "@/compose/baselines";
+import { compareBaselines } from "@/domain/baseline/compare";
+import { baselineSummary } from "@/domain/baseline/content";
+import { EXAMPLE_BASELINE, EXAMPLE_CHANGED_AT, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId } from "@/data/example/ids";
 import { lastContentEditor } from "@/domain/model/mapping-rules";
 
-const db = buildExampleDb();
+const { db, baselines } = buildExample();
 const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
 const { alex, sam } = EXAMPLE_PEOPLE;
 
@@ -17,6 +20,8 @@ describe("the example's seed", () => {
   it("is the committed file (run npm run example:build after changing the seed)", () => {
     const committed = readFileSync(path.resolve(EXAMPLE_DB_FILE), "utf8").replace(/\r\n/g, "\n");
     expect(committed).toBe(exampleDbText(db));
+    const contents = readFileSync(path.resolve(EXAMPLE_BASELINES_FILE), "utf8").replace(/\r\n/g, "\n");
+    expect(contents).toBe(exampleBaselinesText(baselines));
   });
 
   it("builds the same rows every time (fixed ids and times)", () => {
@@ -29,12 +34,55 @@ describe("the example's seed", () => {
     for (const id of ids) expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   });
 
-  it("is one workspace of its own organization: four-eyes on, InfoCube on with its licence, Data Vault 2.0 mode off", () => {
+  it("is one workspace of its own organization: four-eyes on, InfoCube, InfoDocumenter and InfoCatalog on with their licences, Data Vault 2.0 mode on", () => {
     expect(db.organization.map((o) => [o.id, o.name])).toEqual([[EXAMPLE_IDS.organization, "Example"]]);
     expect(db.workspace).toHaveLength(1);
     const [w] = db.workspace;
-    expect(w).toMatchObject({ id: EXAMPLE_IDS.workspace, name: "Example – Bike rental", four_eyes: true, infocube: true, infodoc: false, dv2_mode: false, catalog_shown: false, archived_at: null, doc_language: "en" });
-    expect(db.organization_licence.map((l) => l.module)).toEqual(["infocube"]);
+    expect(w).toMatchObject({ id: EXAMPLE_IDS.workspace, name: "Example – Bike rental", four_eyes: true, infocube: true, infodoc: true, dv2_mode: true, catalog_shown: true, archived_at: null, doc_language: "en" });
+    expect(db.organization_licence.map((l) => l.module)).toEqual(["infocube", "infodoc", "infocatalog"]);
+  });
+
+  // fix/help-1-content, decision (a) 4 and B2
+  it("holds catalog entries for Customer, Rental and Station: owner Operations team, steward Sam Reviewer, two examples each", () => {
+    const named = db.catalog_entry.map((e) => [db.entity.find((x) => x.id === e.entity_id)?.name, e.owner_text, e.steward_text, e.examples.length, e.tags, e.created_by]);
+    expect(named).toEqual([
+      ["Customer", "Operations team", "Sam Reviewer", 2, ["customer", "personal-data"], alex.id],
+      ["Rental", "Operations team", "Sam Reviewer", 2, ["rental"], alex.id],
+      ["Station", "Operations team", "Sam Reviewer", 2, ["station"], alex.id],
+    ]);
+    for (const e of db.catalog_entry) expect(e.examples.every((x) => x.made_up)).toBe(true);
+  });
+
+  // fix/help-1-content, decision (a) 1 and B5
+  it("flags the business keys whose source columns are classified Business key", () => {
+    const names = db.attribute.filter((a) => a.is_business_key).map((a) => `${db.entity.find((e) => e.id === a.entity_id)!.name}.${a.name}`);
+    expect(names.sort()).toEqual(["Bike Model.model_code", "Bike.serial_number", "Customer.customer_number", "Rental.rental_number", "Station.station_code"]);
+  });
+
+  // fix/help-1-content, decision (a) 2 and B1
+  it("holds the baseline Stage 1 sign-off, taken before Alex's two changes: Customer.phone added, Rental.status's rule rewritten", () => {
+    expect(db.baseline.map((b) => [b.name, b.created_by, b.created_at, b.note])).toEqual([[EXAMPLE_BASELINE.name, alex.id, EXAMPLE_BASELINE.at, EXAMPLE_BASELINE.note]]);
+    const content = baselines[db.baseline[0]!.id]!;
+    expect(db.baseline[0]).toMatchObject(baselineSummary(content));
+    const changes = compareBaselines(content, baselineContentOfRows(db, EXAMPLE_IDS.workspace)!);
+    expect(changes.map((c) => [c.kind, c.change, c.label])).toEqual([
+      ["attribute", "added", "Customer.phone"],
+      ["mapping", "added", "CUSTOMER.PHONE → Customer.phone"],
+      ["mapping", "changed", "RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL → Rental.status"],
+    ]);
+    // Łukasz's decision of 10 December 2026: the live mapping reads CODE's three columns too; the baseline's read STATUS_CD alone
+    expect(changes[2]!.fields.map((f) => f.field)).toEqual(["status", "source_columns", "rule"]);
+    const status = db.mapping.find((m) => m.id === exampleId("mapping:rental.STATUS_CD>rental.status"))!;
+    expect(status).toMatchObject({ status: "review", approved_by: null, updated_by: alex.id, updated_at: EXAMPLE_CHANGED_AT, version: 3 });
+    expect(content.model.mappings.find((m) => m.id === status.id)).toMatchObject({ status: "approved", approved_by: sam.id, rule_expression: "The LABEL from CODE where CODE = STATUS_CD" });
+    expect(db.attribute.find((a) => a.id === exampleId("attribute:customer.phone"))).toMatchObject({ created_at: EXAMPLE_CHANGED_AT, created_by: alex.id });
+  });
+
+  // fix/help-1-content, decision (a) 3
+  it("holds one shared document, Data dictionary for the business, by Alex, on the baseline", () => {
+    expect(db.document_definition.map((d) => [d.name, d.author_id, d.shared, d.preset, d.source_kind, d.baseline_id])).toEqual([
+      ["Data dictionary for the business", alex.id, true, "dictionary", "baseline", db.baseline[0]!.id],
+    ]);
   });
 
   it("has the two made-up people on example.com: Alex Modeller a Modeler, Sam Reviewer a Reviewer; no viewer", () => {
@@ -114,18 +162,18 @@ describe("the example's seed", () => {
     expect([attr("Rental", "start_time").data_type, attr("Rental", "end_time").data_type]).toEqual(["datetime", "datetime"]);
   });
 
-  it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6, G7's CODE columns; Łukasz, 8 December 2026)", () => {
+  it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6; Łukasz, 8 December 2026; CODE's columns read since 10 December)", () => {
     expect(exampleGaps(db)).toEqual({
       // G1: Unknown member; "Show on canvas and model checks"
       checks: ["Dimensions without an unknown member: Dim Date — used by Fact Rental"],
       consistency: [],
       requirements: [],
       // G2: Four-eyes approval; G3: Transformation
-      notApproved: ["CUSTOMER.PHONE → Customer.phone: review", "RENTAL.STATUS_CD → Rental.status: review"],
+      notApproved: ["CUSTOMER.PHONE → Customer.phone: review", "RENTAL.STATUS_CD + CODE.CATEGORY + CODE.CODE + CODE.LABEL → Rental.status: review"],
       // G6: InfoCube (the surrogate keys and Dim Date's calendar, made by the warehouse)
       notFed: ["Dim Bike.bike_key", "Dim Customer.customer_key", "Dim Date.calendar_date", "Dim Date.date_key", "Dim Date.month", "Dim Date.year", "Dim Station.station_key"],
-      // G7: Transformation (the generic CODE table)
-      unreadColumns: ["CODE.CATEGORY", "CODE.CODE", "CODE.LABEL"],
+      // G7's CODE columns are read since fix/help-1-content (Łukasz, 10 December 2026: the status rule's inputs)
+      unreadColumns: [],
       coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1"],
     });
   });

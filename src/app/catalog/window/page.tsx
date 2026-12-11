@@ -18,7 +18,7 @@ export default async function DetailsWindow({ searchParams }: { searchParams: Pr
   const params = await searchParams;
   const { org, item: ref, ch } = params;
   if (typeof org !== "string" || typeof ref !== "string" || !isChannelId(ch)) notFound();
-  const readable = await catalogReadableFor(session.user.id, session.unlocked);
+  const readable = await catalogReadableFor(session.user.id, session.unlocked, org);
   if (!readable.length) notFound();
   const item = await catalogItemView(session.user.id, session.unlocked, readable, org, ref);
   if (!item) notFound();

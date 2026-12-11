@@ -49,7 +49,7 @@ import { responsibilityView, type ResponsibilityView } from "@/modules/infocatal
 import { COMPLETENESS_KINDS, completenessIndex, type Completeness } from "@/modules/infocatalog/domain/completeness";
 import { CUBE_CATALOG } from "@/modules/infocube/domain/catalog";
 import { DOCUMENTS_CATALOG } from "@/modules/infodocumenter/domain/catalog";
-import { getDataStore, type DataStore } from "@/data";
+import { exampleCatalogReadable, getDataStore, isExampleOrganization, type DataStore } from "@/data";
 import type { Uuid } from "@/domain/ids";
 import type { CatalogOrganization, CatalogWorkspace } from "@/domain/permissions";
 import { documentStateFor } from "./documents";
@@ -163,8 +163,15 @@ export function catalogAnchorDocuments(state: DocumentState<ModuleTable>, anchor
   return CATALOG_CONTRIBUTIONS.flatMap((c) => c.documentsIncludingAnchors?.(state, anchors, viewer) ?? []).filter((d) => !seen.has(d.id) && !!seen.add(d.id));
 }
 
-/** The licensed organizations whose catalog the person reads (none: no landing zone, no catalog, no "All apps"). */
-export const catalogReadableFor = (userId: Uuid, unlocked: ReadonlySet<Uuid>): Promise<CatalogOrganization[]> => getDataStore(STORE_SCHEMA).catalog.readable(userId, unlocked);
+/**
+ * The licensed organizations whose catalog the person reads (none: no landing zone, no catalog, no "All apps").
+ * Fix/help-1-content (Q5): `asked`, the organization an address or a request names: when it is the help's example's, its
+ * catalog joins the list, read-only, for everyone signed in; it is never listed otherwise (H5.1).
+ */
+export async function catalogReadableFor(userId: Uuid, unlocked: ReadonlySet<Uuid>, asked?: unknown): Promise<CatalogOrganization[]> {
+  const readable = await getDataStore(STORE_SCHEMA).catalog.readable(userId, unlocked);
+  return typeof asked === "string" && isExampleOrganization(asked) ? [...readable, ...(await exampleCatalogReadable(userId, STORE_SCHEMA))] : readable;
+}
 
 const SHOWN_KINDS = new Set(CATALOG_TABS.flatMap((t) => t.kinds));
 

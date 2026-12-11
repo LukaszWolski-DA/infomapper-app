@@ -4,9 +4,10 @@
 
 import { describe, expect, it } from "vitest";
 import seed from "@/data/example/example-db.json";
-import { exampleId } from "@/data/example/ids";
-import { helpPlace, helpPlaces } from "@/data/example/places";
-import { FIRST_HELP_TOPIC, HELP_CHAPTERS, HELP_SOON, HELP_TOPICS } from "@/domain/help/topics";
+import { EXAMPLE_IDS, exampleId } from "@/data/example/ids";
+import { EXAMPLE_OVERVIEW_PLACE, helpPlace, helpPlaces } from "@/data/example/places";
+import { FIRST_HELP_TOPIC, HELP_CHAPTERS, HELP_SOON, HELP_TOPICS, soonSlice, type HelpTopic } from "@/domain/help/topics";
+import { helpMarkError, helpPlain } from "@/domain/help/inline";
 
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
@@ -19,12 +20,37 @@ describe("the help's topics", () => {
     expect(byId[FIRST_HELP_TOPIC]!.title).toBe("Organizations and workspaces");
   });
 
-  it("have every section their kind shows; only terms have common mistakes", () => {
+  it("have every section their kind shows: rules only for terms and modules, a walk-through, notes and related topics for all", () => {
     for (const t of HELP_TOPICS) {
-      expect(t.title && t.short && t.problem && t.example, t.id).toBeTruthy();
+      expect(t.title && t.short && t.problem && t.callout.label && t.callout.text, t.id).toBeTruthy();
       expect(t.how.length, t.id).toBeGreaterThan(0);
-      expect(!!t.mistakes?.length, t.id).toBe(t.kind === "term");
-      expect(!!t.open.select, t.id).toBe(t.kind === "term");
+      expect(t.walk.length, t.id).toBeGreaterThan(0);
+      expect(t.walk[0]!.do, t.id).toBe("Open the example on this topic.");
+      expect(!!t.rules?.length, t.id).toBe(t.kind !== "guide");
+      expect(t.notes.length, t.id).toBeGreaterThan(0);
+      expect(t.related.length, t.id).toBeGreaterThan(0);
+      // a term opens its canvas with its object selected (its figure is that canvas)
+      if (t.kind === "term") expect("canvas" in t.open && !!t.open.select, t.id).toBe(true);
+    }
+  });
+
+  // fix/help-1-content (Q1): the inline marks are well formed; the lead is plain text (the "?" popover shows it as is)
+  it("write their marks right, and their lead without marks", () => {
+    for (const t of HELP_TOPICS) {
+      expect(helpPlain(t.short), t.id).toBe(t.short);
+      for (const text of topicTexts(t)) expect(helpMarkError(text), `${t.id}: ${text}`).toBeNull();
+    }
+  });
+
+  // fix/help-1-content (B6): a related topic is an active one, or one still to come by its title, with a reason
+  it("relate to active topics or to topics still to come by their titles, each with a reason", () => {
+    const ids = new Set(HELP_TOPICS.map((t) => t.id));
+    for (const t of HELP_TOPICS) {
+      for (const r of t.related) {
+        expect(r.why.length, t.id).toBeGreaterThan(0);
+        if ("topic" in r) expect(ids.has(r.topic) && r.topic !== t.id, `${t.id} → ${r.topic}`).toBe(true);
+        else expect(soonSlice(r.soon), `${t.id} → ${r.soon}`).not.toBeNull();
+      }
     }
   });
 
@@ -37,41 +63,65 @@ describe("the help's topics", () => {
     expect(new Set(Object.keys(HELP_SOON))).toEqual(new Set(["B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]));
   });
 
-  it("carry the corrections Łukasz accepted (step 1's Q7, step 2a's G2, G4, G6)", () => {
-    expect(byId.keys!.how[1]).toContain("Copied from names its original");
-    expect(byId.unknown!.how[2]).toContain("When no match");
-    expect(byId.m_dv2!.how[1]).toBe("Source table panels then show their Data Vault reading.");
-    expect(byId.m_foureyes!.example).toContain("CUSTOMER.PHONE → Customer.phone is still In review");
-    expect(byId.a_show!.example).toContain("Dim Date has no unknown member");
-    expect(byId.m_infocube!.example).toContain("the warehouse makes them");
-    for (const t of HELP_TOPICS) expect(JSON.stringify(t), t.id).not.toMatch(/Copy of|If not found|send a proposal|An organization's owner or admin/);
+  // fix/help-1-content: a few of the changes the app made to the accepted texts (step 1's §2, step 3's list)
+  it("carry the app's words where they differ from the accepted texts", () => {
+    const all = (id: string) => topicTexts(byId[id]!).join("\n");
+    expect(all("a_orgs")).toContain("«You are a reader here: read-only.»");
+    expect(all("keys")).toContain("`Paste attribute “…”`");
+    expect(all("calc")).toContain("«Choose the attributes it is calculated from.»");
+    expect(all("m_baselines")).toContain("rule (changed)");
+    expect(all("m_baselines")).toContain("«Give the baseline a name.»");
+    expect(all("m_infocube")).toContain("only while the workspace has no facts or dimensions");
+    expect(all("m_dv2")).toContain("«Satellite with 1 descriptive column»");
+    for (const t of HELP_TOPICS) expect(all(t.id), t.id).not.toMatch(/\[CC:|\[seed:|Copy of|If not found|send a proposal|An organization's owner or admin/);
   });
 });
 
+/** Every text of a topic with marks: the problem, the callout, the steps, the walk-through, the rules, the notes. */
+function topicTexts(t: HelpTopic): string[] {
+  const how = t.how.flatMap((s) => (typeof s === "string" ? [s] : [s.text, ...s.items]));
+  return [t.problem, t.callout.text, ...how, t.exampleIntro ?? "", ...t.walk.flatMap((w) => [w.do, w.see]), ...(t.rules ?? []).flatMap((r) => [r.when, r.what]), ...t.notes.flatMap((n) => [n.title, n.text])].filter(Boolean);
+}
+
 describe("Open in example", () => {
-  it("goes to a canvas of the example for every topic: the overview for guides and modules, the Role-playing canvas for model checks", () => {
+  // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
+  it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places)).toHaveLength(22);
-    for (const t of HELP_TOPICS) {
-      if (t.kind !== "term" && t.id !== "a_show") expect(t.open.canvas, t.id).toBe("overview");
-    }
-    expect(places.a_show!.href).toContain(exampleId("canvas:roles"));
-    expect(places.a_show!.where).toBe("on the canvas Topic: Role-playing dimensions");
-    expect(places.direct!.where).toBe("on the canvas Topic: Direct copy, with CUSTOMER.EMAIL → Customer.email selected");
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(22);
+    const hrefs = HELP_TOPICS.map((t) => places[t.id]!.href);
+    expect(new Set(hrefs).size, "no two topics share a place").toBe(22);
+    expect(Object.fromEntries(HELP_TOPICS.map((t) => [t.id, places[t.id]!.where]))).toEqual(PLACE_WORDS);
+    expect(places[EXAMPLE_OVERVIEW_PLACE]).toEqual({ href: expect.stringContaining(exampleId("canvas:overview")), where: "on its overview" });
   });
 
-  it("selects an object that exists and is on the topic's canvas", () => {
+  it("opens the place's own address: a canvas's arrival, a home's tab, a project's home, the catalog's item", () => {
+    const places = helpPlaces();
+    expect(places.a_orgs!.href).toBe(`/w/${EXAMPLE_IDS.workspace}`);
+    expect(places.m_infodoc!.href).toBe(`/w/${EXAMPLE_IDS.workspace}?tab=docs`);
+    expect(places.m_baselines!.href).toBe(`/w/${EXAMPLE_IDS.workspace}?tab=baselines`);
+    expect(places.a_projects!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:a")}`);
+    expect(places.m_infocube!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:g")}`);
+    expect(places.m_dv2!.href).toContain(`?card=source:${exampleId("table:customer")}`);
+    expect(places.m_infocatalog!.href).toBe(`/catalog?org=${EXAMPLE_IDS.organization}&item=entity:${EXAMPLE_IDS.workspace}:${exampleId("entity:customer")}`);
+    expect(places.a_show!.href).not.toContain("?");
+  });
+
+  it("selects an object that exists and is on the topic's canvas; a catalog item has its entry", () => {
     const cardsOn = (canvas: string) => seed.canvas_item.filter((i) => i.canvas_id === exampleId(`canvas:${canvas}`));
     const entityOf = (attributeId: string) => seed.attribute.find((a) => a.id === attributeId)!.entity_id;
-    for (const t of HELP_TOPICS.filter((x) => x.open.select)) {
-      const { t: kind, key } = t.open.select!;
+    for (const t of HELP_TOPICS) {
+      const open = t.open;
+      if ("catalog" in open) expect(seed.catalog_entry.some((e) => e.entity_id === exampleId(open.catalog.key)), t.id).toBe(true);
+      if (!("canvas" in open) || !open.select) continue;
+      const { t: kind, key } = open.select;
       const id = exampleId(key);
-      const cards = cardsOn(t.open.canvas);
+      const cards = cardsOn(open.canvas);
       const onCanvas = (entityId: string) => cards.some((c) => c.entity_id === entityId);
       if (kind === "entity") expect(onCanvas(id), t.id).toBe(true);
       if (kind === "attr") expect(onCanvas(entityOf(id)), t.id).toBe(true);
       if (kind === "map") expect(onCanvas(entityOf(seed.mapping.find((m) => m.id === id)!.attribute_id)), t.id).toBe(true);
       if (kind === "cmap") expect(onCanvas(entityOf(seed.cube_mapping.find((m) => m.id === id)!.attribute_id)), t.id).toBe(true);
+      if (kind === "table") expect(cards.some((c) => c.source_table_id === id), t.id).toBe(true);
       if (kind === "rel") {
         const r = seed.relationship.find((x) => x.id === id)!;
         expect(onCanvas(r.from_entity_id) && onCanvas(r.to_entity_id), t.id).toBe(true);
@@ -82,5 +132,33 @@ describe("Open in example", () => {
   it("refuses an object the seed lacks", () => {
     expect(() => helpPlace({ ...byId.direct!, open: { canvas: "direct", select: { t: "map", key: "mapping:nothing" } } })).toThrow(/no mapping/);
     expect(() => helpPlace({ ...byId.a_orgs!, open: { canvas: "nowhere" } })).toThrow(/no canvas/);
+    expect(() => helpPlace({ ...byId.a_orgs!, open: { project: "z" } })).toThrow(/no project/);
+    expect(() => helpPlace({ ...byId.a_orgs!, open: { catalog: { kind: "entity", key: "entity:bike" } } })).toThrow(/no catalog entry/);
   });
 });
+
+/** The words under each topic's "Open in example" (step 4's table). */
+const PLACE_WORDS: Record<string, string> = {
+  a_orgs: "on its workspace home",
+  a_projects: "on the project home of Learn: A Getting started",
+  a_panels: "on the canvas Overview: logical model, with Rental selected",
+  a_nav: "on the canvas Overview: logical model, with Customer.email selected",
+  a_show: "on the canvas Topic: Role-playing dimensions",
+  a_help: "on the canvas Topic: Direct copy, with CUSTOMER.FIRST_NAME → Customer.first_name selected",
+  calc: "on the canvas Topic: Calculated attribute, with Rental.duration_min selected",
+  keys: "on the canvas Topic: Keys and copies, with Bike.model_code selected",
+  direct: "on the canvas Topic: Direct copy, with CUSTOMER.EMAIL → Customer.email selected",
+  transform: "on the canvas Topic: Transformation, with RENTAL.STATUS_CD → Rental.status selected",
+  inputs: "on the canvas Topic: Several inputs, with the mapping into Dim Customer.full_name selected",
+  fact: "on the canvas Topic: Fact and grain, with Fact Rental selected",
+  measures: "on the canvas Topic: Measures, with Fact Rental.price selected",
+  scd: "on the canvas Topic: History (SCD), with Dim Customer selected",
+  roles: "on the canvas Topic: Role-playing dimensions, with the relationship Start station selected",
+  unknown: "on the canvas Topic: Unknown member, with Dim Bike selected",
+  m_infocube: "on the project home of Learn: G InfoCube",
+  m_infodoc: "on its Documentation tab",
+  m_baselines: "on its Baselines tab",
+  m_infocatalog: "in its catalog, with Customer open",
+  m_foureyes: "on the canvas Topic: Direct copy, with CUSTOMER.PHONE → Customer.phone selected",
+  m_dv2: "on the canvas Topic: Direct copy, with the table CUSTOMER selected",
+};

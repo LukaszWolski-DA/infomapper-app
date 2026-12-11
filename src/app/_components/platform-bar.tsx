@@ -13,6 +13,8 @@ import { signOut } from "../_actions/session";
 import { ChangePasswordDialog } from "./change-password";
 import { ThemeChoice } from "./theme-choice";
 import { AllApps } from "./top-bar";
+import { chipVariants } from "@/ui/components/chip";
+import { EXAMPLE_WINDOW_TEXTS } from "@/ui/example-window";
 
 export interface PlatformUser {
   name: string;
@@ -21,13 +23,22 @@ export interface PlatformUser {
   online: boolean;
 }
 
-export function PlatformBar({ title, user, children }: { title: ReactNode; user: PlatformUser; children?: ReactNode }) {
+/**
+ * `example` (fix/help-1-content, B8): the help's example's catalog, in the example's window: its mark as InfoMapper's top
+ * bar shows it, and no "All apps", so nothing in the window leads to the person's own work (H5.2).
+ */
+export function PlatformBar({ title, user, example = false, children }: { title: ReactNode; user: PlatformUser; example?: boolean; children?: ReactNode }) {
   return (
     <header data-testid="bar-platform" className="sticky top-0 z-[2] flex h-12 min-w-0 flex-none items-center gap-2.5 border-b border-im-line bg-im-surface px-2.5">
-      <AllApps />
+      {!example && <AllApps />}
       <span data-testid="text-platform-title" className="whitespace-nowrap text-sm font-semibold max-[601px]:hidden">
         {title}
       </span>
+      {example && (
+        <span data-testid="mark-example" title={EXAMPLE_WINDOW_TEXTS.markTitle} className={cn(chipVariants({ tone: "sel" }), "block min-w-[72px] shrink-[20] truncate leading-[22px]")}>
+          {EXAMPLE_WINDOW_TEXTS.mark}
+        </span>
+      )}
       {children}
       <span className="flex-1" />
       <AccountMenu user={user} />

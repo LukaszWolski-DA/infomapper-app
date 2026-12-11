@@ -129,6 +129,15 @@ for (const [width, height] of [[1440, 900], [1280, 720]] as const) {
       const body = dialog.getByTestId("dialog-body");
       const rows = dialog.getByTestId("compare-row");
       expect(await rows.count()).toBeGreaterThan(40);
+      // fix/help-1-content (step 5): a kind stays on one line beside a long, wrapped item name
+      const kindLines = await dialog.getByTestId("compare-kind").evaluateAll((cells) =>
+        cells.map((c) => {
+          const range = document.createRange();
+          range.selectNodeContents(c);
+          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+        }),
+      );
+      expect(Math.max(...kindLines)).toBe(1);
       // the body is a scroll container, the list longer than it
       if (process.env.SCREENS) await page.screenshot({ path: path.join(process.env.SCREENS, `compare-long-${width}x${height}-${scheme}.png`) });
       const sizes = await body.evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));

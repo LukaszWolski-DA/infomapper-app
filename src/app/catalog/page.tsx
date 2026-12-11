@@ -10,7 +10,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { CatalogHome, catalogOrganization, catalogReadableFor } from "@/compose/catalog-pages";
 import { catalogItemView, catalogSearchView, catalogTableView, stateOf } from "@/compose/catalog";
-import { getDataStore, isPostgresMode } from "@/data";
+import { getDataStore, isExampleOrganization, isPostgresMode } from "@/data";
 import { LAST_WORKSPACE_COOKIE } from "../_lib/preferences";
 import { getSession } from "../_lib/session";
 import { TimingRecord } from "../_lib/timing";
@@ -22,10 +22,10 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
   const session = await getSession();
   if (!session) redirect("/sign-in");
   const { user } = session;
-  const readable = await catalogReadableFor(user.id, session.unlocked);
-  if (!readable.length) notFound();
   const params = await searchParams;
   const asked = params.org;
+  const readable = await catalogReadableFor(user.id, session.unlocked, asked);
+  if (!readable.length) notFound();
   const last = (await cookies()).get(LAST_WORKSPACE_COOKIE)?.value;
   const lastWorkspace = last ? (await getDataStore().workspaces.listForUser(user.id)).find((w) => w.id === last) : undefined;
   const organization = catalogOrganization(readable, typeof asked === "string" ? asked : asked ? "" : null, lastWorkspace);
@@ -43,7 +43,9 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
       <CatalogHome
         user={{ name: user.display_name, email: user.email, online: isPostgresMode() }}
         organization={organization}
-        organizations={readable.map((o) => ({ id: o.id, name: o.name }))}
+        // fix/help-1-content (Q5, B8): the help's example's catalog stands alone in its window, with its mark
+        organizations={(isExampleOrganization(organization.id) ? [organization] : readable).map((o) => ({ id: o.id, name: o.name }))}
+        example={isExampleOrganization(organization.id)}
         view={view}
         search={catalogSearchAction}
         item={item}

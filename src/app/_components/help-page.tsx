@@ -9,10 +9,12 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { HELP_CHAPTERS, HELP_SOON, HELP_TOPICS, helpTopic, type HelpChapter, type HelpTopic } from "@/domain/help/topics";
+import { EXAMPLE_OVERVIEW_PLACE, HELP_CHAPTERS, HELP_SOON, HELP_TOPICS, helpTopic, soonSlice, type HelpChapter, type HelpRelated, type HelpTopic } from "@/domain/help/topics";
+import { helpRuns } from "@/domain/help/inline";
 import type { HelpPlace } from "@/data/example/places";
 import { Button } from "@/ui/components/button";
 import { IconButton } from "@/ui/components/icon-button";
+import { LINK_CARD } from "@/ui/components/card";
 import { MENU_ITEM } from "@/ui/components/menu";
 import { useToast } from "@/ui/components/toast";
 import { closeHelp, helpState, openHelp, subscribeHelp } from "@/ui/help-store";
@@ -33,7 +35,13 @@ export const HELP_TEXTS = {
     module: ["What it is for", "How to use it"],
   },
   inExample: "In the example",
+  /** Fix/help-1-content: the walk-through's "you see this" line. */
+  youSee: "You see:",
+  rules: "Rules the app applies",
+  rulesHead: ["When", "What the app does"],
   mistakes: "Common mistakes",
+  goodToKnow: "Good to know",
+  related: "Related topics",
   openIn: "Open in example",
   openNote: (where: string) => `in a new window ${where}. The example is the same for everyone and read-only; your work here stays as it is.`,
   exampleBox: "The example opens in its own window: one model, the same for everyone, read-only.",
@@ -129,10 +137,10 @@ function HelpOverlay({ topic, places, example }: { topic: HelpTopic; places: Rea
               ))}
             </div>
           ))}
-          {!example && places.a_orgs && (
+          {!example && places[EXAMPLE_OVERVIEW_PLACE] && (
             <div className="mx-2 mt-5 flex flex-col items-start gap-2 rounded-md border border-dashed border-im-line p-2.5 text-small text-im-ink-2" data-testid="help-example-box">
               {HELP_TEXTS.exampleBox}
-              <Button size="sm" onClick={() => open({ href: places.a_orgs!.href, where: "" })} data-testid="button-help-open-example">
+              <Button size="sm" onClick={() => open(places[EXAMPLE_OVERVIEW_PLACE]!)} data-testid="button-help-open-example">
                 {EXAMPLE_WINDOW_TEXTS.openExample}
               </Button>
             </div>
@@ -146,21 +154,59 @@ function HelpOverlay({ topic, places, example }: { topic: HelpTopic; places: Rea
             <h1 className="mb-1.5 mt-0.5 text-[26px] font-semibold leading-tight">{topic.title}</h1>
             <p className="m-0 text-[15.5px] text-im-ink-2" data-testid="help-short">{topic.short}</p>
             <Section title={problem} testId="help-problem">
-              <p className="m-0">{topic.problem}</p>
+              <p className="m-0">
+                <Inline text={topic.problem} />
+              </p>
+              <div className="mt-3 rounded-md border-l-4 border-im-logical bg-im-logical-soft px-3.5 py-2.5" data-testid="help-callout">
+                <b className="font-semibold">{topic.callout.label}</b> <Inline text={topic.callout.text} />
+              </div>
             </Section>
             <Section title={how} testId="help-how">
               <ol className="m-0 list-decimal pl-5">
-                {topic.how.map((s) => (
-                  <li key={s}>{s}</li>
-                ))}
+                {topic.how.map((s) => {
+                  const step = typeof s === "string" ? { text: s, items: [] } : s;
+                  return (
+                    <li key={step.text}>
+                      <Inline text={step.text} />
+                      {step.items.length > 0 && (
+                        <ul className="m-0 list-disc pl-5">
+                          {step.items.map((i) => (
+                            <li key={i}>
+                              <Inline text={i} />
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             </Section>
             <Section title={HELP_TEXTS.inExample} testId="help-example">
-              <p className="m-0">{topic.example}</p>
+              {topic.exampleIntro && (
+                <p className="m-0 mb-2">
+                  <Inline text={topic.exampleIntro} />
+                </p>
+              )}
               {topic.kind === "term" && <HelpFigure topicId={topic.id} />}
+              <ol className="m-0 mt-2 flex list-none flex-col gap-2 p-0" data-testid="help-walk">
+                {topic.walk.map((w, i) => (
+                  <li key={w.do} className="flex gap-2.5" data-testid="help-walk-step">
+                    <span className="grid size-6 flex-none place-items-center rounded-full bg-im-logical-soft text-small font-semibold text-im-logical">{i + 1}</span>
+                    <div className="min-w-0">
+                      <b className="font-semibold">
+                        <Inline text={w.do} />
+                      </b>
+                      <div className="mt-0.5 border-l-2 border-im-line pl-2.5 text-im-ink-2" data-testid="help-walk-see">
+                        <span className="text-im-ink-3">{HELP_TEXTS.youSee}</span> <Inline text={w.see} />
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </Section>
             {place && (
-              <div className="mt-3 flex flex-col items-start gap-1.5" data-testid="help-open">
+              <div className="mt-4 flex flex-col items-start gap-1.5" data-testid="help-open">
                 <Button variant="primary" onClick={() => open(place)} data-testid="button-help-open-in-example">
                   {HELP_TEXTS.openIn}
                 </Button>
@@ -169,18 +215,96 @@ function HelpOverlay({ topic, places, example }: { topic: HelpTopic; places: Rea
                 </p>
               </div>
             )}
-            {topic.mistakes?.length ? (
-              <Section title={HELP_TEXTS.mistakes} testId="help-mistakes">
-                <ul className="m-0 list-disc pl-5">
-                  {topic.mistakes.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ul>
+            {topic.rules?.length ? (
+              <Section title={HELP_TEXTS.rules} testId="help-rules">
+                <table className="w-full border-collapse text-[13.5px]">
+                  <thead>
+                    <tr>
+                      {HELP_TEXTS.rulesHead.map((h) => (
+                        <th key={h} className="border-b border-im-line px-2.5 py-1.5 text-left align-bottom text-small font-semibold text-im-ink-3">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {topic.rules.map((r) => (
+                      <tr key={r.when} data-testid="help-rule">
+                        <td className="w-[38%] border-b border-im-line px-2.5 py-1.5 align-top">
+                          <Inline text={r.when} />
+                        </td>
+                        <td className="border-b border-im-line px-2.5 py-1.5 align-top">
+                          <Inline text={r.what} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </Section>
             ) : null}
+            <Section title={topic.kind === "guide" ? HELP_TEXTS.goodToKnow : HELP_TEXTS.mistakes} testId="help-notes">
+              <ul className="m-0 list-disc pl-5">
+                {topic.notes.map((n) => (
+                  <li key={n.title}>
+                    <b className="font-semibold">{n.title}</b> <Inline text={n.text} />
+                  </li>
+                ))}
+              </ul>
+            </Section>
+            <Section title={HELP_TEXTS.related} testId="help-related">
+              <div className="grid grid-cols-2 gap-2 max-[761px]:grid-cols-1">
+                {topic.related.map((r) => (
+                  <Related key={"topic" in r ? r.topic : r.soon} related={r} />
+                ))}
+              </div>
+            </Section>
           </div>
         </article>
       </div>
+    </div>
+  );
+}
+
+/** A text with the help's inline marks: a label, a message and code drawn apart, everything escaped (`inline.ts`). */
+function Inline({ text }: { text: string }) {
+  return helpRuns(text).map((r, i) =>
+    r.kind === "label" ? (
+      <span key={i} className="font-medium text-im-ink" data-mark="label">
+        {r.text}
+      </span>
+    ) : r.kind === "message" ? (
+      <i key={i} data-mark="message">
+        “{r.text}”
+      </i>
+    ) : r.kind === "code" ? (
+      <code key={i} className="rounded-sm bg-im-hover px-1 font-mono text-[13px]" data-mark="code">
+        {r.text}
+      </code>
+    ) : (
+      <span key={i}>{r.text}</span>
+    ),
+  );
+}
+
+/** A related topic: an active one opens its page; one still to come is greyed with the help slice that brings it. */
+function Related({ related: r }: { related: HelpRelated }) {
+  if ("topic" in r) {
+    const t = helpTopic(r.topic);
+    return (
+      <button type="button" onClick={() => openHelp(t.id)} data-testid="help-related-topic" data-topic={t.id} className={LINK_CARD}>
+        <span className="font-semibold text-im-logical">{t.title}</span>
+        <span className="text-small text-im-ink-3">{r.why}</span>
+      </button>
+    );
+  }
+  const slice = soonSlice(r.soon);
+  return (
+    <div className="flex flex-col rounded-md border border-dashed border-im-line px-3 py-2 text-im-ink-3" data-testid="help-related-soon" title={slice ? HELP_TEXTS.comesWith(slice) : undefined}>
+      <span className="flex items-center gap-2 font-semibold">
+        {r.soon}
+        {slice && <span className="rounded-sm bg-im-hover px-1.5 text-[12px] font-normal">{slice}</span>}
+      </span>
+      <span className="text-small">{r.why}</span>
     </div>
   );
 }

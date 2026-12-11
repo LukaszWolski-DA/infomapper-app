@@ -15,7 +15,7 @@ import { isTimingOn, timedStore } from "./timing";
 export type { DataStore } from "./ports";
 export { dataMode, isPostgresMode, type DataMode } from "./mode";
 export { EXAMPLE_IDS } from "./example/ids";
-export { isExampleOrganization, isExampleWorkspace } from "./example/store";
+export { exampleCatalogReadable, isExampleOrganization, isExampleWorkspace } from "./example/store";
 export { helpPlaces, type HelpPlace } from "./example/places";
 
 /**
