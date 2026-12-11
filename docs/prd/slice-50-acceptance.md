@@ -634,3 +634,11 @@ help, `fixes/settle-page-not-answering.spec.ts` (8,540 ms against its 6,000 ms b
 second full run ([48822839191](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48822839191)) on `783c289`:
 **1,217 passed, 0 failed, 0 flaky, 17 skipped**, 16 min 33 s. Part 22's heap peaked at 1,742 and 1,731 MB in the two
 runs: the heap rule cuts it on its own `chore/` branch.
+
+## 16. Accepted and tagged (11 December 2026)
+
+Łukasz reviewed Help 2a on `dev` on 11 December 2026 («Teraz jest bardzo ładnie») and accepted slice 50. On his command
+the annotated tag `slice-50` (object `34cb834`) is on `54ca6e5`, the merge of fix/help-2a-canvases into `dev`, which
+completes the slice: «Slice 50 - Help 2a: chapter B, Sources (8 topics, the example's sources story, one canvas per term
+topic; notes under D-100 and AD-46). Accepted by Lukasz on dev on 11 December 2026.» After it, chore/e2e-part-22
+(`37a5a64`) cut the full run's part 22 at `slice-48` under the heap rule (twenty-three parts).
