@@ -45,6 +45,18 @@ export const EXAMPLE_SOURCES_AT = {
   retired: "2026-12-09T11:00:00.000Z",
 } as const;
 
+/**
+ * Chapter C's story (slice 51, Help 2b; D-T3): the core rows, their lengths, definitions, aliases, the self relationship
+ * and the naming conventions are written with the model (`EXAMPLE_AT`, approvals `EXAMPLE_APPROVED_AT`); Weather after
+ * WEATHER's import, City Mobility Report after DOCK_FEED's, Sam's approvals of their mappings after both; all before the
+ * sign-off (12:00 UTC), so Compare with Stage 1 sign-off does not list them.
+ */
+export const EXAMPLE_MODEL_AT = {
+  weather: "2026-12-08T11:40:00.000Z",
+  report: "2026-12-08T11:45:00.000Z",
+  approved: "2026-12-08T11:55:00.000Z",
+} as const;
+
 /** The example's two made-up people (round H5.10; Łukasz's answer 5): Alex writes the model, Sam approves it. */
 export const EXAMPLE_PEOPLE = {
   alex: { id: exampleId("user:alex"), email: "alex.modeller@example.com", display_name: "Alex Modeller" },
@@ -54,7 +66,7 @@ export const EXAMPLE_PEOPLE = {
 /** The example's projects (H5.7: one "Learn: …" project per chapter) and canvases, by key. */
 export const EXAMPLE_PROJECTS = ["a", "b", "c", "d", "g"] as const;
 export type ExampleProject = (typeof EXAMPLE_PROJECTS)[number];
-export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown"] as const;
+export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown", "concepts", "entities", "attributes", "copy", "aliases", "lrels", "lroles", "self", "context", "informative"] as const;
 export type ExampleCanvas = (typeof EXAMPLE_CANVASES)[number];
 
 export const EXAMPLE_IDS = {

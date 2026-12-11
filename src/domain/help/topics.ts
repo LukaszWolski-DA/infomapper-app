@@ -191,7 +191,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The overview, with the entity Rental selected." },
       { do: "Read the details panel's head.", see: "Entity · Link, then Rental: a link between Customer, Bike and Station (its stereotype is Link)." },
-      { do: "Look at the object browser's Model tab.", see: "Four concepts, Customer, Rental, Fleet and Stations, with their five entities; the counts in chips." },
+      { do: "Look at the object browser's Model tab.", see: "Four concepts, Customer, Rental, Fleet and Stations, with their seven entities; the counts in chips." },
       { do: "Switch to Sources.", see: "Four systems: BOOKING with CUSTOMER, STATION, RENTAL and CODE, DOCK_FEED with STATION_STATUS, FLEET (an Excel file) with BIKE and BIKE_MODEL, and WEATHER with DAILY_WEATHER." },
       { do: "Click an empty spot of the canvas.", see: "The details panel shows the canvas: its mapping coverage and its model checks." },
     ],
@@ -333,7 +333,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Look at the Sources tab.", see: "Four systems: BOOKING (⟦booking.dbo⟧, four tables), DOCK_FEED (⟦dockfeed.public⟧, one), FLEET (⟦FLEET.xlsx.Sheets⟧, two) and WEATHER (⟦open-data.weather⟧, one). BOOKING and FLEET carry a red count: their open changes to resolve." },
       { do: "Open BOOKING's panel with its ⋯ button.", see: "«4 tables, 29 columns, 26 mapped, 1 missing from source», `Changes to resolve` (2) and `Imports` (2): the re-import of 9 December, then the first import of 8 December." },
       { do: "Click the card RENTAL.", see: "«912,400 rows · From the source: One row per rental, written when the bike is taken.», the `Note` «Loaded every night at 02:00 …», and under `Columns and where they go` each column with the attribute it feeds." },
-      { do: "Click the card DAILY_WEATHER.", see: "«Source file (csv) of WEATHER», and under `Feeds entities` «This table does not feed any entity yet.»: it waits for Help 2b's Weather." },
+      { do: "Click the card DAILY_WEATHER.", see: "«Source file (csv) of WEATHER», and under `Feeds entities` Weather with 6 mappings and City Mobility Report with 1." },
     ],
     notes: [
       { title: "A source table is never deleted by an import.", text: "A table or column that is gone is marked missing from source, so its mappings and history stay." },
@@ -463,7 +463,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The table CUSTOMER on Topic: Column states." },
       { do: "Read Columns and where they go.", see: "CREATED_BY: missing (it was marked not needed already; its panel shows both)." },
       { do: "Select BIKE.", see: "PURCHASED: retired. Its mapping into Bike.purchase_date stays for history, so the project's Model consistency lists Bike.purchase_date under «Attributes without an active source»: kept on purpose." },
-      { do: "Select DAILY_WEATHER.", see: "WIND_DIR: not needed; the others not used, waiting for Help 2b's Weather." },
+      { do: "Select DAILY_WEATHER.", see: "WIND_DIR: not needed; each of the others goes to Weather, and OBS_DATE, DISTRICT and PRECIP_MM also to City Mobility Report.rainy_days." },
       { do: "Select WIND_DIR.", see: "`Marked not needed`; `Mark as needed` is not offered in the read-only example." },
     ],
     rules: [
@@ -758,13 +758,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Drag the column onto the attribute's row on the canvas, or pick it in the attribute's panel under `Add a source column`.",
       "Select the mapping: its line, or the column under `Comes from` in the attribute's panel.",
       "`How the value is carried` stays at `Direct copy`; `Inputs` holds exactly one column.",
-      "Read the type check under the mapping's two names, e.g. «varchar(120) fits string.» or «… does not fit …».",
+      "Read the type check under the mapping's two names, e.g. «varchar(120) fits string(120).» or «… does not fit …».",
       "Set the `Status`: `Draft`, `In review`, `Approved`. With four-eyes on, someone else approves.",
       "Add a `Note` for anything the next reader should know.",
     ],
     walk: [
       { do: "Open the example on this topic.", see: "The canvas Topic: Direct copy, CUSTOMER.EMAIL → Customer.email selected." },
-      { do: "Read the panel.", see: "`Direct copy`, one input, the type check «varchar(120) fits string.», «Approved by Sam Reviewer · 2026-12-08»." },
+      { do: "Read the panel.", see: "`Direct copy`, one input, the type check «varchar(120) fits string(120).», «Approved by Sam Reviewer · 2026-12-08»." },
       { do: "Click the line from CUSTOMER.PHONE.", see: "The same kind, but `In review`: Alex added it after the sign-off and Sam has not checked it yet. One of the example's deliberate gaps." },
       { do: "Click the line into Customer.created_at.", see: "Not a direct copy: ⟦CAST(CREATED_AT AS date)⟧ turns a timestamp into a date, a Transformation." },
     ],
@@ -1284,12 +1284,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "The reviewer sets `Approved`; for a requirement, `Agreed`. A `Reviewer` can do this without being able to change the model.",
       "The mapping panel then shows «Approved by {person} · {date}», in every workspace, for everyone who can read it.",
     ],
-    exampleIntro: "Four-eyes is on in the example. Every mapping was written by the made-up Alex Modeller (Modeler) and approved by Sam Reviewer (Reviewer). Three mappings still wait for Sam.",
+    exampleIntro: "Four-eyes is on in the example. Every mapping was written by the made-up Alex Modeller (Modeler) and approved by Sam Reviewer (Reviewer). Four mappings still wait for Sam.",
     walk: [
       { do: "Open the example on this topic.", see: "The canvas Topic: Direct copy opens with CUSTOMER.PHONE → Customer.phone selected: `In review`, waiting for Sam's check." },
       { do: "Click the line from CUSTOMER.EMAIL to Customer.email.", see: "Its Status is `Approved`, and under it: «Approved by Sam Reviewer · 2026-12-08». Alex wrote it; Sam approved it." },
       { do: "Open the example's Settings.", see: "Under `Process`, `Four-eyes approval` is ticked (read-only for you, as in any workspace you only read)." },
-      { do: "Find the other mappings in review.", see: "RENTAL.STATUS_CD → Rental.status on the canvas Topic: Transformation, Alex's other change since the baseline Stage 1 sign-off, and BIKE.SERIAL_NO → Bike.serial_number, sent back to review when FLEET's re-import changed its business key column's type. Whoever changed them cannot approve them: Alex wrote both changes and ran the import." },
+      { do: "Find the other mappings in review.", see: "RENTAL.STATUS_CD → Rental.status on the canvas Topic: Transformation, Alex's other change since the baseline Stage 1 sign-off, and BIKE.SERIAL_NO → Bike.serial_number, sent back to review when FLEET's re-import changed its business key column's type; and the mapping into City Mobility Report.rainy_days on the canvas Topic: Informative entity, whose join the booking team has to confirm. Whoever changed them cannot approve them: Alex wrote them all and ran the import." },
     ],
     rules: [
       { when: "The author of the last change to a mapping's inputs, kind or rule sets Approved", what: "Refused: «Four-eyes is on: someone else has to approve your change.»" },

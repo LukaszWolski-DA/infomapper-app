@@ -47,7 +47,10 @@ test("S50-03: the systems' imports and changes to resolve, read-only", async ({ 
   await page.goto(SOURCES_CANVAS(`?card=source:${SOURCES.table("DAILY_WEATHER")}`));
   await expect(table).toContainText("Source file (csv) of");
   await expect(table.getByTestId("list-table-columns")).toContainText("not needed");
-  await expect(table).toContainText("This table does not feed any entity yet.");
+  // slice 51: Weather reads six of its columns, City Mobility Report.rainy_days three
+  await expect(table.getByText("Weather", { exact: true })).toBeVisible();
+  await expect(table.getByText("6 mappings", { exact: true })).toBeVisible();
+  await expect(table.getByText("City Mobility Report", { exact: true })).toBeVisible();
   await page.goto(SOURCES_CANVAS(`?card=source:${SOURCES.table("RENTAL")}`));
   await expect(table.getByTestId("source-table-facts")).toHaveText("912,400 rows · From the source: One row per rental, written when the bike is taken.");
   await expect(table.getByTestId("input-source-note")).toHaveValue("Loaded every night at 02:00 from the booking app's replica; rentals still running have END_TS empty.");

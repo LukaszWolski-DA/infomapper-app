@@ -12,7 +12,11 @@ import { readStandard } from "@/domain/import/standard";
 import { uuidv7 } from "@/domain/ids";
 import { workspaceModelOf, type StoredRows } from "@/domain/model/workspace-model";
 import type { SourceColumn, SourceTable, Workspace } from "@/domain/types";
-import { EXAMPLE_IDS, EXAMPLE_PEOPLE, EXAMPLE_SOURCES_AT, exampleId } from "@/data/example/ids";
+import { EXAMPLE_BASELINE, EXAMPLE_IDS, EXAMPLE_PEOPLE, EXAMPLE_SOURCES_AT, exampleId } from "@/data/example/ids";
+import { EXAMPLE_CANVAS_LAYOUT, EXAMPLE_NAMING_CONVENTIONS, REPORT_RULES } from "@/data/example/seed";
+import { FOLLOWED_COLUMNS } from "@/domain/model/copies";
+import { relationshipSentences } from "@/domain/model/relationship-sentences";
+import { checkMappingTypes } from "@/domain/model/type-check";
 import { standardText } from "@/data/example/imports";
 import { classificationIndex } from "@/domain/model/classifications";
 import { dataVaultReading, readingText } from "@/domain/model/data-vault-reading";
@@ -178,5 +182,119 @@ describe("the example's sources (slice 50)", () => {
         live(db.source_relationship).filter((r) => seedTables.some((t) => t.id === r.source_table_id)).map((r) => r.name),
       );
     }
+  });
+});
+
+// Chapter C's story (slice 51, Help 2b; D-C1 to D-C11, D-T1 to D-T3): hand-written rows before the sign-off, checked here by
+// the domain's own rules: copies follow their originals, every mapping's type check passes, the sentences, the dates.
+describe("the example's logical model (slice 51)", () => {
+  const model = workspaceModelOf(db as unknown as StoredRows, EXAMPLE_IDS.workspace);
+  const logical = model.entities.filter((e) => e.model_level === "logical");
+  const logicalIds = new Set(logical.map((e) => e.id));
+  const attrs = model.attributes.filter((a) => logicalIds.has(a.entity_id));
+  const entityNamed = (name: string) => logical.find((e) => e.name === name)!;
+  const attr = (entity: string, name: string) => attrs.find((a) => a.entity_id === entityNamed(entity).id && a.name === name)!;
+  const before = (at: string) => at < EXAMPLE_BASELINE.at;
+
+  it("gives every concept, logical entity and attribute a definition, in the accepted words where C1 and C2 quote them (D-C1)", () => {
+    expect(model.concepts.every((c) => c.description_text)).toBe(true);
+    expect(logical.every((e) => e.definition_text)).toBe(true);
+    expect(attrs.filter((a) => !a.definition_text).map((a) => a.name)).toEqual([]);
+    expect(model.concepts.find((c) => c.name === "Customer")!.description_text).toMatch(/^People who hold an account and rent bikes/);
+    expect(entityNamed("Rental").definition_text).toBe("One hire of one bike by one customer, from taking it at a station to returning it.");
+  });
+
+  it("gives every string a length and every decimal a precision, by the mapped column (D-T2); geo_point a custom type", () => {
+    expect(attrs.filter((a) => a.data_type === "string" && a.type_length === null).map((a) => a.name)).toEqual([]);
+    expect(attrs.filter((a) => a.data_type === "decimal" && a.type_precision === null).map((a) => a.name)).toEqual([]);
+    expect(attr("Customer", "email")).toMatchObject({ data_type: "string", type_length: 120, is_pii: true });
+    expect(attr("Rental", "price")).toMatchObject({ data_type: "decimal", type_precision: 8, type_scale: 2 });
+    expect(attr("Bike", "serial_number")).toMatchObject({ type_length: 20 });
+    expect(attr("Station", "geo_point")).toMatchObject({ data_type: "custom", custom_type: "geography" });
+    expect(model.mappings.some((m) => m.attribute_id === attr("Station", "geo_point").id)).toBe(false);
+  });
+
+  it("passes every mapping's type check, before and after the re-imports", () => {
+    const column = new Map(model.sourceColumns.map((c) => [c.id, c]));
+    const attribute = new Map(model.attributes.map((a) => [a.id, a]));
+    const failing = model.mappings
+      .map((m) => ({ m, check: checkMappingTypes(m, attribute.get(m.attribute_id)!, model.mappingInputs.filter((i) => i.mapping_id === m.id).map((i) => column.get(i.source_column_id)!)) }))
+      .filter((x) => !x.check.ok)
+      .map((x) => x.check.message);
+    expect(failing).toEqual([]);
+    const email = model.mappings.find((m) => m.attribute_id === attr("Customer", "email").id)!;
+    expect(checkMappingTypes(email, attr("Customer", "email"), [column.get(exampleId("column:customer.EMAIL"))!]).message).toBe("varchar(120) fits string(120).");
+  });
+
+  it("keeps every copy in step with its original; a key's copy is a foreign key, a business key's is not (C4, D-C2)", () => {
+    const byId = new Map(model.attributes.map((a) => [a.id, a]));
+    for (const copy of attrs.filter((a) => a.copied_from_attribute_id)) {
+      const original = byId.get(copy.copied_from_attribute_id!)!;
+      for (const k of FOLLOWED_COLUMNS) expect(copy[k], `${copy.name}.${k}`).toEqual(original[k]);
+      expect(copy.is_foreign_key, copy.name).toBe(original.is_primary_key);
+      expect(copy.is_business_key, copy.name).toBe(false);
+    }
+    expect(attr("City Mobility Report", "station_code").copied_from_attribute_id).toBe(attr("Station", "station_code").id);
+    expect(attr("City Mobility Report", "station_id").copied_from_attribute_id).toBe(attr("Station", "station_id").id);
+    expect(attr("Customer", "referred_by")).toMatchObject({ copied_from_attribute_id: attr("Customer", "customer_id").id, is_foreign_key: true });
+  });
+
+  it("reads the relationships as C6, C7 and C8 quote them", () => {
+    const sentences = (key: string) => {
+      const r = model.relationships.find((x) => x.id === exampleId(`relationship:${key}`))!;
+      const name = (id: string) => model.entities.find((e) => e.id === id)!.name;
+      return relationshipSentences(r, name(r.from_entity_id), name(r.to_entity_id));
+    };
+    expect(sentences("cust-rental")).toEqual(["Each Customer rents zero or more Rental.", "Each Rental belongs to exactly one Customer."]);
+    expect(sentences("start")).toEqual(["Each Station starts zero or more Rental.", "Each Rental belongs to exactly one Station as Start station."]);
+    expect(sentences("referral")).toEqual(["Each Customer refers zero or more Customer as Referred customer.", "Each Customer belongs to zero or one Customer as Referrer."]);
+    expect(sentences("station-report")).toEqual(["Each Station is reported in zero or more City Mobility Report.", "Each City Mobility Report belongs to exactly one Station."]);
+  });
+
+  it("holds Weather and City Mobility Report with their stereotypes, sources and the one mapping in review (C9, C10)", () => {
+    expect([entityNamed("Weather").stereotype, entityNamed("City Mobility Report").stereotype]).toEqual(["context", "informative"]);
+    const inputsOf = (a: string, e: string) => {
+      const m = model.mappings.find((x) => x.attribute_id === attr(e, a).id)!;
+      const names = model.mappingInputs.filter((i) => i.mapping_id === m.id).sort((x, y) => x.sort_order - y.sort_order).map((i) => model.sourceColumns.find((c) => c.id === i.source_column_id)!.name);
+      return [m.status, m.kind, names.join(" ")];
+    };
+    expect(["obs_date", "district", "temp_min_c", "temp_max_c", "precip_mm", "wind_speed_kmh"].map((a) => inputsOf(a, "Weather"))).toEqual(
+      ["OBS_DATE", "DISTRICT", "TEMP_MIN_C", "TEMP_MAX_C", "PRECIP_MM", "WIND_SPEED_KMH"].map((c) => ["approved", "direct", c]),
+    );
+    expect(["rentals", "revenue", "avg_bikes_docked", "rainy_days"].map((a) => inputsOf(a, "City Mobility Report"))).toEqual([
+      ["approved", "transform", "START_STATION_ID START_TS"],
+      ["approved", "transform", "START_STATION_ID START_TS PRICE"],
+      ["approved", "transform", "STATION_CD TS BIKES_DOCKED"],
+      ["review", "transform", "OBS_DATE DISTRICT PRECIP_MM DISTRICT"],
+    ]);
+    expect(model.mappings.find((m) => m.attribute_id === attr("City Mobility Report", "rentals").id)!.rule_expression).toBe(REPORT_RULES.rentals);
+    expect(attrs.some((a) => a.name === "permit_number")).toBe(false);
+  });
+
+  it("shows aliases on Topic: Aliases only, and holds the naming conventions (C5, C11)", () => {
+    expect([entityNamed("Customer").alias, entityNamed("Station").alias, attr("Rental", "duration_min").alias]).toEqual(["Rider", "Dock", "Ride time (min)"]);
+    expect(db.canvas.filter((c) => c.entity_names === "alias" || c.attribute_names === "alias").map((c) => c.name)).toEqual(["Topic: Aliases"]);
+    expect(db.workspace[0]!.naming_conventions).toBe(EXAMPLE_NAMING_CONVENTIONS);
+  });
+
+  it("writes everything of chapter C before the sign-off, and each canvas holds its layout's cards in one row", () => {
+    const projectC = exampleId("project:c");
+    const canvases = db.project_canvas.filter((l) => l.project_id === projectC).map((l) => l.canvas_id);
+    const rows = [
+      ...logical, ...attrs.filter((a) => a.id !== exampleId("attribute:customer.phone")), ...model.relationships,
+      ...db.canvas.filter((c) => canvases.includes(c.id)), ...db.canvas_item.filter((i) => canvases.includes(i.canvas_id)),
+      ...model.mappings.filter((m) => logicalIds.has(model.attributes.find((a) => a.id === m.attribute_id)!.entity_id) && m.attribute_id !== exampleId("attribute:customer.phone") && !["mapping:rental.STATUS_CD>rental.status", "mapping:bike.SERIAL_NO>bike.serial_number"].map(exampleId).includes(m.id)),
+    ];
+    expect(rows.filter((r) => !before(r.created_at) || !before(r.updated_at)).map((r) => r.id)).toEqual([]);
+    expect(before(db.workspace[0]!.updated_at)).toBe(true);
+    for (const key of ["concepts", "entities", "attributes", "copy", "aliases", "lrels", "lroles", "self", "context", "informative"] as const) {
+      const layout = EXAMPLE_CANVAS_LAYOUT[key];
+      const items = db.canvas_item.filter((i) => i.canvas_id === EXAMPLE_IDS.canvas(key));
+      expect(items.map((i) => i.entity_id ?? i.source_table_id).sort(), key).toEqual(
+        [...Object.keys(layout.entities ?? {}).map((k) => exampleId(`entity:${k}`)), ...Object.keys(layout.tables ?? {}).map((k) => exampleId(`table:${k}`))].sort(),
+      );
+      expect(new Set(items.map((i) => i.y)).size, key).toBe(1);
+    }
+    expect(db.canvas_item.filter((i) => i.canvas_id === EXAMPLE_IDS.canvas("entities")).map((i) => db.entity.find((e) => e.id === i.entity_id)!.stereotype)).toEqual(["object", "link", "dictionary", "context", "informative"]);
   });
 });

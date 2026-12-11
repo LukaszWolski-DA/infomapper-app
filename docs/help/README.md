@@ -56,6 +56,13 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     varchar(20), its mapping back In review; BIKE.PURCHASED gone and retired by Alex). The re-imports and the retirement
     run through the app's own commands in the builder (`src/data/example/later.ts`); the first imports' counts are the
     engine's (`src/data/example/imports.ts`); `tests/example-story.test.ts` checks the story.
+  - Since slice 51 (Help 2b) its logical model's story, all before the sign-off: a definition on every concept, entity
+    and attribute; lengths, precision and scale from each attribute's mapped column (`logicalTypeOf`), Bike.serial_number
+    `string(20)`, Station.geo_point `custom` `geography`; the aliases Rider, Dock and Ride time (min), shown on "Topic:
+    Aliases"; Customer refers Customer (Referrer, Referred customer) with Customer.referred_by fed from
+    CUSTOMER.REFERRED_BY; Weather (Context) from DAILY_WEATHER; City Mobility Report (Informative) with station_id and
+    station_code copied from Station and its figures mapped from RENTAL, STATION_STATUS, DAILY_WEATHER and STATION by
+    rules; the naming conventions. Hand-written rows, checked by `tests/example-story.test.ts` with the domain's rules.
   - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G; Help 2a: B), each canvas laid out in one row, left
     to right (H3.1), but for one exception: "Topic: Source systems" in two rows of four (Łukasz, 11 December 2026: in one row
     its figure is too small to read; `EXAMPLE_TWO_ROW_CANVASES` in `src/data/example/seed.ts`, which the tests read).
@@ -71,8 +78,9 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     inputs; since slice 50: `BIKE.SERIAL_NO → Bike.serial_number` In review after FLEET's re-import, with InfoCube's
     check "Approved feeds over logical attributes not yet covered" on Dim Bike.serial_number and a Model consistency line
     in each project showing Bike; Bike.purchase_date fed only by a historical mapping (BIKE.PURCHASED retired), a Model
-    consistency line too; BOOKING's and FLEET's open changes to resolve; STATION.CAPACITY, DAILY_WEATHER's and
-    STATION_STATUS's columns not read by a mapping yet); every other gap the app finds is fixed in
+    consistency line too; BOOKING's and FLEET's open changes to resolve; STATION.CAPACITY and STATION_STATUS's DOCKS_FREE,
+    LAT and LON not read by a mapping yet; since slice 51: Station.geo_point, a custom type no source feeds yet, and
+    `DAILY_WEATHER.OBS_DATE + … → City Mobility Report.rainy_days` In review); every other gap the app finds is fixed in
     the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these.
 - **The figures:** a term topic shows its canvas under "In the example", drawn by InfoDocumenter's figure engine (D-82)
   from the example's seed (`src/compose/help-figures.ts`), served by `/help/figure/{topic}`, prerendered once per build,

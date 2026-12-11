@@ -272,3 +272,27 @@ From §2 and §3: C1 how 1, rules 1 and 3, walk 4; C2 rules 2 and 3; C3 how 1 an
 2, rules 2 (quotes), optionally how 4; C5 how 2–3, walk 4, the documents mistake, related; C6 how 2, rules 2–3, walk 3
 (D-C5); C7 walk 3, rules (marks); C8 how 1 and rule (quotes), walk 3; C9 walk 4; C10 walk 3 (D-C11), title (D-C7); and the
 Help 1 and 2a texts of §3. Each goes into the app with its reason in step 3's report (§3's in step 2's).
+
+## 9. Łukasz's decisions (11 December 2026)
+
+Step 1 accepted. Every change to the accepted texts listed in §2, §3 and §8 is accepted: the app wins.
+
+**Business (as recommended):**
+
+- **D-C1** Keep the existing definitions; rewrite only Customer's concept and Rental's entity in the accepted texts'
+  words, and add the missing ones.
+- **D-C2** City Mobility Report also gets station_id, a foreign-key copy of Station.station_id, besides station_code; no
+  model check on that relationship.
+- **D-C3** permit_number is left out, and removed from C10's texts.
+- **D-C4** Bike.serial_number is `string(20)`.
+- **D-C5** The cards listed in §4 are added so every step can be followed (five on *Topic: Concepts*).
+- **D-C6** The "?" on `Role of …` lists Relationship roles first, then Role-playing dimensions; a new "?" for `Role at the
+  right end` and `Role at the top end` explains A relationship to itself.
+- **D-C7** C10's title «An Informative entity (a report)». **D-C8** Chapter C's order with Keys and Calculated slotted
+  in (§7). **D-C9** The naming conventions in the example's own names. **D-C10** «Names or aliases on a canvas» stays for
+  Help 4. **D-C11** One rule for rentals, as the seed stores it.
+
+**Technical (Claude's, as proposed):** D-T1 (hand-written rows before the baseline, checked by the story test with the
+domain's rules), D-T2 (lengths from each mapped column by `logicalTypeOf`), D-T3 (fixed times before the sign-off, 13:00
+in Warsaw, 12:00 UTC), D-T4 (canvas keys `lrels` and `lroles`), D-T5 (a relationship without a role named by its
+sentence), D-T6 (full runs after step 2 and at the closing); C11 opens `?tab=conventions`, a new place type.

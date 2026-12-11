@@ -103,11 +103,11 @@ describe("the example's seed", () => {
     ]);
   });
 
-  it("holds the core model: 4 systems, 8 tables, 5 logical entities, the Rental star of 5, 3 requirements, 2 source keys", () => {
+  it("holds the core model: 4 systems, 8 tables, 7 logical entities (slice 51: Weather and City Mobility Report), the Rental star of 5, 3 requirements, 2 source keys", () => {
     const entities = live(db.entity);
     expect(live(db.source_system).map((s) => s.name)).toEqual(["BOOKING", "FLEET", "WEATHER", "DOCK_FEED"]);
     expect(live(db.source_table).map((t) => t.name)).toEqual(["CUSTOMER", "STATION", "RENTAL", "CODE", "BIKE", "BIKE_MODEL", "DAILY_WEATHER", "STATION_STATUS"]);
-    expect(entities.filter((e) => e.model_level === "logical").map((e) => e.name)).toEqual(["Customer", "Station", "Bike Model", "Bike", "Rental"]);
+    expect(entities.filter((e) => e.model_level === "logical").map((e) => e.name)).toEqual(["Customer", "Station", "Bike Model", "Bike", "Rental", "Weather", "City Mobility Report"]);
     expect(entities.filter((e) => e.model_level === "dimensional").map((e) => e.name)).toEqual(["Fact Rental", "Dim Customer", "Dim Bike", "Dim Station", "Dim Date"]);
     expect(live(db.concept).map((c) => c.name)).toEqual(["Customer", "Rental", "Fleet", "Stations"]);
     expect(live(db.requirement).map((r) => `${r.key} ${r.kind}`)).toEqual(["BR-1 need", "BR-2 data", "BR-3 dq_rule"]);
@@ -127,7 +127,11 @@ describe("the example's seed", () => {
     expect(projects).toEqual([
       ["Learn: A Getting started", ["Overview: logical model"]],
       ["Learn: B Sources", ["Topic: Source systems", "Topic: Re-import", "Topic: Column states", "Topic: Source relationships", "Topic: Classifications", "Topic: Notes", "Topic: Data Vault reading"]],
-      ["Learn: C The logical model", ["Topic: Keys and copies", "Topic: Calculated attribute"]],
+      // slice 51 (D-C8): chapter C's order, Help 1's Keys and Calculated slotted in
+      [
+        "Learn: C The logical model",
+        ["Topic: Concepts", "Topic: Entities and stereotypes", "Topic: Attributes", "Topic: Keys and copies", "Topic: Copy and paste", "Topic: Calculated attribute", "Topic: Aliases", "Topic: Relationships", "Topic: Roles", "Topic: Self relationship", "Topic: Context entity", "Topic: Informative entity"],
+      ],
       ["Learn: D Mappings", ["Topic: Direct copy", "Topic: Transformation", "Topic: Several inputs"]],
       ["Learn: G InfoCube", ["Topic: Fact and grain", "Topic: Measures", "Topic: History (SCD)", "Topic: Role-playing dimensions", "Topic: Unknown member"]],
     ]);
@@ -163,17 +167,17 @@ describe("the example's seed", () => {
     for (const word of ["Retail", "InfoMate", "Kanton"]) expect(text).not.toContain(word);
   });
 
-  it("has the approved fixes: HOME_DISTRICT fed through to Dim Customer, two columns Not needed (and WIND_DIR, slice 50), a rental's times datetime (G5, G7, G8)", () => {
+  it("has the approved fixes: HOME_DISTRICT fed through to Dim Customer, CREATED_BY Not needed (and WIND_DIR, slice 50; REFERRED_BY mapped since slice 51), a rental's times datetime (G5, G7, G8)", () => {
     const col = (table: string, name: string) => db.source_column.find((c) => c.name === name && db.source_table.find((t) => t.id === c.source_table_id)?.name === table)!;
     const attr = (entity: string, name: string) => db.attribute.find((a) => a.name === name && db.entity.find((e) => e.id === a.entity_id)?.name === entity)!;
     expect(col("CUSTOMER", "HOME_DISTRICT")).toMatchObject({ data_type: "nvarchar", type_length: 40 });
     expect(db.mapping.find((m) => m.attribute_id === attr("Customer", "home_district").id)).toMatchObject({ kind: "direct", status: "approved" });
     expect(db.cube_mapping.find((m) => m.attribute_id === attr("Dim Customer", "home_district").id)).toMatchObject({ kind: "direct", status: "approved" });
-    expect(db.source_column.filter((c) => c.not_needed).map((c) => c.name)).toEqual(["REFERRED_BY", "CREATED_BY", "WIND_DIR"]);
+    expect(db.source_column.filter((c) => c.not_needed).map((c) => c.name)).toEqual(["CREATED_BY", "WIND_DIR"]);
     expect([attr("Rental", "start_time").data_type, attr("Rental", "end_time").data_type]).toEqual(["datetime", "datetime"]);
   });
 
-  it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6; Łukasz, 8 December 2026; CODE's columns read since 10 December; slice 50's D-B1, D-B2)", () => {
+  it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6; Łukasz, 8 December 2026; CODE's columns read since 10 December; slice 50's D-B1, D-B2; slice 51's C3 and C10)", () => {
     const serial = "Mappings back in review after a source change: BIKE.SERIAL_NO → Bike.serial_number (business key column changed type, varchar(16) → varchar(20))";
     const purchase = "Attributes without an active source: Bike.purchase_date (historical source only)";
     expect(exampleGaps(db)).toEqual({
@@ -186,16 +190,19 @@ describe("the example's seed", () => {
       consistency: ["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: G InfoCube"].flatMap((p) => [`${p}: ${purchase}`, `${p}: ${serial}`]),
       requirements: [],
       // G2: Four-eyes approval; G3: Transformation; slice 50: Re-import and changes to resolve
-      notApproved: ["BIKE.SERIAL_NO → Bike.serial_number: review", "RENTAL.STATUS_CD + CODE.CATEGORY + CODE.CODE + CODE.LABEL → Rental.status: review", "CUSTOMER.PHONE → Customer.phone: review"],
-      // G6: InfoCube (the surrogate keys and Dim Date's calendar, made by the warehouse)
-      notFed: ["Dim Bike.bike_key", "Dim Customer.customer_key", "Dim Date.calendar_date", "Dim Date.date_key", "Dim Date.month", "Dim Date.year", "Dim Station.station_key"],
-      // G7's CODE columns are read since fix/help-1-content (Łukasz, 10 December 2026: the status rule's inputs)
-      // slice 50: the new column STATION.CAPACITY to decide (B3), WEATHER waiting for Help 2b's Weather (B4), DOCK_FEED not mapped yet (B6, B8)
-      unreadColumns: [
-        ...["DISTRICT", "OBS_DATE", "PRECIP_MM", "TEMP_MAX_C", "TEMP_MIN_C", "WIND_SPEED_KMH"].map((c) => `DAILY_WEATHER.${c}`),
-        "STATION.CAPACITY",
-        ...["BIKES_DOCKED", "DOCKS_FREE", "LAT", "LON", "STATION_CD", "TS"].map((c) => `STATION_STATUS.${c}`),
+      // slice 51: City Mobility Report.rainy_days, whose join the booking team must confirm (An Informative entity)
+      notApproved: [
+        "BIKE.SERIAL_NO → Bike.serial_number: review",
+        "RENTAL.STATUS_CD + CODE.CATEGORY + CODE.CODE + CODE.LABEL → Rental.status: review",
+        "DAILY_WEATHER.OBS_DATE + DAILY_WEATHER.DISTRICT + DAILY_WEATHER.PRECIP_MM + STATION.DISTRICT → City Mobility Report.rainy_days: review",
+        "CUSTOMER.PHONE → Customer.phone: review",
       ],
+      // G6: InfoCube (the surrogate keys and Dim Date's calendar, made by the warehouse); slice 51: Station.geo_point, no source yet (Attributes and data types)
+      notFed: ["Dim Bike.bike_key", "Dim Customer.customer_key", "Dim Date.calendar_date", "Dim Date.date_key", "Dim Date.month", "Dim Date.year", "Dim Station.station_key", "Station.geo_point"],
+      // G7's CODE columns are read since fix/help-1-content (Łukasz, 10 December 2026: the status rule's inputs)
+      // slice 50: the new column STATION.CAPACITY to decide (B3); since slice 51 Weather reads DAILY_WEATHER and City
+      // Mobility Report STATION_STATUS's station, time and bikes docked; the rest of DOCK_FEED is not mapped yet (B6, B8)
+      unreadColumns: ["STATION.CAPACITY", ...["DOCKS_FREE", "LAT", "LON"].map((c) => `STATION_STATUS.${c}`)],
       coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1"],
     });
   });
