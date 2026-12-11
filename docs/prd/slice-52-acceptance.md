@@ -289,3 +289,24 @@ From §2: D1 how 2, 4, 5, rules (merge's Note, split's rule, the last row); D2 h
 source-to-target rule (`Columns`); D4 how 2 (`Mapping no longer fits the source`), walk 4 (Compare's whole line); D5 how 4
 (the merge's Note), the source-to-target rule (`Columns`: `Note`); the Help 1, 2a and 2b texts of §3. Each goes into the
 app with its reason in step 3's report (§3's in step 2's).
+
+## 9. Łukasz's decisions (11 December 2026, 21:54)
+
+Step 1 accepted.
+
+**Business:**
+
+- **D-E1 (a)** A Modeler may approve, mappings and requirements alike, as the code's permission says
+  (`mapping.set_status`); the help follows the permission and D-D5's sentence stands. **The role texts are not changed in
+  this slice:** the People tab's «Edits the model, canvases and notes; cannot approve.» (`src/domain/commands/people.ts:33`)
+  and the role indicator's «You can edit the model and canvases. Approving is for reviewers and admins.»
+  (`src/app/_lib/roles.ts:11`) get their own `fix/` branch after this slice.
+- **D-E5** All eight existing canvases with a line through a card are fixed: *Topic: Aliases* and *Topic: Source systems* by
+  a new card order, the other six (*Overview: logical model*, *Topic: Source relationships*, *Topic: Concepts*, *Topic:
+  Transformation*, *Topic: Fact and grain*, *Topic: Unknown member*) in two rows, each named in `EXAMPLE_TWO_ROW_CANVASES`
+  with its reason. **The rule becomes: one row, unless a line would pass through a card; then two rows.** D-T3's figure test
+  fails any line through a card on any canvas, with no exceptions. `docs/help/README.md`'s rule text and every help text
+  that describes a changed layout are updated.
+- **D-E2, D-E3, D-E4, D-E6, D-E7, D-E8** as recommended.
+
+**Technical:** D-T1 to D-T6 as proposed (Claude's decisions, quoted at the closing).
