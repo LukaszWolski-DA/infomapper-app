@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { NO_PAUSE_TEXT, notAnsweringText, recordPageEvents, settleAfterTest, test } from "../settle";
+import { debuggerReady, NO_PAUSE_TEXT, notAnsweringText, recordPageEvents, settleAfterTest, test } from "../settle";
 
 // fix/e2e-s41-05-popup (S41-05 failed in PR 128's first full run 47695684224): the main page froze 1.14 s into the test,
 // and the fixture's wait asked it for its saves with an evaluate that never returned, so the teardown took the test's
@@ -22,6 +22,10 @@ function freeze(page: Page) {
 test("a page that does not answer: the wait skips its save check after the time it has, with a warning and an annotation", async ({ context }, testInfo) => {
   const healthy = await context.newPage();
   const frozen = await context.newPage();
+  // fix/settle-page-not-answering: the fixture enables the Debugger on a new page without waiting; frozen before that
+  // enable arrived, the page queued it behind the loop and never paused (2 of 5 CI tries: the 5 s pause timeout on top of
+  // the 3 s wait, about 8.5 s, and "no pause"). A page of a real test freezes later, with its Debugger already on.
+  expect(await debuggerReady(frozen)).toBe(true);
   freeze(frozen);
   const warnings: string[] = [];
   const warn = console.warn;
