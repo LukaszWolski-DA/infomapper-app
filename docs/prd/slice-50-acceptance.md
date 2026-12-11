@@ -570,3 +570,12 @@ example's *Topic: Source systems*, *Topic: Re-import* with RENTAL, BOOKING's and
 pages wider than the screen, 0 texts under 12 px**; targets under 24 px only in the example's panels (2 to 6 a view), all
 spaced (WCAG 2.5.8): existing controls (a change card's label, «1 resolved change», «Edit the list…», the table chip,
 «Show what it touched on the canvas»).
+
+**The full run** (the closing): [E2E run 48793536347](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48793536347)
+on `f8d662e` (contains `dev`'s head `062a2d5`), 13:35 to 13:51 UTC, 15 min 24 s wall-clock: **1,217 passed, 0 failed, 17
+skipped, 0 flaky, no expected failures.** Its parts (minutes, server heap peak in MB): 1: 11.0, 1,428 · 2: 12.1, 1,442 ·
+3: 4.5, 1,457 · 4: 6.2, **1,484** · 5: 4.5, 1,036 · 6: 5.3, 1,418 · 7: 6.8, 1,400 · 8: 3.7, 857 · 9: 8.4, 1,266 · 10: 3.7,
+1,018 · 11: 8.1, 1,043 · 12: 6.6, 1,125 · 13: 6.2, 1,229 · 14: 3.5, 908 · 15: 3.5, 1,312 · 16: 6.2, 1,280 · 17: 6.4, 1,262 ·
+18: 1.8, 700 · 19: 7.9, 1,081 · 20: 7.0, 1,268 · 21: 2.5, 715 · 22: 10.0, 1,247. The highest peak is part 4's 1,484 MB, well
+under the heap rule's 1,700 MB; S48-01 passed (no fix/ branch needed). Lint, typecheck and `npm test` (3,122 passed) pass
+on the same code; the commits after it change only this file (`git diff --stat f8d662e..HEAD`).
