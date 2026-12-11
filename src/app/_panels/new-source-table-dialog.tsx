@@ -31,7 +31,7 @@ export function NewSourceTableDialog({ workspaceId, systems, onClose }: { worksp
 
   const field = (label: string, key: Exclude<keyof typeof form, "columns">, extra?: object) => (
     <label className="block">
-      <span className="mb-1 block text-[11.5px] text-im-ink-3">{label}</span>
+      <span className="mb-1 block text-[12px] text-im-ink-3">{label}</span>
       <input value={form[key]} onChange={set(key)} required autoComplete="off" className={inputVariants()} data-testid={`input-new-table-${key}`} {...extra} />
     </label>
   );
@@ -56,7 +56,7 @@ export function NewSourceTableDialog({ workspaceId, systems, onClose }: { worksp
           </div>
           {field("Table name", "name", { placeholder: "e.g. customers" })}
           <label className="block">
-            <span className="mb-1 block text-[11.5px] text-im-ink-3">Columns, one per line</span>
+            <span className="mb-1 block text-[12px] text-im-ink-3">Columns, one per line</span>
             <textarea
               value={form.columns}
               onChange={set("columns")}
@@ -65,7 +65,7 @@ export function NewSourceTableDialog({ workspaceId, systems, onClose }: { worksp
               className={`${inputVariants()} resize-y font-mono text-xs`}
               data-testid="input-new-table-columns"
             />
-            <span className="mt-1 block text-[11.5px] text-im-ink-3">A name and a type; lines pasted from CREATE TABLE work too.</span>
+            <span className="mt-1 block text-[12px] text-im-ink-3">A name and a type; lines pasted from CREATE TABLE work too.</span>
           </label>
           <DialogFooter className="mt-2">
             <button type="button" className={buttonVariants()} onClick={onClose}>

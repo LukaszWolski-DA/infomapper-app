@@ -201,7 +201,7 @@ function MapChoice({ choice, ix, onConfirm, onCancel }: { choice: Choice; ix: Mo
         }
       }}
     >
-      <div className="px-2 pb-1 pt-0.5 text-[11.5px] text-im-ink-3">
+      <div className="px-2 pb-1 pt-0.5 text-[12px] text-im-ink-3">
         {attributeLabel(ix, choice.attributeId)} already has a mapping. Map <span className="font-mono">{columnLabel(ix, choice.columnId)}</span> as:
       </div>
       {choice.options.map((o, i) => (
@@ -218,7 +218,7 @@ function MapChoice({ choice, ix, onConfirm, onCancel }: { choice: Choice; ix: Mo
           {label(o)}
         </div>
       ))}
-      <div className="px-2 pb-0.5 pt-1 text-[11px] text-im-ink-3">Enter confirms, Esc cancels</div>
+      <div className="px-2 pb-0.5 pt-1 text-[12px] text-im-ink-3">Enter confirms, Esc cancels</div>
     </div>
   );
 }

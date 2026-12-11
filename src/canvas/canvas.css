@@ -354,7 +354,7 @@ body.im-rq-linking, body.im-rq-linking * { cursor: crosshair !important }
 .im-canvas .selection-layer .selbox { fill: none; stroke: var(--im-logical); stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke }
 .im-canvas .selection-layer .lasso { fill: var(--im-logical); fill-opacity: .08; stroke: var(--im-logical); stroke-width: 1; vector-effect: non-scaling-stroke }
 .im-canvas .selbox-label { position: absolute; transform-origin: 0 0; pointer-events: none; white-space: nowrap; background: var(--im-logical);
-  color: var(--im-surface); font-size: 11.5px; font-weight: 500; padding: 2px 9px; border-radius: 10px }
+  color: var(--im-surface); font-size: 12px; font-weight: 500; padding: 2px 9px; border-radius: 10px }
 
 /* Frames (slice 2b; prototype .frame, .f-lab, .f-rs, #mkf). Under the lines and cards: z-index −1 in the viewport. No
    `opacity` on them (AD-24): fills and borders are colours mixed in CSS. --iz (1 / zoom), set on .frame-layer only, keeps
@@ -379,7 +379,7 @@ body.im-rq-linking, body.im-rq-linking * { cursor: crosshair !important }
 .im-canvas .f-lab .f-name { flex: 0 0 auto; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--im-ink) }
 .im-canvas .f-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--fc) }
 .im-canvas .im-frame.free .f-dot { border-radius: 50% }
-.im-canvas .f-chip { font-size: 11px; white-space: nowrap; color: var(--im-ink-2); background: var(--im-surface); border-radius: 10px; padding: 1px 8px;
+.im-canvas .f-chip { font-size: 12px; white-space: nowrap; color: var(--im-ink-2); background: var(--im-surface); border-radius: 10px; padding: 1px 8px;
   box-shadow: 0 0 0 1px var(--im-card-line) }
 .im-canvas .f-chip.w { color: var(--im-warn) }
 .im-canvas .f-chip.m { color: var(--im-physical) }

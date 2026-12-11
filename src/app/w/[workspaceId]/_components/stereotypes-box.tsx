@@ -154,7 +154,7 @@ function Row({ s, onRemove, ...p }: StereotypesBoxProps & { s: Stereotype; onRem
             <span data-testid="stereotype-name">{s.name}</span>
           )}
           {own && (
-            <span className="whitespace-nowrap rounded-lg bg-im-logical-soft px-1.5 text-[10.5px] text-im-logical" data-testid="chip-own">
+            <span className="whitespace-nowrap rounded-lg bg-im-logical-soft px-1.5 text-[12px] text-im-logical" data-testid="chip-own">
               own
             </span>
           )}

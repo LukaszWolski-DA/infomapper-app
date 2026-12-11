@@ -28,6 +28,7 @@ import { addNewestDemoData } from "../src/compose/seed";
 import { addWideBus } from "../src/modules/infocube/data/wide-bus";
 import { resetDevData } from "../src/data/local/dev-data";
 import { SEED_IDS } from "../src/data/local/seed";
+import { normClassification } from "../src/domain/model/classifications";
 import { EXAMPLE_OVERVIEW_PLACE, helpPlaces } from "../src/data/example/places";
 import { uuidv7 } from "../src/domain/ids";
 import { DICTIONARY_DEFAULTS, OVERVIEW_DEFAULTS, READINESS_DEFAULTS } from "../src/modules/infodocumenter/domain/sections";
@@ -231,6 +232,30 @@ function conceptDocument(db: DevDb, ws: string) {
       section("ready", { ...READINESS_DEFAULTS }),
     ],
   });
+}
+
+/**
+ * fix/12px-rest: a re-import of CRM's customers for the review step's screen: a changed type, a key, classifications,
+ * a new column and a file object, so every kind of chip the review draws shows.
+ */
+const IMPORT_CHECK_FILE = [
+  "database,schema,table,object_type,file_format,row_count,table_comment,column,ordinal,data_type,length,precision,scale,nullable,primary_key,fk_name,fk_ref_schema,fk_ref_table,fk_ref_column,column_comment,classifications",
+  "crmprod,dbo,customers,table,,184120,Customer master,cust_id,1,int,,,,no,yes,,,,,,",
+  "crmprod,dbo,customers,table,,184120,,cust_no,2,varchar(40),,,,no,no,,,,,Customer number shown to the customer,BK",
+  "crmprod,dbo,customers,table,,184120,,fname,3,nvarchar(50),,,,yes,no,,,,,,PII",
+  "crmprod,dbo,customers,table,,184120,,loyalty_tier,4,varchar(10),,,,yes,no,,,,,,",
+  "crmprod,dbo,segments_export,file,csv,1200,Nightly segment export,segment_code,1,varchar(10),,,,no,no,,,,,,",
+].join("\n");
+
+/** fix/12px-rest: in the check's own file, Łukasz an admin of "Sales analytics" and an own stereotype in Retail Co. */
+function twelvePxScreens(db: DevDb): void {
+  const d = db as unknown as Record<string, Row[]>;
+  const member = d.workspace_member!.find((m) => m.workspace_id === SEED_IDS.wsSales && m.user_id === SEED_IDS.userLukasz);
+  if (!member) throw new Error('The demo has no membership of Łukasz in "Sales analytics".');
+  member.role = "admin";
+  const at = new Date().toISOString();
+  const by = SEED_IDS.userLukasz;
+  d.stereotype!.push({ id: uuidv7(), workspace_id: SEED_IDS.wsRetailDwh, version: 1, created_at: at, created_by: by, updated_at: at, updated_by: by, deleted_at: null, code: "CHECKED", name: "Checked stereotype", name_key: normClassification("Checked stereotype"), definition: "An own stereotype for the check's screens.", origin: "own" });
 }
 
 // ---------- the screens ----------
@@ -440,6 +465,125 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       then: async (page: Page) => {
         await page.getByTestId("field-entity-definition-view").click();
         await page.getByTestId("dialog-rich-text").waitFor();
+      },
+    },
+    // fix/12px-rest: the screens whose text was under 12 px and that no screen opened (D-102's rule by the source:
+    // tests/text-size-guard.test.ts)
+    {
+      id: "sign-in-organizations",
+      path: "/sign-in",
+      ready: '[data-testid="panel-sign-in"]',
+      then: async (page: Page) => {
+        await page.getByTestId("input-sign-in-email").fill("lukasz@infomate.pl");
+        await hydratedClick(page, '[data-testid="button-sign-in-continue"]');
+        await page.getByTestId("list-sign-in-organizations").waitFor();
+      },
+    },
+    // Łukasz is an admin of "Sales analytics" in the check's own file: the archive box's owner-only hint
+    { id: "workspace-archive-hint", path: `/w/${SEED_IDS.wsSales}`, ready: '[data-testid="hint-archive-owner-only"]' },
+    // an own stereotype ("Checked stereotype") in the check's own file: its chip
+    { id: "workspace-stereotype-own", path: `${w}?tab=conventions`, ready: '[data-testid="chip-own"]' },
+    {
+      id: "dialog-delete-concept",
+      path: canvas,
+      ready: NODE,
+      minWidth: 1001,
+      then: async (page: Page) => {
+        await page.locator('[data-testid="panel-left"] [data-testid="tab-model"]').click();
+        await page.getByTestId("tree-concept-head").first().hover();
+        await page.getByTestId("button-concept-menu").first().click();
+        await page.getByRole("menuitem", { name: "Delete concept…" }).click();
+        await page.getByTestId("dialog-delete-concept").waitFor();
+      },
+    },
+    {
+      id: "dialog-new-source-table",
+      path: canvas,
+      ready: NODE,
+      minWidth: 1001,
+      then: async (page: Page) => {
+        await page.locator('[data-testid="panel-left"] [data-testid="tab-sources"]').click();
+        await page.getByTestId("button-new-source-table").click();
+        await page.getByTestId("dialog-new-source-table").waitFor();
+      },
+    },
+    ...(
+      [
+        ["new-system", async (page: Page) => {
+          await page.getByText("A new system", { exact: true }).click();
+          await page.getByTestId("input-new-system-name").waitFor();
+        }],
+        ["query", async (page: Page) => {
+          await page.getByTestId("radio-channel-query").check({ force: true });
+          await page.getByTestId("select-vendor").waitFor();
+        }],
+        ["ddl", async (page: Page) => {
+          await page.getByTestId("radio-channel-ddl").check({ force: true });
+          await page.getByTestId("input-ddl-database").waitFor();
+        }],
+        ["review", async (page: Page) => {
+          await page.getByText("An existing system", { exact: true }).click();
+          await page.getByTestId("system-choice").filter({ hasText: "CRM" }).getByTestId("radio-system").check({ force: true });
+          await page.getByTestId("input-import-file").setInputFiles({ name: "crm-check.csv", mimeType: "text/plain", buffer: Buffer.from(IMPORT_CHECK_FILE, "utf8") });
+          await page.getByTestId("import-loaded").waitFor();
+          await page.getByTestId("button-wizard-next").click();
+          await page.getByTestId("button-wizard-next").click();
+          await page.locator('[data-testid="wizard-step-3"][aria-current="step"]').waitFor();
+        }],
+      ] as const
+    ).map(([step, act]) => ({
+      id: `dialog-import-${step}`,
+      path: canvas,
+      ready: NODE,
+      minWidth: 1001,
+      then: async (page: Page) => {
+        await page.locator('[data-testid="panel-left"] [data-testid="tab-sources"]').click();
+        await page.getByTestId("button-import-sources").click();
+        await page.getByTestId("dialog-import").waitFor();
+        await act(page);
+      },
+    })),
+    {
+      // D-48: a column dropped on an attribute mapped from another system asks how to map it
+      id: "canvas-map-choice",
+      path: canvas,
+      ready: NODE,
+      then: async (page: Page) => {
+        const row = (cardName: string, rowName: string) =>
+          page.locator(".react-flow__node").filter({ has: page.getByTestId("card-name").getByText(cardName, { exact: true }) }).locator(".row[data-row]").filter({ has: page.locator(`.nm[title="${rowName}"]`) });
+        // S1B-02's view (below the toolbar), where both cards' rows are drawn
+        await page.evaluate(([k, v]) => localStorage.setItem(k, v), [`infomapper:view:${ids.canvas}`, JSON.stringify({ x: 0, y: 30, zoom: 0.8 })] as const);
+        await page.reload();
+        await page.locator('[data-testid="area-canvas"][data-ready="true"]').waitFor();
+        const from = row("web_users", "cust_no"), to = row("Customer", "customer_number");
+        const a = (await from.boundingBox())!, b = (await to.boundingBox())!;
+        const start = { x: a.x + Math.min(40, a.width / 2), y: a.y + a.height / 2 }, end = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+        await page.mouse.move(start.x, start.y);
+        await page.mouse.down();
+        for (let i = 1; i <= 12; i++) await page.mouse.move(start.x + ((end.x - start.x) * i) / 12, start.y + ((end.y - start.y) * i) / 12);
+        await page.mouse.up();
+        await page.getByTestId("popover-map-choice").waitFor();
+      },
+    },
+    {
+      // the requirement picker: its items' keys
+      id: "canvas-requirement-picker",
+      path: `${canvas}?card=entity:${ids.entity}`,
+      ready: NODE,
+      then: async (page: Page) => {
+        await page.getByTestId("button-link-requirements").click();
+        await page.locator('[data-testid="picker-requirements"][data-shown="true"]').waitFor();
+      },
+    },
+    {
+      id: "star-create-dimension",
+      path: star,
+      ready: NODE,
+      then: async (page: Page) => {
+        const name = page.locator(".react-flow__node").filter({ has: page.getByTestId("card-name").getByText("Product", { exact: true }) }).getByTestId("card-name");
+        await name.click({ button: "right" });
+        await page.getByTestId("menu-toolbox").getByRole("menuitem", { name: "Create dimension from this…", exact: true }).click();
+        await page.getByTestId("dialog-create-dimension").waitFor();
       },
     },
     // slice 37, step 4: the top bar's menus and switches, a view-state chip, the Changes bar
@@ -1474,6 +1618,8 @@ async function main() {
     richEntry(d, named(d, "workspace", "Retail Co – DWH").id);
     // slice 43: a document with Overview, dictionary and readiness, where Customer's definition shows
     conceptDocument(d, named(d, "workspace", "Retail Co – DWH").id);
+    // fix/12px-rest: an admin's archive hint and an own stereotype
+    twelvePxScreens(d);
     // slice 49 (step 8): a free frame far from the cards of "Customer & orders", for the frame panel's screen
     {
       const ws = named(d, "workspace", "Retail Co – DWH").id;

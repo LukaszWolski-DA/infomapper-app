@@ -50,7 +50,7 @@ export function DeleteConceptDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="gap-0 border-im-line bg-im-surface text-[13px] text-im-ink" data-testid="dialog-delete-concept">
-        <div className="mb-1.5 text-[11.5px] text-im-ink-3">Concept</div>
+        <div className="mb-1.5 text-[12px] text-im-ink-3">Concept</div>
         <DialogTitle className="text-base font-semibold">
           {blocked ? `${c.name} cannot be deleted yet` : `Delete the concept ${c.name}?`}
         </DialogTitle>

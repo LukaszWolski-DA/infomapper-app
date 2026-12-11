@@ -204,7 +204,7 @@ export function SourceStep({
         </div>
       ) : (
         <label className="block max-w-[560px]">
-          <span className="mb-1 block text-[11.5px] text-im-ink-3">Name of the new system</span>
+          <span className="mb-1 block text-[12px] text-im-ink-3">Name of the new system</span>
           <input type="text" value={s.newName} onChange={(e) => set({ newName: e.target.value })} placeholder="e.g. HR or Salesforce EMEA production" className={inputVariants()} data-testid="input-new-system-name" autoFocus />
           <span className={hintClass}>Everything in the file will be new.</span>
         </label>
@@ -249,7 +249,7 @@ export function SourceStep({
     ) : s.channel === "query" ? (
       <>
         <label className="mb-2 block max-w-[320px]">
-          <span className="mb-1 block text-[11.5px] text-im-ink-3">Database</span>
+          <span className="mb-1 block text-[12px] text-im-ink-3">Database</span>
           <Select
             value={s.vendor}
             onValueChange={(v) => set({ vendor: v as Vendor })}
@@ -436,12 +436,12 @@ function DdlInput({ s, set, readScript, clear }: { s: WizardState; set: (patch: 
       </Drop>
       <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block text-[11.5px] text-im-ink-3">Database</span>
+          <span className="mb-1 block text-[12px] text-im-ink-3">Database</span>
           <input type="text" value={d.database} onChange={(e) => setDdl({ database: e.target.value })} placeholder="From USE, or the file name" className={inputVariants()} data-testid="input-ddl-database" />
           <span className={hintClass}>For a script without USE or three-part names.</span>
         </label>
         <label className="block">
-          <span className="mb-1 block text-[11.5px] text-im-ink-3">Schema for unqualified names</span>
+          <span className="mb-1 block text-[12px] text-im-ink-3">Schema for unqualified names</span>
           <input type="text" value={d.schema} onChange={(e) => setDdl({ schema: e.target.value })} placeholder="Guessed: dbo or public" className={inputVariants()} data-testid="input-ddl-schema" />
           <span className={hintClass}>For tables named without a schema.</span>
         </label>

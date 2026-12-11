@@ -52,7 +52,7 @@ export function ArchiveBox(props: Props & { isOwner: boolean }) {
           {verb}
         </button>
         {!isOwner && (
-          <span data-testid="hint-archive-owner-only" className="text-[11.5px] text-im-ink-3">
+          <span data-testid="hint-archive-owner-only" className="text-[12px] text-im-ink-3">
             Only the owner can {verb.toLowerCase()}
           </span>
         )}
