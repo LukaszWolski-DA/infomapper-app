@@ -591,3 +591,46 @@ Step 4 accepted; the notes under D-100 and AD-46 (§13, quoted in the step 4 rep
 2026. On his command PR #144 merges into `dev` with a merge commit, untagged until his review on `dev`; the full run on
 `f8d662e` counts (only Markdown in `docs/` changed after it). An idea from the example's check went into `docs/ideas.md`
 (read-only fields that look editable).
+
+## 15. fix/help-2a-canvases: every term topic a canvas of its own (11 December 2026)
+
+**Finding (Łukasz's review on `dev`):** chapter B's term topics B3 to B7 showed the same figure: a term topic's figure is
+the whole canvas its "Open in example" opens, and five of them opened *Topic: Re-import*. **Decision, option (a):** every
+term topic gets its own canvas, as in Help 1.
+
+**The canvases** (Learn: B Sources, in topic order, one row each, all dated before the sign-off; Compare with Stage 1
+sign-off still lists nine changes): *Topic: Re-import* (BIKE, the logical Bike; B3, FLEET's panel), *Topic: Column states*
+(CUSTOMER, BIKE, DAILY_WEATHER; B4, the table CUSTOMER), *Topic: Source relationships* (CUSTOMER, STATION, RENTAL, the
+logical Rental; B5, the table RENTAL), *Topic: Classifications* (CUSTOMER, STATION_STATUS; B6, the column CUSTOMER.CUST_NO),
+*Topic: Notes* (RENTAL; B7, the column RENTAL.STATUS_CD), *Topic: Data Vault reading* (RENTAL, BIKE, STATION_STATUS; B8,
+the table RENTAL). *Topic: Source systems* stays B1's and B2's, the only two-row exception. The old *Topic: Re-import*'s
+CUSTOMER, STATION and RENTAL cards and the logical Rental are gone from it.
+
+**The text changes** (`src/domain/help/topics.ts`):
+
+| Topic | Step | Was | Now |
+| --- | --- | --- | --- |
+| B3 | 5 | «Open BOOKING's panel.» | «Open BOOKING's panel with its ⋯ button in the Sources tab.» (no BOOKING table on the canvas any more) |
+| B4 | 1 | «The table CUSTOMER on Topic: Re-import.» | «… on Topic: Column states.» |
+| B4 | 4 | «Open Topic: Source systems and select DAILY_WEATHER.» | «Select DAILY_WEATHER.» |
+| B5 | 1 | «The table RENTAL on Topic: Re-import.» | «… on Topic: Source relationships.» |
+| B6 | 1 | «The column CUSTOMER.CUST_NO on Topic: Re-import.» | «… on Topic: Classifications.» |
+| B6 | 4 | «Open Topic: Source systems and select STATION_STATUS.LAT.» | «Select STATION_STATUS.LAT.» |
+| B7 | 1 | «The column STATUS_CD of RENTAL on Topic: Re-import.» | «… on Topic: Notes.» |
+| B8 | 1 | «The table RENTAL on Topic: Source systems.» | «… on Topic: Data Vault reading.» |
+
+The words under "Open in example" follow the canvases' names (B4 to B8).
+
+**The help test:** `tests/help-figures.test.ts` refuses two term topics on one canvas (Help 1's ten and chapter B's six:
+sixteen canvases); a figure of one card (*Topic: Notes*, RENTAL alone) is exempt from the landscape check, since one card
+is taller than wide. `tests/example-story.test.ts` checks the seven canvases' cards and dates; S50-02 and S50-03 follow
+the new places.
+
+**Runs:** lint, typecheck, `npm test` (3,124 passed); ui:check of chapter B on the help page at 1,440 px light and dark
+(16 views, 0 issues, 0 texts under 12 px); slice 48's and 50's specs locally (44 passed, 1 skipped). The first full run
+([48818321822](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48818321822)) failed one test outside the
+help, `fixes/settle-page-not-answering.spec.ts` (8,540 ms against its 6,000 ms bound); its single-file check
+([48822182935](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48822182935)) passed 3 of 3: a flake. The
+second full run ([48822839191](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48822839191)) on `783c289`:
+**1,217 passed, 0 failed, 0 flaky, 17 skipped**, 16 min 33 s. Part 22's heap peaked at 1,742 and 1,731 MB in the two
+runs: the heap rule cuts it on its own `chore/` branch.
