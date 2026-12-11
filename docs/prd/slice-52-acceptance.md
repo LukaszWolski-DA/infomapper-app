@@ -370,3 +370,80 @@ branch from `dev`.
 **Screens** (the demo server on 127.0.0.1:3001, as a reader of the example, 1,440 × 900; `.data/screens/s52-step2/before/`
 and `after/`, git-ignored): the eight re-laid canvases and Topic: Informative entity before and after, and the five new
 canvases.
+
+## 11. Step 2 accepted; two fixes outside the slice; step 3 (11 and 12 December 2026)
+
+Step 2 accepted by Łukasz (11 December 2026). Two text changes: none.
+
+**fix/settle-page-not-answering** ([PR #151](https://github.com/LukaszWolski-DA/infomapper-app/pull/151), merged into
+`dev` as `e017ae9`; Claude's technical decision, for Łukasz's approval at the closing): the self-check
+`e2e/fixes/settle-page-not-answering.spec.ts` failed 2 of 5 CI tries at about 8.5 s, each time with «no pause: script not
+running»: the 3 s wait plus the whole 5 s pause timeout. The fixture enables the Debugger on a new page without waiting,
+and the spec froze its page right after making it; an enable that reaches a page already looping waits behind the loop, so
+the page never paused (reproduced: 15 of 15 with the session's start delayed 50 ms; 0 of 15 with the enable awaited). The
+spec now awaits `debuggerReady(page)` (`e2e/settle.ts`); the 6 s bound is unchanged. Alone 5 of 5
+([48884402309](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48884402309)). Its two full runs
+([48884439692](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48884439692),
+[48887446838](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48887446838)) each lost parts to the runner's
+Chromium install (6 and 15; 16) and the second failed S7B-01 once (3 of 3 alone,
+[48890033474](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48890033474)); every part passed at least once.
+Merged on Łukasz's decision of 11 December; S7B-01's one-off is in `docs/known-limitations.md`.
+
+**chore/e2e-chromium-install** ([PR #152](https://github.com/LukaszWolski-DA/infomapper-app/pull/152), merged into `dev` as
+`c00a1c1`): the 403 came from the runner image's own apt source, `/etc/apt/sources.list.d/microsoft-prod.list`
+(`packages.microsoft.com`, «… is no longer signed.»), which `playwright install --with-deps` reads through `apt-get
+update`; Ubuntu's mirrors answered and Playwright's browser download never began. A step before each Chromium install (the
+e2e workflow's two jobs, Schema's smoke job) removes every source there that points to `packages.microsoft.com`. **Full run**
+[48892350146](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48892350146) on `8e14979`: **1,221 passed, 0
+failed, 17 skipped, 0 flaky; all 23 parts ran.** Parts (minutes, heap peak MB): 1: 14.0, 1,432 · 2: 8.0, 1,686 · 3: 5.6,
+1,196 · 4: 8.3, 1,243 · 5: 3.8, 978 · 6: 7.6, 1,260 · 7: 5.6, 1,547 · 8: 2.5, 1,028 · 9: 7.6, 1,268 · 10: 3.6, 916 · 11:
+8.2, 1,234 · 12: 4.3, 1,421 · 13: 4.8, 1,432 · 14: 3.6, 1,161 · 15: 3.3, 1,038 · 16: 4.8, 1,508 · 17: 7.6, 1,119 · 18: 1.9,
+754 · 19: 5.7, 1,570 · 20: 6.2, 1,342 · 21: 3.2, 896 · 22: 3.3, 993 · 23: 8.2, 1,318. Part 2: 1,744 MB once
+(48887446838), then 1,686: not two runs in a row above 1,700, so no cut.
+
+`dev` (`c00a1c1`) merged into `slice/52-help-2c-mappings` as `b8d3eac`.
+
+**Step 3** (`6fb1e19`; the spec fixes after the merge `c61c935`):
+
+- **The topics** (`src/domain/help/topics.ts`): A combined mapping at the logical level (`d_combined`), Statuses
+  (`d_statuses`), The type check (`d_typecheck`), An approved mapping sent back to review (`d_sentback`), Notes on a mapping
+  (`d_notes`), all terms, each opening its canvas of Learn: D Mappings with its mapping selected (§4); chapter D in its
+  order (D-E6): Direct copy, Transformation, A combined mapping, Several inputs, Statuses, The type check, Sent back, Notes,
+  Four-eyes approval. Chapter D left `HELP_SOON`: 51 still to come, the first greyed topic chapter E's «Kinds of
+  requirements», «Help 4». The related topics that pointed to chapter D are links (Notes on tables and columns, Attributes
+  and data types, Direct copy, Transformation, Baselines, Four-eyes approval).
+- **The "?"** (D-D3, D-T4): `mappingStatus` (`Status`: Statuses, Four-eyes approval) and `mappingInputs` (`Inputs`: A
+  combined mapping, Transformation) in `src/domain/help/terms.ts`, drawn by `help` on the logical mapping panel's `Field`
+  and `Fold` (`src/app/_panels/mapping-panel.tsx`); InfoCube's mapping panel has none.
+- **The changes to the accepted texts**, besides §2 and §8 (accepted by Łukasz): the leads of Statuses, The type check
+  and Notes on a mapping without marks (a lead is plain text, the popover's); The type check's lead without the two
+  messages; Notes on a mapping without «(chapter F)»; walk steps «click the line from …» where the file said «select …'s
+  mapping»; The type check's three fixes as one step's choices.
+- **Tests:** `tests/help-topics.test.ts` (46 topics, 9 guides, 31 terms, 6 modules; chapter D's order; 51 still to come,
+  `Help [3-5]`; the places and their words; chapter D's words), `tests/help-figures.test.ts` (31 figures; a one-row figure's
+  cards compared as a set, the one-row check unchanged), `tests/help.test.ts` (the two keys; a term "?" led by a term topic
+  may list a module after it), `tests/help-labels-in-topics.test.ts` (`Other sources for …`, `Add to mapping …`); the two
+  relaxed rules accepted by Łukasz (Claude's technical decisions). `e2e/slice-48/S48-01` (the two "?" at Statuses' place),
+  `S48-03` (counts, «Help 4», a related topic still to come: Roles), `e2e/slice-50/S50-01`, `e2e/slice-51/S51-01` (counts);
+  slice 52's `S52-01` (the topics and their form), `S52-02` (each place), `S52-03` (the Drafts, the Note, the status bar,
+  the two "?", nothing written), `S52-04` (Compare's nine, geo_point's dot, Learn: D's Model consistency).
+- **Docs:** `docs/help/README.md` (46 active, 51 to come, chapter D's note), `docs/ideas.md` (D-50's hint, D-D4).
+
+**Click-through** (the demo server on 127.0.0.1:3001, as a reader of the example, 1,440 × 900; each step's place opened by
+its arrival; `.data/screens/s52-step3/walk/`): every walk-through step of D1 to D5 shows the topic's words: LAT's Note and
+`Other sources for geo_point` with LON `Draft`; avg_bikes_docked's three inputs into an ƒ node, `Transformation`, its rule;
+Rental.status's four inputs; EMAIL `Approved` with «Approved by Sam Reviewer · 2026-12-08», PHONE `In review`, LON `Draft`
+with its type problem; «Mappings 45, drafts 2», «Type problems 2»; Customer.phone's `Comes from` «CUSTOMER.PHONE · In
+review»; «varchar(6) fits string(6).», geo_point `custom` with two Drafts under `Comes from`, «The transformation rule
+handles the conversion.» on CREATED_AT, «varchar(20) fits string(20).» on SERIAL_NO; SERIAL_NO's «Sent back to review
+after a source change: …», Rental.status `In review` without a reason; Compare's nine changes with Rental.status's whole
+line; Learn: D's Model consistency (7: Attributes without an active source 1, Type conflicts 2, Mappings back in review 1,
+Source changes to resolve 2); rainy_days' Note and four inputs.
+
+**Runs (step 3):** lint, `npm run typecheck` (the whole project) and `npm test` (3,138 passed, 18 skipped) pass on the
+merged branch. The touched specs and slice 52's, every spec of `e2e/slice-48`, `slice-50`, `slice-51` and `slice-52` (19
+files): first run ([48895195655](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48895195655)) 3 failed, all
+the specs' own expectations of step 3 (S48-01's list of the registry's keys, S48-03's greyed Statuses, S52-01 not reading
+Several inputs' "InfoCube" mark); fixed; second run
+([48896712353](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48896712353)): **52 passed, 0 failed.** No full
+run in step 3 (D-T6): the closing has one.
