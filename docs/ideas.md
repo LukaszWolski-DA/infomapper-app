@@ -1674,3 +1674,6 @@ the DWH or the reporting tool).
   only. A later design slice brings them to 12 px and adds InfoCatalog to the rule.
   **Done** by `fix/12px-panel-and-catalog` (11 December 2026): every InfoCatalog text at 12 px, 0 under 12 px on its
   screens at 1,440 px light and dark.
+- **Read-only fields that look editable** (Claude, from a check of the help's example in slice 50, 11 December 2026): In a
+  read-only workspace (a Reader, a guest, the help's example) some panel fields still look editable, e.g. a source
+  table's Note; they should look read-only, as the example's document controls do.

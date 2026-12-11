@@ -579,3 +579,10 @@ skipped, 0 flaky, no expected failures.** Its parts (minutes, server heap peak i
 18: 1.8, 700 · 19: 7.9, 1,081 · 20: 7.0, 1,268 · 21: 2.5, 715 · 22: 10.0, 1,247. The highest peak is part 4's 1,484 MB, well
 under the heap rule's 1,700 MB; S48-01 passed (no fix/ branch needed). Lint, typecheck and `npm test` (3,122 passed) pass
 on the same code; the commits after it change only this file (`git diff --stat f8d662e..HEAD`).
+
+## 14. Step 4 accepted; merge (11 December 2026)
+
+Step 4 accepted; the notes under D-100 and AD-46 (§13, quoted in the step 4 report) approved by Łukasz on 11 December
+2026. On his command PR #144 merges into `dev` with a merge commit, untagged until his review on `dev`; the full run on
+`f8d662e` counts (only Markdown in `docs/` changed after it). An idea from the example's check went into `docs/ideas.md`
+(read-only fields that look editable).
