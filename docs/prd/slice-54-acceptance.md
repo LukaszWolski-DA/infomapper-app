@@ -298,6 +298,28 @@ technical decisions, quoted for approval at the closing. Step 2 accepted with (B
   pages wider than the window, **0 texts under 12 px** (`.data/ui-check/slice-54-20261212-1534/`).
 - **Checks:** `npm run lint`, `npm run typecheck` (the whole project) and `npm test` (3,159 passed, 18 skipped) on
   `57d4be2`.
+- **The full runs.** First, [48987082403](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48987082403) on
+  `57d4be2` (contains `dev`'s head `5079039`), 16 min: 1,241 passed, **1 failed**, 17 skipped, 0 flaky; every part
+  ran. The failure was S39-05 (part 19, a catalog drawer that never filled; the fixture's "page not answering: save check
+  skipped after 10 s" and "no pause: script not running": the known rare page freeze in CI, `docs/known-limitations.md`).
+  Its single-file check, [48988748253](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48988748253), passed
+  three rounds of three: a flake, untouched by this slice. Second,
+  [48989114144](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48989114144) on `e92ccd4` (`57d4be2` and
+  this doc), 15 min 21 s: **1,242 passed, 0 failed, 0 flaky, 17 skipped, every part ran.** Its parts (heap peak, time):
+
+  | Part | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | MB | 1,436 | 1,675 | 1,204 | 1,455 | 903 | 1,464 | 1,614 | 970 | 1,508 | 1,114 | 1,182 | 1,376 |
+  | min | 9.9 | 8.6 | 4.3 | 6.4 | 3.1 | 5.0 | 4.8 | 2.6 | 5.8 | 3.7 | 8.0 | 5.4 |
+
+  | Part | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | MB | 1,204 | 1,016 | 1,242 | 1,211 | 1,205 | 801 | 1,337 | 1,218 | 800 | 942 | 1,445 |
+  | min | 6.9 | 5.1 | 4.9 | 6.2 | 6.6 | 1.9 | 7.9 | 5.5 | 2.5 | 2.8 | 8.9 |
+
+  **The heap rule:** no part above 1,900 MB in either run, and none above 1,700 MB in two runs in a row (part 2's 1,675
+  MB and part 7's 1,614 MB in the second run were 1,242 and 1,371 MB in the first): no cut. Slice 54's folder joined the
+  last part (23: 1,539 and 1,445 MB).
 
 ### The decisions for Łukasz's approval (not yet in `docs/decisions.md`)
 
