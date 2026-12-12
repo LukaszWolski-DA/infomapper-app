@@ -347,3 +347,44 @@ checks walks Bike.serial_number → Dim Bike.serial_number on *Topic: Unknown me
 its eight cards; D-H6 the concepts as written; D-H7 (a) a link opens the bus matrix; D-H8; D-H9; D-H10; D-H11 the role
 «Account opened»; D-H12 step 2 in two (2a, 2b). **D-T1 to D-T7** are Claude's technical decisions, quoted for Łukasz's
 approval at the closing.
+
+## 10. Step 2a (12 December 2026): the sources and the logical model for chapter G
+
+**The builder** (`src/data/example/seed.ts`, `ids.ts`), every row before the sign-off:
+
+| What | In the seed |
+| --- | --- |
+| REPAIR, VISIT (D-G6, D-T2) | Two `TABLES` entries of FLEET (FLEET.xlsx, Sheets; 2,140 and 3,650 rows), columns as §1; FLEET's first import «4 new tables, 17 new columns» by the engine; the re-import of 9 December unchanged («1 changed column, 1 missing from source, 2 to resolve (2 high)») |
+| Station Status | `context`, concept Stations, at `EXAMPLE_MODEL_AT.stationStatus` (11:46 UTC, after DOCK_FEED's 11:15); station_id (PK FK, copy of Station.station_id), observed_at (PK, datetime from TS), bikes_docked, docks_free; Station «reports on» it; approved 11:55 |
+| Bike Repair | `object`, concept Fleet, 09:00; repair_id (PK, string(10)), serial_number (FK, copy of Bike.serial_number, string(20)), reported_on, repaired_on, back_in_fleet_on, fault, cost (decimal(8,2)); Bike «is repaired in» it; approved 10:00 |
+| Maintenance Visit | `object`, concept Stations, 09:00; visit_id (PK), station_id (FK, copy), visit_date, visit_type; Station «is visited in» it; approved 10:00 |
+| Mappings (D-H1) | 15, by Alex, approved by Sam; Station Status's and Maintenance Visit's station_id by ⟦Look up STATION_ID in STATION by STATION_CD⟧ (`STATION_LOOKUP_RULE`; inputs the table's STATION_CD, STATION.STATION_CD, STATION.STATION_ID), the other 13 direct copies; every type check passes |
+
+No canvas changes in 2a: the new entities are on the canvases of step 2b.
+
+**The gaps now** (`exampleGaps`): model checks unchanged (Dim Date's and Bike.serial_number's; D-H1's key copies raise no
+«Relationships without a copied key»); Model consistency unchanged; `notApproved` and `notFed` unchanged; `unreadColumns`
+STATION.CAPACITY only (DOCKS_FREE is read by Station Status). **Compare with Stage 1 sign-off: 9 changes** (the seed test).
+
+**Texts changed** (`src/domain/help/topics.ts`):
+
+| Topic | Was | Now | Why |
+| --- | --- | --- | --- |
+| Getting around the example, walk «Look at the object browser's Model tab» | «… with their seven entities» | «… with their ten entities» | three new logical entities |
+| Getting around the example, walk «Switch to Sources» | «FLEET (an Excel file) with BIKE and BIKE_MODEL» | «… with BIKE, BIKE_MODEL, REPAIR and VISIT» | FLEET's new sheets |
+| Source systems and tables, walk «Look at the Sources tab» | «FLEET (⟦FLEET.xlsx.Sheets⟧, two)» | «… four)» | the same |
+| Statuses, walk «Read the status bar» | «Mappings 45, drafts 2» | «Mappings 60, drafts 2» | 15 new mappings (the status bar counts the whole model) |
+
+**Tests:** `tests/example-story.test.ts` gains «the example's sources and logical entities for chapter G (slice 53)» (REPAIR
+and VISIT and their columns, nothing of them missing or to resolve after the re-import; the three entities' stereotypes,
+concepts and attributes; the key copies and the relationships' sentences; the 15 mappings approved, the two look-up rules,
+every column of REPAIR, VISIT and STATION_STATUS read; the times) and FLEET's first import's line;
+`tests/example-seed.test.ts` (10 tables, 10 logical entities, the unread columns), `tests/example-store.test.ts` (15
+entities), `tests/help-topics.test.ts` («Mappings 60»); `e2e/slice-51/S51-04` (Fleet 3, Stations 5), `e2e/slice-52/S52-03`
+(«Mappings 60, drafts 2»). `docs/help/README.md`: the story and the gaps.
+
+**Runs (step 2a):** lint, `npm run typecheck` and `npm test` (3,143 passed, 18 skipped) pass. The touched and the help and
+example specs, every spec of `e2e/slice-48`, `slice-50`, `slice-51` and `slice-52` (19 files), in CI
+([48960693378](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48960693378), one round): **52 passed, 1
+skipped, 0 failed.** No full run (D-T7). Draft PR [#155](https://github.com/LukaszWolski-DA/infomapper-app/pull/155): CI's
+`check`, `migrations` and `smoke` pass.
