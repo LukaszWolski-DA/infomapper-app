@@ -447,3 +447,98 @@ the specs' own expectations of step 3 (S48-01's list of the registry's keys, S48
 Several inputs' "InfoCube" mark); fixed; second run
 ([48896712353](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48896712353)): **52 passed, 0 failed.** No full
 run in step 3 (D-T6): the closing has one.
+
+## 12. Step 3 accepted; step 4, the closing (12 December 2026)
+
+Step 3 accepted by Łukasz (12 December 2026), with its two relaxed test rules (Claude's technical decisions) and its text
+changes beyond step 1's list.
+
+**ui:check** (`npm run ui:check -- --label s52-closing --only help-d-,example-d- --widths 1280,1440,1920 --themes
+light,dark`; `scripts/ui-check.ts` gains chapter D's five topics on the help page and their five places in the example):
+60 views, 0 overlaps, 0 text out of its control, 0 words run together, 0 controls past the edge, 0 cut text, **0 texts
+under 12 px**; targets under 24 px 3 to 6 a view in the example's places, all spaced (existing controls).
+
+**The full run** (the closing): [E2E run 48947539117](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48947539117)
+on `d7b1f0f` (contains `dev`'s head `c00a1c1`), 07:33 to 07:48 UTC, 15 min 12 s wall-clock: **1,225 passed, 0 failed, 17
+skipped, 0 flaky, no expected failures; all 23 parts ran.** Its parts (minutes, server heap peak in MB): 1: 9.2, 1,435 · 2:
+8.4, **1,729** · 3: 4.6, 1,320 · 4: 8.0, 1,337 · 5: 3.1, 1,224 · 6: 6.2, 1,456 · 7: 4.7, 1,490 · 8: 2.6, 1,061 · 9: 8.3,
+1,334 · 10: 2.6, 1,228 · 11: 6.2, 1,450 · 12: 6.0, 1,300 · 13: 4.5, 1,339 · 14: 3.5, 1,104 · 15: 5.0, 1,158 · 16: 4.2, 1,659
+· 17: 7.9, 1,344 · 18: 1.8, 946 · 19: 5.5, 1,514 · 20: 5.9, 1,318 · 21: 2.2, 857 · 22: 2.4, 797 · 23: 6.2, 1,556. Part 2 is
+above 1,700 MB, but the full run before it (48892350146, PR #152) had it at 1,686: not two runs in a row, so no cut. Its
+last five full runs: 1,670, 1,676, 1,744, 1,686, 1,729: the next one above 1,700 cuts it (heap rule). Lint, `npm run
+typecheck` and `npm test` (3,138 passed) pass on the same code.
+
+**Docs:** `CLAUDE.md` (slice 52's line; the example's layout rule and the figure test); `docs/help/README.md` and
+`docs/ideas.md` (step 3). **The notes for `docs/decisions.md` below are not committed there**: Łukasz approves them word by
+word first.
+
+### The notes for `docs/decisions.md` (for Łukasz's approval)
+
+**Under D-100:**
+
+> Note (slice 52, Help 2c; Łukasz's decisions D-D1 to D-D5 and D-E1 to D-E8 of 11 December 2026): chapter D's 5 topics are
+> active (46 in all; 51 still to come, the first greyed chapter E's «Help 4»), in the chapter's order with Help 1's three
+> and the module last: Direct copy, Transformation, A combined mapping at the logical level, Several inputs, Statuses, The
+> type check, An approved mapping sent back to review, Notes on a mapping, Four-eyes approval. **The example holds the
+> mappings' story, before the baseline "Stage 1 sign-off"**, so Compare with it still lists nine changes: Alex's first try
+> at Station.geo_point, two Draft direct copies from DOCK_FEED, STATION_STATUS.LAT and LON, each with a type problem
+> (numeric(9,6) into geography), and a Note on LAT's (merge them into one transformation once the dock feed's coordinate
+> system is confirmed); Station.geo_point's definition no longer says no source gives it. **The deliberate gaps change,**
+> each named on its topic's page: Station.geo_point is fed only by the two Drafts, which Model consistency lists under
+> «Type conflicts» in every project that shows Station or STATION_STATUS (The type check). "Learn: D Mappings" holds one
+> canvas per term topic (Topic: Combined mapping, Statuses, Type check, Sent back to review, Mapping notes), each with
+> only what its walk-through selects. **A canvas's layout** (replacing H3.1's exceptions): one row, read left to right,
+> unless a line would pass through a card; then two rows. Topic: Aliases and the first row of Topic: Source systems took a
+> new order; Overview: logical model, Topic: Source relationships, Topic: Concepts, Topic: Transformation, Topic: Fact and
+> grain and Topic: Unknown member went to two rows, each having a card with three neighbours; Topic: Informative entity was
+> re-laid (DAILY_WEATHER under RENTAL, STATION_STATUS under the report); Topic: Source systems keeps its two rows for its
+> figure's size. The logical mapping panel's `Status` has a "?" (Statuses, then Four-eyes approval) and its `Inputs` one (A
+> combined mapping at the logical level, then Transformation); InfoCube's dimensional mapping panel has none. A Modeler may
+> approve, mappings and requirements alike, as the permission says (D-E1); the help says so, and the role texts that say
+> otherwise (the People tab's and the role indicator's) are a fix of their own. D-50's hint (a combined mapping that mixes
+> source systems, in Data Vault 2.0 mode) is decided but not built; the help says nothing about it (`docs/ideas.md`).
+
+**Under AD-46:**
+
+> Note (slice 52): a mapping of the example may be written at a time of its own (`MAPPING_AT` in
+> `src/data/example/seed.ts`) when it comes later than the entity it feeds; the Drafts of Station.geo_point are written
+> after DOCK_FEED's import and before the sign-off, checked by `tests/example-story.test.ts`. `EXAMPLE_TWO_ROW_CANVASES`
+> names every two-row canvas with its reason, under D-100's slice 52 rule. `tests/help-figures.test.ts` draws every canvas
+> of the example with the figure engine, as a topic's figure is drawn (`exampleCanvasDrawing` in
+> `src/compose/help-figures.ts`), and fails any line (relationship, mapping, dimensional mapping, source key, trace) that
+> passes through a card's box (`tests/lib/figure-lines.ts`), with no exception.
+
+**Claude's technical decisions** (each for Łukasz's approval):
+
+> - **D-T1** The Drafts are hand-written rows of `addExampleModel`, before the baseline, at 11:50 UTC on 8 December
+>   (`EXAMPLE_MODEL_AT.drafts`), checked by the story test with the domain's own type check.
+> - **D-T2** The canvas keys `combined`, `statuses`, `typecheck`, `sentback`, `mapnotes`.
+> - **D-T3** The figure test fails any line through a card on any canvas of the example, with no exception (AD-46's note).
+> - **D-T4** The "?" keys `mappingStatus` and `mappingInputs`, drawn by `help` on the logical mapping panel's `Field` and
+>   `Fold`.
+> - **D-T5** The labels test's `BUILT` patterns `Other sources for …` and `Add to mapping …`.
+> - **D-T6** Full runs after step 2 and at the closing; slice 52's specs name a mapping by its column.
+> - **The help test's term "?"** (step 3): a "?" next to a panel's term is led by a term topic and may list a module's topic
+>   after it (`Status`: Statuses, then Four-eyes approval).
+> - **A one-row figure's cards** (step 3): compared with the canvas's cards as a set; the engine lists source tables before
+>   entities, and a table may stand right of an entity so that no line crosses a card. The one-row check is unchanged.
+> - **fix/settle-page-not-answering** (PR #151, merged into `dev` as `e017ae9` on 11 December): the settle self-check waits
+>   for the page's Debugger before it freezes the page; merged on two full runs in which every part passed at least once,
+>   its one failure S7B-01 unrelated and recorded as a one-off in `docs/known-limitations.md`.
+> - **chore/e2e-chromium-install** (PR #152, merged into `dev` as `c00a1c1` on 11 December): the e2e and smoke jobs remove
+>   the runner image's `packages.microsoft.com` apt source before the Chromium install.
+> - **The closing:** `ui:check` gains chapter D's ten screens (`help-d-…`, `example-d-…`).
+
+### The acceptance criteria
+
+| ID | Criterion | Where it is shown |
+| --- | --- | --- |
+| S52-01 | Chapter D's 5 topics active with the accepted texts and form; every change listed with its reason | `S52-01`; `tests/help-topics.test.ts`; §2, §8, §11 |
+| S52-02 | Each opens its own place; its own canvas and figure, none equal to another; every walk-through can be followed | `S52-02`; `tests/help-figures.test.ts` (31 figures, 31 canvases; no line through a card on 33 canvases); the click-through of §11; ui:check's 10 screens |
+| S52-03 | The example shows the additions read-only; the `Status` and `Inputs` "?" open their topics | `S52-03` (the Drafts, the Note, the status bar, the two "?", nothing written) |
+| S52-04 | Help 1's, 2a's and 2b's topics still hold; Compare shows nine changes | `S52-04`; `tests/example-seed.test.ts`; S48 to S51's specs in the full run |
+| S52-05 | The help test, `npm run typecheck` and the full run pass; KB untouched | §12's runs; KB was not opened, read or measured |
+
+### Manual review (Łukasz, on `dev` after the merge, as a reader of the example, 1,440 px)
+
+See the PR's description, "Manual review".
