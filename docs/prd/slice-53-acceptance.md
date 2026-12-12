@@ -552,3 +552,11 @@ as Start station and Dim Date as Month, revenue's three inputs, Fact Rental's `A
 link (rows and columns as step 2b, Fact Bike Repair's dots' titles), `← Back` to the canvas, no dialog after a reload,
 nothing on `?dialog=nothing`; Show on canvas's two checks and the click selecting the mapping into Dim Bike.serial_number;
 each of the five "?" opening its topics. Two fixes from it: G2 walk 6's order, Dim Station's definition.
+
+**Runs (step 3):** lint, `npm run typecheck` and `npm test` (3,153 passed, 18 skipped) pass. The specs of slices 48 and 50
+to 53 (23 files) in CI ([48969576871](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48969576871), one
+round, on `91eeebb`): 54 passed, 1 skipped, **3 failed**: S48-01's three people, the spec's own order (it opens the last
+place's Unknown member "?", and the new Lookups place had been put last); fixed by keeping Unknown member's place last
+(`fbeb266`). S48-01 alone, three rounds side by side
+([48970930812](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48970930812)): **6 passed in each round.**
+No full run (D-T7): the closing has one.
