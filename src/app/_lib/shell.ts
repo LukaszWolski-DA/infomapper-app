@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { EXAMPLE_IDS, getDataStore, helpPlaces, isExampleWorkspace, isPostgresMode, type HelpPlace } from "@/data";
 import type { Uuid } from "@/domain/ids";
-import { can, checkCreateWorkspace, isArchived, isGuest, opensCatalog } from "@/domain/permissions";
+import { can, checkCreateWorkspace, isArchived, isGuest } from "@/domain/permissions";
 import type { AppUser, Workspace, WorkspaceMember, WorkspaceRole } from "@/domain/types";
 import { shownSettings } from "@/compose/organization-settings";
 import { goneByMe } from "./gone-project";
@@ -186,7 +186,8 @@ export async function loadShellFor(user: AppUser, where: Where, unlocked: Readon
     canCreateWorkspace:
       checkCreateWorkspace(organization.id, myOrgMemberships.find((m) => m.organization_id === organization.id) ?? null) === null,
     canCreateProject: can({ workspace, member }, "project.create"),
-    allApps: opensCatalog(organization.id, { userId: user.id, unlocked, memberships: myOrgMemberships, licences }),
+    // slice 54 (D-P1 (b)): everyone signed in, never in the example's window (D-100, H5.2)
+    allApps: !example,
     organizationSettings: shownSettings(myOrgMemberships.find((m) => m.organization_id === organization.id)?.role ?? null, licences),
     example,
     exampleHref: example ? null : canvasHref(EXAMPLE_IDS.workspace, EXAMPLE_IDS.project("a"), EXAMPLE_IDS.canvas("overview")),
