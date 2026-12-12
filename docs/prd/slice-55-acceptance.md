@@ -585,3 +585,11 @@ link (31 × 20 px) on Topic: Breaking a need down. `npm run typecheck`, lint and
 Łukasz approves D-T1 to D-T9 and the notes under D-100 and AD-46 as written (12 December 2026), and gives the command to
 merge. It is still 12 December in Europe/Warsaw (21:02), so the portfolio's `asOf` («12 December 2026») stays as it is. The
 merge into `dev` is a merge commit; the tag `slice-55` waits for Łukasz's review on `dev`.
+
+## 15. Accepted and tagged (12 December 2026)
+
+**Accepted:** Łukasz checked the manual review steps on `dev`'s preview and accepted slice 55 on 12 December 2026. The PR
+[#159](https://github.com/LukaszWolski-DA/infomapper-app/pull/159) was merged into `dev` with the merge commit `5760021`
+(its `check`, `migrations` and `smoke` passed; Vercel's preview of `dev` ready at 20:08 UTC). On his command the annotated
+tag `slice-55` («Slice 55 – Help 4a: chapters E Requirements and I Baselines (8 topics, 65 active)», tag object `f383ec0`)
+points to `5760021`.
