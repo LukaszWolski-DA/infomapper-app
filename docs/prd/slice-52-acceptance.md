@@ -542,3 +542,10 @@ word first.
 ### Manual review (Łukasz, on `dev` after the merge, as a reader of the example, 1,440 px)
 
 See the PR's description, "Manual review".
+
+## 13. The approval and the merge (12 December 2026)
+
+Łukasz approved the notes under D-100 and AD-46, the technical decisions D-T1 to D-T6, the two step 3 test rules, the two
+fixes' notes (#151, #152) and the closing's ui:check addition, all as quoted in §12 (12 December 2026). The two notes are
+in `docs/decisions.md` word for word; the technical decisions stay quoted in §12. On his command PR #150 is merged into
+`dev`; the tag `slice-52` waits for his acceptance on the deployed `dev`. Next: `fix/role-texts-modeler-approves` (D-E1).
