@@ -387,6 +387,19 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         if (topic !== "c_conventions") await page.locator('[data-testid="help-figure"][data-state="drawn"]').waitFor();
       },
     })),
+    // slice 53: chapter G's eleven topics, each term with its figure drawn (The bus matrix is a guide, without one)
+    ...["g_createdim", "g_feeds", "g_lookups", "g_calcmeasure", "g_outriggers", "g_junk", "g_periodic", "g_accumulating", "g_factless", "g_aggregate", "g_busmatrix"].map((topic) => ({
+      id: `help-${topic.replace("_", "-")}`,
+      path: canvas,
+      ready: NODE,
+      minWidth: 762,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help"]');
+        await page.locator(`[data-testid="help-topic"][data-topic="${topic}"]`).click();
+        await page.locator(`[data-testid="help-page"][data-topic="${topic}"]`).waitFor();
+        if (topic !== "g_busmatrix") await page.locator('[data-testid="help-figure"][data-state="drawn"]').waitFor();
+      },
+    })),
     // slice 52: chapter D's five topics, each a term with its figure drawn
     ...["d_combined", "d_statuses", "d_typecheck", "d_sentback", "d_notes"].map((topic) => ({
       id: `help-${topic.replace("_", "-")}`,
@@ -461,6 +474,13 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       path: EXAMPLE_PLACES[topic]!.href,
       ready: '[data-testid="panel-mapping"]',
     })),
+    // slice 53: chapter G's places in the example (the new "?"), and the bus matrix opened by its link
+    ...(["g_createdim", "g_feeds", "g_lookups", "g_calcmeasure", "g_outriggers", "g_junk", "g_periodic", "g_accumulating", "g_factless", "g_aggregate"] as const).map((topic) => ({
+      id: `example-${topic.replace("_", "-")}`,
+      path: EXAMPLE_PLACES[topic]!.href,
+      ready: NODE,
+    })),
+    { id: "example-g-busmatrix", path: EXAMPLE_PLACES.g_busmatrix!.href, ready: '[data-testid="dialog-bus-matrix"]' },
     ...(ids.nowhereColumn ? [{ id: "canvas-column-nowhere", path: `${canvas}?row=${ids.nowhereColumn}`, ready: NODE }] : []),
     ...(ids.note ? [{ id: "canvas-note", path: `${canvas}?note=${ids.note}`, ready: NODE }] : []),
     // slice 46 (B4): an attribute's armed delete, its text wrapping in the details panel
