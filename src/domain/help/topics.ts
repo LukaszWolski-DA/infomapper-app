@@ -1576,7 +1576,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "On the workspace home, open `Settings`. Under `Process`, tick `Four-eyes approval`. Only an Owner or an Admin can change it; everyone else sees it read-only.",
       "Write as before. The app remembers who last changed each mapping's inputs, kind or rule, and each requirement's content. That person is the change's author.",
       "Set the mapping's `Status` to `In review` when it is ready, and tell your reviewer.",
-      "The reviewer sets `Approved`; for a requirement, `Agreed`. A `Reviewer` can do this without being able to change the model.",
+      "Someone else sets `Approved`; for a requirement, `Agreed`: a `Reviewer`, who cannot change the model, or an Owner, Admin or Modeler who did not make the change.",
       "The mapping panel then shows «Approved by {person} · {date}», in every workspace, for everyone who can read it.",
     ],
     exampleIntro: "Four-eyes is on in the example. Every mapping was written by the made-up Alex Modeller (Modeler); Sam Reviewer (Reviewer) approves them. Four mappings wait for Sam, and two of Alex's drafts are not ready for review yet.",
