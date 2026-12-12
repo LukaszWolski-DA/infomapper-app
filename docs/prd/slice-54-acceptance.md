@@ -251,3 +251,34 @@ word per status; a module's name opens its topic in the help page, Back closes i
 
 The demo ran on a fresh copy (`.data/preview-54.json`, `npm run demo -- --reset`); the prototype was served from
 `docs/prd/` on 127.0.0.1 (the pane does not open a 1.3 MB file). KB was not opened, read or written.
+
+## Łukasz's answers (12 December 2026)
+
+D-P1 (b): sign-in stays as it is, and "All apps" is shown to everyone signed in (never in the example's window), so the
+start page and its portfolio are one click away for all. D-P2 to D-P6 as recommended. D-T1 to D-T8 accepted as Claude's
+technical decisions, quoted for approval at the closing. Step 2 accepted with (B) for S38-02 (below).
+
+## Step 2: the build (12 December 2026)
+
+- **The data file** `src/domain/portfolio/portfolio.ts` (`PORTFOLIO`, `PORTFOLIO_STATUSES`, `STATUS_WORDS`,
+  `PORTFOLIO_TEXTS` with the bar's title «InfoLabs apps», `nextSuffix`) and `portfolio.test.ts` (shape, statuses, unique
+  texts, every help link an active topic, the date a real day).
+- **The view** `src/app/_components/portfolio.tsx` (`PortfolioSections`, `PortfolioPage`), the route
+  `src/app/infolabs/page.tsx`, `StatusMark` and `StatusLegend` (`src/ui/components/status-mark.tsx`), `HelpLink`
+  (`src/ui/help-link.tsx`). The start page grows from 1,040 to 1,120 px.
+- **"All apps" for everyone** (`ShellData.allApps` is `!example`; the link is `START_PAGE_HREF`, `/?to=apps`, in
+  `src/app/_lib/paths.ts`); `src/app/page.tsx` shows the start page for `?to=apps` to anyone with a workspace in an
+  unlocked organization, and `/` alone keeps D-91's rule. `LandingPage` greys the tile without reading a catalog
+  (`CATALOG_TILE.unavailable`): «{organization} has no InfoCatalog licence.» or «Guests of {organization} do not use its
+  InfoCatalog.», "Open InfoCatalog" disabled with the line as its title, the "?" kept.
+- **Help:** `a_orgs`'s new first `how` line (D-T6 in (b)'s wording) and `m_infocatalog`'s tile line. **CLAUDE.md:** "The
+  portfolio goes with development".
+- **Where the build adds to prototype 18** (S54-03, "a mark and its word"): "Next across InfoLabs" items show « · idea»
+  after their title; "Today" items carry the Live mark under the heading "Today", their word for screen readers only.
+- **Specs:** S54-01 to S54-04 (12 tests). S39-01: three tests no longer expect "All apps" missing without the licence; the
+  first also checks that `/` alone still goes to a workspace. S48-02: one title (its checks unchanged).
+- **S38-02 failed** at 1,280 px: with "All apps" in every top bar the organization switcher's cut name kept 144 px
+  against 180 (licensed people had this since slice 48's Help button; S38-02 runs without the licence). **Łukasz's (B):**
+  the working context's label gives way first, down to its 40 px, then the switchers (`bar-tools`' shrink weight 1000,
+  was 0.001). S38-02's print after it: at 1,280 px the organization's name whole (191 px), workspace and project 210 px,
+  the label 58 px; at 1,440 and 1,920 px the label 106 px.

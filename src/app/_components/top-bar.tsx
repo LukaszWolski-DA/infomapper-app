@@ -80,8 +80,8 @@ export function TopBar({
       <div className="mr-1.5 whitespace-nowrap max-[1601px]:hidden">
         <b className="text-sm font-semibold">InfoMapper</b>
       </div>
-      {/* slice 39 (S39-01, C6): back to the landing zone, while the person reads this organization's InfoCatalog; on the
-          phone too. A fixed 28 px: the switchers give the room, down to their minimums */}
+      {/* slice 39 (S39-01, C6): back to the start page, on the phone too; since slice 54 (D-P1 (b)) for everyone signed in,
+          never in the example's window. A fixed 28 px: the working context's label gives the room first, then the switchers */}
       {shell.allApps && <AllApps />}
       {/* slice 48 (step 2c): in the help's example window the path has no menus, so nothing leads to the person's work; the mark from
           1,202 px (the window opens 1,400 px wide), giving way first */}
@@ -115,11 +115,12 @@ export function TopBar({
         </span>
       )}
       <div className="flex-1" />
-      {/* the switchers' names shorten first, so nothing is cut off from 800 to 2,560 px; what is still missing comes out of
-          the working context's label down to its 40 px (slice 16, item 5; slice 38): the tools' tiny shrink weight lets the
-          switchers reach their minimum first */}
+      {/* slice 54 (Łukasz's (B), D-90's note): the working context's label gives way first, down to its 40 px (slice 16,
+          item 5), so a long organization name keeps 180 px at 1,280 px beside "All apps"; then the switchers' names
+          shorten, so nothing is cut off from 800 to 2,560 px. The tools' large shrink weight takes the room from the label
+          before the switchers (slice 38 had it the other way round) */}
       {/* the phone (slice 38, S38-06): up to 600 px the bar keeps the toggles, the path and the account */}
-      {tools && <div data-testid="bar-tools" className="flex min-w-0 shrink-[0.001] items-center gap-2 max-[1001px]:gap-1 max-[601px]:hidden">{tools}</div>}
+      {tools && <div data-testid="bar-tools" className="flex min-w-0 shrink-[1000] items-center gap-2 max-[1001px]:gap-1 max-[601px]:hidden">{tools}</div>}
       {savePair && (
         <span className="contents max-[601px]:hidden">
           <SavePair server={shell.server} />
