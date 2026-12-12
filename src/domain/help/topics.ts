@@ -2450,7 +2450,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The example's catalog, in the example's window, with the entity Customer open." },
       { do: "Read its catalog entry.", see: "A description in practice, two made-up examples under `Show examples`, tags #customer and #personal-data." },
       { do: "Read Responsibility.", see: "Owner Operations team, Data steward Sam Reviewer, both set here." },
-      { do: "Read Lineage.", see: "From the table CUSTOMER and its columns through Customer's attributes to Customer and Dim Customer." },
+      { do: "Read Lineage.", see: "From the table CUSTOMER and its columns through Customer's attributes to Customer and Dim Customer, and the requirements BR-3 and BR-5." },
     ],
     rules: [
       { when: "The organization has no licence", what: "No InfoCatalog tile; the example's catalog still opens for everyone" },
