@@ -560,3 +560,126 @@ place's Unknown member "?", and the new Lookups place had been put last); fixed 
 (`fbeb266`). S48-01 alone, three rounds side by side
 ([48970930812](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48970930812)): **6 passed in each round.**
 No full run (D-T7): the closing has one.
+
+## 13. Step 3 accepted; step 4, the closing (12 December 2026)
+
+Step 3 accepted by Łukasz (12 December 2026), with the text changes of §12 as listed.
+
+**S48-01's order** (Claude's technical decision, Łukasz's instruction): the spec opens Unknown member's "?" at its own place,
+found by its topic (`helpPlace(helpTopic("unknown"))`), not at whichever place came last; the places are in the chapters'
+order again, Lookups before Fact type and grain as D-G1 puts it (`9aeb8e2`). Alone, three rounds side by side
+([48971531349](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48971531349)): **6 passed in each round.**
+
+**ui:check** (`npm run ui:check -- --label s53-closing --only help-g-,example-g- --widths 1280,1440,1920 --themes
+light,dark`; `scripts/ui-check.ts` gains chapter G's eleven topics on the help page and their eleven places in the
+example, the bus matrix by its link): 132 views, **0 overlaps, 0 text out of its control, 0 words run together, 0 controls
+past the edge, 0 cut text, 0 texts under 12 px**; targets under 24 px: 2 in each example place (the left panel's «Only what
+this project uses» and «Only on this canvas» check boxes, 13 px) and 5 in the bus matrix (its dots), **all spaced** (0 not
+spaced), existing controls.
+
+**The full runs** (the closing):
+
+- [48974105108](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48974105108) on `0d7dd83` (contains `dev`'s
+  head `df8568c`): 1,226 passed, **4 failed**, 0 flaky, 17 skipped. The four were step 3's: S19-01, S19-02 and S19-06 (as
+  Kasia and as Piotr) read two buttons named «Factless fact» in `field-cube-factless`, the toggle and the new "?" («Help:
+  Factless fact»), and S19-06 found the "?" not disabled. **Fixed in the app** (`5a86094`): the toggle's group holds the
+  toggle alone and the "?" stands beside it, as Unknown member's does since slice 48; no spec changed. S19-01, S19-02,
+  S19-06, S53-03 and S48-01, three rounds side by side
+  ([48976706613](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48976706613)): **14 passed in each round.**
+- [48976716887](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48976716887) on `5a86094` (contains
+  `dev`'s head), 12:55 to 13:12 UTC, 16 min 46 s: **1,230 passed, 0 failed, 0 flaky, 17 skipped, no expected failures;
+  all 23 parts ran.** Its parts (minutes, server heap peak in MB): 1: 9.9, 1,499 · 2: 9.3, **1,701** · 3: 5.9, 1,247 · 4:
+  6.5, 1,343 · 5: 3.2, 833 · 6: 5.5, 1,456 · 7: 5.7, 1,564 · 8: 2.5, 922 · 9: 6.8, 1,414 · 10: 2.6, 1,063 · 11: 8.2, 1,178
+  · 12: 4.3, 1,351 · 13: 4.7, 1,368 · 14: 3.6, 1,124 · 15: 3.3, 1,297 · 16: 4.1, 1,613 · 17: 9.4, 1,389 · 18: 2.6, 805 ·
+  19: 8.0, 1,232 · 20: 6.1, 1,341 · 21: 3.3, 934 · 22: 3.3, 929 · 23: 8.3, 1,513. Part 2 is 1 MB above 1,700, but the full
+  run before it (48974105108) had it at 1,484: not two runs in a row, so no cut (heap rule); the next run above 1,700
+  cuts it.
+
+Lint, `npm run typecheck` and `npm test` (3,153 passed, 18 skipped) pass on the same code.
+
+**Docs:** `CLAUDE.md` (slice 53's line; the example's `STAR_AT` and InfoCube's checks in the story test; a help place that
+opens a tab dialog; twelve two-row canvases for their lines); `docs/help/README.md` (57 active, 40 to come, chapter G's
+story and note, step 3). **The notes for `docs/decisions.md` below are not committed there**: Łukasz approves them word by
+word first.
+
+### The notes for `docs/decisions.md` (for Łukasz's approval)
+
+**Under D-100:**
+
+> Note (slice 53, Help 3; Łukasz's decisions D-G1 to D-G7 and D-H1 to D-H12 of 12 December 2026): chapter G's 11 topics
+> are active (57 in all; 40 still to come, the first greyed chapter E's «Help 4»), in the chapter's order with the module
+> first and Help 1's five slotted in: InfoCube, Create a dimension from an entity, Dimensional mappings and "fed", Lookups,
+> Fact type and grain, Measures and additivity, A calculated measure, A dimension's history (SCD), Role-playing
+> dimensions, Unknown member, Outriggers, Junk dimension, Periodic snapshot fact, Accumulating snapshot fact, Factless
+> fact, Aggregate fact, The bus matrix (a guide). **The example holds chapter G's story, before the baseline "Stage 1
+> sign-off"**, so Compare with it still lists nine changes: FLEET.xlsx's sheets REPAIR and VISIT, in FLEET's first import
+> and the same in its re-import; three logical entities, Station Status (Context, from STATION_STATUS), Bike Repair and
+> Maintenance Visit (Objects, from REPAIR and VISIT), each mapped and approved, Station Status's and Maintenance Visit's
+> station_id a copy of Station.station_id found by its code; on them Fact Station Availability (a periodic snapshot, its
+> levels semi-additive across Date), Fact Bike Repair (an accumulating snapshot, Dim Date as Reported, Repaired and Back in
+> fleet), Fact Maintenance Visit (factless) and Fact Rental Monthly (an aggregate of Fact Rental, avg_price calculated from
+> revenue and rentals); Dim Rental Flags, a junk dimension of Rental's status, round trip and ride length, with Fact
+> Rental's rental_flags_key; Dim Date an outrigger of Dim Customer (account_opened_date_key, the role «Account opened»);
+> Dim Date's unknown member on (date_key -1, date_label «Not yet»), which an open repair's dates point to. Every feed is
+> approved by Sam. The bus matrix shows five facts, Dim Date, Dim Station and Dim Bike conformed. **The deliberate gaps
+> change,** each named on its topic's page: Dim Date's missing unknown member is gone; Dim Rental Flags.status and Fact
+> Rental.rental_flags_key read Rental.status, back in review since Alex's rule of 9 December, so «Approved feeds over
+> logical attributes not yet covered» lists them (Junk dimension); Show on canvas and model checks walks Bike.serial_number's
+> feed on Topic: Unknown member instead of Dim Date. "Learn: G InfoCube" holds one canvas per term topic, fifteen in the
+> chapter's order; Topic: Lookups, Periodic snapshot, Accumulating snapshot, Factless fact and Aggregate fact are in two
+> rows, a line would otherwise pass through a card. The "?" of a fact's `Factless fact` and `Aggregate of` and of a
+> dimension's `Kind` (Factless fact, Aggregate fact, Junk dimension); `Fact type` lists Fact type and grain, then Periodic
+> snapshot fact and Accumulating snapshot fact; InfoCube's dimensional mapping panel's `How the value is carried` has a "?"
+> of its own (Lookups, then Dimensional mappings and "fed"), the logical mapping panel's keeps Direct copy and
+> Transformation; `Outrigger of` has none. The bus matrix's topic opens the matrix itself, over Topic: Fact and grain. A
+> reader of the example does not see `Create dimension from this…`; the topic says so. Bridges, a Month dimension and
+> generated SQL are not in the example.
+
+**Under AD-46:**
+
+> Note (slice 53): a fact or a dimension of the example may be written at a time of its own (`STAR_AT` in
+> `src/modules/infocube/data/example.ts`) when it comes later than the entities it reads; Fact Station Availability is
+> written after Station Status, which follows DOCK_FEED's import. The story test checks the star with InfoCube's own rules
+> (`factHints`, `cubeTitle`, `busMatrix`, `usedBy`, `unknownValueOf`). A help place may open a module's tab dialog over its
+> canvas: `HelpOpen`'s `dialog` becomes `?dialog={key}`, a `TAB_DIALOGS` key that a tab of the page offers, read once by
+> the left panel (`src/ui/tab-dialog-arrival.ts`) and taken out of the address at once; a key no tab offers opens nothing.
+
+**Claude's technical decisions** (each for Łukasz's approval):
+
+> - **D-T1** The additions are hand-written rows of `addExampleModel` and `addExampleStar`, before the baseline: Station
+>   Status at 11:46 UTC (`EXAMPLE_MODEL_AT.stationStatus`), after DOCK_FEED's import, approved at 11:55; Fact Station
+>   Availability at 11:48, approved at 11:58 (`STAR_AT`); the rest at 09:00 and 10:00 with the model; checked by the story
+>   test.
+> - **D-T2** Types: REPAIR_ID and VISIT_ID varchar(10), so repair_number and visit_number are direct String copies;
+>   REPAIR.SERIAL_NO varchar(20), as Bike.serial_number; every direct dimensional copy between attributes of one type word.
+> - **D-T3** The canvas keys `createdim`, `dimmaps`, `lookups`, `calcmeasure`, `outriggers`, `junk`, `periodic`,
+>   `accumulating`, `factless`, `aggregate`; the topic ids `g_createdim`, `g_feeds`, `g_lookups`, `g_calcmeasure`,
+>   `g_outriggers`, `g_junk`, `g_periodic`, `g_accumulating`, `g_factless`, `g_aggregate`, `g_busmatrix`; the layouts of
+>   §4, the five two-row canvases in `EXAMPLE_TWO_ROW_CANVASES` with their reasons.
+> - **D-T4** The "?" keys `factless` (drawn by `HelpTerm` beside the flag, its label the constant `FACTLESS_LABEL`),
+>   `aggregateOf`, `dimKind` and `cubeCarried`; `factType` extended; `carried` drawn by the logical mapping panel only.
+> - **D-T5** The help test's counts: 57 topics (10 guides, 41 terms, 6 modules), 41 figures on 43 canvases, 40 still to
+>   come (`Help 4` and `Help 5`), chapter G out of `HELP_SOON`.
+> - **D-T6** The arrival `?dialog={key}` (`dialogArrival`, `withoutDialog`), read once when the left panel mounts (kept in a
+>   ref, so React's development mode's second run keeps it), the dialog opened a frame later, the parameter taken out of
+>   the address; `HelpOpen`'s `dialog` and its words «with the Bus matrix open»; its unit test and S53-02.
+> - **D-T7** Full runs after step 2b and at the closing; none after 2a or 3, their specs in CI by the single-file check.
+> - **S48-01's order** (step 4): the spec opens Unknown member's "?" at the place it finds by its topic, so the places'
+>   order no longer matters; the places in the chapters' order.
+> - **The Factless fact toggle's group** (the closing's first full run): `field-cube-factless` holds the toggle alone and
+>   its "?" stands beside the group, as Unknown member's, so the toggle stays the only button of that name there.
+> - **The closing:** `ui:check` gains chapter G's 22 screens (`help-g-…`, `example-g-…`).
+
+### The acceptance criteria
+
+| ID | Criterion | Where it is shown |
+| --- | --- | --- |
+| S53-01 | Chapter G's 11 topics active with the accepted texts and form, in D-G1's order; every change listed with its reason | `S53-01`; `tests/help-topics.test.ts`; §2, §12 |
+| S53-02 | Each opens its own place; its own canvas and figure, none equal to another, no line through a card; every walk-through can be followed | `S53-02` (each place, the bus matrix's link, a bad link, a reload); `tests/help-figures.test.ts` (41 figures; no line through a card on 43 canvases); the click-through of §12; ui:check's 22 screens |
+| S53-03 | The example shows the additions read-only; the bus matrix shows five facts with Dim Date, Dim Station and Dim Bike conformed; the new "?" open their topics | `S53-03` (the matrix, the types, the five "?", nothing written); `tests/example-story.test.ts` |
+| S53-04 | Help 1's, 2a's, 2b's and 2c's topics still hold (as changed and listed); Compare shows nine changes | `S53-04`; `tests/example-seed.test.ts`; S48 to S52's specs in the full run |
+| S53-05 | The help test, `npm run typecheck` and the full run pass; KB untouched | §13's runs; KB was not opened, read or measured |
+
+### Manual review (Łukasz, on `dev` after the merge, as a reader of the example, 1,440 px)
+
+See the PR's description, "Manual review".
