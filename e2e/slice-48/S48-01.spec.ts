@@ -40,6 +40,9 @@ const PLACES: readonly [topic: string, terms: readonly HelpTermKey[]][] = [
   // slice 52 (D-D3): the logical mapping panel's Inputs and Status
   ["d_statuses", ["mappingInputs", "carried", "mappingStatus"]],
   ["unknown", ["history", "unknownMember"]],
+  // slice 55 (D-R5): a requirement's Kind, Part of and Coverage; an element's Requirements section
+  ["e_kinds", ["requirementKind", "partOf", "coverage"]],
+  ["e_linking", ["flags", "requirements"]],
 ];
 
 const CUSTOMER = seedId(RETAIL, "entity:customer");
