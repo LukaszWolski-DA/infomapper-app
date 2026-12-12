@@ -190,10 +190,13 @@ function FactSection({ entity, row, cube }: { entity: Entity; row: CubeEntity; c
             <b className="font-semibold">{FACT_TYPE_NAMES[type.value]}.</b> {FACT_TYPE_SENTENCE[type.value]}
           </p>
         </Field>
-        <div className="mt-3" data-testid="field-cube-factless">
-          {/* slice 53 (D-G7, D-T4): the "?" right after the toggle, as Unknown member's (slice 48) */}
+        <div className="mt-3">
+          {/* slice 53 (D-G7, D-T4): the "?" right after the toggle, beside its group, as Unknown member's (slice 48): the
+              group holds the toggle alone, so the toggle is the only button named "Factless fact" in it */}
           <div className="flex items-center gap-0.5">
-            <Flag on={factless.value} label={FACTLESS_LABEL} disabled={!p.editable} onToggle={() => factless.choose(!factless.value)} />
+            <div className="flex flex-wrap gap-1.5" data-testid="field-cube-factless">
+              <Flag on={factless.value} label={FACTLESS_LABEL} disabled={!p.editable} onToggle={() => factless.choose(!factless.value)} />
+            </div>
             <HelpTerm term="factless" label={FACTLESS_LABEL} />
           </div>
           <p className={sentenceClass} data-testid="text-cube-factless">
