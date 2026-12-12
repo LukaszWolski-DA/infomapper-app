@@ -87,7 +87,9 @@ test('S48-02: the InfoCatalog tile\'s "?" on the apps\' page, with the licence o
   await seeExample(page, "infoCatalog", "m_infocatalog");
 });
 
-test("S48-02: without the licence there is no apps' page and no InfoCatalog tile (Marek)", async ({ page }) => {
+// since slice 54 (D-P1 (b)) the start page is everyone's through All apps (`/?to=apps`, its greyed tile S54-01); `/` alone
+// still goes to a workspace without the licence
+test("S48-02: without the licence / goes to a workspace, not the apps' page (Marek)", async ({ page }) => {
   await signInAs(page, "Marek Lis");
   await page.goto("/");
   await expect(page.getByTestId("bar-top")).toBeVisible();

@@ -264,6 +264,10 @@ If these disagree, stop and ask. Do not resolve a conflict silently.
   The help test must pass: every label carrying a "?" exists in the app, every "Open in example" object exists in the seed.
   A fix or chore updates the help only when it changes a label or a behaviour a topic describes.
   The topics still to come are listed in docs/help/README.md with the help slice that brings them.
+- **The portfolio goes with development** (Łukasz, 11 December 2026; slice 54). A slice that adds or changes a capability
+  users see, or moves a roadmap item (idea → designed → in build → live), updates the start page's portfolio
+  (`src/domain/portfolio/portfolio.ts`) in the same PR: the item's line under its app, its status, the "What comes next"
+  cards and the date (`asOf`). A fix or a chore does not.
 - **When unsure, ask.** A question costs less than a wrong guess.
 
 ### The slice cycle (Łukasz, 9 November 2026)

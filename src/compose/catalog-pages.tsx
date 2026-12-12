@@ -34,16 +34,31 @@ export interface LandingInput {
   timing?: ReactNode;
 }
 
+/**
+ * The start page (slice 39; slice 54, D-P1 (b): everyone's through "All apps"). A person who reads a catalog sees its tile
+ * as before; anyone else sees it greyed (D-P2), naming the organization of the last used workspace (else the first): a
+ * guest of a licensed organization, or an organization without the licence. Nothing of a catalog is read then.
+ */
 export async function LandingPage({ user, unlocked, readable, workspaces, last, timing }: LandingInput) {
-  const organization = catalogOrganization(readable, null, last)!;
-  const read = organization.workspaces.length ? await getDataStore(STORE_SCHEMA).catalog.read(user.id, unlocked, { organizationId: organization.id, workspaceId: null }, CATALOG_TABLES) : null;
+  const organization = catalogOrganization(readable, null, last);
+  const store = getDataStore(STORE_SCHEMA);
+  let catalog: LandingProps["catalog"];
+  if (organization) {
+    const read = organization.workspaces.length ? await store.catalog.read(user.id, unlocked, { organizationId: organization.id, workspaceId: null }, CATALOG_TABLES) : null;
+    catalog = { organization: organization.name, organizationId: organization.id, items: catalogItemCount(read), workspaces: organization.workspaces.length };
+  } else {
+    const orgId = (last ?? workspaces[0])?.organization_id;
+    const [org, member, licences] = orgId ? await Promise.all([store.organizations.get(orgId), store.organizations.getMember(orgId, user.id), store.organizations.listLicences(orgId)]) : [null, null, []];
+    const licensed = licences.some((l) => l.module === "infocatalog" && l.deleted_at === null);
+    catalog = { unavailable: licensed && !member ? "guest" : "licence", organization: org?.name ?? "" };
+  }
   return (
     <>
       <CatalogLanding
         user={user}
         firstName={user.name.trim().split(/\s+/)[0] ?? user.name}
         mapper={{ workspaces: workspaces.length, last: last?.name ?? workspaces[0]?.name ?? null }}
-        catalog={{ organization: organization.name, organizationId: organization.id, items: catalogItemCount(read), workspaces: organization.workspaces.length }}
+        catalog={catalog}
         helpPlaces={helpPlaces()}
       />
       {timing}

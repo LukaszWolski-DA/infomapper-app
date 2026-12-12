@@ -1,5 +1,6 @@
-// S39-01 (slice 39, C5, C6): the landing zone, only with the licence. Without it sign-in goes to InfoMapper as before,
-// there is no "All apps" and `/catalog` is not found. With it (the person a member of a licensed organization): the
+// S39-01 (slice 39, C5, C6): the landing zone after sign-in, only with the licence. Without it sign-in goes to InfoMapper
+// as before and `/catalog` is not found; since slice 54 (D-P1 (b)) "All apps" is everyone's and opens the start page with
+// the InfoCatalog tile greyed (S54-01), so its tests here say where it shows no longer by the licence. With it (the person a member of a licensed organization): the
 // greeting, the lead line and two tiles with their texts, counts and buttons; "All apps" in the top bar leads back; the
 // organization-password sign-in follows the same rule. A guest never gets InfoCatalog's tile for that organization;
 // with several organizations the landing zone shows when any one of them holds the licence, and the catalog opens only
@@ -23,11 +24,15 @@ const MAPPER_BULLETS = ["Entities, attributes, relationships and source tables o
 const CATALOG_BULLETS = ["Entities, attributes, mappings, sources, requirements and classifications", "From the source column to the attribute and the requirement", "Descriptions, examples and tags written in the catalog"]; // slice 42 (S42-05): the third bullet
 const LEAD = "Two apps on one metadata repository: the model is built in InfoMapper and found, read and described in InfoCatalog. A change in one is seen in the other at once.";
 
-test("S39-01: without the licence sign-in goes to InfoMapper, there is no All apps, and /catalog is not found", async ({ page }) => {
+test("S39-01: without the licence sign-in goes to InfoMapper, and /catalog is not found (All apps is everyone's since slice 54)", async ({ page }) => {
   await signInTo(page, "Łukasz");
   await expect(page.getByTestId("bar-top")).toBeVisible();
   await expect(page).toHaveURL(/\/w\/[0-9a-f-]+/);
-  await expect(allApps(page)).toHaveCount(0);
+  await expect(allApps(page)).toBeVisible();
+  // `/` alone keeps the redirect: the start page is `/?to=apps`
+  await page.goto("/");
+  await expect(page.getByTestId("bar-top")).toBeVisible();
+  await expect(landing(page)).toHaveCount(0);
   for (const path of ["/catalog", `/catalog?org=${SEED_IDS.orgInfoMate}`, "/catalog/anything"]) {
     await page.goto(path);
     await expect(notFoundPage(page), path).toBeVisible();
@@ -94,7 +99,7 @@ test("S39-01: the organization-password sign-in follows the same rule", async ({
   await expect(page.getByTestId("tile-infomapper-count")).toHaveText(/^2 workspaces you belong to · last: .+$/);
 });
 
-test("S39-01: a guest never gets InfoCatalog for that organization; All apps only where the person reads the catalog", async ({ page }) => {
+test("S39-01: a guest never gets InfoCatalog for that organization; All apps in every workspace since slice 54", async ({ page }) => {
   await grantCatalogLicence();
   // Kasia is a guest reader in InfoMate's Retail Co – DWH and a member of Retail Co, which has no licence
   await signInTo(page, "Kasia Zielińska");
@@ -103,17 +108,17 @@ test("S39-01: a guest never gets InfoCatalog for that organization; All apps onl
   await expect(page.getByTestId("tile-infocatalog")).toHaveCount(0);
   await page.goto(`/w/${RETAIL}`);
   await expect(page.getByTestId("bar-top")).toBeVisible();
-  await expect(allApps(page)).toHaveCount(0);
+  await expect(allApps(page)).toBeVisible();
   await page.goto("/catalog");
   await expect(notFoundPage(page)).toBeVisible();
 
-  // Łukasz reads InfoMate's catalog: All apps in its workspaces, not in Sales analytics, where he is a guest of Retail Co
+  // Łukasz reads InfoMate's catalog: All apps in its workspaces and in Sales analytics, where he is a guest of Retail Co
   await signInTo(page, "Łukasz");
   await page.goto(`/w/${RETAIL}`);
   await expect(allApps(page)).toBeVisible();
   await page.goto(`/w/${SEED_IDS.wsSales}`);
   await expect(page.getByTestId("bar-top")).toBeVisible();
-  await expect(allApps(page)).toHaveCount(0);
+  await expect(allApps(page)).toBeVisible();
 });
 
 test("S39-01: with several organizations the landing zone shows when any one holds the licence; the catalog opens on a licensed one only", async ({ page }) => {
@@ -128,10 +133,10 @@ test("S39-01: with several organizations the landing zone shows when any one hol
   await expect(page.getByTestId("page-catalog")).toHaveAttribute("data-organization", SEED_IDS.orgRetailCo);
   await page.goto(`/catalog?org=${SEED_IDS.orgInfoMate}`);
   await expect(notFoundPage(page)).toBeVisible();
-  // All apps: in Retail Co's workspace, not in InfoMate's
+  // All apps: in both organizations' workspaces since slice 54
   await page.goto(`/w/${SEED_IDS.wsSales}`);
   await expect(allApps(page)).toBeVisible();
   await page.goto(`/w/${RETAIL}`);
   await expect(page.getByTestId("bar-top")).toBeVisible();
-  await expect(allApps(page)).toHaveCount(0);
+  await expect(allApps(page)).toBeVisible();
 });

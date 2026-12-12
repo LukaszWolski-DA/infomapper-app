@@ -32,7 +32,7 @@ import { ChangePasswordDialog } from "./change-password";
 import type { ActionResult } from "../_lib/run-command";
 import type { ShellData } from "../_lib/shell";
 import type { Trail } from "./breadcrumbs";
-import { projectHref, workspaceHref } from "../_lib/paths";
+import { projectHref, START_PAGE_HREF, workspaceHref } from "../_lib/paths";
 import { ROLE_CAN, ROLE_LABEL } from "../_lib/roles";
 import { NewOrganizationDialog } from "./new-organization-dialog";
 import { OrganizationSettingsDialog } from "./organization-settings";
@@ -132,10 +132,10 @@ export function TopBar({
   );
 }
 
-/** "All apps" (slice 39): the prototype's four squares, a link to the landing zone. */
+/** "All apps" (slice 39): the prototype's four squares, a link to the start page (slice 54: for everyone, `?to=apps`). */
 export function AllApps() {
   return (
-    <Link href="/" data-testid="button-all-apps" aria-label="All apps" title="All apps" className={cn(iconButtonVariants(), "flex-none hover:bg-im-hover hover:text-im-ink")}>
+    <Link href={START_PAGE_HREF} data-testid="button-all-apps" aria-label="All apps" title="All apps" className={cn(iconButtonVariants(), "flex-none hover:bg-im-hover hover:text-im-ink")}>
       <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-current stroke-[1.4]" aria-hidden>
         <rect x="2" y="2" width="4.5" height="4.5" rx="1" />
         <rect x="9.5" y="2" width="4.5" height="4.5" rx="1" />

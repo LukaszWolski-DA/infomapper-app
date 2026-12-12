@@ -9,3 +9,8 @@ export const canvasHref = (workspaceId: string, projectId: string, canvasId: str
 export const documentHref = (workspaceId: string, documentId: string, view?: boolean) => `/w/${workspaceId}/d/${documentId}${view ? "/view" : ""}`;
 /** The workspace home's Documentation tab (slice 25). */
 export const DOCUMENTATION_TAB = "docs";
+
+/** Slice 54 (D-P1 (b)): the start page for everyone signed in ("All apps"); `/` alone keeps D-91's rule after sign-in. */
+export const START_PAGE_HREF = "/?to=apps";
+/** Slice 54 (D-P5): "What InfoLabs does today, and what comes next". */
+export const PORTFOLIO_HREF = "/infolabs";
