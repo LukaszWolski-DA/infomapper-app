@@ -30,7 +30,8 @@ export const ROLE_LABEL: Record<WorkspaceRole, string> = {
 export const ROLE_DESCRIPTION: Record<WorkspaceRole, string> = {
   owner: "Edits and approves; everything, incl. delete and transfer.",
   admin: "Edits and approves; invites people, changes roles and settings.",
-  modeler: "Edits the model, canvases and notes; cannot approve.",
+  // fix/role-texts-modeler-approves (D-E1): a Modeler approves, as `mapping.set_status` and `requirement.set_status` allow
+  modeler: "Edits the model, canvases and notes, and approves.",
   reviewer: "Reads, comments and approves.",
   reader: "Reads only.",
 };

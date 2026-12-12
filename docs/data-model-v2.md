@@ -895,7 +895,7 @@ history (parent `attribute`, the target). Labels and requirement links do not po
 | `attribute_id` | uuid | no | FK `attribute`: the target, a dimensional attribute (the domain's check) |
 | `kind` | text | no | `direct` (exactly one input, AD-26), `transform` or, since slice 18, `lookup` (exactly one input, the dictionary's value); CHECK `cube_mapping_kind_ck` |
 | `rule_expression` | text | yes | a transformation's rule, plain text |
-| `status` | text | no | `draft`, `review`, `approved`; CHECK `cube_mapping_status_ck`. Reviewers set it (`mapping.set_status`); with four-eyes the last content editor cannot approve |
+| `status` | text | no | `draft`, `review`, `approved`; CHECK `cube_mapping_status_ck`. Owners, Admins, Modelers and Reviewers set it (`mapping.set_status`); with four-eyes the last content editor cannot approve |
 | `note` | text | yes | plain text, like a mapping's note |
 | `approved_by` | uuid | yes | FK `app_user`: who approved it (AD-06) |
 | `approved_at` | timestamptz | yes | set exactly when `status` is `approved`; CHECK `cube_mapping_approval_ck` |

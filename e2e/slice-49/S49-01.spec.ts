@@ -61,5 +61,5 @@ test("S49-01: the workspace's language as segments, a person's role with its des
   await expect(role).toBeVisible();
   const roles = await optionsOf(role);
   expect(roles.find((o) => o.value === "reader")?.description).toBe("Reads only.");
-  expect(roles.find((o) => o.value === "modeler")?.description).toBe("Edits the model, canvases and notes; cannot approve.");
+  expect(roles.find((o) => o.value === "modeler")?.description).toBe("Edits the model, canvases and notes, and approves.");
 });
