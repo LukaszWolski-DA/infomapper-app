@@ -26,7 +26,9 @@ export function addExampleDocument(db: DevDb & { document_definition: DocumentDe
 
   const p = presetOf("dictionary");
   const projects = db.project.filter((x) => x.workspace_id === ws && x.deleted_at === null);
-  const canvases = db.canvas.filter((c) => c.workspace_id === ws && c.deleted_at === null);
+  // slice 56 (D-T7): not the live canvas GDPR-3, made on 9 December: the document is drawn from Stage 1 sign-off, which
+  // holds no label (a label canvas from a baseline is not drawn) and not that canvas
+  const canvases = db.canvas.filter((c) => c.workspace_id === ws && c.deleted_at === null && c.live_label_id === null);
   const links = db.project_canvas.filter((l) => l.workspace_id === ws);
   let n = 0;
   db.document_definition.push({

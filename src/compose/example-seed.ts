@@ -11,6 +11,7 @@
 import { EXAMPLE_BASELINE, EXAMPLE_HANDOVER, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId } from "@/data/example/ids";
 import { addExampleLaterChanges } from "@/data/example/later";
 import { addExampleModel } from "@/data/example/seed";
+import { addExampleLiveCanvas, addExampleWorkingLayer } from "@/data/example/working-layer";
 import { emptyDb, findViolation } from "@/data/local/schema";
 import { baselineSummary, type BaselineContent } from "@/domain/baseline/content";
 import { baselineNameKey } from "@/domain/baseline/names";
@@ -84,9 +85,13 @@ export function buildExample(): ExampleBuild {
   };
   addExampleModel(db);
   addExampleStar(db);
+  // slice 56 (Help 4b): the frames, the notes and BIKE-12, before the sign-off
+  addExampleWorkingLayer(db);
   const baseline = addExampleBaseline(db);
   // 9 December (slice 50): Alex's two model changes, BOOKING's and FLEET's re-imports, PURCHASED retired
   addExampleLaterChanges(db);
+  // slice 56 (Help 4b, D-T2): GDPR-3 on Customer's email and phone (phone came on 9 December) and its live canvas
+  addExampleLiveCanvas(db);
   // slice 55 (Help 4a, D-R2): the hand-over, after everything of 9 December
   const handover = addExampleBaseline(db, EXAMPLE_HANDOVER);
   addExampleDocument(db, DOCUMENT_SECTION_KINDS.values());

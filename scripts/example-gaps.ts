@@ -12,3 +12,4 @@ section(`Requirements not covered (coverage: ${gaps.coverage.join(", ")})`, gaps
 section("Mappings not approved", gaps.notApproved);
 section("Attributes not mapped (logical) or not fed (dimensional)", gaps.notFed);
 section("Source columns no mapping reads, not marked Not needed", gaps.unreadColumns);
+section("The canvas's working layer: cards in a frame they do not belong to, open notes", gaps.canvas);

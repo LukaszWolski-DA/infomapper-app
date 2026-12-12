@@ -285,3 +285,16 @@ so no cut now; the heap rule applies as written.
 - **D-T9** The help test's counts: 74 topics (12 guides, 56 terms, 6 modules), 56 figures, 58 canvases, 23 still to come;
   `HELP_SOON` H «Help 4c», J, K and L «Help 5».
 - **D-T10** Full runs after step 2 and at the closing; step 3's touched specs (§3's list) in CI by the single-file check.
+
+## 10. Łukasz's decisions (12 December 2026)
+
+Step 1 accepted. Quoted word for word:
+
+- D-S1 (b): F6's walk says «Press Changes»; no link turns the view on.
+- D-S2: accepted; F8 says that switching the notation in the example's window also switches it in your own work (it is stored per browser).
+- D-S3: Customer's card is the exception (entity names) on Topic: Names on a canvas.
+- D-S4: drop GDPR-3's sentence; the label is its name only.
+- D-S5: yes, slice 55's note on every step a reader cannot do.
+- D-S6: take §2's corrections as written, with one change from Claude: the collapsed free area Later holds Station Status and STATION_STATUS instead of Weather and DAILY_WEATHER, so its block shows bundled relationships and mappings (Station Status's relationship to Station and the mappings from STATION_STATUS cross its edge). If that puts a line through a card or breaks another topic's figure, say so and propose another pair whose lines cross the frame's edge.
+
+D-T1 to D-T10 stay proposals, quoted for Łukasz's approval at the closing.

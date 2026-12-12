@@ -7,7 +7,7 @@ import { EXAMPLE, EXAMPLE_OVERVIEW } from "../slice-48/helpers";
 import { exampleId } from "../../src/data/example/ids";
 import { baselinesTab } from "./helpers";
 
-test("S55-04: nine changes still; six projects and Learn: D's eight canvases; the portfolio's Help lines", async ({ page }) => {
+test("S55-04: nine changes still; seven projects (slice 56) and Learn: D's eight canvases; the portfolio's Help lines", async ({ page }) => {
   await signInAs(page, "Łukasz");
   await page.goto(baselinesTab());
   await expect(page.getByRole("tab", { name: "Baselines (2)" })).toBeVisible();
@@ -18,10 +18,10 @@ test("S55-04: nine changes still; six projects and Learn: D's eight canvases; th
   await expect(dialog).toContainText("Changed (6)");
   await expect(dialog).not.toContainText("BR-4");
 
-  // Projects and canvases: six projects in the path's menu; Learn: D's project home has eight canvases
+  // Projects and canvases: seven projects in the path's menu (slice 56: Learn: F Canvas); Learn: D's project home has eight canvases
   await page.goto(EXAMPLE_OVERVIEW());
   await page.getByTestId("switcher-project").click();
-  await expect(page.getByTestId("menu-item-project")).toHaveCount(6);
+  await expect(page.getByTestId("menu-item-project")).toHaveCount(7);
   await page.goto(`/w/${EXAMPLE.workspace}/p/${exampleId("project:d")}`);
   await expect(page.getByTestId("tile-canvas")).toHaveCount(8);
 

@@ -123,8 +123,11 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     `STATION_STATUS.LAT → Station.geo_point` and `STATION_STATUS.LON → Station.geo_point`, also listed under Model
     consistency's «Type conflicts» in every project that shows Station or STATION_STATUS (The type check); since slice 55:
     BR-7 «3 of 4 covered», City Mobility Report.rainy_days In review (Breaking a need down, Coverage and its reasons), and
-    BR-8 «0 of 1 covered», Bike.purchase_date «column left the source» (Coverage and its reasons)); every other gap the app finds is fixed in
-    the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these.
+    BR-8 «0 of 1 covered», Bike.purchase_date «column left the source» (Coverage and its reasons); since slice 56: Learn: F
+    Canvas's Model consistency lines (it shows Bike and Station), BIKE inside the BOOKING frame on Topic: Frames, listed
+    under `Doesn't belong here` (Frames, D-F3), and Alex's open note on Rental (Notes)); every other gap the app finds is
+    fixed in the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these (chapter F's two under
+    `exampleGaps`' `canvas`, read by the frames' own rule, `isMisplaced`, and the notes' status).
 - **The figures:** a term topic shows its canvas under "In the example", drawn by InfoDocumenter's figure engine (D-82)
   from the example's seed (`src/compose/help-figures.ts`), served by `/help/figure/{topic}`, prerendered once per build,
   and drawn by the page with IBM Plex embedded (`src/app/_components/help-figure.tsx`). A guide and a module have none.
@@ -331,5 +334,5 @@ and its topics too, or put the label back.
   The Baselines tab's "?" is a 16 px icon 4 px after its label; its registry entry is unchanged.
 - **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
   (Help 2b, done: Weather and the City Mobility Report; Help 3, done: the four new facts; Help 4a, done: BR-4 to BR-8
-  and the baseline Hand-over to developers; Help 4b and 4c: labels, notes, documents, the second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
+  and the baseline Hand-over to developers; Help 4b, done: labels, a live canvas, notes, frames, names and the page outline; Help 4c: documents, the second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
   Data Vault 2.0 mode, the baseline and its two later changes, one document, three catalog entries.

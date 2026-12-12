@@ -27,7 +27,13 @@ import { unknownValueOf } from "@/modules/infocube/domain/unknown-member";
 import type { InfoCubeDb } from "@/modules/infocube/data/tables";
 import { buildRequirementIndex } from "@/domain/model/requirement-index";
 import { canBeParent, GAP_REASONS, KIND_NAMES, STATUS_NAMES } from "@/domain/model/requirements";
-import { requirementFocusLit } from "@/domain/model/lit";
+import { requirementFocusLit, targetLit } from "@/domain/model/lit";
+import { liveMembership } from "@/domain/model/live";
+import { isMisplaced } from "@/domain/model/frames";
+import { namesControl } from "@/domain/model/aliases";
+import { cardHeightFor } from "@/domain/model/card-size";
+import { outlinePages } from "@/domain/document/page";
+import { figureBoxOf } from "@/domain/document/figure";
 
 const { db } = buildExample();
 const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
@@ -281,9 +287,9 @@ describe("the example's logical model (slice 51)", () => {
     expect(attrs.some((a) => a.name === "permit_number")).toBe(false);
   });
 
-  it("shows aliases on Topic: Aliases only, and holds the naming conventions (C5, C11)", () => {
+  it("shows aliases on Topic: Aliases and (slice 56) Topic: Names on a canvas only, and holds the naming conventions (C5, C11)", () => {
     expect([entityNamed("Customer").alias, entityNamed("Station").alias, attr("Rental", "duration_min").alias]).toEqual(["Rider", "Dock", "Ride time (min)"]);
-    expect(db.canvas.filter((c) => c.entity_names === "alias" || c.attribute_names === "alias").map((c) => c.name)).toEqual(["Topic: Aliases"]);
+    expect(db.canvas.filter((c) => c.entity_names === "alias" || c.attribute_names === "alias").map((c) => c.name)).toEqual(["Topic: Aliases", "Topic: Names on a canvas"]);
     expect(db.workspace[0]!.naming_conventions).toBe(EXAMPLE_NAMING_CONVENTIONS);
   });
 
@@ -621,5 +627,106 @@ describe("the example's requirements and baselines for chapters E and I (slice 5
     const [stage1, handover] = db.baseline;
     expect([stage1!.name, handover!.name, handover!.note, handover!.created_at]).toEqual([EXAMPLE_BASELINE.name, EXAMPLE_HANDOVER.name, "Handed to the build team.", EXAMPLE_HANDOVER.at]);
     expect(handover!.created_at > EXAMPLE_SOURCES_AT.retired).toBe(true);
+  });
+});
+
+// slice 56 (Help 4b, D-F1, D-F3, D-S3, D-S4, D-S6, D-T1 to D-T3): chapter F's working layer, by the app's own rules
+describe("the example's canvas and working layer for chapter F (slice 56)", () => {
+  const ws = EXAMPLE_IDS.workspace;
+  const m = workspaceModelOf(db as unknown as StoredRows, ws);
+  const canvasId = (key: string) => exampleId(`canvas:${key}`);
+  const cardsOn = (key: string) => live(db.canvas_item).filter((i) => i.canvas_id === canvasId(key));
+  const nameOf = (i: { entity_id: string | null; source_table_id: string | null }) =>
+    i.entity_id ? m.entities.find((e) => e.id === i.entity_id)!.name : m.sourceTables.find((t) => t.id === i.source_table_id)!.name;
+  const signOff = (at: string) => at < EXAMPLE_BASELINE.at;
+
+  it("frames Topic: Frames as F1 says: Fleet, BOOKING with BIKE from FLEET (the deliberate gap), Later collapsed (D-F3, D-S6)", () => {
+    const frames = live(db.frame).filter((f) => f.canvas_id === canvasId("frames"));
+    const members = (f: (typeof frames)[number]) => cardsOn("frames").filter((i) => i.frame_id === f.id).sort((a, b) => a.x - b.x).map(nameOf);
+    expect(frames.map((f) => [f.name, f.kind, f.collapsed, members(f)])).toEqual([
+      ["Fleet", "concept", false, ["Bike Model", "Bike"]],
+      ["BOOKING", "source_system", false, ["BIKE", "CUSTOMER", "RENTAL"]],
+      ["Later", "free", true, ["Station Status", "STATION_STATUS"]],
+    ]);
+    // Doesn't belong here: BIKE alone, by the frames' own rule
+    const subject = (i: (typeof db.canvas_item)[number]) =>
+      i.entity_id ? { entityConceptId: m.entities.find((e) => e.id === i.entity_id)!.concept_id } : { sourceSystemId: m.sourceTables.find((t) => t.id === i.source_table_id)!.source_system_id };
+    const misplaced = frames.flatMap((f) => cardsOn("frames").filter((i) => i.frame_id === f.id && isMisplaced(f, subject(i))).map(nameOf));
+    expect(misplaced).toEqual(["BIKE"]);
+    // Later's lines cross its edge: Station Status's relationship to Station, and STATION_STATUS's two Drafts into Station
+    expect(cardsOn("frames").filter((i) => !i.frame_id).map(nameOf)).toEqual(["Station"]);
+    expect(frames.every((f) => signOff(f.created_at))).toBe(true);
+  });
+
+  it("holds the two notes of F2: Alex's open on Rental's card, Sam's resolved and free, both before the sign-off", () => {
+    const notes = live(db.note).filter((n) => n.canvas_id === canvasId("canvasnotes"));
+    const pinnedTo = (n: (typeof notes)[number]) => (n.pin_canvas_item_id ? nameOf(db.canvas_item.find((i) => i.id === n.pin_canvas_item_id)!) : null);
+    expect(notes.map((n) => [n.body_text, n.status, n.color, pinnedTo(n), n.created_by, n.resolved_by])).toEqual([
+      ["Ask Finance: does a cancelled rental still count in revenue?", "open", "yellow", "Rental", alex.id, null],
+      ["Station names checked with the operations team.", "resolved", "green", null, EXAMPLE_PEOPLE.sam.id, EXAMPLE_PEOPLE.sam.id],
+    ]);
+    expect(notes.every((n) => signOff(n.created_at) && signOff(n.updated_at))).toBe(true);
+    expect(live(db.note)).toHaveLength(2);
+  });
+
+  it("labels as F3 and F4 say: GDPR-3 on two attributes, two columns and two mappings, pinned; BIKE-12 on Bike.purchase_date (D-S4)", () => {
+    const labels = live(db.label).map((l) => {
+      const links = live(db.label_link).filter((k) => k.label_id === l.id);
+      const count = (col: "entity_id" | "attribute_id" | "source_table_id" | "source_column_id" | "mapping_id") => links.filter((k) => k[col]).length;
+      return [l.name, count("entity_id"), count("attribute_id"), count("source_table_id"), count("source_column_id"), count("mapping_id")];
+    });
+    // the label panel's order: entities, attributes, tables, columns, mappings («Marks 2 attributes, 2 columns, 2 mappings.»)
+    expect(labels).toEqual([
+      ["BIKE-12", 0, 1, 0, 0, 0],
+      ["GDPR-3", 0, 2, 0, 2, 2],
+    ]);
+    expect(db.project_pinned_label.map((p) => [db.project.find((x) => x.id === p.project_id)!.name, db.label.find((l) => l.id === p.label_id)!.name])).toEqual([["Learn: F Canvas", "GDPR-3"]]);
+    // GDPR-3 came after Customer.phone (9 December), before the hand-over
+    const gdpr = db.label.find((l) => l.name === "GDPR-3")!;
+    expect(gdpr.created_at > "2026-12-09T09:00:00.000Z" && gdpr.created_at < EXAMPLE_HANDOVER.at).toBe(true);
+  });
+
+  it("follows GDPR-3 on its live canvas: Customer and CUSTOMER as context, their labeled rows only, each in its frame (F4, D-T2)", () => {
+    const canvas = db.canvas.find((c) => c.id === canvasId("gdpr3"))!;
+    expect([canvas.name, canvas.live_label_id]).toEqual(["GDPR-3", exampleId("label:GDPR-3")]);
+    const membership = liveMembership(canvas.live_label_id!, { ...m, links: live(db.label_link) });
+    const items = cardsOn("gdpr3");
+    expect(items.map((i) => [nameOf(i), i.live_level, i.row_filter]).sort()).toEqual([
+      ["CUSTOMER", "context", "labeled"],
+      ["Customer", "context", "labeled"],
+    ]);
+    expect([...membership.entities.values(), ...membership.tables.values()]).toEqual(["context", "context"]);
+    const rowName = (id: string) => m.attributes.find((a) => a.id === id)?.name ?? m.sourceColumns.find((c) => c.id === id)!.name;
+    expect([...membership.relevantRows].map(rowName).sort()).toEqual(["EMAIL", "PHONE", "email", "phone"]);
+    const frames = live(db.frame).filter((f) => f.canvas_id === canvas.id);
+    expect(frames.map((f) => [f.name, f.kind, items.filter((i) => i.frame_id === f.id).map(nameOf)]).sort()).toEqual([
+      ["BOOKING", "source_system", ["CUSTOMER"]],
+      ["Customer", "concept", ["Customer"]],
+    ]);
+  });
+
+  it("puts Learn: F Canvas between E and G, its nine canvases in the chapter's order, everything but GDPR-3's before the sign-off (D-F4)", () => {
+    expect(db.project.map((p) => p.name)).toEqual(["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: D Mappings", "Learn: E Requirements", "Learn: F Canvas", "Learn: G InfoCube"]);
+    const keys = ["frames", "canvasnotes", "labels", "layers", "changes", "names", "notation", "outline"];
+    const rows = [...db.canvas.filter((c) => keys.map(canvasId).includes(c.id)), ...db.canvas_item.filter((i) => keys.map(canvasId).includes(i.canvas_id))];
+    expect(rows.filter((r) => !signOff(r.created_at) || !signOff(r.updated_at)).map((r) => r.id)).toEqual([]);
+  });
+
+  it("shows Topic: Names on a canvas with aliases and Customer's card an exception: Entity aliases between, Attribute aliases ticked (F7, D-S3)", () => {
+    const canvas = db.canvas.find((c) => c.id === canvasId("names"))!;
+    expect([namesControl(canvas, db.canvas_item, "entity"), namesControl(canvas, db.canvas_item, "attribute")]).toEqual(["mixed", "alias"]);
+    expect(cardsOn("names").filter((i) => i.entity_names).map((i) => [nameOf(i), i.entity_names])).toEqual([["Customer", "name"]]);
+  });
+
+  it("draws Topic: Page outline on one A4 landscape page at 7 pt (F9)", () => {
+    const canvas = db.canvas.find((c) => c.id === canvasId("outline"))!;
+    expect(canvas.look.pageOutline).toEqual({ paper: "A4", orientation: "landscape", pt: 7 });
+    const boxes = cardsOn("outline").map((i) => ({ x: i.x, y: i.y, w: 256, h: cardHeightFor(m.attributes.filter((a) => a.entity_id === i.entity_id).length) }));
+    expect(outlinePages(figureBoxOf(boxes)!, canvas.look.pageOutline!).pages).toHaveLength(1);
+  });
+
+  it("lights Rental and RENTAL only under Focus on Rental.start_station_id: Focus follows the mappings, not the relationships (F5)", () => {
+    const lit = targetLit(m, { t: "attribute", id: exampleId("attribute:rental.start_station_id") });
+    expect([[...lit.entities].map((id) => m.entities.find((e) => e.id === id)!.name), [...lit.tables].map((id) => m.sourceTables.find((t) => t.id === id)!.name)]).toEqual([["Rental"], ["RENTAL"]]);
   });
 });
