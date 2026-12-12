@@ -312,3 +312,73 @@ Claude's technical notes with them: for D-S5, reuse slice 53's `?dialog=` arriva
 a new `?compare=` parameter, unless the code gives a concrete reason not to; report the server function's size before and
 after the baselines file grows, and stop if it nears Vercel's limit. **D-T1 to D-T9** stay proposals, quoted for Łukasz's
 approval at the closing.
+
+## 10. Step 2 (12 December 2026): the example's additions
+
+**What changed** (`0a7764a`, `804c565`, `3a407b4`):
+
+- `src/data/example/seed.ts`: BR-4 to BR-8 (D-R1), their descriptions in their kind's template headings through
+  `sanitizeRich` (D-S4, D-T2), a per-key time (`REQUIREMENT_AT`; BR-4 and BR-8 set by Sam at 10:00, BR-6 and BR-7 written
+  at 11:52 after the report and agreed at 11:56, BR-5 a Draft; D-T1), links of kind `mapping:` (BR-4 on
+  RENTAL.PRICE → Rental.price); the project *Learn: E Requirements* between D and G with its six canvases (§4's layouts as
+  proposed), three of them in `EXAMPLE_TWO_ROW_CANVASES`. BR-1 to BR-3 unchanged.
+- `src/data/example/ids.ts`: `EXAMPLE_HANDOVER`, the project `e`, the six canvas keys, BR-6's and BR-7's times.
+- `src/compose/example-seed.ts`: `addExampleBaseline(db, spec)`; the hand-over taken after `addExampleLaterChanges`.
+- `src/modules/infocube/data/example.ts`: Fact Rental on *Topic: Focus on a requirement* (D-S1).
+- The seed rebuilt (`npm run example:build`: 49 canvases, 2 baselines); `tests/example-seed.test.ts` (two baselines,
+  Stage 1 → Hand-over equal to Stage 1 → Now, Hand-over → Now empty, the rows' counts 10/59/8 and 10/60/8, eight
+  requirements, six projects, the rows test now counts requirement cards: *Overview* [4, 2]; the gaps: BR-7 and BR-8, Learn:
+  E's two consistency lines), `tests/example-story.test.ts` (a new describe for chapters E and I, by the app's rules),
+  `tests/example-store.test.ts` (newest first), `tests/help-figures.test.ts` (49 canvases).
+- Help 1–3's texts (§11), `docs/help/README.md` (the deliberate gaps, the «Later» line).
+- Earlier specs: `S50-04`, `S51-04`, `S52-04`, `S53-04` press *Stage 1 sign-off*'s `Compare…` (two rows now: the first full
+  run failed there, 4 tests, nothing else); `S50-04` reads six projects. **These four were not in §3's list** (it named the
+  specs that count topics); the change is one locator each.
+
+**The figure test:** no line through a card on all 49 canvases. The three two-row canvases need it, by the figure engine's
+own drawing of each in one row (the best orders tried): *Topic: Requirement kinds* 3 lines through cards (seven cards in
+one row; the traces of BR-3 and BR-5 to Customer and BR-1's to Rental cross the cards between), *Topic: Linking* 1 (BR-4's
+trace to the mapping line between RENTAL and Rental crosses a card, with BR-4 left or right of the row), *Topic: Focus on a
+requirement* 3 (BR-2's three traces to Rental's rows cross RENTAL or Fact Rental). The other three are one row.
+
+**On screen** (the demo server on `.data/demo-db.json`, a reader of the example; no other data file):
+
+- The Baselines tab: `Baselines (2)`; «Hand-over to developers», «2026-12-09 13:00 by Alex Modeller · Handed to the build
+  team. · 10 entities, 60 mappings, 8 requirements»; «Stage 1 sign-off», «2026-12-08 13:00 … 10 entities, 59 mappings, 8
+  requirements». The time reads «2026-12-08 13:00» (the browser's format here), not «8 Dec 2026, 13:00» as §2 row 34 wrote:
+  step 3's texts say the date without quoting the format.
+- Compare *Stage 1 sign-off* with Now: «9 changes from “Stage 1 sign-off” (2026-12-08 13:00) to now.», Added (3),
+  Changed (6).
+- InfoCatalog, the example's Customer: Lineage ends in «Requirements and rules 2: BR-3 Customer email has a valid format,
+  BR-5 Personal data masked outside production» (§1's R5 confirmed; the InfoCatalog walk now says so).
+- *Topic: Linking* with BR-4 selected: the panel's description in its two headings, `Rule` ⟦price >= 0⟧, Agreed, «1 of 1
+  covered» on the card, the dashed trace to the line PRICE → price; the status bar «Requirements 8, covered 6».
+
+**The server function's size** (`next build`, the files Vercel traces for a route, `.js.nft.json`): the largest, the canvas
+page, **12.93 MB before, 13.45 MB after** (+0.52 MB, `example-baselines.json` 613 KB → 1,306 KB); the workspace home 12.89
+→ 13.41 MB; every route +0.52 MB. Vercel's limit is 250 MB: no concern.
+
+**Checks:** `npm run lint`, `npm run typecheck`, `npm test` (3,166 passed, 18 skipped) pass. The full run on `3a407b4`
+([run 49004105507](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49004105507)), 17:30–17:47 UTC (17 min):
+**1,242 passed, 0 failed, 0 flaky, 17 skipped, 0 expected failures.** Parts (time, heap peak): 1 13:22 1,412 MB · 2 8:46
+1,672 · 3 4:26 1,342 · 4 6:18 1,201 · 5 3:40 1,089 · 6 8:04 1,042 · 7 6:55 1,465 · 8 3:40 1,132 · 9 5:43 1,462 · 10 2:53 1,305 ·
+11 5:30 1,667 · 12 4:19 1,375 · 13 4:52 1,387 · 14 3:31 918 · 15 5:03 1,121 · 16 4:51 1,570 · 17 6:34 1,555 · 18 2:14 761 ·
+19 5:22 1,591 · 20 5:57 1,219 · 21 3:18 870 · 22 2:52 814 · 23 10:48 1,297. No part above 1,700 MB (part 2 at 1,672 and part
+11 at 1,667 are the nearest): no cut. The first full run on `804c565` (run 49001898746) failed only S50-04, S51-04, S52-04
+and S53-04 (part 23).
+
+## 11. Help 1 to 3's texts changed in step 2
+
+| Topic | Before | After |
+| --- | --- | --- |
+| Organizations and workspaces (A), walk 3 | «`Baselines (1)` …, and one baseline was signed off.» | «`Baselines (2)` …, and two baselines were taken: the sign-off and the hand-over to developers.» |
+| Projects and canvases (A), walk 3 | «Five projects, one per help chapter: … Learn: D Mappings, Learn: G InfoCube.» | «Six projects, one per help chapter with canvases: … Learn: D Mappings, Learn: E Requirements, Learn: G InfoCube.» |
+| Baselines (I, module), walk 1 | «The `Baselines (1)` tab: Stage 1 sign-off, by Alex Modeller, «Signed off …»» | «The `Baselines (2)` tab, newest first: Hand-over to developers, «Handed to the build team.», and Stage 1 sign-off, «Signed off with the operations team on 8 December 2026.», both by Alex Modeller.» |
+| Baselines (I, module), walk 2 | «Compare it with Now.» | «Compare Stage 1 sign-off with Now.» |
+| InfoCatalog (J, module), walk 4 | «… to Customer and Dim Customer.» | «… to Customer and Dim Customer, and the requirements BR-3 and BR-5.» |
+
+The related topics that point to chapters E and I (`soon: "Compare with now"`, `soon: "Coverage and its reasons"`) become
+links in step 3, with the topics they name. **Found in passing, older than this slice:** Projects and canvases' walk 4 says
+«Open Learn: D Mappings. → Three canvases, one per topic: Topic: Direct copy, Topic: Transformation, Topic: Several
+inputs.»; Learn: D has had eight canvases since slice 52. Not changed here (the additions did not cause it); proposed for
+step 3.
