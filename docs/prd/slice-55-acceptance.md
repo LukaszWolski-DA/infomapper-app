@@ -552,3 +552,30 @@ in the example, Compare by its link): 96 views, **0 overlaps, 0 text out of its 
 the edge, 0 cut text, 0 texts under 12 px**; targets under 24 px, **all spaced** (0 not spaced): the left panel's «Only what
 this project uses» and «Only on this canvas» check boxes (13 px, existing) in each canvas place, and «Broken down into BR-7.»'s
 link (31 × 20 px) on Topic: Breaking a need down. `npm run typecheck`, lint and `npm test` (3,166 passed, 18 skipped) pass.
+
+**The full runs** (the closing; every commit contains `dev`'s head `c96395a`):
+
+- [49013996566](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49013996566) on `48d1a0a`: **5 failed**
+  in part 23, slice 48's specs reading the example: S48-01's registry check (its places did not name the four new keys)
+  and S48-03-figures as three people (its card names did not know a requirement card). **Fixed in the specs** (`6beb171`):
+  S48-01's places add Topic: Requirement kinds (`requirementKind`, `partOf`, `coverage`) and Rental.price on Topic: Linking
+  (`requirements`); S48-03-figures names a requirement card by its key. Locally one other test of S48-03-figures («the
+  figure in the example window too») timed out once after the three long ones and passed alone; the single-file check of
+  both files, three rounds side by side
+  ([49017064908](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49017064908)): **12 passed in each round.**
+- [49017081712](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49017081712) on `6beb171`, 19:35 to 19:54
+  UTC (18 min): **1,247 passed, 0 failed, 0 flaky, 17 skipped, no expected failures; all 23 parts ran.** Its parts
+  (minutes:seconds, server heap peak in MB): 1 15:06 1,425 · 2 10:55 1,524 · 3 5:23 1,226 · 4 8:00 1,297 · 5 4:25 988 · 6
+  6:31 1,306 · 7 4:45 1,582 · 8 2:51 876 · 9 5:09 1,504 · 10 2:33 1,047 · 11 6:22 1,422 · 12 6:39 1,187 · 13 6:03 1,176 ·
+  14 3:38 1,146 · 15 3:26 1,042 · 16 4:12 1,508 · 17 9:45 1,383 · 18 1:53 1,007 · 19 5:31 1,496 · 20 7:08 1,332 · 21 2:19
+  923 · 22 3:15 962 · 23 8:19 1,569. No part above 1,700 MB: no cut.
+
+**The acceptance criteria:**
+
+| ID | Shown by |
+| --- | --- |
+| S55-01 | `S55-01` (the 8 topics in their order, their sections, the app's words, the links); `tests/help-topics.test.ts`; §12's list of changes |
+| S55-02 | `S55-02` (each place; the Compare link, a bad link, a reload); `tests/help-figures.test.ts` (47 figures, no line through a card on 49 canvases); the click-throughs of §12 and §13 |
+| S55-03 | `S55-03` (kinds, breakdown, links, BR-7 and BR-8's gaps, two baselines, the four "?", nothing written); `tests/example-story.test.ts`, `tests/example-seed.test.ts` |
+| S55-04 | `S55-04`, `S50-04`, `S51-04`, `S52-04`, `S53-04` (nine changes; six projects; Learn: D's eight canvases; the portfolio) |
+| S55-05 | the help test, `npm run typecheck`, the full run above; KB not opened, read, written or measured |
