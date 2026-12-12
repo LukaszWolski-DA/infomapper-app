@@ -1711,6 +1711,8 @@ async function main() {
   const widths = list(arg("widths"))?.map(Number);
   const themes = list(arg("themes"));
   const views = ALL_VIEWS.filter((v) => (!widths || widths.includes(v.width)) && (!themes || themes.includes(v.theme)));
+  // slice 54: the phone in dark too, only when both are asked for (`--widths 390,… --themes light,dark`)
+  if (widths?.includes(390) && themes?.includes("dark")) views.push({ width: 390, height: 844, theme: "dark" });
   const external = arg("url");
 
   if (REFUSED.includes(DATA.toLowerCase())) throw new Error(`${DATA} is not the check's own data file.`);
