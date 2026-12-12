@@ -693,3 +693,9 @@ dimension);» became «A fact's `Factless fact` and `Aggregate of` and a dimensi
 Aggregate fact, Junk dimension);». The two notes are in `docs/decisions.md` word for word; the technical decisions stay
 quoted in §13. On his command PR #155 is merged into `dev`; the tag `slice-53` waits for his acceptance on the deployed
 `dev`.
+
+## 15. Accepted and tagged (12 December 2026)
+
+**Accepted:** Łukasz reviewed slice 53 on the deployed `dev` and accepted it on 12 December 2026. On his command the
+annotated tag `slice-53` («Slice 53 – Help 3: chapter G, InfoCube»; tag object `59c347f`) is on `f985c84`, PR #155's
+merge commit into `dev`, and pushed.
