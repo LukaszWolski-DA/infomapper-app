@@ -282,3 +282,129 @@ technical decisions, quoted for approval at the closing. Step 2 accepted with (B
   the working context's label gives way first, down to its 40 px, then the switchers (`bar-tools`' shrink weight 1000,
   was 0.001). S38-02's print after it: at 1,280 px the organization's name whole (191 px), workspace and project 210 px,
   the label 58 px; at 1,440 and 1,920 px the label 106 px.
+- **After (B):** slices 38, 39, 48 and 54 in full on the laptop: 106 passed, 1 skipped (S48-03's SCREENS-only figure
+  test), 0 failed.
+
+## Step 3: the closing (12 December 2026)
+
+- **The data file's date:** «12 December 2026», the day the merge is expected.
+- **D-P6:** `docs/prototype/infomapper-prototype-with-sources.html` replaced by prototype 18 (`cmp` equal to
+  `docs/prd/slice-54-prototype.html`, SHA-256 `a14eafd9…bcdf15`; the one before began `89096a7c…`). Where its texts and
+  this slice's differ, the table "Prototype 18 against the app" above says who wins.
+- **`ui:check`** (`--only landing,infolabs --widths 390,1280,1440,1920 --themes light,dark`; the phone in dark is new,
+  drawn only when both are asked for): six screens, `landing`, `landing-portfolio` (the flow and the band),
+  `landing-next` (What comes next), `landing-greyed` (Kasia, a reader of no catalog), `infolabs`, `infolabs-across`; 48
+  views, 0 overlaps, 0 text out of its control, 0 words run together, 0 past the edge, 0 targets under 24 px, 0 cut, 0
+  pages wider than the window, **0 texts under 12 px** (`.data/ui-check/slice-54-20261212-1534/`).
+- **Checks:** `npm run lint`, `npm run typecheck` (the whole project) and `npm test` (3,159 passed, 18 skipped) on
+  `57d4be2`.
+
+### The decisions for Łukasz's approval (not yet in `docs/decisions.md`)
+
+**D-104 (new)**
+
+- **D-104** The InfoLabs portfolio (slice 54; PRD `docs/prd/slice-54-infolabs-portfolio.md`, acceptance doc
+  `slice-54-acceptance.md`, prototype 18; Łukasz's decisions of 11 December 2026, 23:33–23:41, and 12 December 2026,
+  14:28, and his answers D-P1 to D-P6). **Who sees it:** everyone signed in, on the start page under the InfoMapper and
+  InfoCatalog tiles and on its own page; one content for everyone, in English, edited only in the code. **Under the
+  tiles:** "How InfoLabs fits together" with "See everything InfoLabs does →" at its right; the flow left to right, each a
+  card with a small uppercase label, a title and one sentence: Sources · Source systems, → "import" →, InfoMapper · Model
+  and map, → "feeds" →, InfoCube · Facts and dimensions, →, and stacked InfoDocumenter · Documents from the model and
+  InfoCatalog · Find and describe (Sources in the physical colour's soft fill, InfoMapper the accent with the accent's own
+  text colour, InfoCube the accent's soft fill, the outputs white with a hairline, InfoCatalog's label in the mapping
+  colour); up to 900 px the flow stacks, its arrows pointing down. The band «InfoLabs platform · under every app» with
+  eight chips. "What comes next" with the legend at its right and four cards, each its status, a title and a sentence.
+  **The page** `/infolabs`, «What InfoLabs does today, and what comes next», under the platform's bar «InfoLabs apps»:
+  «← Start page», «State on {date}. “Today” is live and used on a real model; “next” is in build, designed or an idea in
+  the backlog.», the legend, five columns (InfoLabs platform, InfoMapper, InfoCube, InfoDocumenter, InfoCatalog, each its
+  tag line; wrapping on narrow screens) with Today (every item Live) and Next (each item its mark and « · {status}»), and
+  "Next across InfoLabs" (each item « · idea» after its title). **Four statuses,** fixed: Live, In build, Designed, Idea,
+  each a mark and its word, never colour alone (Live a filled dot in the mapping colour, In build a filled dot in the
+  accent, Designed a ring in the accent, Idea a dashed ring). **One data file** holds every word, status and the date
+  (the file's own, «12 December 2026» at the merge, not today's). **Help:** a module's name in the flow and in the
+  columns' headers opens its help topic in the help page at once: Sources «Source systems and tables», InfoMapper
+  «Projects and canvases», the platform «Organizations and workspaces», InfoCube, InfoDocumenter and InfoCatalog their
+  module topics. **The portfolio goes with development:** a slice that adds or changes a capability users see, or moves a
+  roadmap item (idea → designed → in build → live), updates the data file in the same pull request: the item's line under
+  its app, its status, the "What comes next" cards and the date; a fix or a chore does not. Not in it: a portfolio per
+  organization or licence, editing it in the app, translations.
+
+**D-91, a note (new)**
+
+Note (slice 54, D-104): the start page is everyone's. "All apps" stands in InfoMapper's top bar for everyone signed in,
+in every organization, on the phone too, never in the help's example window; it leads to the start page (`/?to=apps`).
+Sign-in keeps this decision's rule: a person who reads a catalog lands on the start page at `/`, everyone else on a
+workspace, and "Open InfoMapper" is unchanged. For a person who does not read the catalog the InfoCatalog tile is
+greyed (its text, bullets, icon and tag at half strength), its count line says why, «{organization} has no InfoCatalog
+licence.» or, for a guest of a licensed organization, «Guests of {organization} do not use its InfoCatalog.», with the
+organization of the last used workspace (else the first), and "Open InfoCatalog" is disabled with that line as its title;
+its "?" stays. `/catalog` still answers "not found" without the licence and never names it. Under the tiles stands the
+portfolio (D-104).
+
+**D-90, a note (new)**
+
+Note (slice 54, Łukasz's (B)): in the top bar the working context's label gives way first, down to its 40 px, and the
+switchers after it, so a long organization name keeps at least 180 px at 1,280 px beside "All apps" and Help (before:
+the switchers gave way first). The limits are unchanged: the label at least 40 px at every width, at most 180, 120 up to
+1,300 and 90 up to 1,000 px; the switchers at most 280 and 240 px, at least 56 and 44 px; the bar never scrolls.
+
+**AD-41, a note (new; D-T4)**
+
+Note (slice 54): `opensCatalog` decides InfoCatalog's tile, `/catalog` and the start page after sign-in, no longer "All
+apps", which every signed-in person has outside the example's window (`ShellData.allApps`). The start page for everyone
+is `/?to=apps` (`START_PAGE_HREF`); for a person who reads no catalog `LandingPage` reads no catalog and greys the tile
+from the organization's licence and the person's membership.
+
+**D-T1 to D-T8 (Claude's technical decisions, as built)**
+
+- **D-T1** The data file `src/domain/portfolio/portfolio.ts`: `PORTFOLIO` (`asOf`, `flow`, `arrows`, `outputs`,
+  `platform`, `next`, `columns`, `across`), `PORTFOLIO_STATUSES` and `STATUS_WORDS`, `PORTFOLIO_TEXTS` (with the bar's
+  title «InfoLabs apps», which InfoCatalog's `LANDING_TITLE` now is) and `nextSuffix`; plain domain data, the modules
+  named as words and help topic ids only; tested by `portfolio.test.ts` (the shape, the statuses, unique texts, every help
+  link an active topic, the date a real day). CLAUDE.md's paragraph names it.
+- **D-T2** The view `src/app/_components/portfolio.tsx`: `PortfolioSections` (under the tiles, rendered by InfoCatalog's
+  `CatalogLanding` as it renders the platform bar and the help page) and `PortfolioPage`, server components drawn from the
+  data file with the shared components and tokens.
+- **D-T3** The route `src/app/infolabs/page.tsx` (`/infolabs`): a session or `/sign-in`, `PlatformBar`, `PortfolioPage`
+  and `HelpPage`; it reads nothing but the session. Test ids `page-infolabs`, `section-portfolio`,
+  `section-portfolio-flow`, `card-portfolio-flow`, `section-portfolio-platform`, `chip-portfolio-platform`,
+  `section-portfolio-next`, `card-portfolio-next`, `column-portfolio-{key}`, `list-portfolio-today`,
+  `list-portfolio-next`, `section-portfolio-across`, `item-portfolio-across`, `list-status-legend`,
+  `mark-status-{status}`, `button-see-everything`, `button-start-page`, `link-help-{topic}`, `text-portfolio-state`.
+- **D-T4** "All apps" for everyone: `ShellData.allApps` is `!example`; `AllApps` and «← Start page» lead to
+  `START_PAGE_HREF` (`/?to=apps`, `src/app/_lib/paths.ts`); `src/app/page.tsx` shows the start page for `?to=apps` to
+  anyone with a workspace in an unlocked organization and keeps `/` as it was; `LandingPage`
+  (`src/compose/catalog-pages.tsx`) takes a catalog or `{ unavailable: "licence" | "guest", organization }`, read from
+  `organizations.get`, `getMember` and `listLicences` without a catalog read; the tile's words are
+  `CATALOG_TILE.unavailable`; AD-41's note above.
+- **D-T5** A module's name opens its topic through `HelpLink` (`src/ui/help-link.tsx`): `openHelp(topic)` directly, the
+  same function as «See example →», a 24 px target that reads as a link in the colour around it; no "?" and no
+  `HELP_TERMS` key.
+- **D-T6** Help: `a_orgs`'s first `how` line «`All apps` in the top bar opens the start page, `InfoLabs apps`: under the
+  two apps it shows how InfoLabs fits together and what comes next, and `See everything InfoLabs does` lists what each app
+  does today.» and `m_infocatalog`'s line «Open it from the `InfoCatalog` tile on the start page (`All apps`): «Find and
+  describe». It needs the organization's licence and a member of it, not a guest; without them the tile is greyed and says
+  why.»; the help tests unchanged and passing.
+- **D-T7** `StatusMark` (`statusMarkVariants`, `aria-hidden`, always followed by its word) and `StatusLegend` (a list
+  named "Legend") in `src/ui/components/status-mark.tsx`; nothing else new in `src/ui` but `HelpLink`.
+- **D-T8** The layout: the flow a grid of `1fr 56px 1.3fr 56px 1fr 40px 1fr`, stacked up to 900 px (`max-[901px]:`)
+  with its arrows turned down; the next cards and "across" `auto-fit` from 220 px, the columns from 200 px; the start
+  page up to 1,120 px (was 1,040), the page up to 1,320 px; sizes on the tokens (`text-label` 12 px, `text-small` 12 px,
+  `text-body` 13 px, `text-section` 15 px), nothing under 12 px.
+
+### Łukasz's click list on `dev` after the merge (dev's preview, his own account)
+
+1. **S54-01** Sign in: you land as before. Click "All apps" (four squares, before the organization): the start page.
+   Scroll under the two tiles: "How InfoLabs fits together" (Sources → InfoMapper → InfoCube → InfoDocumenter and
+   InfoCatalog, "import" and "feeds" on the arrows), the band «InfoLabs platform · under every app» with eight chips,
+   "What comes next" with the legend and four cards (Designed, Idea, Idea, Idea). If KB has no InfoCatalog licence the
+   InfoCatalog tile is greyed with «KB has no InfoCatalog licence.» (or its organization's name) and its button disabled.
+   Switch to Dark in the account menu: the same, the InfoMapper card in the light accent with dark text.
+2. **S54-02** "See everything InfoLabs does →": `/infolabs`, «State on 12 December 2026 …», the legend, five columns
+   with Today and Next, "Next across InfoLabs" at the bottom. «← Start page» returns; so does "All apps".
+3. **S54-03** Each Next item has a mark and « · designed» or « · idea». Click «InfoCube» in the flow: the help opens on
+   InfoCube; Esc returns. On `/infolabs` click a column's name (e.g. InfoDocumenter): its topic; «← Back to work».
+4. **S54-04** Make the browser window narrow (or a phone): the flow stacks with arrows pointing down, nothing scrolls
+   sideways, on both pages. In a workspace at about 1,280 px the organization's name in the top bar is not cut to a few
+   letters. Help → Organizations and workspaces: its first line names the start page.
+5. **S54-05** Nothing else changed: a canvas, the workspace home and (with a licence) InfoCatalog work as before.
