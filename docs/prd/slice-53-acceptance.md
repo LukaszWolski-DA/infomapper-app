@@ -683,3 +683,13 @@ word first.
 ### Manual review (Łukasz, on `dev` after the merge, as a reader of the example, 1,440 px)
 
 See the PR's description, "Manual review".
+
+## 14. The approval (12 December 2026)
+
+Łukasz approved the notes under D-100 and AD-46, the technical decisions D-T1 to D-T7, S48-01's order fix, the Factless
+fact toggle's group and the closing's ui:check addition, all as quoted in §13, with one change in the D-100 note: «The "?"
+of a fact's `Factless fact` and `Aggregate of` and of a dimension's `Kind` (Factless fact, Aggregate fact, Junk
+dimension);» became «A fact's `Factless fact` and `Aggregate of` and a dimension's `Kind` each have a "?" (Factless fact,
+Aggregate fact, Junk dimension);». The two notes are in `docs/decisions.md` word for word; the technical decisions stay
+quoted in §13. On his command PR #155 is merged into `dev`; the tag `slice-53` waits for his acceptance on the deployed
+`dev`.
