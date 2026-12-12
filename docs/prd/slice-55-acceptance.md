@@ -460,3 +460,20 @@ tables' tables per system and BOOKING's «4 tables, 29 columns, 27 mapped, 1 mis
 `Imports` (2); DAILY_WEATHER's 6 and 1 mappings; Statuses' «Mappings 60, drafts 2»; Four-eyes' «Four mappings wait for Sam,
 and two of Alex's drafts»; The type check's «Type problems 2»; InfoCube's «fifteen canvases» and «Five facts, five
 dimensions»; InfoDocumenter's `Documentation (1)` and eight sections; People (2); the project home of Learn: A's one canvas.
+
+**Checks in step 3:** `npm run typecheck`, `npm run lint`, `npm test` (3,166 passed, 18 skipped) pass; locally `e2e/slice-55`
+(S55-01 to S55-04, five tests) and the touched specs (S48-02, S48-03, S48-04-place, S49-07, S50-01, S51-01, S52-01, S53-01,
+S54-02, S35-01, S35-04): 43 passed (S55-03's first run failed on its own step: the `Compared with` field is the app's
+`Select`, not a native one; it uses `e2e/choose.ts` now). No full run in this step.
+
+**The click-through** (the demo server on `.data/demo-db.json`, a reader of the example, the pane at 1,024 px with both side
+panels): every step of the eight walk-throughs shows what it says. Where it took more than the words:
+
+| Topic, step | What it took | Proposal |
+| --- | --- | --- |
+| E1 3–5 | The arrival centres BR-4 at 100 %; BR-3's, BR-5's and BR-1's cards are off-screen: the view widened first (fit). | Leave, or E1 walk 3 «Widen the view, then click BR-3's card.» |
+| E3 3 | The line PRICE → price is thin at the fitted 36 %; the first click missed it. | Leave (the mapping is also under `Comes from` in Rental.price's panel). |
+| E4 4 | BR-8's card off-screen at the arrival, as E1. | As E1. |
+| E6 2 | With both side panels the canvas's room is under 595 px: `Focus` is in the toolbar's "More" (by design, slice 38). The three rows are coloured only from 40 %; at the fitted 35 % (needed to see Fact Rental) a card shows its dot instead. | E6 how 2 «… `Focus` in the canvas toolbar (in "More" when the canvas is narrow)». |
+| E6 2 | Escape, to close "More", also cleared the selection; BR-2 selected again from the Requirements tab. | Leave. |
+| I2 4 | `Kind` `Mapping` from step 3 stays: the line adds «; 3 shown by the filter». | Leave (the nine are there). |
