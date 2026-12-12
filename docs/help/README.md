@@ -69,6 +69,13 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     geography), the Note on LAT's (merge them once the dock feed's coordinate system is confirmed), at 11:50 UTC on 8
     December; Station.geo_point's definition no longer says no source gives it. Hand-written rows, checked by
     `tests/example-story.test.ts`.
+  - Since slice 53 (Help 3, step 2a) what chapter G's facts are built on, before the sign-off: FLEET.xlsx's sheets REPAIR
+    and VISIT, in FLEET's first import and the same in its re-import; Station Status (Context, from STATION_STATUS,
+    11:46 UTC), Bike Repair (Object, from REPAIR) and Maintenance Visit (Object, from VISIT), every column mapped and
+    approved, Station Status's and Maintenance Visit's station_id a copy of Station.station_id found by its code
+    (⟦Look up STATION_ID in STATION by STATION_CD⟧), Bike Repair.serial_number a copy of Bike's; Station reports on Station
+    Status, Bike is repaired in Bike Repair, Station is visited in Maintenance Visit. Hand-written rows, checked by
+    `tests/example-story.test.ts`.
   - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G; Help 2a: B), each canvas laid out in one row, left
     to right (H3.1), **unless a line would pass through a card; then in two rows** (Łukasz, 11 December 2026, slice 52's
     D-E5). Each two-row canvas is named with its reason in `EXAMPLE_TWO_ROW_CANVASES` (`src/data/example/seed.ts`, which the
@@ -95,8 +102,8 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     inputs; since slice 50: `BIKE.SERIAL_NO → Bike.serial_number` In review after FLEET's re-import, with InfoCube's
     check "Approved feeds over logical attributes not yet covered" on Dim Bike.serial_number and a Model consistency line
     in each project showing Bike; Bike.purchase_date fed only by a historical mapping (BIKE.PURCHASED retired), a Model
-    consistency line too; BOOKING's and FLEET's open changes to resolve; STATION.CAPACITY and STATION_STATUS's DOCKS_FREE
-    not read by a mapping yet (LAT and LON are read since slice 52); since slice 51: `DAILY_WEATHER.OBS_DATE + … →
+    consistency line too; BOOKING's and FLEET's open changes to resolve; STATION.CAPACITY not read by a mapping yet (LAT and
+    LON are read since slice 52, DOCKS_FREE since slice 53); since slice 51: `DAILY_WEATHER.OBS_DATE + … →
     City Mobility Report.rainy_days` In review; since slice 52: Station.geo_point fed only by two Drafts with a type problem,
     `STATION_STATUS.LAT → Station.geo_point` and `STATION_STATUS.LON → Station.geo_point`, also listed under Model
     consistency's «Type conflicts» in every project that shows Station or STATION_STATUS (The type check)); every other gap the app finds is fixed in

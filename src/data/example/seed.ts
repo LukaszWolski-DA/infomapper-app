@@ -1,8 +1,8 @@
 // The help's example, InfoMapper's part (slice 48, step 2a; prototype 13b's `bikeModel()`): the organization "Example",
 // the workspace "Example – Bike rental" (four-eyes on; Data Vault 2.0 mode on since fix/help-1-content), its two made-up
 // people, the logical model (four concepts, five entities with their keys, business keys, foreign key copies and one
-// calculated attribute), the sources
-// BOOKING and FLEET with their classifications and two declared keys, the mappings (written by Alex Modeller, the approved
+// calculated attribute; slice 53: Station Status, Bike Repair and Maintenance Visit for chapter G), the sources
+// BOOKING and FLEET (slice 53: with REPAIR and VISIT) with their classifications and two declared keys, the mappings (written by Alex Modeller, the approved
 // ones approved by Sam Reviewer), the requirements BR-1 to BR-3, the four "Learn: …" projects and their canvases with the
 // logical, source and requirement cards in one row (H3.1). Fix/help-1-content: Customer.phone with its mapping and
 // Rental.status's rewritten rule are Alex's changes after the baseline "Stage 1 sign-off" (`EXAMPLE_CHANGED_AT`; the
@@ -78,12 +78,16 @@ const ENTITIES: [key: string, concept: string, name: string, stereotype: Builtin
   // slice 51 (Help 2b, C9 and C10): a Context entity and an Informative one, both of the concept Stations
   ["weather", "place", "Weather", "context", "The weather in one district of the city on one day, from the city's open data. Rentals meet it through the start station's district and the day the ride starts; there is no key relationship."],
   ["report", "place", "City Mobility Report", "informative", "The city's monthly report per station: rentals, revenue, bikes docked and rainy days, sent to the city's mobility office by the 10th of the next month."],
+  // slice 53 (Help 3, D-G6, D-H6): what chapter G's new facts are built on; a star reads the logical model only
+  ["stationstatus", "place", "Station Status", "context", "How many bikes stood at a station and how many docks were free, as the dock feed reported it at a moment."],
+  ["bikerepair", "fleet", "Bike Repair", "object", "One repair of one bike, from the day the fault was reported to the day the bike was back in the fleet."],
+  ["visit", "place", "Maintenance Visit", "object", "One visit of the service team to a station: a check, a cleaning or a repair on site."],
 ];
 
 /** When an entity and its attributes were written (slice 51, D-T3): the core at `EXAMPLE_AT`, Weather and the report later. */
-const ENTITY_AT: Record<string, string> = { weather: EXAMPLE_MODEL_AT.weather, report: EXAMPLE_MODEL_AT.report };
+const ENTITY_AT: Record<string, string> = { weather: EXAMPLE_MODEL_AT.weather, report: EXAMPLE_MODEL_AT.report, stationstatus: EXAMPLE_MODEL_AT.stationStatus };
 /** When Sam approved an entity's mappings: the core's at `EXAMPLE_APPROVED_AT`, Weather's and the report's later. */
-const APPROVED_AT: Record<string, string> = { weather: EXAMPLE_MODEL_AT.approved, report: EXAMPLE_MODEL_AT.approved };
+const APPROVED_AT: Record<string, string> = { weather: EXAMPLE_MODEL_AT.approved, report: EXAMPLE_MODEL_AT.approved, stationstatus: EXAMPLE_MODEL_AT.approved };
 
 /** Aliases (slice 51, C5): entities and attributes, shown on the canvas Topic: Aliases. */
 const ENTITY_ALIASES: Record<string, string> = { customer: "Rider", station: "Dock" };
@@ -104,6 +108,10 @@ export const ATTRIBUTES: Record<string, [name: string, type: LogicalType, flags?
   weather: [["obs_date", "date", "PK"], ["district", "string", "PK"], ["temp_min_c", "decimal"], ["temp_max_c", "decimal"], ["precip_mm", "decimal"], ["wind_speed_kmh", "decimal"]],
   // slice 51 (C10, D-C2, D-C3): one row per station and month; station_id the relationship's key, station_code the city's
   report: [["station_id", "integer", "PK FK"], ["station_code", "string"], ["month", "date", "PK"], ["rentals", "integer"], ["revenue", "decimal"], ["avg_bikes_docked", "decimal"], ["rainy_days", "integer"]],
+  // slice 53 (D-H1): station_id a copy of Station.station_id, so the relationship has its copied key
+  stationstatus: [["station_id", "integer", "PK FK"], ["observed_at", "datetime", "PK"], ["bikes_docked", "integer"], ["docks_free", "integer"]],
+  bikerepair: [["repair_id", "string", "PK"], ["serial_number", "string", "FK"], ["reported_on", "date"], ["repaired_on", "date"], ["back_in_fleet_on", "date"], ["fault", "string"], ["cost", "decimal"]],
+  visit: [["visit_id", "string", "PK"], ["station_id", "integer", "FK"], ["visit_date", "date"], ["visit_type", "string"]],
 };
 
 /** Definitions of the attributes: the prototype's two, and every other one since slice 51 (D-C1), in the business's words. */
@@ -154,6 +162,22 @@ const ATTRIBUTE_DEFINITIONS: Record<string, string> = {
   "report.revenue": "What those rentals earned, in euros.",
   "report.avg_bikes_docked": "How many bikes stood at the station on average over the month.",
   "report.rainy_days": "Days of the month with at least 1 mm of rain in the station's district.",
+  // slice 53 (Help 3)
+  "stationstatus.station_id": "The station reported on.",
+  "stationstatus.observed_at": "When the dock feed reported the station's status.",
+  "stationstatus.bikes_docked": "How many bikes stood in the station's docks at that moment.",
+  "stationstatus.docks_free": "How many of the station's docks were empty at that moment.",
+  "bikerepair.repair_id": "The service team's number for a repair.",
+  "bikerepair.serial_number": "The bike repaired.",
+  "bikerepair.reported_on": "The day the fault was reported.",
+  "bikerepair.repaired_on": "The day the repair was finished. Empty while the bike is in the workshop.",
+  "bikerepair.back_in_fleet_on": "The day the bike stood at a station again. Empty until then.",
+  "bikerepair.fault": "What was wrong, in the service team's words.",
+  "bikerepair.cost": "What the repair cost, in euros: parts and work.",
+  "visit.visit_id": "The service team's number for a visit.",
+  "visit.station_id": "The station visited.",
+  "visit.visit_date": "The day of the visit.",
+  "visit.visit_type": "What the team did: check, cleaning or repair.",
 };
 
 /** Foreign key copies (slice 10c): the copy and its original. */
@@ -167,6 +191,10 @@ const COPIES: [copy: string, original: string][] = [
   ["customer.referred_by", "customer.customer_id"],
   ["report.station_id", "station.station_id"],
   ["report.station_code", "station.station_code"],
+  // slice 53 (D-H1): the keys of the three entities chapter G's facts are built on
+  ["stationstatus.station_id", "station.station_id"],
+  ["bikerepair.serial_number", "bike.serial_number"],
+  ["visit.station_id", "station.station_id"],
 ];
 
 /**
@@ -208,6 +236,12 @@ export const TABLES: [key: string, system: string, database: string, schema: str
   ["code", "BOOKING", "booking", "dbo", "CODE", 140, [["CATEGORY", "varchar(30)", "PK"], ["CODE", "varchar(10)", "PK"], ["LABEL", "nvarchar(60)"]]],
   ["bike", "FLEET", "FLEET.xlsx", "Sheets", "BIKE", 1180, [["SERIAL_NO", "varchar(16)", "PK BK"], ["MODEL_CODE", "varchar(8)"], ["PURCHASED", "date"]]],
   ["bikemodel", "FLEET", "FLEET.xlsx", "Sheets", "BIKE_MODEL", 9, [["MODEL_CODE", "varchar(8)", "PK BK"], ["MODEL_NAME", "nvarchar(40)"], ["TYPE", "varchar(10)"]]],
+  // slice 53 (Help 3, D-G6, D-T2): the service team's two sheets, in FLEET's first import and the same in its re-import;
+  // SERIAL_NO varchar(20) as Bike.serial_number, which Bike Repair.serial_number copies
+  ["repair", "FLEET", "FLEET.xlsx", "Sheets", "REPAIR", 2140, [
+    ["REPAIR_ID", "varchar(10)", "PK"], ["SERIAL_NO", "varchar(20)"], ["REPORTED_ON", "date"], ["REPAIRED_ON", "date"], ["BACK_IN_FLEET_ON", "date"], ["FAULT", "nvarchar(80)"], ["COST_EUR", "decimal(8,2)"],
+  ]],
+  ["visit", "FLEET", "FLEET.xlsx", "Sheets", "VISIT", 3650, [["VISIT_ID", "varchar(10)", "PK"], ["STATION_CD", "varchar(6)"], ["VISIT_DATE", "date"], ["VISIT_TYPE", "varchar(12)"]]],
   // slice 50 (Q4, D-B3): the city's open data as a CSV file, and the docks' status feed, both imported before the sign-off
   ["daily_weather", "WEATHER", "open-data", "weather", "DAILY_WEATHER", 21900, [
     ["OBS_DATE", "date"], ["DISTRICT", "varchar(40)"], ["TEMP_MIN_C", "decimal(4,1)"], ["TEMP_MAX_C", "decimal(4,1)"], ["PRECIP_MM", "decimal(5,1)"], ["WIND_SPEED_KMH", "decimal(4,1)"], ["WIND_DIR", "varchar(3)", "NN"],
@@ -247,6 +281,9 @@ const SOURCE_RELATIONSHIPS: [name: string, from: string, fromColumn: string, to:
   ["FK_RENTAL_CUSTOMER", "rental", "CUST_ID", "customer", "CUST_ID"],
   ["FK_RENTAL_START_STATION", "rental", "START_STATION_ID", "station", "STATION_ID"],
 ];
+
+/** Slice 53 (D-H1): how Station Status and Maintenance Visit find their station's id from the code their sources hold. */
+export const STATION_LOOKUP_RULE = "Look up STATION_ID in STATION by STATION_CD";
 
 /**
  * The prototype's mappings: approved unless named; a rule makes a transformation; `more` are further inputs
@@ -303,6 +340,22 @@ export const MAPPINGS: [table: string, column: string, entity: string, attribute
   // geography), the Note on LAT's; at their own time (`MAPPING_AT`), after DOCK_FEED's import, before the sign-off
   ["station_status", "LAT", "station", "geo_point", "draft", undefined, "First try. LAT and LON are two halves of one point: merge them into one transformation once the dock feed's coordinate system is confirmed."],
   ["station_status", "LON", "station", "geo_point", "draft"],
+  // slice 53 (Help 3, D-H1): the three entities chapter G's facts read, every column read; a station's id by its code
+  ["station_status", "STATION_CD", "stationstatus", "station_id", "approved", STATION_LOOKUP_RULE, undefined, ["station.STATION_CD", "station.STATION_ID"]],
+  ["station_status", "TS", "stationstatus", "observed_at"],
+  ["station_status", "BIKES_DOCKED", "stationstatus", "bikes_docked"],
+  ["station_status", "DOCKS_FREE", "stationstatus", "docks_free"],
+  ["repair", "REPAIR_ID", "bikerepair", "repair_id"],
+  ["repair", "SERIAL_NO", "bikerepair", "serial_number"],
+  ["repair", "REPORTED_ON", "bikerepair", "reported_on"],
+  ["repair", "REPAIRED_ON", "bikerepair", "repaired_on"],
+  ["repair", "BACK_IN_FLEET_ON", "bikerepair", "back_in_fleet_on"],
+  ["repair", "FAULT", "bikerepair", "fault"],
+  ["repair", "COST_EUR", "bikerepair", "cost"],
+  ["visit", "VISIT_ID", "visit", "visit_id"],
+  ["visit", "STATION_CD", "visit", "station_id", "approved", STATION_LOOKUP_RULE, undefined, ["station.STATION_CD", "station.STATION_ID"]],
+  ["visit", "VISIT_DATE", "visit", "visit_date"],
+  ["visit", "VISIT_TYPE", "visit", "visit_type"],
 ];
 
 /** Slice 52 (D-T1): mappings written at a time of their own, by their key ("{table}.{COLUMN}>{entity}.{attribute}"). */
@@ -324,6 +377,10 @@ const RELATIONSHIPS: [key: string, from: string, to: string, label: string, from
   // slice 51: a relationship to itself (C8; the right end 0..1, the top end 0..*), and the report's (C10)
   ["referral", "customer", "customer", "refers", "Referrer", "Referred customer", { from: [0, "1"], to: [0, "n"] }],
   ["station-report", "station", "report", "is reported in", null],
+  // slice 53 (Help 3, D-G6)
+  ["station-status", "station", "stationstatus", "reports on", null],
+  ["bike-repair", "bike", "bikerepair", "is repaired in", null],
+  ["station-visit", "station", "visit", "is visited in", null],
 ];
 
 const REQUIREMENTS: { key: string; kind: RequirementKind; name: string; description: string; status: RequirementStatus; priority: RequirementPriority; owner: string; parent?: string; expression?: string; severity?: RequirementSeverity; links: string[] }[] = [

@@ -337,3 +337,13 @@ but its next run above 1,700 MB cuts it (heap rule, on its own `chore/` branch, 
   (`Help [4-5]`), chapter G out of `HELP_SOON`, the first greyed still chapter E's «Kinds of requirements», «Help 4».
 - **D-T6** With D-H7 (a): the arrival `?dialog={TAB_DIALOGS key}` (§6), its place kind and words, a unit test and S53-02's step.
 - **D-T7** Full runs after step 2b and at the closing; none after 2a or 3 (their specs in CI by the single-file check).
+
+## 9. Łukasz's decisions (12 December 2026)
+
+Step 1 accepted. **D-H1 to D-H12 as recommended:** D-H1 (a) Station Status and Maintenance Visit hold station_id, a copy of
+Station.station_id, fed by a look-up rule from STATION_CD; D-H2 (a) Dim Rental Flags.status reads Rental.status, a
+deliberate gap named on Junk dimension; D-H3 (a) Dim Date.date_label with ⟦Not yet⟧; D-H4 (a) Show on canvas and model
+checks walks Bike.serial_number → Dim Bike.serial_number on *Topic: Unknown member*; D-H5 (a) *Topic: Source systems* keeps
+its eight cards; D-H6 the concepts as written; D-H7 (a) a link opens the bus matrix; D-H8; D-H9; D-H10; D-H11 the role
+«Account opened»; D-H12 step 2 in two (2a, 2b). **D-T1 to D-T7** are Claude's technical decisions, quoted for Łukasz's
+approval at the closing.

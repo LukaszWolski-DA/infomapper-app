@@ -32,7 +32,7 @@ describe("the example's sources (slice 50)", () => {
     const imports = live(db.source_import).map((i) => [db.source_system.find((s) => s.id === i.source_system_id)!.name, i.channel, i.source_label, i.created_at, importSummary(i)]);
     expect(imports).toEqual([
       ["BOOKING", "query", "pasted query result", "2026-12-08T09:00:00.000Z", "4 new tables, 28 new columns, 2 new relationships"],
-      ["FLEET", "file", "FLEET.csv", "2026-12-08T09:00:00.000Z", "2 new tables, 6 new columns"],
+      ["FLEET", "file", "FLEET.csv", "2026-12-08T09:00:00.000Z", "4 new tables, 17 new columns"],
       ["WEATHER", "file", "weather-columns.csv", EXAMPLE_SOURCES_AT.weather, "1 new table, 7 new columns"],
       ["DOCK_FEED", "query", "pasted query result", EXAMPLE_SOURCES_AT.dockFeed, "1 new table, 6 new columns"],
       ["BOOKING", "ddl", "booking-dbo.sql (translated)", EXAMPLE_SOURCES_AT.bookingReimport, "1 new column, 1 renamed column, 1 missing from source, 2 to resolve"],
@@ -350,6 +350,94 @@ describe("the example's mappings (slice 52)", () => {
         [...Object.keys(layout.entities ?? {}).map((k) => exampleId(`entity:${k}`)), ...Object.keys(layout.tables ?? {}).map((k) => exampleId(`table:${k}`))].sort(),
       );
       expect(new Set(items.map((i) => i.y)).size, key).toBe(1);
+    }
+  });
+});
+
+// Chapter G's sources and logical model (slice 53, Help 3, step 2a; D-G6, D-H1, D-T1, D-T2): what the new facts of step 2b
+// are built on, since a star reads the logical model only. FLEET's two new sheets are in both of its imports (the first
+// import's counts above; the re-import's lines unchanged), and every row is from before the sign-off.
+describe("the example's sources and logical entities for chapter G (slice 53)", () => {
+  const model = workspaceModelOf(db as unknown as StoredRows, EXAMPLE_IDS.workspace);
+  const entityNamed = (name: string) => model.entities.find((e) => e.name === name && e.model_level === "logical")!;
+  const tableNamed = (name: string) => model.sourceTables.find((t) => t.name === name)!;
+  const NEW = ["Station Status", "Bike Repair", "Maintenance Visit"] as const;
+  const conceptOf = (id: string) => model.concepts.find((c) => c.id === id)!.name;
+  const attributesOf = (entity: string) => model.attributes.filter((a) => a.entity_id === entityNamed(entity).id).sort((a, b) => a.sort_order - b.sort_order);
+  const mappingsInto = (entity: string) => {
+    const ids = new Set(attributesOf(entity).map((a) => a.id));
+    return model.mappings.filter((m) => ids.has(m.attribute_id));
+  };
+
+  it("holds REPAIR and VISIT in FLEET.xlsx's Sheets with the columns D-T2 gives, written with FLEET's first import", () => {
+    const columns = (table: string) => model.sourceColumns.filter((c) => c.source_table_id === tableNamed(table).id).sort((a, b) => a.ordinal - b.ordinal).map((c) => `${c.name} ${c.data_type}${c.type_length ? `(${c.type_length})` : ""}${c.type_precision ? `(${c.type_precision},${c.type_scale})` : ""}${c.is_primary_key ? " PK" : ""}`);
+    const firstImport = db.source_import.filter((i) => i.source_system_id === systemOf("FLEET")).sort((a, b) => a.created_at.localeCompare(b.created_at))[0]!;
+    for (const t of ["REPAIR", "VISIT"]) {
+      expect(tableNamed(t)).toMatchObject({ source_system_id: systemOf("FLEET"), database_name: "FLEET.xlsx", schema_name: "Sheets", created_at: firstImport.created_at });
+    }
+    expect(columns("REPAIR")).toEqual(["REPAIR_ID varchar(10) PK", "SERIAL_NO varchar(20)", "REPORTED_ON date", "REPAIRED_ON date", "BACK_IN_FLEET_ON date", "FAULT nvarchar(80)", "COST_EUR decimal(8,2)"]);
+    expect(columns("VISIT")).toEqual(["VISIT_ID varchar(10) PK", "STATION_CD varchar(6)", "VISIT_DATE date", "VISIT_TYPE varchar(12)"]);
+    // the re-import of 9 December reads them unchanged: nothing of REPAIR or VISIT is missing, changed or to resolve
+    const ids = new Set(["REPAIR", "VISIT"].map((t) => tableNamed(t).id));
+    expect(model.sourceColumns.filter((c) => ids.has(c.source_table_id) && (c.missing_since || c.retired_since))).toEqual([]);
+    expect(live(db.source_change).filter((c) => (c.source_table_id && ids.has(c.source_table_id)) || model.sourceColumns.some((x) => x.id === c.source_column_id && ids.has(x.source_table_id)))).toEqual([]);
+  });
+
+  it("holds Station Status (Context, Stations), Bike Repair (Object, Fleet) and Maintenance Visit (Object, Stations) with their attributes (D-G6, D-H6)", () => {
+    expect(NEW.map((n) => [n, entityNamed(n).stereotype, conceptOf(entityNamed(n).concept_id)])).toEqual([
+      ["Station Status", "context", "Stations"],
+      ["Bike Repair", "object", "Fleet"],
+      ["Maintenance Visit", "object", "Stations"],
+    ]);
+    expect(attributesOf("Station Status").map((a) => a.name)).toEqual(["station_id", "observed_at", "bikes_docked", "docks_free"]);
+    expect(attributesOf("Bike Repair").map((a) => a.name)).toEqual(["repair_id", "serial_number", "reported_on", "repaired_on", "back_in_fleet_on", "fault", "cost"]);
+    expect(attributesOf("Maintenance Visit").map((a) => a.name)).toEqual(["visit_id", "station_id", "visit_date", "visit_type"]);
+    expect(attributesOf("Station Status").filter((a) => a.is_primary_key).map((a) => a.name)).toEqual(["station_id", "observed_at"]);
+  });
+
+  it("copies each one's key from Station or Bike, the primary key, so the relationship has its copied key (D-H1)", () => {
+    const station = model.attributes.find((a) => a.id === exampleId("attribute:station.station_id"))!;
+    const bike = model.attributes.find((a) => a.id === exampleId("attribute:bike.serial_number"))!;
+    expect(attributesOf("Station Status")[0]).toMatchObject({ copied_from_attribute_id: station.id, is_foreign_key: true, data_type: "integer" });
+    expect(attributesOf("Maintenance Visit")[1]).toMatchObject({ copied_from_attribute_id: station.id, is_foreign_key: true });
+    expect(attributesOf("Bike Repair")[1]).toMatchObject({ copied_from_attribute_id: bike.id, is_foreign_key: true, type_length: 20 });
+    const sentences = (key: string) => {
+      const r = model.relationships.find((x) => x.id === exampleId(`relationship:${key}`))!;
+      const name = (id: string) => model.entities.find((e) => e.id === id)!.name;
+      return relationshipSentences(r, name(r.from_entity_id), name(r.to_entity_id))[0];
+    };
+    expect(["station-status", "bike-repair", "station-visit"].map(sentences)).toEqual([
+      "Each Station reports on zero or more Station Status.",
+      "Each Bike is repaired in zero or more Bike Repair.",
+      "Each Station is visited in zero or more Maintenance Visit.",
+    ]);
+  });
+
+  it("maps every column of REPAIR, VISIT and STATION_STATUS's status into them, approved by Sam; a station's id by its code", () => {
+    const inputs = (id: string) => model.mappingInputs.filter((i) => i.mapping_id === id).sort((a, b) => a.sort_order - b.sort_order).map((i) => {
+      const c = model.sourceColumns.find((x) => x.id === i.source_column_id)!;
+      return `${model.sourceTables.find((t) => t.id === c.source_table_id)!.name}.${c.name}`;
+    });
+    const all = NEW.flatMap((n) => mappingsInto(n));
+    expect(all).toHaveLength(15);
+    for (const m of all) expect([m.status, m.created_by, m.approved_by]).toEqual(["approved", alex.id, EXAMPLE_PEOPLE.sam.id]);
+    const lookups = all.filter((m) => m.kind === "transform");
+    expect(lookups.map((m) => [m.rule_expression, inputs(m.id)])).toEqual([
+      ["Look up STATION_ID in STATION by STATION_CD", ["STATION_STATUS.STATION_CD", "STATION.STATION_CD", "STATION.STATION_ID"]],
+      ["Look up STATION_ID in STATION by STATION_CD", ["VISIT.STATION_CD", "STATION.STATION_CD", "STATION.STATION_ID"]],
+    ]);
+    const read = new Set(model.mappingInputs.map((i) => i.source_column_id));
+    for (const t of ["REPAIR", "VISIT", "STATION_STATUS"]) {
+      expect(model.sourceColumns.filter((c) => c.source_table_id === tableNamed(t).id && !read.has(c.id)).map((c) => c.name), t).toEqual([]);
+    }
+  });
+
+  it("writes Station Status after DOCK_FEED's import, the other two with the model, and every approval before the sign-off (D-T1)", () => {
+    expect(entityNamed("Station Status").created_at).toBe(EXAMPLE_MODEL_AT.stationStatus);
+    expect(EXAMPLE_MODEL_AT.stationStatus > EXAMPLE_SOURCES_AT.dockFeed).toBe(true);
+    for (const n of NEW) {
+      for (const row of [entityNamed(n), ...attributesOf(n), ...mappingsInto(n)]) expect(row.updated_at < EXAMPLE_BASELINE.at, n).toBe(true);
+      for (const m of mappingsInto(n)) expect(m.approved_at! >= m.created_at, n).toBe(true);
     }
   });
 });

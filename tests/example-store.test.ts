@@ -57,7 +57,7 @@ describe("the router", () => {
     expect((await s.organizations.listLicences(ORG)).map((l) => l.module)).toEqual(["infocube", "infodoc", "infocatalog"]);
     expect((await s.users.get(EXAMPLE_PEOPLE.sam.id))?.display_name).toBe("Sam Reviewer");
     expect(await s.users.get(SOMEONE)).toBe("adapter");
-    expect((await s.model.load(WS)).entities).toHaveLength(12);
+    expect((await s.model.load(WS)).entities).toHaveLength(15);
     expect((await s.modules.list(WS, "cube_entity")).length).toBe(5);
     expect((await s.snapshot(WS, ["cube_entity"]))?.workspace.name).toBe("Example – Bike rental");
     // fix/help-1-content (Q4): the baseline and its committed content, read through the shapes every content takes

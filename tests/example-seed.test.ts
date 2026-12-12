@@ -103,11 +103,11 @@ describe("the example's seed", () => {
     ]);
   });
 
-  it("holds the core model: 4 systems, 8 tables, 7 logical entities (slice 51: Weather and City Mobility Report), the Rental star of 5, 3 requirements, 2 source keys", () => {
+  it("holds the core model: 4 systems, 10 tables, 10 logical entities (slice 51: Weather and City Mobility Report; slice 53: REPAIR, VISIT, Station Status, Bike Repair, Maintenance Visit), the Rental star of 5, 3 requirements, 2 source keys", () => {
     const entities = live(db.entity);
     expect(live(db.source_system).map((s) => s.name)).toEqual(["BOOKING", "FLEET", "WEATHER", "DOCK_FEED"]);
-    expect(live(db.source_table).map((t) => t.name)).toEqual(["CUSTOMER", "STATION", "RENTAL", "CODE", "BIKE", "BIKE_MODEL", "DAILY_WEATHER", "STATION_STATUS"]);
-    expect(entities.filter((e) => e.model_level === "logical").map((e) => e.name)).toEqual(["Customer", "Station", "Bike Model", "Bike", "Rental", "Weather", "City Mobility Report"]);
+    expect(live(db.source_table).map((t) => t.name)).toEqual(["CUSTOMER", "STATION", "RENTAL", "CODE", "BIKE", "BIKE_MODEL", "REPAIR", "VISIT", "DAILY_WEATHER", "STATION_STATUS"]);
+    expect(entities.filter((e) => e.model_level === "logical").map((e) => e.name)).toEqual(["Customer", "Station", "Bike Model", "Bike", "Rental", "Weather", "City Mobility Report", "Station Status", "Bike Repair", "Maintenance Visit"]);
     expect(entities.filter((e) => e.model_level === "dimensional").map((e) => e.name)).toEqual(["Fact Rental", "Dim Customer", "Dim Bike", "Dim Station", "Dim Date"]);
     expect(live(db.concept).map((c) => c.name)).toEqual(["Customer", "Rental", "Fleet", "Stations"]);
     expect(live(db.requirement).map((r) => `${r.key} ${r.kind}`)).toEqual(["BR-1 need", "BR-2 data", "BR-3 dq_rule"]);
@@ -229,8 +229,8 @@ describe("the example's seed", () => {
       // G7's CODE columns are read since fix/help-1-content (Łukasz, 10 December 2026: the status rule's inputs)
       // slice 50: the new column STATION.CAPACITY to decide (B3); since slice 51 Weather reads DAILY_WEATHER and City
       // Mobility Report STATION_STATUS's station, time and bikes docked; the rest of DOCK_FEED is not mapped yet (B6, B8)
-      // slice 52: LAT and LON read by Alex's two Drafts
-      unreadColumns: ["STATION.CAPACITY", "STATION_STATUS.DOCKS_FREE"],
+      // slice 52: LAT and LON read by Alex's two Drafts; slice 53: DOCKS_FREE read by Station Status
+      unreadColumns: ["STATION.CAPACITY"],
       coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1"],
     });
   });

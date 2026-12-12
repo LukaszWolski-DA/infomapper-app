@@ -103,7 +103,7 @@ describe("the help's topics", () => {
     // slice 52: chapter D in the app's words (slice-52-acceptance.md, §2 and §8)
     expect(all("d_typecheck")).toContain("«numeric(9,6) does not fit geography. Add a transformation rule or change the attribute's data type.»");
     expect(all("d_typecheck")).toContain("«Type conflicts»");
-    expect(all("d_statuses")).toContain("«Mappings 45, drafts 2»");
+    expect(all("d_statuses")).toContain("«Mappings 60, drafts 2»");
     expect(all("d_statuses")).toContain("`Mappings included`");
     expect(all("d_sentback")).toContain("`Mapping no longer fits the source`");
     expect(all("d_sentback")).toContain("rule (changed)");

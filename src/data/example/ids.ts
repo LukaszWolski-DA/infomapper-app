@@ -57,6 +57,8 @@ export const EXAMPLE_MODEL_AT = {
   approved: "2026-12-08T11:55:00.000Z",
   /** Slice 52 (Help 2c, D-T1): Alex's first try at Station.geo_point, two Drafts from DOCK_FEED's LAT and LON. */
   drafts: "2026-12-08T11:50:00.000Z",
+  /** Slice 53 (Help 3, D-T1): Station Status, after DOCK_FEED's import and with the report; approved with it at 11:55. */
+  stationStatus: "2026-12-08T11:46:00.000Z",
 } as const;
 
 /** The example's two made-up people (round H5.10; Łukasz's answer 5): Alex writes the model, Sam approves it. */

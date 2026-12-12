@@ -193,8 +193,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The overview, with the entity Rental selected." },
       { do: "Read the details panel's head.", see: "Entity · Link, then Rental: a link between Customer, Bike and Station (its stereotype is Link)." },
-      { do: "Look at the object browser's Model tab.", see: "Four concepts, Customer, Rental, Fleet and Stations, with their seven entities; the counts in chips." },
-      { do: "Switch to Sources.", see: "Four systems: BOOKING with CUSTOMER, STATION, RENTAL and CODE, DOCK_FEED with STATION_STATUS, FLEET (an Excel file) with BIKE and BIKE_MODEL, and WEATHER with DAILY_WEATHER." },
+      { do: "Look at the object browser's Model tab.", see: "Four concepts, Customer, Rental, Fleet and Stations, with their ten entities; the counts in chips." },
+      { do: "Switch to Sources.", see: "Four systems: BOOKING with CUSTOMER, STATION, RENTAL and CODE, DOCK_FEED with STATION_STATUS, FLEET (an Excel file) with BIKE, BIKE_MODEL, REPAIR and VISIT, and WEATHER with DAILY_WEATHER." },
       { do: "Click an empty spot of the canvas.", see: "The details panel shows the canvas: its mapping coverage and its model checks." },
     ],
     notes: [
@@ -332,7 +332,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     walk: [
       { do: "Open the example on this topic.", see: "The canvas Topic: Source systems in Learn: B Sources, nothing selected." },
-      { do: "Look at the Sources tab.", see: "Four systems: BOOKING (⟦booking.dbo⟧, four tables), DOCK_FEED (⟦dockfeed.public⟧, one), FLEET (⟦FLEET.xlsx.Sheets⟧, two) and WEATHER (⟦open-data.weather⟧, one). BOOKING and FLEET carry a red count: their open changes to resolve." },
+      { do: "Look at the Sources tab.", see: "Four systems: BOOKING (⟦booking.dbo⟧, four tables), DOCK_FEED (⟦dockfeed.public⟧, one), FLEET (⟦FLEET.xlsx.Sheets⟧, four) and WEATHER (⟦open-data.weather⟧, one). BOOKING and FLEET carry a red count: their open changes to resolve." },
       { do: "Open BOOKING's panel with its ⋯ button.", see: "«4 tables, 29 columns, 27 mapped, 1 missing from source», `Changes to resolve` (2) and `Imports` (2): the re-import of 9 December, then the first import of 8 December." },
       { do: "Click the card RENTAL.", see: "«912,400 rows · From the source: One row per rental, written when the bike is taken.», the `Note` «Loaded every night at 02:00 …», and under `Columns and where they go` each column with the attribute it feeds." },
       { do: "Click the card DAILY_WEATHER.", see: "«Source file (csv) of WEATHER», and under `Feeds entities` Weather with 6 mappings and City Mobility Report with 1." },
@@ -1389,7 +1389,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The canvas Topic: Statuses, CUSTOMER.EMAIL → Customer.email selected: `Approved`, «Approved by Sam Reviewer · 2026-12-08», a solid line." },
       { do: "Click the line from CUSTOMER.PHONE.", see: "`In review`, dash-dotted: Alex added it after the sign-off; it waits for Sam." },
       { do: "Click a line from STATION_STATUS to Station.geo_point.", see: "`Draft`, dashed (and orange: a type problem, see The type check). Alex's first try; nobody is asked to check it yet." },
-      { do: "Read the status bar.", see: "«Mappings 45, drafts 2»." },
+      { do: "Read the status bar.", see: "«Mappings 60, drafts 2»." },
       { do: "Select Customer, then Customer.phone.", see: "Under `Comes from`, CUSTOMER.PHONE with «In review» beside it." },
     ],
     rules: [
