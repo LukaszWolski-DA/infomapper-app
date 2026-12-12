@@ -1183,8 +1183,33 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         });
       },
     },
+    // slice 54: the portfolio under the start page's tiles (the flow, then What comes next) and the page /infolabs
+    { id: "landing-portfolio", path: "/", ready: '[data-testid="section-portfolio"]', then: scrollTo('[data-testid="section-portfolio"]', "start") },
+    { id: "landing-next", path: "/", ready: '[data-testid="section-portfolio"]', then: scrollTo('[data-testid="section-portfolio-next"]', "end") },
+    { id: "infolabs", path: "/infolabs", ready: '[data-testid="page-infolabs"]' },
+    { id: "infolabs-across", path: "/infolabs", ready: '[data-testid="page-infolabs"]', then: scrollTo('[data-testid="section-portfolio-across"]', "end") },
+    // slice 54 (D-P2): the start page greyed for a reader of no catalog. Last: it signs in as Kasia (a member of Retail Co,
+    // which holds no licence), so every screen after it in this view would be hers
+    {
+      id: "landing-greyed",
+      path: "/",
+      ready: '[data-testid="page-landing"]',
+      then: async (page: Page) => {
+        await page.goto(new URL("/sign-in", page.url()).href);
+        await page.getByTestId("button-dev-user").filter({ hasText: "Kasia Zielińska" }).click();
+        await page.locator('[data-testid="bar-top"], [data-testid="page-landing"]').first().waitFor({ timeout: 120_000 });
+        await page.goto(new URL("/?to=apps", page.url()).href);
+        await page.locator('[data-testid="tile-infocatalog"][data-off]').waitFor();
+        await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+      },
+    },
   ];
 }
+
+/** Slice 54: scrolls an element to the window's top or bottom before the check. */
+const scrollTo = (selector: string, block: "start" | "end") => async (page: Page) => {
+  await page.locator(selector).first().evaluate((el, b) => el.scrollIntoView({ block: b }), block);
+};
 
 // ---------- in the page ----------
 interface Collected {
@@ -1686,6 +1711,8 @@ async function main() {
   const widths = list(arg("widths"))?.map(Number);
   const themes = list(arg("themes"));
   const views = ALL_VIEWS.filter((v) => (!widths || widths.includes(v.width)) && (!themes || themes.includes(v.theme)));
+  // slice 54: the phone in dark too, only when both are asked for (`--widths 390,… --themes light,dark`)
+  if (widths?.includes(390) && themes?.includes("dark")) views.push({ width: 390, height: 844, theme: "dark" });
   const external = arg("url");
 
   if (REFUSED.includes(DATA.toLowerCase())) throw new Error(`${DATA} is not the check's own data file.`);

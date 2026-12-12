@@ -117,6 +117,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "A consultancy models for several clients, a company for several programmes. Each needs its own model, its own team and its own rules, and must never see the others' work. In InfoMapper that boundary is the workspace: people are given a role per workspace, and everything inside it, from the conventions to the baselines, belongs to that one model.",
     callout: { label: "Rule of thumb.", text: "One warehouse or one programme, one workspace. Split into projects inside it, not into more workspaces, when the same model is seen by different audiences." },
     how: [
+      "`All apps` in the top bar opens the start page, `InfoLabs apps`: under the two apps it shows how InfoLabs fits together and what comes next, and `See everything InfoLabs does` lists what each app does today.",
       "The top bar's path starts with the organization, then the workspace: each name has a menu.",
       "The organization's menu lists your organizations; `Organization settings…` is there for Owners and Admins.",
       "The workspace's menu lists the workspaces of this organization with your role in each, then `Workspace home`, `Help and examples`, `Open the example` and, if you may, `New workspace` with its documentation language.",
@@ -2439,7 +2440,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Analysts and business users need to know what a term means, who answers for it and where its data comes from, without opening the model or learning a modelling tool. InfoCatalog shows the model's entities, attributes, mappings, sources, requirements and classifications as a searchable catalog, and lets its readers add what the model does not hold: descriptions in practice, examples, tags, an owner and a steward.",
     callout: { label: "When to use it.", text: "When people outside the modelling team ask \"what does this field mean?\" more than once." },
     how: [
-      "Open it from the `InfoCatalog` tile on the apps' page (`All apps`): «Find and describe». It needs the organization's licence; without it there is no tile.",
+      "Open it from the `InfoCatalog` tile on the start page (`All apps`): «Find and describe». It needs the organization's licence and a member of it, not a guest; without them the tile is greyed and says why.",
       "A workspace is listed in it when `Shown in InfoCatalog to everyone in the organization` is on in its Settings.",
       "Search across the organization or one workspace; filter by kind, classification, tag or owner.",
       "Open an item: its definition, its lineage «From the source column to the attribute and the requirement», its impact, its catalog entry.",

@@ -1,0 +1,280 @@
+// The InfoLabs portfolio (slice 54, D-104 as proposed; PRD `docs/prd/slice-54-infolabs-portfolio.md`, prototype 18):
+// what each app does today and what comes next, shown under the start page's two tiles ("How InfoLabs fits together",
+// "What comes next") and on the page `/infolabs` ("What InfoLabs does today, and what comes next").
+//
+// One data file, so a later slice changes words and statuses, never the layout. The portfolio goes with development
+// (CLAUDE.md): a slice that adds or changes a capability users see, or moves a roadmap item (idea → designed → in build →
+// live), updates this file in the same pull request: the item's line under its app, its status, the "What comes next"
+// cards and `asOf`. A fix or a chore does not.
+//
+// The words name the modules as words only and their help topics by id (the help's own records, `src/domain/help/`);
+// nothing here imports a module.
+
+/** The four statuses, in the legend's order. Each is shown by its mark and its word, never by colour alone. */
+export const PORTFOLIO_STATUSES = ["live", "build", "designed", "idea"] as const;
+export type PortfolioStatus = (typeof PORTFOLIO_STATUSES)[number];
+
+export const STATUS_WORDS: Readonly<Record<PortfolioStatus, string>> = {
+  live: "Live",
+  build: "In build",
+  designed: "Designed",
+  idea: "Idea",
+};
+
+/** The look of a flow card or a column's header: the side of the model it stands for. */
+export type PortfolioTone = "sources" | "mapper" | "cube" | "output" | "catalog" | "platform";
+
+export interface FlowCard {
+  key: string;
+  /** The small uppercase label, a module's or the sources' name: it opens `help` in the help page. */
+  label: string;
+  title: string;
+  text: string;
+  tone: PortfolioTone;
+  /** A help topic id (`HELP_TOPICS`). */
+  help: string;
+}
+
+export interface NextCard {
+  status: PortfolioStatus;
+  title: string;
+  text: string;
+}
+
+export interface NextItem {
+  status: Exclude<PortfolioStatus, "live">;
+  text: string;
+}
+
+export interface PortfolioColumn {
+  key: string;
+  name: string;
+  tag: string;
+  tone: PortfolioTone;
+  /** A help topic id the column's name opens. */
+  help: string;
+  /** Every item Live. */
+  today: readonly string[];
+  next: readonly NextItem[];
+}
+
+export interface Portfolio {
+  /** The state's date as written on the page, «12 December 2026»: the file's own, set when the content changes. */
+  asOf: string;
+  /** The flow, left to right: the sources, InfoMapper and InfoCube with the arrows' words between them. */
+  flow: readonly FlowCard[];
+  /** The words on the arrows after the first and the second flow card (the third arrow has none). */
+  arrows: readonly [string, string];
+  /** The two outputs, stacked at the flow's end. */
+  outputs: readonly FlowCard[];
+  platform: { label: string; chips: readonly string[] };
+  next: readonly NextCard[];
+  columns: readonly PortfolioColumn[];
+  across: readonly { title: string; text: string }[];
+}
+
+export const PORTFOLIO: Portfolio = {
+  asOf: "12 December 2026",
+  flow: [
+    {
+      key: "sources",
+      label: "Sources",
+      title: "Source systems",
+      text: "Tables, columns, keys and classifications, imported from a CSV standard, DDL or a catalog query.",
+      tone: "sources",
+      help: "b_systems",
+    },
+    {
+      key: "infomapper",
+      label: "InfoMapper",
+      title: "Model and map",
+      text: "Concepts, entities and relationships; mappings with four-eyes; requirements and their coverage.",
+      tone: "mapper",
+      help: "a_projects",
+    },
+    {
+      key: "infocube",
+      label: "InfoCube",
+      title: "Facts and dimensions",
+      text: "Fed by the logical model: grain, keys, role-playing dimensions, the bus matrix.",
+      tone: "cube",
+      help: "m_infocube",
+    },
+  ],
+  arrows: ["import", "feeds"],
+  outputs: [
+    {
+      key: "infodocumenter",
+      label: "InfoDocumenter",
+      title: "Documents from the model",
+      text: "PDF and Markdown; sign-off packages from a baseline.",
+      tone: "output",
+      help: "m_infodoc",
+    },
+    {
+      key: "infocatalog",
+      label: "InfoCatalog",
+      title: "Find and describe",
+      text: "Search, lineage and impact, owners and stewards.",
+      tone: "catalog",
+      help: "m_infocatalog",
+    },
+  ],
+  platform: {
+    label: "InfoLabs platform · under every app",
+    chips: [
+      "Organizations and workspaces",
+      "Five roles, guests from other organizations",
+      "Four-eyes approval",
+      "Baselines and Compare",
+      "Change log and undo",
+      "Help with a live, read-only example",
+      "A licence per app",
+      "Light and dark",
+    ],
+  },
+  next: [
+    { status: "designed", title: "Import a model from a file", text: "YAML or JSON from a template made for your workspace; an AI agent can fill it." },
+    { status: "idea", title: "Your own AI agent", text: "InfoLabs as an MCP server: your agent reads the model, explains it and proposes changes for review." },
+    { status: "idea", title: "Working together, live", text: "Who else is on the canvas, and other people's changes as they happen." },
+    { status: "idea", title: "Installed at the client", text: "A container on the client's servers, with their own sign-in." },
+  ],
+  columns: [
+    {
+      key: "platform",
+      name: "InfoLabs platform",
+      tag: "Shared by every app",
+      tone: "platform",
+      help: "a_orgs",
+      today: [
+        "Organizations, workspaces and projects",
+        "Five roles per workspace; guests from other organizations",
+        "Sign-in per person, invitations and password resets",
+        "A licence per app",
+        "Change log and undo for each person",
+        "Baselines and Compare with now",
+        "Help, chapters A to D and G, with a live example",
+        "Light and dark theme",
+        "The start page's portfolio",
+      ],
+      next: [
+        { status: "designed", text: "Help for requirements, the canvas, documents, baselines, InfoCatalog, people and Data Vault (chapters E, F, H to L)" },
+        { status: "idea", text: "Sign-in with the client's SSO" },
+        { status: "idea", text: "Production release for other organizations" },
+      ],
+    },
+    {
+      key: "infomapper",
+      name: "InfoMapper",
+      tag: "Model and map",
+      tone: "mapper",
+      help: "a_projects",
+      today: [
+        "Concepts, entities, attributes and relationships with roles",
+        "Stereotypes, aliases, calculated attributes, foreign key copies",
+        "Shared canvases with frames, notes and labels",
+        "Source import and re-import with changes to resolve",
+        "Mappings: direct copy, transformation, several inputs; the type check",
+        "Draft, In review, Approved with four-eyes",
+        "Requirements, rules and their coverage",
+        "Model checks and Data Vault 2.0 mode",
+        "Metadata conventions",
+      ],
+      next: [
+        { status: "designed", text: "Import a model from YAML or JSON" },
+        { status: "designed", text: "A canvas in its own window" },
+        { status: "idea", text: "Export as YAML and import again" },
+        { status: "idea", text: "Attributes calculated across entities, for reports" },
+        { status: "idea", text: "Foreign keys that follow their original" },
+        { status: "idea", text: "Physical model: technical attributes, conventions, a generator" },
+        { status: "idea", text: "XMI from Enterprise Architect" },
+      ],
+    },
+    {
+      key: "infocube",
+      name: "InfoCube",
+      tag: "The dimensional model",
+      tone: "cube",
+      help: "m_infocube",
+      today: [
+        "Facts and dimensions next to the logical model",
+        "Dimensional mappings fed by logical attributes",
+        "Grain, measures and keys; role-playing dimensions",
+        "Slowly changing types and the unknown member",
+        "Periodic, accumulating, factless and aggregate facts; junk dimensions and outriggers",
+        "The bus matrix",
+      ],
+      next: [
+        { status: "idea", text: "Rows and tables generated as SQL or dbt" },
+        { status: "idea", text: "Bridges for many-to-many dimensions" },
+      ],
+    },
+    {
+      key: "infodocumenter",
+      name: "InfoDocumenter",
+      tag: "Documents from the model",
+      tone: "output",
+      help: "m_infodoc",
+      today: [
+        "Documents from presets; sections chosen and ordered",
+        "Figures drawn from the canvases",
+        "Data dictionary, source-to-target, requirements, traceability",
+        "Print / PDF, and Markdown with Mermaid diagrams",
+        "Documents from a baseline, with “Changes since”",
+        "A sign-off package for the client",
+      ],
+      next: [
+        { status: "idea", text: "Generated versions of a document" },
+        { status: "idea", text: "Word and HTML export" },
+        { status: "idea", text: "A dbt channel" },
+      ],
+    },
+    {
+      key: "infocatalog",
+      name: "InfoCatalog",
+      tag: "Find and describe",
+      tone: "catalog",
+      help: "m_infocatalog",
+      today: [
+        "Search across workspaces, with facets",
+        "Lineage to the ends, and impact",
+        "The lineage table, with Markdown and CSV export",
+        "Catalog entry: description, examples, owner, steward, tags",
+        "Completeness and filters",
+        "A details window for a second screen",
+      ],
+      next: [
+        { status: "idea", text: "Proposals and notes to the modeller" },
+        { status: "idea", text: "Ask in plain language" },
+        { status: "idea", text: "Live updates" },
+      ],
+    },
+  ],
+  across: [
+    { title: "Your own AI agent", text: "InfoLabs as an MCP server: any agent reads the model, explains it and proposes changes for review. No keys kept by us." },
+    { title: "Working together, live", text: "Who else is on the canvas, and other people's changes as they happen; a load test first." },
+    { title: "Installed at the client", text: "A container with PostgreSQL and the client's sign-in." },
+    { title: "A public demo environment", text: "Demo data only, for showing InfoLabs and for trying AI agents." },
+  ],
+};
+
+/** The page's words around the data (the PRD's). */
+export const PORTFOLIO_TEXTS = {
+  /** The platform bar's title on the start page and on `/infolabs` (D-P4); InfoCatalog's `LANDING_TITLE` is this. */
+  appsTitle: "InfoLabs apps",
+  fitsTogether: "How InfoLabs fits together",
+  seeEverything: "See everything InfoLabs does",
+  comesNext: "What comes next",
+  legend: "Legend",
+  pageTitle: "What InfoLabs does today, and what comes next",
+  startPage: "Start page",
+  stateLine: (asOf: string) => `State on ${asOf}. “Today” is live and used on a real model; “next” is in build, designed or an idea in the backlog.`,
+  today: "Today",
+  next: "Next",
+  across: "Next across InfoLabs",
+  /** A module's name as a link: its title. */
+  helpTitle: (name: string) => `Help: ${name}`,
+} as const;
+
+/** «{item} · {status}» after a Next item, the status's word in lower case (prototype 18). */
+export const nextSuffix = (status: PortfolioStatus): string => ` · ${STATUS_WORDS[status].toLowerCase()}`;

@@ -220,6 +220,13 @@ VISIT and STATION_STATUS): Fact Station Availability (periodic), Fact Bike Repai
 Customer and with its unknown member; ten canvases in Learn: G; the "?" of `Factless fact`, `Aggregate of`, a dimension's
 `Kind` and InfoCube's own `How the value is carried`; `?dialog={key}` opens a tab dialog a tab of the page offers (the
 bus matrix, `src/ui/tab-dialog-arrival.ts`). No migration.
+Slice 54 (D-104) is the InfoLabs portfolio: under the start page's two tiles "How InfoLabs fits together" (the flow from
+the sources through InfoMapper and InfoCube to InfoDocumenter and InfoCatalog, the platform band) and "What comes next"
+(four cards with a status and the legend), and the page `/infolabs`, "What InfoLabs does today, and what comes next" (five
+columns with Today and Next, "Next across InfoLabs"), all from one data file; a module's name opens its help topic.
+"All apps" is everyone's (never in the example's window) and opens the start page at `/?to=apps`, the InfoCatalog tile
+greyed with why for a person who reads no catalog; sign-in keeps D-91's rule; the working context's label gives way
+before the switchers (D-90's note). No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -264,6 +271,10 @@ If these disagree, stop and ask. Do not resolve a conflict silently.
   The help test must pass: every label carrying a "?" exists in the app, every "Open in example" object exists in the seed.
   A fix or chore updates the help only when it changes a label or a behaviour a topic describes.
   The topics still to come are listed in docs/help/README.md with the help slice that brings them.
+- **The portfolio goes with development** (Łukasz, 11 December 2026; slice 54). A slice that adds or changes a capability
+  users see, or moves a roadmap item (idea → designed → in build → live), updates the start page's portfolio
+  (`src/domain/portfolio/portfolio.ts`) in the same PR: the item's line under its app, its status, the "What comes next"
+  cards and the date (`asOf`). A fix or a chore does not.
 - **When unsure, ask.** A question costs less than a wrong guess.
 
 ### The slice cycle (Łukasz, 9 November 2026)
@@ -816,6 +827,14 @@ list up to date in each sub-slice):
     `tests/help-topics.test.ts` (the texts, the 75 still to come, every "Open in example" object in the seed and on its
     canvas) and `tests/example-seed.test.ts` (the committed seed is the builder's; its content; exactly the deliberate
     gaps). A changed seed is rebuilt with `npm run example:build` in the same commit.
+- **The InfoLabs portfolio** (slice 54, D-104): the content is one data file, `src/domain/portfolio/portfolio.ts`
+  (`PORTFOLIO`, `PORTFOLIO_STATUSES` and `STATUS_WORDS`, `PORTFOLIO_TEXTS`; its test checks the shape and that every help
+  link names an active topic), laid out by `src/app/_components/portfolio.tsx` (`PortfolioSections` under the start page's
+  tiles, `PortfolioPage` for `/infolabs`, `src/app/infolabs/page.tsx`); a status's mark is `StatusMark` and the legend
+  `StatusLegend` (`src/ui/components/status-mark.tsx`), a name that opens its topic `HelpLink` (`src/ui/help-link.tsx`,
+  `openHelp`, no "?" key). The start page for everyone is `START_PAGE_HREF` (`/?to=apps`, `src/app/_lib/paths.ts`;
+  `LandingPage` in `src/compose/catalog-pages.tsx` greys the tile with `CATALOG_TILE.unavailable`); `ShellData.allApps`
+  is `!example`. **A later change of what an app does** follows "The portfolio goes with development" above.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).

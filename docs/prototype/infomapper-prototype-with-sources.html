@@ -2163,6 +2163,11 @@ aside .ib:not(.card .ib){height:28px;min-width:28px;border-radius:8px}
 @media (max-width:1100px){html,body{overflow-x:clip}}
 
 /* Idea 4: a canvas in a window of its own */
+.pf-tile.pf-off > p,.pf-tile.pf-off > ul,.pf-tile.pf-off .hd i,.pf-tile.pf-off .tag{opacity:.5}
+.hqm{margin-left:4px}
+#helppage .hnav.hsoon{color:var(--ink-3);cursor:default}#helppage .hnav.hsoon:hover{background:none}
+.hsoontag{display:inline-block;font-size:10px;padding:0 5px;border-radius:8px;background:var(--hover);color:var(--ink-3);vertical-align:1px;margin-left:2px}
+.wh-tabs .hq{flex:none;align-self:center;width:20px;height:20px;padding:0;margin:0 6px 0 -10px;border-bottom:0}
 .cvw-mark{margin-left:auto;flex:none;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;background:var(--accent-soft,var(--logical-soft));color:var(--logical);font-size:12px;font-weight:500}
 /* Iteration 7: responsibility, impact, completeness */
 .pf-resp dd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
@@ -2197,6 +2202,113 @@ aside .ib:not(.card .ib){height:28px;min-width:28px;border-radius:8px}
 .dcondef{flex-basis:100%;margin:0 0 1mm 5mm;font-size:9pt}
 .dcgrp>.dcondef{margin:0 0 10px}
 .dcondef p{margin:0 0 4px}
+/* Help and examples (round H1) */
+.hq{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:5px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink-3);vertical-align:-3px;cursor:pointer}
+.hq:hover,.hq:focus-visible{color:var(--logical);background:var(--logical-soft)}
+.hq svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+h3 .hq{vertical-align:-2px}
+.hpop{position:fixed;z-index:120;width:300px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px var(--shadow);padding:4px 0;font-size:12.5px}
+.hpop .hpi{padding:8px 12px}.hpop .hpi+.hpi{border-top:1px solid var(--line)}
+.hpop p{margin:4px 0 6px;color:var(--ink-2);line-height:1.45}
+.lnk{border:0;background:none;padding:0;color:var(--logical);cursor:pointer;font:inherit;text-decoration:underline;text-underline-offset:2px}
+.hcube{display:inline-block;font-size:10px;padding:0 5px;border-radius:8px;background:var(--map-soft);color:var(--map);font-weight:600;vertical-align:1px}
+#helppage{position:fixed;inset:0;z-index:90;background:var(--surface);color:var(--ink);display:flex;flex-direction:column;overflow:hidden}
+#helppage[hidden]{display:none}
+#helppage .hbar{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+#helppage .hbody{flex:1;display:flex;min-height:0}
+#helppage .hside{width:240px;flex:none;overflow:auto;padding:16px 10px;border-right:1px solid var(--line);background:var(--panel)}
+#helppage .hgrp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);margin:12px 8px 4px}
+#helppage .hnav{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:6px;color:var(--ink);cursor:pointer;font-size:13px}
+#helppage .hnav:hover{background:var(--hover)}#helppage .hnav[aria-current="true"]{background:var(--logical-soft);color:var(--logical);font-weight:600}
+#helppage .hex{margin:18px 8px 0;padding:10px;border:1px dashed var(--line);border-radius:8px;font-size:12.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+#helppage .hart{flex:1;overflow:auto;padding:28px 40px 60px;max-width:920px;line-height:1.55;font-size:14px}
+#helppage .hart:focus{outline:none}
+#helppage .hkick{font-size:12px;color:var(--ink-3)}
+#helppage h1{font-size:26px;margin:2px 0 6px}#helppage h2{font-size:16px;margin:26px 0 6px}
+#helppage .hlead{font-size:15.5px;color:var(--ink-2);margin:0}
+#helppage .hfig{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:auto;max-height:520px}
+#helppage .hfig figure{margin:0}#helppage .hfig img{max-width:100%;height:auto}#helppage .hfig figcaption{font-size:12px;color:#4A5767;margin-top:6px}
+#helppage .hopen{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#helppage .btn.primary{background:var(--logical);border-color:var(--logical);color:#fff}
+#helppage .btn:disabled{opacity:.5;cursor:not-allowed}
+#helppage .hnote,.hmuted{font-size:12.5px;color:var(--ink-3);margin:0}
+@media (max-width:760px){#helppage .hside{display:none}#helppage .hart{padding:20px 16px 48px}}
+
+/* iteration 17: import a model from a file */
+.iw .ldm-grid{max-width:860px}
+.iw .ldm-p{margin:0 0 10px;color:var(--ink-2);max-width:72ch}
+.iw .ldm-get{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:0 0 6px}
+.iw .ldm-card{display:flex;align-items:flex-start;gap:10px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
+.iw .ldm-card:hover{border-color:var(--logical);background:var(--logical-soft)}
+.iw .ldm-card svg.i{width:20px;height:20px;color:var(--logical);margin-top:1px}
+.iw .ldm-card b{display:block;font-weight:600}
+.iw .ldm-card small{display:block;color:var(--ink-3);font-size:12px;margin-top:2px}
+.iw .ldm-ul{margin:6px 0 0;padding-left:18px}
+.iw .ldm-ul li{margin:2px 0}
+.iw .ldm-c{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px solid var(--line);border-radius:15px;color:var(--ink-2);font-size:12.5px}
+.iw .ldm-c b{color:var(--ink)}
+.iw .ldm-ent{padding:8px 12px;border-top:1px solid var(--line)}
+.iw .ldm-eh{margin:0 0 4px}
+.iw .ldm-eh .muted{font-size:12px}
+.iw .ldm-attrs{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px}
+.iw .ldm-a{white-space:nowrap}
+.iw .ldm-a .k{font-size:12px;line-height:16px}
+.iw .ldm-a .k.ldm-pii{background:var(--warn-soft);color:var(--warn)}
+.iw .ldm-rels{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px}
+.iw .ldm-rels li{padding:6px 12px;border-top:1px solid var(--line)}
+.iw .ldm-rels li:first-child{border-top:0}
+.iw .tag.rename{font-size:12px}
+.iw .ldm-w{color:var(--ink-2);font-size:12.5px}
+
+/* iteration 18: the InfoLabs portfolio on the start page */
+.pf-land:has(.pp){max-width:1120px}
+.pp{margin-top:40px;display:flex;flex-direction:column;gap:18px}
+.pp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pp-head h2{margin:0;font-size:17px;font-weight:600}
+.pp-head+.pp-next{margin-top:-4px}
+.pp-lab{display:block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.pp-flow{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1.3fr) 56px minmax(0,1fr) 40px minmax(0,1fr);align-items:center}
+.pp-step{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:13px;line-height:19px;min-height:150px;box-sizing:border-box}
+.pp-step b{font-size:15px;line-height:22px;color:var(--ink)}
+.pp-src{background:var(--physical-soft);border-color:transparent}.pp-src .pp-lab{color:var(--physical)}
+.pp-map{background:var(--logical);border-color:transparent;color:#dfe3fb}.pp-map b{color:#fff}.pp-map .pp-lab{color:#c9d0fa}
+.pp-cube{background:var(--logical-soft);border-color:transparent}.pp-cube .pp-lab{color:var(--logical)}
+.pp-cat .pp-lab{color:var(--map)}
+.pp-outs{display:flex;flex-direction:column;gap:12px}.pp-outs .pp-step{min-height:0}
+.pp-arr{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink-3);font-size:12px}
+.pp-arr svg{width:40px;height:12px;fill:none;stroke:var(--ink-3);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pp-plat{padding:16px 18px;border-radius:12px;background:var(--panel)}
+.pp-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pp-chips span{padding:3px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink-2);font-size:12.5px}
+.pp-next{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.pp-nc{display:flex;flex-direction:column;gap:4px;padding:16px;border-radius:12px;background:var(--surface);border:1.5px dashed var(--line-control);color:var(--ink-2);font-size:13px;line-height:19px}
+.pp-nc b{font-size:15px;line-height:22px;color:var(--ink)}
+.pp-nc-des{border:1.5px solid var(--logical)}
+.pp-st{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--ink-3)}
+.pp-nc-des .pp-st{color:var(--logical)}
+.pp-d{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;box-sizing:border-box}
+.pp-live{background:var(--map)}.pp-build{background:var(--logical)}.pp-des{border:2px solid var(--logical)}.pp-idea{border:2px dashed var(--line-control)}
+.pp-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-2)}
+.pp-leg span{display:inline-flex;align-items:center;gap:6px}
+.pf-land.pp-page{max-width:1320px}
+.pp-page h1{margin-top:16px}
+.pp-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:18px;align-items:start}
+.pp-col{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.pp-col header{padding:14px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.pp-col h2{margin:0;font-size:16px;font-weight:600}.pp-col header span{font-size:12px;color:var(--ink-3)}
+.pp-c-mapper header{background:var(--logical);border-color:var(--logical)}.pp-c-mapper h2{color:#fff}.pp-c-mapper header span{color:#dfe3fb}
+.pp-c-cube header{background:var(--logical-soft)}.pp-c-catalog header{background:var(--map-soft)}
+.pp-cb{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.pp-sec{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-top:4px}
+.pp-it{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:18px;color:var(--ink)}.pp-it .pp-d{margin-top:4px}
+.pp-w{color:var(--ink-3)}
+.pp-across{margin-top:18px;padding:16px 18px;border-radius:12px;background:var(--panel)}
+.pp-ag{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:10px}
+.pp-ag div{display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:19px;color:var(--ink-2)}
+.pp-ag b{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+@media (max-width:900px){.pp-flow{grid-template-columns:minmax(0,1fr)}.pp-arr{flex-direction:row-reverse;justify-content:center;gap:8px;padding:6px 0}.pp-arr svg{transform:rotate(90deg)}.pp-step{min-height:0}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pp-map,:root:not([data-theme="light"]) .pp-c-mapper header{color:#11163a}:root:not([data-theme="light"]) .pp-map b,:root:not([data-theme="light"]) .pp-map .pp-lab,:root:not([data-theme="light"]) .pp-c-mapper h2,:root:not([data-theme="light"]) .pp-c-mapper header span{color:#11163a}}
+:root[data-theme="dark"] .pp-map,:root[data-theme="dark"] .pp-map b,:root[data-theme="dark"] .pp-map .pp-lab,:root[data-theme="dark"] .pp-c-mapper h2,:root[data-theme="dark"] .pp-c-mapper header span{color:#11163a}
 </style>
 </head>
 <body>
@@ -2337,6 +2449,7 @@ aside .ib:not(.card .ib){height:28px;min-width:28px;border-radius:8px}
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
 
 <dialog class="wiz iw" id="wiz" aria-labelledby="wizTitle"></dialog>
+<dialog class="wiz iw" id="ldmDlg" aria-labelledby="ldmTitle" data-testid="ldm-dialog"></dialog>
 <dialog class="set iw" id="setDlg" aria-labelledby="setTitle"></dialog>
 <dialog class="set iw" id="pplDlg" aria-labelledby="pplTitle" data-testid="ppl-dialog"></dialog>
 <dialog class="set iw" id="mdDlg" aria-labelledby="mdTitle" data-testid="md-dialog"></dialog>
@@ -3479,6 +3592,7 @@ function renderSide() {
   $("#canvasOnly").checked = V.canvasOnly;
   const q = V.q.trim().toLowerCase(); let h = "";
   if (V.tab === "model") {
+    if (wsPerm() === "full") h += `<div class="imx im-bar"><button class="btn small" data-ldmimport title="Concepts, entities and relationships from a YAML or JSON file, onto this canvas"><svg class="i" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M2.5 13.5h11"/></svg>Import model…</button></div>`;
     for (const c of S.concepts) {
       const items = S.entities.filter(e => e.conceptId === c.id && !isDimE(e) && keepItem("ent", e.id)).map(e => {
         const nameHit = !q || e.name.toLowerCase().includes(q);
@@ -11353,7 +11467,16 @@ ${pa.size !== "off" ? `<div class="dseg" style="margin-top:6px">${[["portrait", 
   }
   document.addEventListener("click", ev => { const b = ev.target.closest("[data-dpage]"); if (!b) return; const d = CV(); const k = b.dataset.dpage, v = b.dataset.v;
     d.page = {size:"off", orient:"portrait", pt:7, ...(d.page || {}), [k]:k === "pt" ? +v : v}; save(); pageArea(); if (typeof renderInspector === "function") renderInspector(); else rebuild(); });
-  return {on, tab, click, change, settingsBox, blBtn, fromChanges, ensure, render, PRESETS, can, me, open:openEditor, pageArea, pageCtl};
+  /* help pages (round H1): a canvas of the example model as a figure, the model swapped in for the drawing only */
+  function helpFigure(model, diaId) {
+    const sS = S, sI = I, sDia = V.dia, sCh = typeof CHKI === "undefined" ? null : CHKI;
+    try { S = JSON.parse(JSON.stringify(model)); idx(); const d = S.diagrams.find(x => x.id === diaId); if (!d) return `<p class="dwarn">The canvas is no longer in the example.</p>`;
+      V.dia = d.id; const def = newDef("business"); def.style.theme = "color"; def.style.orient = "landscape"; const sc = scopeOf(def); S.entities.forEach(e => sc.E.add(e.id)); S.sources.forEach(t => sc.srcs.add(t.id)); sc.mapOk = () => true; sc.cmapOk = () => true;
+      const cx = {def, sc, fig:0, figs:[], theme:"color", markSt:false};
+      return figureHTML({...FIG0(), canvas:d, cap:d.name.replace(/^Topic: /, "")}, cx);
+    } finally { S = sS; I = sI; V.dia = sDia; if (sCh !== null) CHKI = sCh; }
+  }
+  return {on, tab, click, change, settingsBox, blBtn, fromChanges, ensure, render, PRESETS, can, me, open:openEditor, pageArea, pageCtl, helpFigure};
 })();
 const DOC_IC = '<svg viewBox="0 0 12 12"><path d="M3 1.2h4.2L9.6 3.6v7.2H3z"/><path d="M7 1.2v2.6h2.6M4.6 6h3.2M4.6 8h3.2"/></svg>';
 /* =========================================================
@@ -11525,6 +11648,72 @@ const PLAT = (() => {
       <button class="pf-btn pri" type="button" data-pf="signin">Sign in</button>
       <div class="pf-note">Prototype: any password works.</div></div></div>`;
   }
+  /* ---------- iteration 18: the InfoLabs portfolio under the app cards, and its page (claude/ideas-to-append-after-slice-52.md) ----------
+     One data object, so a slice changes words and statuses, not the layout ("every larger slice updates this content"). */
+  const PORT = {
+    flow: [
+      {k:"src", label:"Sources", title:"Source systems", text:"Tables, columns, keys and classifications, imported from a CSV standard, DDL or a catalog query."},
+      {k:"map", label:"InfoMapper", title:"Model and map", text:"Concepts, entities and relationships; mappings with four-eyes; requirements and their coverage."},
+      {k:"cube", label:"InfoCube", title:"Facts and dimensions", text:"Fed by the logical model: grain, keys, role-playing dimensions, the bus matrix."}],
+    outs: [
+      {k:"doc", label:"InfoDocumenter", title:"Documents from the model", text:"PDF and Markdown; sign-off packages from a baseline."},
+      {k:"cat", label:"InfoCatalog", title:"Find and describe", text:"Search, lineage and impact, owners and stewards."}],
+    platform: ["Organizations and workspaces", "Five roles, guests from other organizations", "Four-eyes approval", "Baselines and Compare", "Change log and undo", "Help with a live, read-only example", "A licence per app", "Light and dark"],
+    next: [
+      {st:"des", title:"Import a model from a file", text:"YAML or JSON from a template made for your workspace; an AI agent can fill it."},
+      {st:"idea", title:"Your own AI agent", text:"InfoLabs as an MCP server: your agent reads the model, explains it and proposes changes for review."},
+      {st:"idea", title:"Working together, live", text:"Who else is on the canvas, and other people's changes as they happen."},
+      {st:"idea", title:"Installed at the client", text:"A container on the client's servers, with their own sign-in."}],
+    apps: [
+      {name:"InfoLabs platform", tag:"Shared by every app", cls:"plat",
+        today:["Organizations, workspaces and projects", "Five roles per workspace; guests from other organizations", "Sign-in per person, invitations and password resets", "A licence per app", "Change log and undo for each person", "Baselines and Compare with now", "Help, chapters A to C, with a live example", "Light and dark theme"],
+        next:[["build", "Help chapter D, mappings"], ["des", "Help for InfoCube, InfoDocumenter and InfoCatalog"], ["idea", "Sign-in with the client's SSO"], ["idea", "Production release for other organizations"]]},
+      {name:"InfoMapper", tag:"Model and map", cls:"mapper",
+        today:["Concepts, entities, attributes and relationships with roles", "Stereotypes, aliases, calculated attributes, foreign key copies", "Shared canvases with frames, notes and labels", "Source import and re-import with changes to resolve", "Mappings: direct copy, transformation, several inputs; the type check", "Draft, In review, Approved with four-eyes", "Requirements, rules and their coverage", "Model checks and Data Vault 2.0 mode", "Metadata conventions"],
+        next:[["des", "Import a model from YAML or JSON"], ["des", "A canvas in its own window"], ["idea", "Export as YAML and import again"], ["idea", "Attributes calculated across entities, for reports"], ["idea", "Foreign keys that follow their original"], ["idea", "Physical model: technical attributes, conventions, a generator"], ["idea", "XMI from Enterprise Architect"]]},
+      {name:"InfoCube", tag:"The dimensional model", cls:"cube",
+        today:["Facts and dimensions next to the logical model", "Dimensional mappings fed by logical attributes", "Grain, measures and keys; role-playing dimensions", "Slowly changing types and the unknown member", "The bus matrix"],
+        next:[["des", "Help chapter G"], ["idea", "Rows and tables generated as SQL or dbt"]]},
+      {name:"InfoDocumenter", tag:"Documents from the model", cls:"doc",
+        today:["Documents from presets; sections chosen and ordered", "Figures drawn from the canvases", "Data dictionary, source-to-target, requirements, traceability", "Print / PDF, and Markdown with Mermaid diagrams", "Documents from a baseline, with “Changes since”", "A sign-off package for the client"],
+        next:[["idea", "Generated versions of a document"], ["idea", "Word and HTML export"], ["idea", "A dbt channel"]]},
+      {name:"InfoCatalog", tag:"Find and describe", cls:"catalog",
+        today:["Search across workspaces, with facets", "Lineage to the ends, and impact", "The lineage table, with Markdown and CSV export", "Catalog entry: description, examples, owner, steward, tags", "Completeness and filters", "A details window for a second screen"],
+        next:[["idea", "Proposals and notes to the modeller"], ["idea", "Ask in plain language"], ["idea", "Live updates"]]}],
+    across: [
+      ["Your own AI agent", "InfoLabs as an MCP server: any agent reads the model, explains it and proposes changes for review. No keys kept by us."],
+      ["Working together, live", "Who else is on the canvas, and other people's changes as they happen; a load test first."],
+      ["Installed at the client", "A container with PostgreSQL and the client's sign-in."],
+      ["A public demo environment", "Demo data only, for showing InfoLabs and for trying AI agents."]],
+    asOf:"11 December 2026"
+  };
+  const ST_WORD = {live:"Live", build:"In build", des:"Designed", idea:"Idea"};
+  const dot = s => `<span class="pp-d pp-${s}" aria-hidden="true"></span>`;
+  const legend = () => `<div class="pp-leg" aria-label="Legend">${["live", "build", "des", "idea"].map(s => `<span>${dot(s)}${ST_WORD[s]}</span>`).join("")}</div>`;
+  function portfolio() {
+    const card = x => `<div class="pp-step pp-${x.k}"><span class="pp-lab">${esc(x.label)}</span><b>${esc(x.title)}</b><span>${esc(x.text)}</span></div>`;
+    const arr = w => `<div class="pp-arr" aria-hidden="true"><span>${w}</span><svg viewBox="0 0 40 12"><path d="M1 6h34M30 1.5 36 6l-6 4.5"/></svg></div>`;
+    return `<section class="pp" aria-labelledby="pp-h">
+      <div class="pp-head"><h2 id="pp-h">How InfoLabs fits together</h2><button class="pf-btn" data-pf="about">See everything InfoLabs does<span aria-hidden="true"> →</span></button></div>
+      <div class="pp-flow">${card(PORT.flow[0])}${arr("import")}${card(PORT.flow[1])}${arr("feeds")}${card(PORT.flow[2])}${arr("")}<div class="pp-outs">${PORT.outs.map(card).join("")}</div></div>
+      <div class="pp-plat"><span class="pp-lab">InfoLabs platform · under every app</span><div class="pp-chips">${PORT.platform.map(c => `<span>${esc(c)}</span>`).join("")}</div></div>
+      <div class="pp-head"><h2>What comes next</h2>${legend()}</div>
+      <div class="pp-next">${PORT.next.map(n => `<div class="pp-nc pp-nc-${n.st}"><span class="pp-st">${dot(n.st)}${ST_WORD[n.st]}</span><b>${esc(n.title)}</b><span>${esc(n.text)}</span></div>`).join("")}</div>
+    </section>`;
+  }
+  function about() {
+    const col = a => `<section class="pp-col pp-c-${a.cls}"><header><h2>${esc(a.name)}</h2><span>${esc(a.tag)}</span></header><div class="pp-cb">
+      <div class="pp-sec">Today</div>${a.today.map(t => `<div class="pp-it">${dot("live")}<span>${esc(t)}</span></div>`).join("")}
+      <div class="pp-sec">Next</div>${a.next.map(([s, t]) => `<div class="pp-it">${dot(s)}<span>${esc(t)} <span class="pp-w">· ${ST_WORD[s].toLowerCase()}</span></span></div>`).join("")}</div></section>`;
+    return bar("InfoLabs") + `<div class="pf-land pp-page">
+      <button class="pf-btn sm" data-pf="landing"><span aria-hidden="true">← </span>Start page</button>
+      <h1>What InfoLabs does today, and what comes next</h1>
+      <p class="lead">State on ${PORT.asOf}. “Today” is live and used on a real model; “next” is in build, designed or an idea in the backlog.</p>
+      ${legend()}
+      <div class="pp-cols">${PORT.apps.map(col).join("")}</div>
+      <section class="pp-across"><div class="pp-sec">Next across InfoLabs</div><div class="pp-ag">${PORT.across.map(([t, d]) => `<div><b>${dot("idea")}${esc(t)}</b><span>${esc(d)}</span></div>`).join("")}</div></section>
+    </div>`;
+  }
   function landing() {
     const o = org(), wss = ROOT.workspaces.filter(w => w.members.some(m => m.you)), n = myWs(o.id).length;
     const items = myWs(o.id).reduce((s, w) => s + indexWs(w).items.length, 0), h = new Date().getHours();
@@ -11536,11 +11725,11 @@ const PLAT = (() => {
           <p>Build the conceptual, logical and physical model in one place, and map it to the sources.</p>
           <ul><li>Entities, attributes, relationships and source tables on canvases</li><li>Source-to-target mappings with review and approval</li><li>Requirements, baselines and documentation</li></ul>
           <div class="ft"><span>${wss.length} workspaces you belong to · last: ${esc(curWs().name)}</span><button class="pf-btn pri" data-pf="mapper">Open InfoMapper</button></div></section>
-        <section class="pf-tile catalog"><div class="hd"><i>${CAT_IC}</i><div><h2>InfoCatalog<span class="pf-new">New</span></h2><div class="tag">Find and describe</div></div></div>
+        <section class="pf-tile catalog${(o.licences || []).includes("infocatalog") ? "" : " pf-off"}"><div class="hd"><i>${CAT_IC}</i><div><h2>InfoCatalog<span class="pf-new">New</span></h2><div class="tag">Find and describe</div></div></div>
           <p>Search everything the modellers have built, across ${esc(o.name)} or in one workspace, and see where each item comes from.</p>
           <ul><li>Entities, attributes, mappings, sources, requirements and classifications</li><li>From the source column to the attribute and the requirement</li><li>Descriptions, examples, notes and proposals to the modeller</li></ul>
-          <div class="ft"><span>${items} items in ${n} workspace${n === 1 ? "" : "s"} of ${esc(o.name)}</span><button class="pf-btn pri" data-pf="catalog">Open InfoCatalog</button></div></section>
-      </div></div>`;
+          <div class="ft">${(o.licences || []).includes("infocatalog") ? `<span>${items} items in ${n} workspace${n === 1 ? "" : "s"} of ${esc(o.name)}</span><button class="pf-btn" data-catlic title="Prototype only: stands in for ending the licence">Prototype: end licence</button><button class="pf-btn pri" data-pf="catalog">Open InfoCatalog</button>` : `<span>${esc(o.name)} has no InfoCatalog licence.</span><button class="pf-btn" data-catlic title="Prototype only: stands in for buying the licence">Prototype: grant licence</button><button class="pf-btn" disabled>Open InfoCatalog</button>`}</div></section>
+      </div>${portfolio()}</div>`;
   }
   function catalog() {
     const os = orgs(), all = myWs(org().id);
@@ -12426,7 +12615,7 @@ const PLAT = (() => {
     closePop();
     el.hidden = !st.view; document.body.classList.toggle("plat-on", !!st.view);
     if (!st.view) return;
-    el.innerHTML = st.view === "win" ? winView() : st.view === "signin" ? signin() : st.view === "landing" ? landing() : catalog();
+    el.innerHTML = st.view === "win" ? winView() : st.view === "signin" ? signin() : st.view === "landing" ? landing() : st.view === "about" ? about() : catalog();
     if (st.view === "win") { drawDet(); return; }
     if (st.view === "catalog") { if (st.tab === "lineage") drawLin(); else { drawList(); drawDet(); } }
     if (st.view === "signin") setTimeout(() => $("#pf-pw")?.focus(), 0);
@@ -12495,6 +12684,7 @@ const PLAT = (() => {
     if (b.dataset.pf === "signin") signIn();
     else if (b.dataset.pf === "signout") { signed = false; st.q = ""; st.sel = null; go("signin"); }
     else if (b.dataset.pf === "landing") go("landing");
+    else if (b.dataset.pf === "about") { go("about"); el.scrollTop = 0; }
     else if (b.dataset.pf === "catalog") go("catalog");
     else if (b.dataset.pf === "mapper") { go(null); rebuild(); applyT(); }
     else if (b.dataset.pfk !== undefined) { st.kind = st.kind === b.dataset.pfk && b.closest(".pf-kinds") ? "" : b.dataset.pfk; drawList(); }
@@ -12723,7 +12913,7 @@ const PLAT = (() => {
     if (birth) c.props.push({id:"prop_o1", ws:w.id, k:"attr", oid:birth.id, field:"owner", from:"Piotr Wiśniewski", to:"Anna Nowak", reason:"Anna answers for personal data in the CRM.", by:"Anna Nowak", at:"2026-11-25 15:10", status:"proposed"});
     if (r105) c.props.push({id:"prop_o2", ws:w.id, k:"req", oid:r105.id, field:"owner", from:r105.owner || "", to:"Piotr Wiśniewski", reason:"Piotr leads the encryption project.", by:"Anna Nowak", at:"2026-11-25 15:20", status:"proposed"});
   }
-  function boot() { if (/^#cvwin=/.test(location.hash)) { st.view = null; render(); return; } if (IS_WIN) { st.view = "win"; render(); try { window.opener && window.opener.postMessage({pf:"ready"}, "*"); } catch (e) {} document.title = "InfoCatalog details"; return; } if (!signed) st.view = "signin"; render(); }
+  function boot() { if (/^#(cvwin|exwin)=/.test(location.hash)) { st.view = null; render(); return; } if (IS_WIN) { st.view = "win"; render(); try { window.opener && window.opener.postMessage({pf:"ready"}, "*"); } catch (e) {} document.title = "InfoCatalog details"; return; } if (!signed) st.view = "signin"; render(); }
   return {boot, go, render, st, CAT, editorsDlg, orgAdmin, openProps, propsOf, canDecide, modelVal, propLabel, FIELD, decide, rejectDlg, editAcceptDlg, backBtn, mapperSection, propsTab, openCount, openInMapper};
 })();
 document.getElementById("tApps").addEventListener("click", () => PLAT.go("landing"));
@@ -12909,10 +13099,1504 @@ document.getElementById("tApps").addEventListener("click", () => PLAT.go("landin
     document.getElementById("tCvWin").addEventListener("click", () => openWin(V.dia)); }
 }
 
+
+/* =========================================================
+   Help and examples (round H1, 6 December 2026)
+   - the bike rental example model, added per organization as an editable workspace (H1.4)
+   - a help page per topic (H1.3 B), a "?" next to a term in the panel (A), "Open in example" (C)
+   - English only (H1.1); about 10 core topics (H1.5)
+   ========================================================= */
+function bikeModel() {
+  const concepts = [
+    {id:"conc_cust", name:"Customer", color:"#2F7DD1", description:"<p>People who rent bikes: their account and contact data.</p>"},
+    {id:"conc_rent", name:"Rental", color:"#0F8B8D", description:"<p>One ride: a customer takes a bike at one station and returns it at another.</p>"},
+    {id:"conc_fleet", name:"Fleet", color:"#C0437A", description:"<p>The bikes and their models, kept by the service team.</p>"},
+    {id:"conc_place", name:"Stations", color:"#5F8A2E", description:"<p>Where bikes are taken and returned.</p>"}
+  ];
+  const entities = [
+    {id:"lent_customer", conceptId:"conc_cust", name:"Customer", stereotype:"Object", description:"A person with an account in the booking app."},
+    {id:"lent_station", conceptId:"conc_place", name:"Station", stereotype:"Object", description:"A docking station where a rental starts or ends."},
+    {id:"lent_bikemodel", conceptId:"conc_fleet", name:"Bike Model", stereotype:"Dictionary", description:"A model of bike: classic or e-bike."},
+    {id:"lent_bike", conceptId:"conc_fleet", name:"Bike", stereotype:"Object", description:"One physical bike, known by its serial number."},
+    {id:"lent_rental", conceptId:"conc_rent", name:"Rental", stereotype:"Link", description:"One ride of one customer on one bike, from a start station to an end station."}
+  ];
+  const attributes = [];
+  const A = (ent, list) => list.forEach(([name, dataType, f = ""], i) => attributes.push({
+    id:"latr_" + ent.slice(5) + "_" + name, entityId:ent, name, dataType, isPrimaryKey:f.includes("PK"), isForeignKey:f.includes("FK"), isPII:f.includes("PII"),
+    isNullable:!f.includes("PK") && !f.includes("FK"), description:"", order:i}));
+  A("lent_customer", [["customer_id", "Integer", "PK"], ["customer_number", "String"], ["first_name", "String", "PII"], ["last_name", "String", "PII"], ["email", "String", "PII"], ["phone", "String", "PII"], ["created_at", "Date"]]);
+  A("lent_station", [["station_id", "Integer", "PK"], ["station_code", "String"], ["station_name", "String"], ["district", "String"]]);
+  A("lent_bikemodel", [["model_code", "String", "PK"], ["model_name", "String"], ["bike_type", "String"]]);
+  A("lent_bike", [["serial_number", "String", "PK"], ["model_code", "String", "FK"], ["purchase_date", "Date"]]);
+  A("lent_rental", [["rental_id", "Integer", "PK"], ["rental_number", "String"], ["customer_id", "Integer", "FK"], ["serial_number", "String", "FK"], ["start_station_id", "Integer", "FK"], ["end_station_id", "Integer", "FK"],
+    ["start_time", "Date"], ["end_time", "Date"], ["duration_min", "Integer"], ["price", "Decimal"], ["distance_km", "Decimal"], ["status", "String"]]);
+  const at = id => attributes.find(a => a.id === id);
+  at("latr_customer_email").description = "<p>The address the booking app sends receipts to. Personal data.</p>";
+  const cp = (copy, orig, ent) => Object.assign(at(copy), {copyOf:orig, copyLabel:ent + "." + at(orig).name});
+  cp("latr_bike_model_code", "latr_bikemodel_model_code", "Bike Model");
+  cp("latr_rental_customer_id", "latr_customer_customer_id", "Customer");
+  cp("latr_rental_serial_number", "latr_bike_serial_number", "Bike");
+  cp("latr_rental_start_station_id", "latr_station_station_id", "Station");
+  cp("latr_rental_end_station_id", "latr_station_station_id", "Station");
+  at("latr_rental_duration_min").calc = {rule:"DATEDIFF(minute, start_time, end_time)", from:["latr_rental_start_time", "latr_rental_end_time"]};
+  at("latr_rental_duration_min").description = "<p>How long the ride took, in whole minutes.</p>";
+
+  const sources = [];
+  const T = (id, system, database, schema, name, rowCount, cols) => sources.push({id, system, database, schema, name, objectType:"table", rowCount,
+    columns:cols.map(([n, t, f = ""]) => ({id:id + "__" + n, name:n, dataType:t, nullable:!f.includes("PK"), isPrimaryKey:f.includes("PK"), isForeignKey:f.includes("FK"),
+      tags:[f.includes("BK") && "BK", f.includes("PII") && "PII", f.includes("TECH") && "TECH"].filter(Boolean)}))});
+  T("src_customer", "BOOKING", "booking", "dbo", "CUSTOMER", 48210, [["CUST_ID", "int", "PK"], ["CUST_NO", "varchar(12)", "BK"], ["FIRST_NAME", "nvarchar(50)", "PII"], ["LAST_NAME", "nvarchar(50)", "PII"],
+    ["EMAIL", "varchar(120)", "PII"], ["PHONE", "varchar(20)", "PII"], ["REFERRED_BY", "int", "FK"], ["CREATED_BY", "varchar(30)", "TECH"], ["CREATED_AT", "datetime", "TECH"]]);
+  T("src_station", "BOOKING", "booking", "dbo", "STATION", 64, [["STATION_ID", "int", "PK"], ["STATION_CD", "varchar(6)", "BK"], ["STATION_NAME", "nvarchar(60)"], ["DISTRICT", "nvarchar(40)"]]);
+  T("src_rental", "BOOKING", "booking", "dbo", "RENTAL", 912400, [["RENTAL_ID", "bigint", "PK"], ["RENTAL_NO", "varchar(14)", "BK"], ["CUST_ID", "int", "FK"], ["BIKE_SERIAL", "varchar(16)"],
+    ["START_STATION_ID", "int", "FK"], ["END_STATION_ID", "int", "FK"], ["START_TS", "datetime"], ["END_TS", "datetime"], ["PRICE", "decimal(8,2)"], ["DISTANCE_M", "int"], ["STATUS_CD", "varchar(3)"]]);
+  T("src_code", "BOOKING", "booking", "dbo", "CODE", 140, [["CATEGORY", "varchar(30)", "PK"], ["CODE", "varchar(10)", "PK"], ["LABEL", "nvarchar(60)"]]);
+  T("src_bike", "FLEET", "FLEET.xlsx", "Sheets", "BIKE", 1180, [["SERIAL_NO", "varchar(16)", "PK BK"], ["MODEL_CODE", "varchar(8)"], ["PURCHASED", "date"]]);
+  T("src_bikemodel", "FLEET", "FLEET.xlsx", "Sheets", "BIKE_MODEL", 9, [["MODEL_CODE", "varchar(8)", "PK BK"], ["MODEL_NAME", "nvarchar(40)"], ["TYPE", "varchar(10)"]]);
+
+  const mappings = [];
+  const M = (id, src, col, ent, attr, status = "approved", kind = "direct", rule = "", note = "") =>
+    mappings.push({id:id || uid("conn"), columnId:src + "__" + col, attributeId:"latr_" + ent + "_" + attr, kind, rule, status, note});
+  M(0, "src_customer", "CUST_ID", "customer", "customer_id"); M(0, "src_customer", "CUST_NO", "customer", "customer_number");
+  M(0, "src_customer", "FIRST_NAME", "customer", "first_name"); M(0, "src_customer", "LAST_NAME", "customer", "last_name");
+  M("bmap_email", "src_customer", "EMAIL", "customer", "email"); M(0, "src_customer", "PHONE", "customer", "phone", "review");
+  M(0, "src_customer", "CREATED_AT", "customer", "created_at", "approved", "transform", "CAST(CREATED_AT AS date)");
+  M(0, "src_station", "STATION_ID", "station", "station_id"); M(0, "src_station", "STATION_CD", "station", "station_code");
+  M(0, "src_station", "STATION_NAME", "station", "station_name"); M(0, "src_station", "DISTRICT", "station", "district");
+  M(0, "src_bikemodel", "MODEL_CODE", "bikemodel", "model_code"); M(0, "src_bikemodel", "MODEL_NAME", "bikemodel", "model_name");
+  M(0, "src_bikemodel", "TYPE", "bikemodel", "bike_type", "approved", "transform", "CASE TYPE WHEN 'E' THEN 'E-bike' ELSE 'Classic' END");
+  M(0, "src_bike", "SERIAL_NO", "bike", "serial_number"); M(0, "src_bike", "MODEL_CODE", "bike", "model_code"); M(0, "src_bike", "PURCHASED", "bike", "purchase_date");
+  M(0, "src_rental", "RENTAL_ID", "rental", "rental_id"); M(0, "src_rental", "RENTAL_NO", "rental", "rental_number"); M(0, "src_rental", "CUST_ID", "rental", "customer_id");
+  M(0, "src_rental", "BIKE_SERIAL", "rental", "serial_number"); M(0, "src_rental", "START_STATION_ID", "rental", "start_station_id"); M(0, "src_rental", "END_STATION_ID", "rental", "end_station_id");
+  M(0, "src_rental", "START_TS", "rental", "start_time"); M(0, "src_rental", "END_TS", "rental", "end_time"); M(0, "src_rental", "PRICE", "rental", "price");
+  M(0, "src_rental", "DISTANCE_M", "rental", "distance_km", "approved", "transform", "DISTANCE_M / 1000.0");
+  M("bmap_status", "src_rental", "STATUS_CD", "rental", "status", "review", "transform", "The LABEL from CODE where CATEGORY = 'RENTAL_STATUS' and CODE = STATUS_CD",
+    "CODE holds every code list of the booking app; the category picks the right one.");
+
+  const R = (id, from, to, label, extra = {}) => ({id, from, to, label, fromMin:1, fromMax:1, toMin:0, toMax:"N", ...extra});
+  const relationships = [
+    R("brel_cust_rental", "lent_customer", "lent_rental", "rents"),
+    R("brel_bike_rental", "lent_bike", "lent_rental", "is ridden in"),
+    R("brel_start", "lent_station", "lent_rental", "starts", {fromRole:"Start station"}),
+    R("brel_end", "lent_station", "lent_rental", "ends", {fromRole:"End station"}),
+    R("brel_model_bike", "lent_bikemodel", "lent_bike", "classifies")
+  ];
+
+  /* InfoCube: Fact Rental and its dimensions */
+  const dims = [["dent_rental", "conc_rent", "Fact Rental", "One row per rental."], ["dent_customer", "conc_cust", "Dim Customer", "The customer as reports see it, with its history."],
+    ["dent_bike", "conc_fleet", "Dim Bike", "Each bike with its model's name and type."], ["dent_station", "conc_place", "Dim Station", "Stations; used twice by Fact Rental, as start and as end."],
+    ["dent_date", "conc_rent", "Dim Date", "Generated calendar, one row per day; used twice, as start and end date."]];
+  dims.forEach(([id, conceptId, name, description]) => entities.push({id, conceptId, name, stereotype:"Object", level:"dimensional", description}));
+  const D = (ent, list) => list.forEach(([name, dataType, f = ""], i) => attributes.push({id:"datr_" + ent.slice(5) + "_" + name, entityId:ent, name, dataType,
+    isPrimaryKey:f === "PK", isForeignKey:f === "FK", isPII:false, isNullable:!f, description:"", order:i}));
+  D("dent_rental", [["start_date_key", "Integer", "FK"], ["end_date_key", "Integer", "FK"], ["start_station_key", "Integer", "FK"], ["end_station_key", "Integer", "FK"],
+    ["customer_key", "Integer", "FK"], ["bike_key", "Integer", "FK"], ["rental_number", "String"], ["price", "Decimal"], ["duration_min", "Integer"], ["distance_km", "Decimal"], ["price_per_km", "Decimal"]]);
+  D("dent_customer", [["customer_key", "Integer", "PK"], ["customer_number", "String"], ["full_name", "String"], ["home_district", "String"]]);
+  D("dent_bike", [["bike_key", "Integer", "PK"], ["serial_number", "String"], ["model_name", "String"], ["bike_type", "String"]]);
+  D("dent_station", [["station_key", "Integer", "PK"], ["station_code", "String"], ["station_name", "String"], ["district", "String"]]);
+  D("dent_date", [["date_key", "Integer", "PK"], ["calendar_date", "Date"], ["year", "Integer"], ["month", "Integer"]]);
+  attributes.find(a => a.id === "datr_rental_price_per_km").calc = {rule:"price / NULLIF(distance_km, 0)", from:["datr_rental_price", "datr_rental_distance_km"]};
+  relationships.push(R("brel_dcust", "dent_customer", "dent_rental", "describes"), R("brel_dbike", "dent_bike", "dent_rental", "describes"),
+    R("brel_dstart", "dent_station", "dent_rental", "starts", {fromRole:"Start station"}), R("brel_dend", "dent_station", "dent_rental", "ends", {fromRole:"End station"}),
+    R("brel_ddstart", "dent_date", "dent_rental", "dates", {fromRole:"Start date"}), R("brel_ddend", "dent_date", "dent_rental", "dates", {fromRole:"End date"}));
+  const cube = {v2:true, v3:true, v4:true, v5:true, v6:true, kv:1,
+    ents:[{entityId:"dent_rental", role:"fact", type:"transaction", factless:false, base:null, grain:"One row per rental", scd:null},
+      {entityId:"dent_customer", role:"dimension", grain:"", scd:2, kind:"standard"}, {entityId:"dent_bike", role:"dimension", grain:"", scd:1, kind:"standard"},
+      {entityId:"dent_station", role:"dimension", grain:"", scd:1, kind:"standard"}, {entityId:"dent_date", role:"dimension", grain:"", scd:0, kind:"standard", unknown:false}],
+    measures:[{attributeId:"datr_rental_price", additivity:"additive", semiNote:""}, {attributeId:"datr_rental_duration_min", additivity:"additive", semiNote:""},
+      {attributeId:"datr_rental_distance_km", additivity:"additive", semiNote:""}, {attributeId:"datr_rental_price_per_km", additivity:"non", semiNote:""}],
+    keys:[["brel_dcust", "customer_key"], ["brel_dbike", "bike_key"], ["brel_dstart", "start_station_key"], ["brel_dend", "end_station_key"], ["brel_ddstart", "start_date_key"], ["brel_ddend", "end_date_key"]]
+      .map(([rel, a]) => ({id:"ckey_" + rel.slice(5), rel, attr:"datr_rental_" + a})),
+    uvals:[{attributeId:"datr_bike_bike_key", value:"-1"}, {attributeId:"datr_bike_serial_number", value:"Unknown"}, {attributeId:"datr_bike_model_name", value:"Unknown model"}],
+    maps:[]};
+  const C = (id, from, to, kind = "direct", rule = "", extra = {}) => cube.maps.push({id:id || uid("cmap"), from:[].concat(from), to, kind, rule, status:"approved", note:"", ...extra});
+  C(0, "latr_customer_customer_number", "datr_customer_customer_number");
+  C("bcmap_fullname", ["latr_customer_first_name", "latr_customer_last_name"], "datr_customer_full_name", "transform", "first_name + ' ' + last_name");
+  C(0, "latr_bike_serial_number", "datr_bike_serial_number");
+  C(0, "latr_bikemodel_model_name", "datr_bike_model_name", "lookup", "", {via:"brel_model_bike", unknown:"Unknown model"});
+  C(0, "latr_bikemodel_bike_type", "datr_bike_bike_type", "lookup", "", {via:"brel_model_bike", unknown:"Unknown"});
+  ["station_code", "station_name", "district"].forEach(n => C(0, "latr_station_" + n, "datr_station_" + n));
+  C(0, "latr_rental_rental_number", "datr_rental_rental_number"); C(0, "latr_rental_price", "datr_rental_price");
+  C(0, "latr_rental_duration_min", "datr_rental_duration_min"); C(0, "latr_rental_distance_km", "datr_rental_distance_km");
+  C(0, "latr_rental_start_time", "datr_rental_start_date_key", "transform", "CONVERT(int, FORMAT(start_time, 'yyyyMMdd'))");
+  C(0, "latr_rental_end_time", "datr_rental_end_date_key", "transform", "CONVERT(int, FORMAT(end_time, 'yyyyMMdd'))");
+  C(0, "latr_rental_customer_id", "datr_rental_customer_key", "transform", "Look up customer_key in Dim Customer by customer_id, the version valid at start_time");
+  C(0, "latr_rental_serial_number", "datr_rental_bike_key", "transform", "Look up bike_key in Dim Bike by serial_number; -1 when not found");
+  C(0, "latr_rental_start_station_id", "datr_rental_start_station_key", "transform", "Look up station_key in Dim Station by start_station_id");
+  C(0, "latr_rental_end_station_id", "datr_rental_end_station_key", "transform", "Look up station_key in Dim Station by end_station_id");
+
+  /* canvases: an overview, then one per help topic with only the cards the topic needs */
+  const L = o => Object.fromEntries(Object.entries(o).map(([id, [x, y]]) => [id, {x, y, f:"all", c:false}]));
+  const dia = (id, name, ent, src = {}) => ({id, name, ent:L(ent), src:L(src), frames:[], notes:[], reqs:{}});
+  const diagrams = [
+    dia("bdia_overview", "Overview: logical model", {lent_bikemodel:[40, 40], lent_bike:[420, 40], lent_rental:[800, 40], lent_customer:[1180, 40], lent_station:[1560, 40]}),
+    dia("bdia_direct", "Topic: Direct copy", {lent_customer:[440, 40]}, {src_customer:[40, 40]}),
+    dia("bdia_transform", "Topic: Transformation", {lent_rental:[800, 40]}, {src_code:[40, 40], src_rental:[420, 40]}),
+    dia("bdia_inputs", "Topic: Several inputs", {lent_customer:[40, 40], dent_customer:[440, 40]}),
+    dia("bdia_calc", "Topic: Calculated attribute", {lent_rental:[440, 40], dent_rental:[840, 40]}, {src_rental:[40, 40]}),
+    dia("bdia_keys", "Topic: Keys and copies", {lent_bikemodel:[420, 40], lent_bike:[800, 40], lent_rental:[1180, 40]}, {src_bikemodel:[40, 40]}),
+    dia("bdia_fact", "Topic: Fact and grain", {lent_rental:[40, 40], dent_rental:[420, 40], dent_customer:[800, 40], dent_bike:[1180, 40]}),
+    dia("bdia_measures", "Topic: Measures", {dent_rental:[440, 40], lent_rental:[40, 40]}),
+    dia("bdia_scd", "Topic: History (SCD)", {lent_customer:[40, 40], dent_customer:[440, 40], dent_rental:[840, 40]}),
+    dia("bdia_roles", "Topic: Role-playing dimensions", {dent_station:[40, 40], dent_rental:[420, 40], dent_date:[800, 40]}),
+    dia("bdia_unknown", "Topic: Unknown member", {lent_bikemodel:[40, 40], lent_bike:[420, 40], dent_bike:[800, 40], dent_rental:[1180, 40]})
+  ];
+  diagrams[0].reqs = {breq_dq:{x:1560, y:300}};
+  const projects = [
+    {id:"bprj_a", name:"Learn: A Getting started", desc:"The small core: two sources, five entities and the Rental star.", canvasIds:["bdia_overview"], pinned:[]},
+    {id:"bprj_c", name:"Learn: C The logical model", desc:"Keys, foreign key copies and calculated attributes.", canvasIds:["bdia_keys", "bdia_calc"], pinned:[]},
+    {id:"bprj_d", name:"Learn: D Mappings", desc:"Direct copies, transformations and several inputs.", canvasIds:["bdia_direct", "bdia_transform", "bdia_inputs"], pinned:[]},
+    {id:"bprj_g", name:"Learn: G InfoCube", desc:"The Rental star: grain, measures, history, roles and the unknown member.", canvasIds:["bdia_fact", "bdia_measures", "bdia_scd", "bdia_roles", "bdia_unknown"], pinned:[]}
+  ];
+  const requirements = [
+    {id:"breq_need", key:"BR-1", kind:"need", name:"Revenue per station per month", desc:"Operations want revenue per start station per calendar month, to decide where to add bikes.", status:"agreed", priority:"must", owner:"Operations team", ref:""},
+    {id:"breq_data", key:"BR-2", kind:"data", parent:"breq_need", name:"Price, start station and start time for every rental", desc:"Every rental has its price, its start station and its start time.", status:"agreed", priority:"must", owner:"Operations team", ref:""},
+    {id:"breq_dq", key:"BR-3", kind:"dq", name:"Customer email has a valid format", desc:"An email has one @ and a dot in the domain.", expr:"email LIKE '%_@_%._%'", severity:"warn", status:"agreed", priority:"should", owner:"Data steward", ref:""}
+  ];
+  const reqLinks = [{reqId:"breq_need", t:"entity", id:"lent_rental"},
+    ...["price", "start_station_id", "start_time"].map(n => ({reqId:"breq_data", t:"attr", id:"latr_rental_" + n})), {reqId:"breq_dq", t:"attr", id:"latr_customer_email"}];
+  const srcRelations = [
+    {id:"bsr_rent_cust", name:"FK_RENTAL_CUSTOMER", fromTableId:"src_rental", fromCols:["src_rental__CUST_ID"], toTableId:"src_customer", toCols:["src_customer__CUST_ID"], kind:"declared", missingSince:null},
+    {id:"bsr_rent_start", name:"FK_RENTAL_START_STATION", fromTableId:"src_rental", fromCols:["src_rental__START_STATION_ID"], toTableId:"src_station", toCols:["src_station__STATION_ID"], kind:"declared", missingSince:null}];
+  return {version:2, concepts, entities, attributes, sources, mappings, relationships, diagrams, labels:[], labelLinks:[], projects, requirements, reqLinks, srcRelations, cube, checksV1:true};
+}
+
+const HELP = (() => {
+  /* the first slice's ten topics (H1.5); "sel" is the object "Open in example" selects, "cube" marks InfoCube's topics */
+  const TOPICS = [
+    {id:"a_orgs", kind:"guide", group:"A. Getting started", title:"Organizations and workspaces", short:"An organization holds workspaces; a workspace holds one model with its people, settings and baselines.",
+     problem:"Several clients or programmes need their own models, people and rules, without seeing each other's.",
+     how:["Switch organization and workspace in the top bar: the first two names, each with its menu.", "A workspace's home has its tabs: Overview, Baselines, People, Metadata conventions, Settings and, with InfoDocumenter on, Documentation.", "Roles are given per workspace: Owner, Admin, Modeler, Reviewer, Reader."],
+     example:"The example is a workspace of its own, Example – Bike rental, in an organization called Example. You are its Reader, so you can look at everything and change nothing."},
+    {id:"a_projects", kind:"guide", group:"A. Getting started", title:"Projects and canvases", short:"A workspace has one model; projects group canvases, and every canvas shows a part of that one model.",
+     problem:"One model serves many audiences and questions. Each needs to see only its part, without copies that drift apart.",
+     how:["Switch project with the third name in the top bar; its menu also opens the project home or creates a project.", "A canvas shows cards of the model. The same entity can be on many canvases and is still one entity: a change shows everywhere.", "Only what this project uses, in the object browser, narrows the list to the project's canvases."],
+     example:"The example's projects are the help's chapters: Learn: A Getting started holds the overview, Learn: G InfoCube one canvas per InfoCube topic."},
+    {id:"a_panels", kind:"guide", group:"A. Getting started", title:"The panels and the object browser", short:"Left, the object browser by Model, Sources, Requirements and Cube; right, the details of what is selected; at the bottom, the model's figures.",
+     problem:"A model with hundreds of objects needs one place to find them and one place to read and change them.",
+     how:["Search names and fields at the top of the object browser; Only on this canvas narrows the list further.", "A filled dot means the object is on this canvas, a ring that it is on another one. Drag it onto the canvas, or click to add it.", "Select anything to see its details on the right. With nothing selected, the right panel shows the canvas's mapping coverage and model checks."],
+     example:"In the example the object browser shows four concepts (Customer, Rental, Fleet, Stations) with their five entities."},
+    {id:"a_nav", kind:"guide", group:"A. Getting started", title:"Search, Back and Forward", short:"Find an object by its name or a field; step back and forward through where you have been.",
+     problem:"Following a mapping or a relationship takes you far from where you started, and you want to get back.",
+     how:["Type in Search names and fields; the list keeps the matches under their concepts.", "Back (Alt ←) and Forward (Alt →), at the left of the bar above the canvas, step through where you have been.", "Each window has its own Back and Forward: the example's window does not change your work's."],
+     example:"In the example, type email: the Model tab finds Customer with its attribute email, the Sources tab the table CUSTOMER with its column EMAIL."},
+    {id:"a_show", kind:"guide", group:"A. Getting started", title:"Show on canvas and model checks", short:"Bring any object onto a canvas, selected and centred; see what in the model needs attention.",
+     problem:"A panel or a list names an object, but you need to see it in its context; and gaps in a large model are easy to miss.",
+     how:["Show on canvas, in a panel, opens a canvas where the object is, selects it and centres it.", "Model checks, in the right panel when nothing is selected, lists what needs attention for the cards on this canvas; click one to select it.", "A check is a hint: you decide whether it is a gap to close or a choice to keep."],
+     example:"The example's overview has one model check on purpose: Rental.duration_min feeds Fact Rental, and one of its inputs is not covered."},
+    {id:"a_help", kind:"guide", group:"A. Getting started", title:"Help, the \"?\" and the example", short:"A \"?\" explains a term or a module; its page shows the example; Open in example opens it in a window of its own.",
+     problem:"A term or a module is unfamiliar, and a definition alone does not show how it is used.",
+     how:["Click a ? next to a label or a module for a short definition; See example opens its help page.", "Help in the top bar, or Help and examples in the workspace menu, opens the pages by chapter.", "Open in example opens the example in a new window, read-only and the same for everyone. Your work stays as it is."],
+     example:"The example window opens on the overview in Learn: A Getting started, or on the topic's own canvas."},
+    {id:"direct", group:"D. Mappings", title:"Direct copy", short:"The source column's value goes to the attribute as it is: no rule, no change of meaning.",
+     dia:"bdia_direct", sel:{t:"map", id:"bmap_email"},
+     problem:"Most attributes take a column's value unchanged. You want to say so without writing a rule nobody needs.",
+     how:["Drag the column onto the attribute's row, or pick the column in the attribute's panel under Add a source column.", "In the mapping's panel, How the value is carried stays at Direct copy.", "Set the status when it is checked: Draft, In review, Approved."],
+     example:"CUSTOMER.EMAIL feeds Customer.email as it is. The type check compares varchar(120) with String.",
+     mistakes:["A direct copy that changes the type (a datetime into a Date) or the unit: make it a Transformation and write the rule.", "Two direct copies into one attribute without a note on which wins."]},
+    {id:"transform", group:"D. Mappings", title:"Transformation", short:"The value is computed or decoded on the way: the mapping carries a rule in words or SQL.",
+     dia:"bdia_transform", sel:{t:"map", id:"bmap_status"},
+     problem:"A code needs decoding, a unit needs converting, or a value needs cleaning. The rule must be written where the mapping is.",
+     how:["Open the mapping and switch How the value is carried to Transformation.", "Write the rule in Transformation rule: plain words are fine; SQL when it helps the developer.", "Keep it In review until the rule is agreed with the source's owner."],
+     example:"RENTAL.STATUS_CD becomes Rental.status: the LABEL from the generic CODE table, filtered on CATEGORY = 'RENTAL_STATUS'. DISTANCE_M becomes distance_km by dividing by 1000.",
+     mistakes:["A rule that names a database dialect when the model should stay platform-neutral.", "Forgetting the filter on a generic code table: every category's codes would match."]},
+    {id:"inputs", group:"D. Mappings", title:"Several inputs", cube:true, short:"A dimensional attribute read from more than one logical attribute: a Transformation with all its inputs listed.",
+     dia:"bdia_inputs", sel:{t:"cmap", id:"bcmap_fullname"},
+     problem:"A dimension's attribute is built from several attributes of the logical model, and every one of them must be known, or impact analysis misses some.",
+     how:["Open the dimensional mapping. Reads from the logical model lists its inputs.", "Use Add a logical attribute for each further input. An input you add is part of the mapping at once.", "Write the rule in Transformation rule; a direct copy takes one input only."],
+     example:"Dim Customer.full_name reads Customer.first_name and Customer.last_name: first_name + ' ' + last_name.",
+     mistakes:["Naming the second input only in the rule's text: lineage then shows one input.", "Choosing Direct copy with two inputs: it is a Transformation."]},
+    {id:"calc", group:"C. The logical model", title:"Calculated attribute", short:"An attribute computed from other attributes of the same entity, not mapped from a source.",
+     dia:"bdia_calc", sel:{t:"attr", id:"latr_rental_duration_min"},
+     problem:"Some values exist in no source column: they follow from other attributes. Mapping them from a source would hide where they come from.",
+     how:["Open the attribute and choose Calculate from attributes… under Calculated from.", "Pick its inputs from the same entity, then write the rule.", "The panel says whether every input is mapped; a calculated input counts through its own inputs."],
+     example:"Rental.duration_min is DATEDIFF(minute, start_time, end_time); both inputs are mapped from RENTAL. In Fact Rental, price_per_km is calculated from price and distance_km.",
+     mistakes:["Mapping a calculated attribute from a source as well: keep one way to get its value.", "Inputs from another entity: bring them over with a relationship and a foreign key first."]},
+    {id:"keys", group:"C. The logical model", title:"Keys and foreign key copies", short:"Primary key, foreign key and business key, and how a foreign key follows the attribute it copies.",
+     dia:"bdia_keys", sel:{t:"attr", id:"latr_bike_model_code"},
+     problem:"An entity needs a key, and a reference to another entity needs a foreign key that stays the same type and name as the key it points to.",
+     how:["Mark the identifying attribute Primary key in Flags.", "A foreign key is a copy of the other entity's key: Copy of shows its original, and the copy follows the original's type.", "Stop following makes the copy independent, for example when the copy is deliberately a different type.", "Business keys come from the source: the BK tag on a column, as on BIKE_MODEL.MODEL_CODE."],
+     example:"Bike.model_code is a copy of Bike Model.model_code. Rental has five copies: customer_id, serial_number and two of station_id, one per role.",
+     mistakes:["Typing a foreign key by hand instead of copying it: it drifts from the original's type.", "Treating a database's surrogate id as the business key."]},
+    {id:"fact", group:"G. InfoCube", title:"Fact type and grain", cube:true, short:"What one row of the fact means, and whether it records an event, a period or a process.",
+     dia:"bdia_fact", sel:{t:"entity", id:"dent_rental"},
+     problem:"Without a stated grain, measures get summed twice and dimensions get attached at the wrong level.",
+     how:["Open the fact and choose its Fact type: Transaction, Periodic or Accumulating.", "Write the Grain as one row per …, in business words.", "The fact's Hints list what is still missing: a key, a measure, a grain."],
+     example:"Fact Rental is a transaction fact; its grain is one row per rental.",
+     mistakes:["A grain written as a key list (rental_id) instead of a meaning.", "Mixing grains: a monthly total stored next to single rentals."]},
+    {id:"measures", group:"G. InfoCube", title:"Measures and additivity", cube:true, short:"Which numbers may be summed, and across which dimensions.",
+     dia:"bdia_measures", sel:{t:"attr", id:"datr_rental_price"},
+     problem:"Reports sum whatever they can. A ratio or a balance summed over time gives a wrong number that looks right.",
+     how:["Open a numeric attribute of the fact and turn on Measure.", "Choose Additivity: Additive, Semi-additive (say across what) or Non-additive.", "A ratio is better calculated from additive measures than stored and summed."],
+     example:"price, duration_min and distance_km are additive. price_per_km is non-additive: it is calculated from price and distance_km.",
+     mistakes:["Marking a foreign key as a measure.", "A semi-additive balance without saying it must not be summed over dates."]},
+    {id:"scd", group:"G. InfoCube", title:"A dimension's history (SCD)", cube:true, short:"What happens to a dimension's row when the source value changes: keep, overwrite or add a version.",
+     dia:"bdia_scd", sel:{t:"entity", id:"dent_customer"},
+     problem:"When a customer moves, last year's rentals should still count for the district they lived in then, or not. The model has to say which.",
+     how:["Open the dimension and choose History: 0 keep, 1 overwrite, 2 history, or Snapshot.", "Technical columns (valid from, valid to, current) are physical and not modelled.", "A fact's key lookup then takes the version valid at the fact's date."],
+     example:"Dim Customer keeps history (SCD 2): home_district changes add a version. Dim Station overwrites (SCD 1). Dim Date never changes (SCD 0).",
+     mistakes:["SCD 2 everywhere 'to be safe': it multiplies rows and confuses counts.", "Looking up the current version when the history matters."]},
+    {id:"roles", group:"G. InfoCube", title:"Role-playing dimensions", cube:true, short:"One dimension used twice or more by the same fact, each time in a named role.",
+     dia:"bdia_roles", sel:{t:"rel", id:"brel_dstart"},
+     problem:"A rental starts at one station and ends at another, on a start date and an end date. Copying the dimension for each role duplicates it.",
+     how:["Draw one relationship per role between the dimension and the fact.", "Give each relationship a role (Role of Dim Station: Start station, End station).", "Pick the fact's key for each relationship: start_station_key, end_station_key."],
+     example:"Fact Rental uses Dim Station as Start station and End station, and Dim Date as Start date and End date.",
+     mistakes:["Two relationships without roles: the fact's keys cannot tell them apart.", "A copy of the dimension per role (Dim Start Station, Dim End Station)."]},
+    {id:"unknown", group:"G. InfoCube", title:"Unknown member", cube:true, short:"A dimension row for fact rows whose key is empty or not found, so they are not lost.",
+     dia:"bdia_unknown", sel:{t:"entity", id:"dent_bike"},
+     problem:"A rental whose bike serial number is not in the fleet file would vanish from reports joined to Dim Bike.",
+     how:["Open the dimension: Unknown member is on by default.", "Type the unknown row's values; an empty field takes the default shown.", "A lookup's If not found value should match the unknown member's text."],
+     example:"Dim Bike's unknown member has bike_key -1, serial_number 'Unknown' and model_name 'Unknown model', the same text as the model name lookup's fallback. Dim Date has none: every rental has dates.",
+     mistakes:["A key value for the unknown member that a real row can also have.", "Different texts for 'unknown' in the dimension and in its lookups."]},
+    {id:"m_infocube", kind:"module", group:"G. InfoCube", title:"InfoCube", short:"Dimensional modelling on top of the logical model: facts, dimensions and mappings from logical attributes.",
+     problem:"Reports and a data warehouse need a star: facts with a grain and measures, dimensions with their history. InfoCube designs it from the logical model, so every dimensional attribute knows where it comes from.",
+     how:["An organization's owner or admin turns it on in the workspace's Settings, under InfoCube. It needs the organization's licence.", "Create a dimension or a fact from an entity, or from scratch, then map its attributes from the logical model.", "The topics of chapter G cover each part."],
+     example:"The example's Rental star: Fact Rental with Dim Customer, Dim Bike, Dim Station and Dim Date. Every organization sees it here, licence or not."},
+    {id:"m_infodoc", kind:"module", group:"H. InfoDocumenter", title:"InfoDocumenter", short:"Documents generated from the model: data dictionary, mappings, diagrams, requirements.",
+     problem:"The model has to reach people who will never open it: the business, the developers, an auditor. Copying it into a document by hand goes stale the day after.",
+     how:["An organization's owner or admin turns it on in the workspace's Settings, under InfoDocumenter. It needs the organization's licence.", "Create a document from a preset, choose its sections and figures, then print it, save a PDF or export Markdown.", "A document made from a baseline shows the model as it was signed off."],
+     example:"The example's three documents (a data dictionary, a source-to-target, a sign-off) come with chapter H."},
+    {id:"m_infocatalog", kind:"module", group:"J. InfoCatalog", title:"InfoCatalog", short:"A second app on the same repository: people who use the data find, read and describe what the modellers built.",
+     problem:"Analysts and business users need to know what a term means, who answers for it and where its data comes from, without opening the model.",
+     how:["Open it from the InfoCatalog tile on the apps' page. It needs the organization's licence.", "Search across the organization or one workspace; filter by kind, classification, tag or owner.", "Open an item for its definition, lineage, catalog entry and notes; send a proposal to the modeller."],
+     example:"The example's catalog entries (Customer, Rental, Station; owner Operations team) come with chapter J."},
+    {id:"m_foureyes", kind:"module", group:"D. Mappings", title:"Four-eyes approval", short:"The author of a change to a mapping or a requirement cannot approve it: someone else must.",
+     problem:"An approved mapping is what the developers build. When its author also approves it, nobody has checked it.",
+     how:["An owner or admin ticks Four-eyes approval in the workspace's Settings, under Process.", "Then Approved needs a second person; every approval is logged either way (AD-06)."],
+     example:"Four-eyes is on in the example: its mappings are approved by Sam Reviewer, not by their author."},
+    {id:"m_dv2", kind:"module", group:"L. A Data Vault 2.0 reading", title:"Data Vault 2.0 mode", short:"Hints for a Data Vault reading of the model: hubs from business keys, links, satellites by source. Nothing is generated or enforced.",
+     problem:"A Data Vault team reads the same logical model differently. The hints show that reading without changing the model.",
+     how:["Tick Data Vault 2.0 mode in the workspace's Settings, under Methodology.", "Entity panels then show the hub, link and satellite hints."],
+     example:"The example's Data Vault classifications on BOOKING and FLEET come with chapter L."},
+    {id:"m_baselines", kind:"module", group:"I. Baselines", title:"Baselines", short:"A frozen copy of the model at a moment, such as a sign-off, to compare with now and to document.",
+     problem:"After a sign-off the model keeps changing. You need to say what was agreed and what has changed since.",
+     how:["Open the workspace's Baselines tab and create a baseline with a name, e.g. Stage 1 sign-off.", "Compare it with now, or with another baseline: old and new values side by side.", "With InfoDocumenter, make a document from a baseline or of the changes since it."],
+     example:"The example's baseline Stage 1 sign-off comes with chapter I."}
+  ];
+  const T = Object.fromEntries(TOPICS.map(t => [t.id, t]));
+  /* the topics still to come, greyed out with the help slice that brings them (round H5, option 2) */
+  const SOON = {"B. Sources": ["Help 2", ["Source systems and tables", "Importing sources", "Re-import and changes to resolve", "Missing, back, retired and not needed", "Relationships between source tables", "Classifications", "Notes on tables and columns", "The Data Vault reading of a table"]], "C. The logical model": ["Help 2", ["Concepts and colours", "Entities and stereotypes", "Attributes and data types", "Copy and paste an attribute", "Aliases", "Relationships and cardinality", "Relationship roles", "A relationship to itself", "A Context entity", "An Informative entity (a report)", "Metadata conventions"]], "D. Mappings": ["Help 2", ["A combined mapping at the logical level", "Statuses", "The type check", "An approved mapping sent back to review", "Notes on a mapping"]], "E. Requirements": ["Help 4", ["Kinds of requirements", "Breaking a need down", "Linking to elements", "Coverage and its reasons", "Requirement cards and traces", "Focus on a requirement"]], "F. The canvas and the working layer": ["Help 4", ["Frames", "Notes", "Labels and pins", "Live canvases and the working context", "Focus and the layers", "The Changes view", "Names or aliases on a canvas", "IE and UML notation", "The page outline and a canvas in a new window"]], "G. InfoCube": ["Help 3", ["Lookups", "Dimensional mappings and \"fed\"", "A calculated measure", "Outriggers", "Junk dimension", "Periodic snapshot fact", "Accumulating snapshot fact", "Factless fact", "Aggregate fact", "The bus matrix", "Create a dimension from an entity"]], "H. InfoDocumenter": ["Help 4", ["Documents and presets", "Sections", "Figures", "The document's language", "Print and PDF", "Markdown export", "Documents from a baseline"]], "I. Baselines": ["Help 4", ["Creating a baseline", "Compare with now"]], "J. InfoCatalog": ["Help 5", ["The catalog entry", "Search and filters", "Dependencies and lineage", "The lineage table and its export", "Owner, steward and editors", "Completeness", "Proposals from InfoCatalog to InfoMapper", "A concept's definition"]], "K. People, roles and settings": ["Help 5", ["Roles", "Guests from another organization", "Archiving a workspace", "Settings", "Theme", "Organization access"]], "L. A Data Vault 2.0 reading": ["Help 5", ["Business keys and hubs from the logical model", "Link candidates and satellites by source"]]};
+  /* where a "?" goes: a label or a heading of a panel, by its text */
+  const TERMS = [[/^How the value is carried$/, ["direct", "transform"]], [/^Reads from the logical model$/, ["inputs"]], [/^Calculated from$/, ["calc"]],
+    [/^Flags$/, ["keys"]], [/^Copy of$/, ["keys"]], [/^Fact type$/, ["fact"]], [/^Grain$/, ["fact"]], [/^Measure$/, ["measures"]], [/^Additivity$/, ["measures"]],
+    [/^History$/, ["scd"]], [/^Role of /, ["roles"]], [/^Unknown member$/, ["unknown"]]];
+  const QI = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M6.3 6.2a1.8 1.8 0 113 1.4c-.7.5-1.3.9-1.3 1.8M8 11.3v.2"/></svg>`;
+  const H = {topic:null, pop:null};
+  /* iteration 13 (round H5, 8 December 2026): one example, the same for everyone, read-only, in a place of its own (H5.1, H5.5).
+     It is built from the seed in every window that shows it and never saved (H5.4); "Open in example" opens it in a new window (H5.2). */
+  const EXW = location.hash.match(/^#exwin=([\w-]+)$/), EX_ORG = "org_example", EX_WS = "ws_example";
+  let EXM0 = null; const EXM = () => EXM0 || (EXM0 = bikeModel());
+  /* figures come from the example's seed by InfoDocumenter's figure engine (D-82, H5.4) */
+  const FIG = {};
+  function figure(t) {
+    if (FIG[t.dia]) return FIG[t.dia];
+    try { return FIG[t.dia] = DOC.helpFigure(EXM(), t.dia); } catch (e) { console.warn("help figure", e); return `<p class="hmuted">The figure could not be drawn.</p>`; }
+  }
+  function openBtn(t) {
+    const where = t.kind === "module" || t.kind === "guide" ? "on its overview" : `on the canvas ${esc(EXM().diagrams.find(d => d.id === t.dia)?.name || "")}, with ${esc(selName(t))} selected`;
+    return `<button class="btn primary" data-hopen="${t.id}">Open in example</button><p class="hnote">Opens <b>Example – Bike rental</b> in a new window ${where}. The example is the same for everyone and read-only; your work here stays as it is.</p>`;
+  }
+  function selName(t) {
+    const m = EXM(), s = t.sel; if (!s) return "";
+    const A = id => { const a = m.attributes.find(x => x.id === id); return a ? m.entities.find(e => e.id === a.entityId)?.name + "." + a.name : "(not in the example)"; };
+    if (s.t === "entity") return m.entities.find(e => e.id === s.id)?.name || "(not in the example)";
+    if (s.t === "attr") return A(s.id);
+    if (s.t === "map") { const x = m.mappings.find(y => y.id === s.id); if (!x) return "(not in the example)"; const [tb, c] = x.columnId.split("__"); return `${m.sources.find(y => y.id === tb)?.name}.${c} → ${A(x.attributeId)}`; }
+    if (s.t === "cmap") { const x = m.cube?.maps.find(y => y.id === s.id); return x ? "the mapping into " + A(x.to) : "(not in the example)"; }
+    if (s.t === "rel") { const r = m.relationships.find(y => y.id === s.id); return r ? `the relationship ${r.fromRole || r.label}` : "(not in the example)"; }
+    return "";
+  }
+  function page(id) {
+    const t = T[id] || TOPICS[0], groups = [...new Set([...TOPICS.map(x => x.group), ...Object.keys(SOON)])].sort();
+    const soon = g => SOON[g] ? SOON[g][1].map(x => `<button class="hnav hsoon" disabled title="Comes with ${SOON[g][0]}">${esc(x)} <span class="hsoontag">${SOON[g][0]}</span></button>`).join("") : "";
+    const nav = groups.map(g => `<div class="hgrp">${g}</div>${TOPICS.filter(x => x.group === g).map(x => `<button class="hnav" data-htopic="${x.id}" aria-current="${x.id === t.id}">${esc(x.title)}${x.cube ? ' <span class="hcube">InfoCube</span>' : ""}</button>`).join("")}${soon(g)}`).join("");
+    const exBox = `<div class="hex">The example opens in its own window: one model, the same for everyone, read-only. <button class="btn sm" data-hopen="overview">Open the example</button></div>`;
+    return `<div class="hbar"><button class="btn sm" data-hclose>← Back to work</button><b>Help</b><span class="hmuted">${esc(t.group)} · ${esc(t.title)}</span><span style="flex:1"></span><button class="ib" data-hclose aria-label="Close help">✕</button></div>
+<div class="hbody"><nav class="hside">${nav}${exBox}</nav><article class="hart">
+<div class="hkick">${esc(t.group)}${t.kind === "module" ? " · Module or feature" : t.kind === "guide" ? "" : t.cube && t.group !== "G. InfoCube" ? " · InfoCube" : ""}</div><h1>${esc(t.title)}</h1><p class="hlead">${esc(t.short)}</p>
+<h2>${t.kind === "module" ? "What it is for" : t.kind === "guide" ? "Why it matters" : "The problem"}</h2><p>${esc(t.problem)}</p>
+<h2>${t.kind === "module" || t.kind === "guide" ? "How to use it" : "How to do it in InfoMapper"}</h2><ol>${t.how.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+<h2>In the example</h2><p>${esc(t.example)}</p>${t.kind === "module" || t.kind === "guide" ? "" : `<div class="hfig">${figure(t)}</div>`}<div class="hopen">${openBtn(t)}</div>
+${t.mistakes?.length ? `<h2>Common mistakes</h2><ul>${t.mistakes.map(s => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
+</article></div>`;
+  }
+  function open(id) {
+    closePop(); H.topic = id || H.topic || TOPICS[0].id;
+    let el = $("#helppage"); if (!el) { el = document.createElement("div"); el.id = "helppage"; document.body.appendChild(el); }
+    el.hidden = false; el.innerHTML = page(H.topic); el.scrollTop = 0; const ha = el.querySelector(".hart"); if (ha) { ha.tabIndex = -1; ha.focus({preventScroll:true}); }
+  }
+  function close() { const el = $("#helppage"); if (el) el.hidden = true; H.topic = null; }
+  /* "Open in example": a new window on the example (H5.2); in that window, the topic's canvas with its object selected and centred (slice 47) */
+  function openIn(id) {
+    if (EXW) { close(); showTopic(id); return; }
+    let w = null; try { w = window.open(location.href.split("#")[0] + "#exwin=" + id, "infomapper-example", "popup=yes,width=1400,height=900"); } catch (e) {}
+    if (!w) { toast("The browser blocked the new window. Allow pop-ups for this page, then try again."); return; }
+    try { w.focus(); } catch (e) {}
+    toast("The example opened in its own window. Your work here stays as it is.");
+  }
+  function showTopic(id) {
+    const t = T[id], plain = !t || t.kind === "module" || t.kind === "guide", diaId = plain ? "bdia_overview" : t.dia;
+    if (V.ws !== EX_WS) enterWorkspace(EX_WS);
+    const d = S.diagrams.find(x => x.id === diaId) || S.diagrams[0];
+    const p = S.projects.find(x => x.canvasIds.includes(d.id)); if (p) V.project = p.id;
+    V.wsHome = false; V.home = false;
+    if (V.dia !== d.id) switchDia(d.id); else rebuild();
+    const s = plain ? null : t.sel;
+    requestAnimationFrame(() => { fit(false); if (s) { select({...s}); centerOnSel(); } markEx(); });
+  }
+  function markEx() {
+    document.title = "Example – Bike rental · InfoMapper";
+    const nb = document.getElementById("navbar"); if (!nb || nb.querySelector(".ex-mark")) return;
+    nb.insertAdjacentHTML("beforeend", '<span class="cvw-mark ex-mark" title="The help\'s example: one model, the same for everyone. Nothing here can be changed or saved.">Example · the same for everyone · read-only</span>');
+  }
+  /* the "?" next to a term */
+  function decorate(box) {
+    if (!box) return;
+    box.querySelectorAll("label, h3").forEach(el => {
+      if (el.querySelector(".hq")) return;
+      const txt = (el.querySelector(".flag")?.textContent || el.textContent).trim(), hit = TERMS.find(([re]) => re.test(txt)); if (!hit) return;
+      el.insertAdjacentHTML("beforeend", `<button type="button" class="hq" data-hq="${hit[1].join(",")}" title="What is ${esc(hit[1].map(i => T[i].title).join(" / "))}? Example and help page" aria-label="Help: ${esc(hit[1].map(i => T[i].title).join(", "))}">${QI}</button>`);
+    });
+  }
+  function closePop() { H.pop?.remove(); H.pop = null; }
+  function pop(btn) {
+    closePop(); const ids = btn.dataset.hq.split(","), r = btn.getBoundingClientRect();
+    const el = document.createElement("div"); el.className = "hpop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Help");
+    el.innerHTML = ids.map(i => { const t = T[i]; return `<div class="hpi"><b>${esc(t.title)}</b>${t.cube ? ' <span class="hcube">InfoCube</span>' : ""}<p>${esc(t.short)}</p><button class="lnk" data-htopic="${i}">See example →</button></div>`; }).join("");
+    document.body.appendChild(el); H.pop = el;
+    const w = 300; el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px"; el.style.top = Math.min(innerHeight - el.offsetHeight - 8, r.bottom + 6) + "px";
+  }
+  document.addEventListener("click", ev => {
+    const q = ev.target.closest("[data-hq]"); if (q) { ev.preventDefault(); ev.stopPropagation(); if (H.pop && H.pop.dataset.for === q.dataset.hq) closePop(); else { pop(q); H.pop.dataset.for = q.dataset.hq; } return; }
+    const tp = ev.target.closest("[data-htopic]"); if (tp) { ev.stopPropagation(); open(tp.dataset.htopic); return; }
+    if (ev.target.closest("[data-hclose]")) { close(); return; }
+    const o = ev.target.closest("[data-hopen]"); if (o) { if (!cmenu.hidden) closeCtx(); openIn(o.dataset.hopen); return; }
+    if (ev.target.closest("[data-catlic]")) { const o = ROOT.orgs.find(x => x.id === PLAT.st.org) || curOrg(), had = o.licences.includes("infocatalog");
+      o.licences = had ? o.licences.filter(x => x !== "infocatalog") : [...o.licences, "infocatalog"]; save(); PLAT.render(); toast(had ? `The InfoCatalog licence for ${o.name} ended.` : `${o.name} has an InfoCatalog licence.`); return; }
+    if (H.pop && !ev.target.closest(".hpop")) closePop();
+  }, true);
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") { if (H.pop) { closePop(); ev.stopPropagation(); } else if (H.topic) { close(); ev.stopPropagation(); } } }, true);
+  /* hooks: every panel gets its "?"; the bar gets Help; the workspace menu offers the example */
+  const _ri = renderInspector; renderInspector = function () { _ri(); decorate($("#ins")); };
+  const _wm = openWsMenu; openWsMenu = function () { _wm();
+    const hr = cmenu.querySelector("[data-wshome]"); if (!hr) return;
+    if (!EXW) hr.insertAdjacentHTML("afterend", `<button data-hopen="overview"><span>Open the example</span><kbd>new window</kbd></button>`);
+    hr.insertAdjacentHTML("afterend", `<button data-htopic="${TOPICS[0].id}"><span>Help and examples</span><kbd>?</kbd></button>`); };
+  /* the "?" next to a module or a feature (H5.8): settings, the Baselines tab, the apps' InfoCatalog tile; kept on by an observer */
+  const MODS = [[".modbox h4", /InfoCube/, "m_infocube", "in"], [".modbox h4", /InfoDocumenter/, "m_infodoc", "in"],
+    ["label", /Four-eyes approval/, "m_foureyes", "in"], ["label", /Data Vault 2\.0 mode/, "m_dv2", "in"],
+    [".wh-tabs [role=tab]", /^Baselines/, "m_baselines", "after"], [".pf-tile.catalog h2", /InfoCatalog/, "m_infocatalog", "in"]];
+  const qBtn = id => `<button type="button" class="hq hqm" data-hq="${id}" title="What is ${esc(T[id].title)}? Help and example" aria-label="Help: ${esc(T[id].title)}">${QI}</button>`;
+  function decorateModules() {
+    MODS.forEach(([sel, re, id, at]) => document.querySelectorAll(sel).forEach(el => {
+      if (!re.test(el.textContent.trim())) return;
+      if (at === "in") { if (!el.querySelector(".hq")) el.insertAdjacentHTML("beforeend", qBtn(id)); }
+      else if (!el.nextElementSibling?.classList.contains("hq")) el.insertAdjacentHTML("afterend", qBtn(id));
+    }));
+  }
+  let modT = 0; new MutationObserver(() => { if (!modT) modT = requestAnimationFrame(() => { modT = 0; decorateModules(); }); }).observe(document.body, {childList:true, subtree:true});
+  /* boot: 12b's per-organization copies are dropped (H5.1); in the example's window the example is built from the seed, read-only and never saved */
+  function beforeBoot(saved) {
+    ROOT.orgs.forEach(o => { o.licences ||= []; if (!o.catV) { o.catV = 1; if (o.id === "org_infomate" && !o.licences.includes("infocatalog")) o.licences.push("infocatalog"); } });
+    ROOT.workspaces = ROOT.workspaces.filter(w => !w.example);
+    if (!EXW) return;
+    ROOT.orgs.push({id:EX_ORG, name:"Example", you:"Member", licences:["infocube", "infodoc", "infocatalog"], catV:1});
+    ROOT.workspaces.push({id:EX_WS, orgId:EX_ORG, example:true, name:"Example – Bike rental", client:"Example", lang:"English",
+      desc:"The help's example: one bike rental model, the same for everyone and read-only. It grows with the app.",
+      settings:{dv2:false, fourEyes:true, infocube:true}, archived:false, data:EXM(), ui:{project:"bprj_a", dia:"bdia_overview"}, created:"2026-12-08",
+      members:[{id:ME, you:true, name:(ROOT.user?.name || "You") + " (you)", email:ROOT.user?.email || "", role:"Reader"},
+        {id:"m_sam", name:"Sam Reviewer", email:"sam.reviewer@example.com", role:"Reviewer"}], baselines:[]});
+    if (saved) saved.ws = EX_WS;
+    save = function () { V.views[V.dia] = {zoom:V.zoom, px:V.px, py:V.py}; };      // never saved (H5.4)
+  }
+  function afterBoot() {
+    if (!EXW) return;
+    const _rb = rebuild; rebuild = function () { _rb(); markEx(); };
+    document.head.insertAdjacentHTML("beforeend", "<style>[data-imx-reset]{display:none}</style>");   // the prototype's reset is not offered in the example's window
+    showTopic(EXW[1]);
+    addEventListener("hashchange", () => { const m = location.hash.match(/^#exwin=([\w-]+)$/); if (m) { close(); showTopic(m[1]); } });
+  }
+  const bar = document.querySelector("header.bar");
+  if (bar) { bar.insertAdjacentHTML("beforeend", `<button class="tb" id="tHelp" title="Help and examples: the app's terms with a worked example" aria-label="Help">${QI.replace("<svg", '<svg class="i"')}<span class="hide-s hide-m">Help</span></button>`);
+    $("#tHelp").addEventListener("click", ev => { ev.stopPropagation(); H.topic ? close() : open(); }); }
+  return {TOPICS, open, close, openIn, decorate, beforeBoot, afterBoot};
+})();
+
+/* =========================================================
+   Design 3 (iteration 14, 8 December 2026): Łukasz's notes LF-1 to LF-15, claude/look-and-feel-notes.md.
+   A layer over the prototype, switched by "Design: Before · After" in the top bar (html.ds3 when After):
+   - the type hierarchy: titles 15/600 ink, section heads 13/600 ink, labels 12/500 ink-2, values 12.5 ink, hints 12 ink-3; nothing under 12 px
+   - panels at 28 px (the design system's panel density); a title with the object's name in every details panel (LF-6)
+   - the stereotype's description under both fields, full width (LF-8); section heads with a hairline, counts as chips (LF-5, LF-9)
+   - the left panel's tabs fill the width: two rows, or "More ▾" (switch "Tabs"), LF-1, LF-2
+   - trees: concept heads as folder heads, entities indented from their concept (LF-3, LF-4)
+   - drop-downs in panels: the design system's list, a description per option, search from 10 options; 2–4 choices stay segments (LF-14)
+   ========================================================= */
+const DS3 = (() => {
+  const st = (() => { try { return JSON.parse(localStorage.getItem("im-ds3") || "{}"); } catch (e) { return {}; } })();
+  const S3 = {on:st.on !== false, tabs:st.tabs === "more" ? "more" : "wrap"};
+  const keep = () => { try { localStorage.setItem("im-ds3", JSON.stringify(S3)); } catch (e) {} };
+  document.head.insertAdjacentHTML("beforeend", `<style id="ds3css">
+/* the switch in the top bar */
+.ds3sw{display:flex;align-items:center;gap:8px;margin-right:8px;flex:none}
+.ds3sw .lab{font-size:12px;color:var(--ink-3)}
+.ds3sw .seg button{height:24px;font-size:12px;padding:0 9px}
+@media (max-width:1300px){.ds3sw .lab{display:none}}
+/* trees (LF-3, LF-4, LF-5) */
+html.ds3 #side .tgrp{font-size:13px;font-weight:600;color:var(--ink);padding-top:9px;padding-bottom:5px}
+html.ds3 #side .tgrp:hover{color:var(--ink)}
+html.ds3 #side .tsub{font-size:12px;color:var(--ink-2)}
+html.ds3 #side .titem{padding-left:var(--ds3-indent,34px)}
+html.ds3 #side .titem .m{font-size:12px}
+html.ds3 #side .titem .hint{font-size:12px}
+html.ds3 #side .cnt,html.ds3 .ins h3 .cnt,html.ds3 .ins h3.sh .cnt{display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 6px;border-radius:4px;background:var(--hover);color:var(--ink-2);font:500 12px/1 var(--sans);font-variant-numeric:tabular-nums}
+html.ds3 #side .tnone{font-size:12px}
+/* the fold arrows (LF-16, decided: claude/tree-collapse-poc.html, recommended) */
+html.ds3 #side .tgrp .chev,html.ds3 #side .tsub .chev{width:20px;height:20px;padding:2px;border-radius:4px;stroke-width:1.6;color:var(--ink-2);box-sizing:border-box}
+html.ds3 #side .tgrp:hover .chev,html.ds3 #side .tsub:hover .chev{color:var(--ink);background:var(--hover)}
+html.ds3 #tCollapseAll,html.ds3 #tExpandAll{display:none}
+#ds3FoldAll{display:none}
+html.ds3 #ds3FoldAll{display:grid}
+#ds3FoldAll svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+/* the left panel's tabs fill the width (LF-1, LF-2) */
+html.ds3 aside .tabs{gap:0 2px;padding:8px 8px 0;overflow:visible;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+html.ds3 aside .tabs button{flex:1 1 auto;min-width:max-content;font-size:12.5px;font-weight:500;padding:0 5px;height:32px;text-align:center;margin-bottom:-1px}
+html.ds3 aside .tabs button[hidden]{display:none}
+html.ds3.ds3-more aside .tabs{flex-wrap:nowrap}
+html.ds3 aside .tabs .ds3more{flex:none;min-width:0;border:0;background:transparent;color:var(--ink-3);border-bottom:2px solid transparent}
+html.ds3 aside .tabs .ds3more[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+/* details panels: the type hierarchy and the panel density (LF-6, LF-7, LF-9, LF-12, LF-15) */
+html.ds3 .ins .kind{font-size:12px;color:var(--ink-3)}
+html.ds3 .ins h2,html.ds3 .ins .ds3-title{font-size:15px;line-height:22px;font-weight:600;color:var(--ink);margin:2px 0 4px}
+html.ds3 .ins .ds3-title.mono{font-family:var(--mono);font-size:14px}
+html.ds3 .ins .fld>label{font-size:12px;font-weight:500;color:var(--ink-2)}
+html.ds3 .ins .fld input:not([type=checkbox]):not([type=radio]):not(.lbl-box input),html.ds3 .ins .fld select{min-height:28px;height:28px;padding:3px 8px;font-size:12.5px}
+html.ds3 .ins .fld .hint,html.ds3 .ins .hint{font-size:12px;line-height:16px}
+html.ds3 .ins .ds3-def{margin-top:6px}
+html.ds3 .ins h3{font-size:13px;font-weight:600;color:var(--ink);border-top:1px solid var(--line);padding-top:12px;margin-top:18px}
+html.ds3 .ins .seg button{height:24px;font-size:12.5px}
+html.ds3 .ins .li .n{color:var(--ink)}
+html.ds3 .ins p{font-size:12.5px}
+/* the drop-down (LF-14, claude/dropdown-poc.html option 3 with search and segments) */
+.ds3dd{position:relative}
+.ds3dd-btn{width:100%;height:28px;display:flex;align-items:center;gap:6px;border:1px solid var(--line-control);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;padding:0 6px 0 8px;cursor:pointer;text-align:left}
+.ds3dd-btn:hover:not(:disabled){background:var(--hover)}
+.ds3dd-inline{display:inline-flex;vertical-align:middle;width:auto;min-width:96px;max-width:100%;height:30px}
+.ds3dd-inline + *{margin-left:0}
+.ds3dd-btn:disabled{opacity:.45;cursor:default}
+.ds3dd-btn:focus-visible{outline:2px solid var(--logical);outline-offset:1px}
+.ds3dd-btn[aria-expanded="true"]{border-color:var(--logical);box-shadow:0 0 0 1px var(--logical)}
+.ds3dd-btn .val{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds3dd-btn svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--ink-3);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ds3dot{width:8px;height:8px;border-radius:2px;flex:none}
+.ds3pop{position:fixed;z-index:400;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(22,32,48,.18);padding:4px;font-size:13px}
+.ds3pop .srch{position:relative;margin:2px 2px 4px}
+.ds3pop .srch input{width:100%;height:28px;border:1px solid var(--line-control);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;padding:0 8px 0 28px}
+.ds3pop .srch input:focus{outline:2px solid var(--logical);outline-offset:-1px;border-color:transparent}
+.ds3pop .srch svg{position:absolute;left:8px;top:6px;width:16px;height:16px;fill:none;stroke:var(--ink-3);stroke-width:1.6}
+.ds3pop ul{list-style:none;margin:0;padding:0;max-height:280px;overflow:auto}
+.ds3pop .grp{font-size:11px;line-height:16px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);padding:8px 8px 2px}
+.ds3pop .opt{display:flex;align-items:flex-start;gap:8px;padding:5px 8px;border-radius:8px;cursor:pointer}
+.ds3pop .opt .ds3dot{margin-top:6px}
+.ds3pop .opt .t{flex:1;min-width:0}
+.ds3pop .opt .n{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds3pop .opt .d{display:block;font-size:12px;line-height:16px;color:var(--ink-3)}
+.ds3pop .opt .ck{flex:none;width:16px;height:20px;display:grid;place-items:center;color:var(--logical);visibility:hidden}
+.ds3pop .opt[aria-selected="true"] .ck{visibility:visible}
+.ds3pop .opt[aria-selected="true"] .n{font-weight:500}
+.ds3pop .opt.act{background:var(--hover)}
+.ds3pop .opt[aria-disabled="true"]{opacity:.45;cursor:default}
+.ds3pop mark{background:var(--logical-soft);color:inherit;border-radius:2px}
+.ds3pop .none{padding:8px;color:var(--ink-3);font-size:12px}
+.ds3pop .foot{border-top:1px solid var(--line);margin:4px -4px -4px;padding:6px 12px;font-size:11px;color:var(--ink-3);display:flex;gap:12px;white-space:nowrap}
+.ds3pop .foot span{display:inline-flex;align-items:center;gap:3px}
+.ds3pop kbd{display:inline-block}
+.ds3pop kbd{font:500 10.5px/1 var(--mono);border:1px solid var(--line);border-radius:4px;padding:1px 4px;color:var(--ink-2)}
+.ds3menu{position:fixed;z-index:400;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(22,32,48,.18);padding:4px;min-width:160px}
+.ds3menu button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;cursor:pointer}
+.ds3menu button:hover{background:var(--hover)}
+</style>`);
+  const CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5l3.5 3.5 3.5-3.5"/></svg>';
+  const LOUPE = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5l3 3"/></svg>';
+  const CK = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+  const TYPE_DEF = {String:"Text of any length", Integer:"Whole numbers", Decimal:"Numbers with a fraction", Boolean:"Yes or no", Date:"A day, no time", JSON:"A structured document"};
+  /* ---------- the switch ---------- */
+  function apply() {
+    document.documentElement.classList.toggle("ds3", S3.on);
+    document.documentElement.classList.toggle("ds3-more", S3.on && S3.tabs === "more");
+    document.querySelectorAll("[data-ds3on]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ds3on === (S3.on ? "after" : "before"))));
+    document.querySelectorAll("[data-ds3tabs]").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.ds3tabs === S3.tabs)); b.disabled = !S3.on; });
+    try { renderSide(); renderInspector(); } catch (e) {}
+    layoutTabs(); indent();
+  }
+  const bar = document.querySelector("header.bar"), help = document.getElementById("tHelp");
+  if (bar) {
+    const html = `<div class="ds3sw" title="Prototype only: compare today's look with Design 3"><span class="lab">Design</span><div class="seg" role="group" aria-label="Design"><button data-ds3on="before">Before</button><button data-ds3on="after">After</button></div>
+<span class="lab">Tabs</span><div class="seg" role="group" aria-label="Tabs when they do not fit"><button data-ds3tabs="wrap">Two rows</button><button data-ds3tabs="more">More ▾</button></div></div>`;
+    if (help) help.insertAdjacentHTML("beforebegin", html); else bar.insertAdjacentHTML("beforeend", html);
+  }
+  document.addEventListener("click", ev => {
+    const a = ev.target.closest("[data-ds3on]"); if (a) { S3.on = a.dataset.ds3on === "after"; keep(); apply(); return; }
+    const t = ev.target.closest("[data-ds3tabs]"); if (t) { S3.tabs = t.dataset.ds3tabs; keep(); apply(); return; }
+  });
+  /* ---------- the tabs: two rows (CSS) or "More ▾" (LF-1, LF-2) ---------- */
+  let moreMenu = null;
+  function closeMore() { moreMenu?.remove(); moreMenu = null; }
+  function layoutTabs() {
+    const row = document.querySelector("aside .tabs"); if (!row) return;
+    row.querySelector(".ds3more")?.remove(); closeMore();
+    const tabs = [...row.querySelectorAll("button[data-tab]")];
+    tabs.forEach(b => b.classList.remove("ds3hid")); tabs.forEach(b => { if (b.dataset.ds3hid) { b.hidden = false; delete b.dataset.ds3hid; } });
+    if (!(S3.on && S3.tabs === "more")) return;
+    const vis = () => tabs.filter(b => !b.hidden);
+    if (row.scrollWidth <= row.clientWidth + 1) return;
+    row.insertAdjacentHTML("beforeend", `<button class="ds3more" type="button" aria-haspopup="menu">More ▾</button>`);
+    const more = row.querySelector(".ds3more");
+    for (let i = vis().length - 1; i > 0 && row.scrollWidth > row.clientWidth + 1; i--) {
+      const b = vis()[i]; if (b.getAttribute("aria-selected") === "true") continue;
+      b.hidden = true; b.dataset.ds3hid = "1";
+    }
+    const hid = tabs.filter(b => b.dataset.ds3hid);
+    if (!hid.length) { more.remove(); return; }
+    more.title = "Also: " + hid.map(b => b.textContent.trim()).join(", ");
+    more.addEventListener("click", ev => {
+      ev.stopPropagation(); if (moreMenu) { closeMore(); return; }
+      const r = more.getBoundingClientRect();
+      moreMenu = document.createElement("div"); moreMenu.className = "ds3menu"; moreMenu.setAttribute("role", "menu");
+      moreMenu.innerHTML = hid.map(b => `<button role="menuitem" data-ds3go="${b.dataset.tab}">${esc(b.textContent.trim())}</button>`).join("");
+      document.body.appendChild(moreMenu);
+      moreMenu.style.left = Math.max(8, Math.min(innerWidth - moreMenu.offsetWidth - 8, r.right - moreMenu.offsetWidth)) + "px"; moreMenu.style.top = (r.bottom + 4) + "px";
+    });
+  }
+  document.addEventListener("click", ev => {
+    const g = ev.target.closest("[data-ds3go]"); if (g) { closeMore(); V.tab = g.dataset.ds3go; renderSide(); return; }
+    if (moreMenu && !ev.target.closest(".ds3menu")) closeMore();
+  });
+  /* ---------- trees: an entity's dot 16 px right of its concept's square (LF-4) ---------- */
+  function indent() {
+    const side = document.getElementById("side"); if (!side || !S3.on) return;
+    const sq = side.querySelector(".tgrp-wrap .tgrp i"), it = side.querySelector(".titem");
+    if (!sq || !it) return;
+    const base = it.getBoundingClientRect().left, x = sq.getBoundingClientRect().left;
+    side.style.setProperty("--ds3-indent", Math.round(x - base + 16) + "px");
+  }
+  /* ---------- fold arrows: one toggle for all, Alt+click on a head (LF-16) ---------- */
+  const FOLDALL = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 8h5"/></svg>';
+  const OPENALL = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 8h5M8 5.5v5"/></svg>';
+  const ex = document.getElementById("tExpandAll");
+  if (ex) ex.insertAdjacentHTML("afterend", `<button class="ib" id="ds3FoldAll" type="button"></button>`);
+  function foldBtn() {
+    const b = document.getElementById("ds3FoldAll"); if (!b) return;
+    const ks = allGroupKeys(), allShut = ks.length > 0 && ks.every(k => V.shut.has(k));
+    b.dataset.to = allShut ? "open" : "shut"; b.innerHTML = allShut ? OPENALL : FOLDALL;
+    b.title = (allShut ? "Open all groups" : "Fold all groups") + " (or Alt+click a group)"; b.setAttribute("aria-label", allShut ? "Open all groups" : "Fold all groups");
+  }
+  function headTips() {
+    document.querySelectorAll("#side .tgrp, #side .tsub").forEach(h => {
+      if (h.dataset.ds3tip) return; h.dataset.ds3tip = "1";
+      const name = h.querySelector("span")?.textContent.trim() || "this group", open = h.getAttribute("aria-expanded") !== "false";
+      const line = `${open ? "Fold" : "Open"} ${name}. Alt+click: all groups.`;
+      h.title = h.title ? h.title + "\n" + line : line;
+    });
+  }
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest("#ds3FoldAll"); if (b) { allGroupKeys().forEach(k => b.dataset.to === "open" ? V.shut.delete(k) : V.shut.add(k)); save(); renderSide(); return; }
+    if (!S3.on || !ev.altKey) return;
+    const g = ev.target.closest("#tree [data-grp]"); if (!g) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    if (V.q.trim()) { toast("Clear the search to fold groups."); return; }
+    const shut = !V.shut.has(g.dataset.grp);
+    allGroupKeys().forEach(k => shut ? V.shut.add(k) : V.shut.delete(k)); save(); renderSide();
+  }, true);
+  const _rs = renderSide; renderSide = function () { _rs(); foldBtn(); if (S3.on) { headTips(); layoutTabs(); requestAnimationFrame(indent); } };
+  try { new ResizeObserver(() => layoutTabs()).observe(document.getElementById("side")); } catch (e) {}
+  /* ---------- details panels: title, the stereotype's description, drop-downs (LF-6, LF-8, LF-14) ---------- */
+  function titleOf(s) {
+    if (!s) return null;
+    if (s.t === "entity") return {n:I.ent[s.id]?.name};
+    if (s.t === "attr") return {n:I.attr[s.id]?.name};
+    if (s.t === "frame") return {n:(CV().frames || []).find(f => f.id === s.id)?.name};
+    return null;
+  }
+  function panel() {
+    const box = document.getElementById("ins"); if (!box || !S3.on || V.wsHome || V.home) return;
+    const k = box.querySelector(".kind");
+    if (k && !box.querySelector(".ins h2, h2")) { const t = titleOf(V.sel); if (t?.n) k.insertAdjacentHTML("afterend", `<div class="ds3-title">${esc(t.n)}</div>`); }
+    box.querySelectorAll(".two .st-def").forEach(d => { const two = d.closest(".two"); d.classList.add("ds3-def"); two.after(d); });
+    box.querySelectorAll(".fld select:not([multiple])").forEach(enhance);
+  }
+  const _ri = renderInspector; renderInspector = function () { closePop(); _ri(); panel(); };
+  /* ---------- the drop-down ---------- */
+  function optionsOf(sel) {
+    const out = [];
+    sel.querySelectorAll("option").forEach(o => {
+      const g = o.parentElement.tagName === "OPTGROUP" ? o.parentElement.label : "";
+      const con = S.concepts.find(c => c.id === o.value);
+      out.push({v:o.value, n:o.textContent.trim(), d:o.title || TYPE_DEF[o.value] || "", dot:con ? con.color : "", group:g, dis:o.disabled});
+    });
+    return out;
+  }
+  function btnHtml(o) { return `${o?.dot ? `<span class="ds3dot" style="background:${o.dot}"></span>` : ""}<span class="val">${esc(o ? o.n : "")}</span>${CHEV}`; }
+  function enhance(sel) {
+    if (sel.dataset.ds3) return; sel.dataset.ds3 = "1";
+    const opts = optionsOf(sel), cur = opts.find(o => o.v === sel.value) || opts[0];
+    const b = document.createElement("button"); b.type = "button"; b.className = "ds3dd-btn"; b.setAttribute("aria-haspopup", "listbox"); b.setAttribute("aria-expanded", "false");
+    if (sel.id) { b.id = sel.id + "-dd"; const lab = sel.closest(".fld")?.querySelector(`label[for="${sel.id}"]`); if (lab) lab.htmlFor = b.id; }
+    b.disabled = sel.disabled; b.innerHTML = btnHtml(cur); b._sel = sel;
+    if (!sel.closest(".fld, .dfld")) { const w = sel.offsetWidth; b.classList.add("ds3dd-inline"); if (w) b.style.width = Math.max(w + 18, 96) + "px"; }
+    sel.style.display = "none"; sel.after(b);
+  }
+  let POP = null;
+  function closePop(focus) { if (!POP) return; POP.btn.setAttribute("aria-expanded", "false"); POP.el.remove(); if (focus) POP.btn.focus(); POP = null; }
+  function openPop(btn) {
+    closePop(); const sel = btn._sel, opts = optionsOf(sel), search = opts.length >= 10;
+    const el = document.createElement("div"); el.className = "ds3pop"; el.setAttribute("role", "dialog");
+    el.innerHTML = `${search ? `<div class="srch">${LOUPE}<input type="text" placeholder="Search" aria-label="Search"></div>` : ""}<ul role="listbox"></ul><div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> choose</span><span><kbd>Esc</kbd> close</span></div>`;
+    (btn.closest("dialog[open]") || document.body).appendChild(el); POP = {el, btn, sel, opts}; btn.setAttribute("aria-expanded", "true");
+    const r = btn.getBoundingClientRect(), w = Math.max(r.width, 280);
+    el.style.width = w + "px"; el.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + "px";
+    list("");
+    const h = el.offsetHeight; el.style.top = (innerHeight - r.bottom - 8 >= h || r.top < h ? r.bottom + 4 : r.top - h - 4) + "px";
+    (el.querySelector(".srch input") || btn).focus();
+  }
+  function list(q) {
+    const {el, sel, opts} = POP, ul = el.querySelector("ul"), ql = q.trim().toLowerCase();
+    const hl = s => { if (!ql) return esc(s); const i = s.toLowerCase().indexOf(ql); return i < 0 ? esc(s) : esc(s.slice(0, i)) + "<mark>" + esc(s.slice(i, i + ql.length)) + "</mark>" + esc(s.slice(i + ql.length)); };
+    let last = null, h = "";
+    opts.filter(o => !ql || (o.n + " " + o.group).toLowerCase().includes(ql)).forEach(o => {
+      if (o.group && o.group !== last) { h += `<li class="grp" role="presentation">${esc(o.group)}</li>`; last = o.group; }
+      h += `<li class="opt" role="option" data-v="${esc(o.v)}" aria-selected="${o.v === sel.value}"${o.dis ? ' aria-disabled="true"' : ""}><span class="ck">${CK}</span>${o.dot ? `<span class="ds3dot" style="background:${o.dot}"></span>` : ""}<span class="t"><span class="n">${hl(o.n)}</span>${o.d ? `<span class="d">${esc(o.d)}</span>` : ""}</span></li>`;
+    });
+    ul.innerHTML = h || `<li class="none">Nothing matches “${esc(q)}”.</li>`;
+    act(ul.querySelector('[aria-selected="true"]') || ul.querySelector(".opt"));
+  }
+  function act(li) { POP?.el.querySelectorAll(".opt.act").forEach(x => x.classList.remove("act")); if (li) { li.classList.add("act"); li.scrollIntoView({block:"nearest"}); } }
+  function choose(li) {
+    if (!li || li.getAttribute("aria-disabled") === "true") return;
+    const {btn, sel, opts} = POP, o = opts.find(x => x.v === li.dataset.v);
+    closePop(true);
+    if (sel.value === o.v) return;
+    sel.value = o.v; btn.innerHTML = btnHtml(o);
+    sel.dispatchEvent(new Event("change", {bubbles:true}));
+  }
+  let typed = "", typedT = 0;
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest(".ds3dd-btn"); if (b) { ev.stopPropagation(); POP?.btn === b ? closePop() : openPop(b); return; }
+    const li = ev.target.closest(".ds3pop .opt"); if (li) { choose(li); return; }
+    if (POP && !ev.target.closest(".ds3pop")) closePop();
+  }, true);
+  document.addEventListener("input", ev => { if (POP && ev.target.closest(".ds3pop .srch")) list(ev.target.value); });
+  document.addEventListener("keydown", ev => {
+    const onBtn = ev.target.closest?.(".ds3dd-btn");
+    if (!POP) { if (onBtn && ["ArrowDown", "ArrowUp", "Enter", " "].includes(ev.key)) { ev.preventDefault(); ev.stopPropagation(); openPop(onBtn); } return; }
+    if (!ev.target.closest?.(".ds3pop") && ev.target !== POP.btn) return;
+    const opts = [...POP.el.querySelectorAll(".opt")], cur = POP.el.querySelector(".opt.act"), i = opts.indexOf(cur);
+    const stop = () => { ev.preventDefault(); ev.stopPropagation(); };
+    if (ev.key === "ArrowDown") { stop(); act(opts[Math.min(opts.length - 1, i + 1)]); }
+    else if (ev.key === "ArrowUp") { stop(); act(opts[Math.max(0, i - 1)]); }
+    else if (ev.key === "Home" && !POP.el.querySelector(".srch")) { stop(); act(opts[0]); }
+    else if (ev.key === "End" && !POP.el.querySelector(".srch")) { stop(); act(opts[opts.length - 1]); }
+    else if (ev.key === "Enter") { stop(); choose(cur); }
+    else if (ev.key === "Escape") { stop(); closePop(true); }
+    else if (ev.key === "Tab") closePop();
+    else if (!POP.el.querySelector(".srch") && ev.key.length === 1) {
+      stop(); clearTimeout(typedT); typed += ev.key.toLowerCase(); typedT = setTimeout(() => typed = "", 700);
+      const m = opts.find(li => li.textContent.trim().toLowerCase().startsWith(typed)); if (m) act(m);
+    }
+  }, true);
+  addEventListener("resize", () => closePop());
+  document.addEventListener("scroll", ev => { if (POP && !ev.target.closest?.(".ds3pop")) closePop(); }, true);
+  apply();
+  return {S3, apply, enhance, closePop};
+})();
+
+/* =========================================================
+   Design 3, iteration 15 (9 December 2026): the workspace and project homes, LF-17 to LF-29
+   (claude/look-and-feel-notes.md). Same "Design: Before · After" switch as iteration 14 (html.ds3 when After).
+   Decided by Łukasz: Archive stays on the Overview (LF-20); Organization access stays in People (LF-23).
+   ========================================================= */
+(() => {
+  document.head.insertAdjacentHTML("beforeend", `<style id="ds3hcss">
+/* LF-17: one path. On the workspace home the top path ends at the workspace; the second row keeps Back, Forward and the view chips */
+html.ds3 #navbar .crumbs{display:none}
+html.ds3.ds3-wshome #tWs + .pathsep,html.ds3.ds3-wshome #tProj{display:none}
+/* section headings as in the panels: 13 px semibold, black */
+html.ds3 .wh h3,html.ds3 .ph h3{color:var(--ink);font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+/* LF-21: other workspaces, the mark right after the name */
+html.ds3 .wh .list .li{justify-content:flex-start;max-width:640px}
+html.ds3 .wh .list .li .n{flex:0 1 auto}
+html.ds3 .wh .list .li .m{font-size:12px;background:var(--hover);color:var(--ink-2);border-radius:4px;padding:0 6px;line-height:18px}
+/* LF-22: settings in one column of sections */
+html.ds3 #wshome[data-tab="settings"] .grid2{grid-template-columns:minmax(0,1fr);max-width:760px}
+html.ds3 #wshome[data-tab="settings"] .box{padding:18px 20px}
+html.ds3 #wshome[data-tab="settings"] .box > h4{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 4px}
+html.ds3 #wshome[data-tab="settings"] .ds3-mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:10px}
+html.ds3 #wshome[data-tab="settings"] .ds3-mods .modbox{margin:0}
+html.ds3 #wshome[data-tab="settings"] .ds3-conv-extra{display:none}
+/* LF-23: the invite's e-mail at a sensible width */
+html.ds3 #inv-mail{flex:0 1 360px!important}
+/* LF-24: conventions' definitions grow with their text */
+html.ds3 #wshome[data-tab="conv"] textarea[data-cvdef],html.ds3 #wshome[data-tab="conv"] textarea[data-cvstdef]{field-sizing:content;min-height:30px;height:auto;resize:none;padding:4px 8px}
+/* project home: LF-26 canvases first, LF-28 small add buttons */
+html.ds3 #home .ds3-addrow{display:inline-flex;gap:6px;margin-left:auto}
+html.ds3 #home .ds3-addrow .btn{height:28px;font-size:12.5px}
+html.ds3 #home .tile.add{display:none}
+/* LF-27: checks as a compact list, one line each, open on click; High open */
+html.ds3 #home .im-cgrp{cursor:default}
+html.ds3 #home .im-cgrp .im-ch{cursor:pointer;user-select:none}
+html.ds3 #home .im-cgrp .im-ch::before{content:"";width:16px;height:16px;flex:none;background:currentColor;color:var(--ink-2);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;transition:transform .12s}
+html.ds3 #home .im-cgrp.ds3-shut .im-ch::before{transform:rotate(-90deg)}
+html.ds3 #home .im-cgrp.ds3-shut > :not(.im-ch){display:none}
+html.ds3 #home .im-cgrp.ds3-shut{padding-top:6px;padding-bottom:6px}
+html.ds3 #home .im-chk > p.muted{font-size:12px}
+/* LF-18: drop-downs and segments on the homes (LF-14's rule) */
+html.ds3 #wshome .row2 .ds3dd-btn{width:180px;height:32px}
+html.ds3 #wshome td .ds3dd-btn{width:128px;height:30px}
+html.ds3 #wshome .fld .ds3dd-btn{height:32px;font-size:13px;max-width:360px}
+html.ds3 #wsmodal .fld .ds3dd-btn{height:32px;font-size:13px}
+html.ds3 .ds3seg{display:inline-flex}
+html.ds3 .ds3seg button{height:28px;font-size:13px;padding:0 14px}
+html.ds3 .ds3seg button:disabled{opacity:.45;cursor:default}
+/* LF-29: canvas tabs' counts as chips */
+html.ds3 .dtab .dc{font-size:11.5px;font-weight:500;background:var(--hover);color:var(--ink-2);border-radius:4px;padding:0 5px;line-height:17px}
+html.ds3 .dtab.on .dc{background:var(--surface)}
+</style>`);
+  const on = () => document.documentElement.classList.contains("ds3");
+  /* ---------- the workspace home ---------- */
+  function wsAfter() {
+    const box = document.getElementById("wshome"); if (!box) return;
+    box.dataset.tab = V.wsTab || "overview";
+    document.documentElement.classList.toggle("ds3-wshome", !!V.wsHome);
+    if (!on()) return;
+    /* LF-19: a project's thumbnail draws its first canvas no other project has */
+    box.querySelectorAll("[data-wproj]").forEach(t => {
+      const p = S.projects.find(x => x.id === t.dataset.wproj); if (!p) return;
+      const cs = projCanvases(p), own = cs.find(d => !S.projects.some(o => o.id !== p.id && o.canvasIds.includes(d.id))) || cs[0];
+      const th = t.querySelector(".th"); if (own && th) th.innerHTML = thumb(own);
+    });
+    if (box.dataset.tab === "settings") settings(box);
+    controls(box);
+    if (box.dataset.tab === "conv") box.querySelectorAll("textarea[data-cvdef], textarea[data-cvstdef]").forEach(t => t.rows = 1);
+  }
+  function settings(box) {
+    const grid = box.querySelector(".grid2"); if (!grid || grid.dataset.ds3) return; grid.dataset.ds3 = "1";
+    const boxes = [...grid.children].filter(b => b.classList.contains("box"));
+    const byTitle = t => boxes.find(b => b.querySelector(":scope > h4")?.textContent.trim().startsWith(t));
+    const meth = byTitle("Methodology"), conv = byTitle("Model conventions"), gen = byTitle("General"); if (!meth) return;
+    const mk = (title, intro) => { const b = document.createElement("div"); b.className = "box"; b.innerHTML = `<h4>${title}</h4>${intro ? `<p>${intro}</p>` : ""}`; return b; };
+    /* Modules: InfoCube and InfoDocumenter side by side */
+    const mods = mk("Modules", "Turned on per workspace by an Owner or an Admin, with the organization's licence."), row = document.createElement("div"); row.className = "ds3-mods"; mods.appendChild(row);
+    meth.querySelectorAll(":scope > .modbox").forEach(m => row.appendChild(m));
+    /* Process: Four-eyes, from the "Process" heading to the end of the Methodology box */
+    const ph = [...meth.querySelectorAll(":scope > h4")].find(h => h.textContent.trim() === "Process"), proc = mk("Process", "");
+    if (ph) { let n = ph.nextSibling; ph.remove(); while (n) { const nx = n.nextSibling; proc.appendChild(n); n = nx; } }
+    proc.querySelector(":scope > p:empty")?.remove();
+    if (conv) [...conv.children].forEach((c, i) => { if (i > 1) c.classList.add("ds3-conv-extra"); });
+    [gen, mods, meth, proc, conv].filter(Boolean).forEach(b => grid.appendChild(b));
+  }
+  /* ---------- LF-18: drop-downs (LF-14) and segments for a fixed choice of 2-4 ---------- */
+  const ROLE_DEF = {Owner:"Edits and approves; everything, incl. delete and transfer.", Admin:"Edits and approves; invites people, changes roles and settings.",
+    Modeler:"Edits the model, canvases and notes; cannot approve.", Reviewer:"Reads, comments and approves.", Reader:"Reads only."};
+  function segs(sel) {
+    if (sel.dataset.ds3) return; sel.dataset.ds3 = "1";
+    const g = document.createElement("div"); g.className = "seg ds3seg"; g.setAttribute("role", "group");
+    const lab = sel.closest(".fld")?.querySelector("label"); if (lab) g.setAttribute("aria-label", lab.textContent.trim());
+    [...sel.options].forEach(o => { const b = document.createElement("button"); b.type = "button"; b.textContent = o.textContent; b.disabled = sel.disabled;
+      b.setAttribute("aria-pressed", String(o.value === sel.value));
+      b.addEventListener("click", () => { if (sel.value === o.value) return; sel.value = o.value; g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); sel.dispatchEvent(new Event("change", {bubbles:true})); });
+      g.appendChild(b); });
+    sel.style.display = "none"; sel.after(g);
+  }
+  function controls(root) {
+    if (!root || !on()) return;
+    root.querySelectorAll("select:not([multiple]):not([data-das])").forEach(sel => {
+      const roles = sel.matches("[data-role], #inv-role");
+      if (roles) [...sel.options].forEach(o => { o.title = ROLE_DEF[o.value] || ""; });
+      /* the same field gets the same control everywhere: roles are a drop-down with descriptions (5 in the table, 4 in the invite) */
+      if (sel.matches('[data-ws="lang"]')) segs(sel); else DS3.enhance(sel);
+    });
+  }
+  /* every native drop-down in the app, wherever it is drawn (Łukasz, 9 December: "A w documentation?"); only the
+     prototype's own controls stay native (the top bar's switches, "Prototype: act as") */
+  const SEGS = '[data-ws="lang"], [data-dstyle="lang"]';
+  function sweep() {
+    if (!on()) return;
+    document.querySelectorAll("select:not([multiple]):not([data-das]):not([data-ds3])").forEach(sel => {
+      if (sel.closest(".ds3sw, #pfBar .pf-proto")) return;
+      if (sel.matches("[data-role], #inv-role")) [...sel.options].forEach(o => { o.title = ROLE_DEF[o.value] || ""; });
+      if (sel.matches(SEGS)) segs(sel); else DS3.enhance(sel);
+    });
+  }
+  let sweepT = 0;
+  new MutationObserver(() => { if (on() && !sweepT) sweepT = requestAnimationFrame(() => { sweepT = 0; sweep(); }); }).observe(document.body, {childList:true, subtree:true});
+  /* Before: every select back to the browser's own */
+  function unsweep() {
+    document.querySelectorAll(".ds3dd-btn, .ds3seg").forEach(x => x.remove());
+    document.querySelectorAll("select[data-ds3]").forEach(sel => { sel.style.display = ""; delete sel.dataset.ds3; });
+  }
+  document.addEventListener("click", ev => { const b = ev.target.closest("[data-ds3on]"); if (!b) return; setTimeout(() => b.dataset.ds3on === "before" ? unsweep() : sweep(), 0); });
+  const _cb = compareBaseline; compareBaseline = function (b) { _cb(b); controls(document.getElementById("wsmodal")); };
+  /* ---------- the project home ---------- */
+  function homeAfter() {
+    const box = document.getElementById("home"); if (!box || box.hidden || !on()) return;
+    const ph = box.querySelector(".ph"); if (!ph || ph.dataset.ds3) return; ph.dataset.ds3 = "1";
+    /* LF-26: Canvases right under the stats */
+    const h = [...ph.querySelectorAll("h3")].find(x => x.textContent.trim() === "Canvases"), tiles = h?.nextElementSibling;
+    const main = h?.parentElement;                            // the left column (.pg-main): Canvases become its first section
+    if (h && tiles && main) { main.prepend(tiles); main.prepend(h); h.style.marginTop = "0"; }
+    /* LF-28: the add tiles as small buttons beside the heading */
+    if (h) {
+      const add = [...(tiles?.querySelectorAll(".tile.add") || [])];
+      if (add.length) {
+        const row = document.createElement("span"); row.className = "ds3-addrow";
+        add.forEach(a => { const b = document.createElement("button"); b.type = "button"; b.className = "btn sm"; b.textContent = a.hasAttribute("data-hnew") ? "+ New canvas" : "Add from another project"; b.addEventListener("click", () => a.click()); row.appendChild(b); });
+        h.appendChild(row);
+      }
+    }
+    /* LF-27: checks and consistency groups one line each; High open */
+    const keep = (V.ds3open ||= {});
+    ph.querySelectorAll(".im-cgrp").forEach(g => {
+      const id = g.dataset.chk || g.querySelector(".im-ch b")?.textContent || "";
+      const open = id in keep ? keep[id] : g.classList.contains("high");
+      g.classList.toggle("ds3-shut", !open);
+      g.querySelector(".im-ch")?.addEventListener("click", ev => { if (ev.target.closest("button,a")) return; const now = g.classList.toggle("ds3-shut"); keep[id] = !now; });
+    });
+  }
+  const _rw = renderWsHome; renderWsHome = function () { DS3.closePop(); _rw(); wsAfter(); };
+  const _rh = renderHome; renderHome = function () { _rh(); homeAfter(); };
+  const _rb = rebuild; rebuild = function () { _rb(); document.documentElement.classList.toggle("ds3-wshome", !!V.wsHome); };
+  /* the Before/After switch re-renders the homes */
+  document.addEventListener("click", ev => { if (ev.target.closest("[data-ds3on]")) setTimeout(() => { try { if (V.wsHome) renderWsHome(); else if (V.home) renderHome(); } catch (e) {} }, 0); });
+  try { if (V.wsHome) renderWsHome(); else if (V.home) renderHome(); } catch (e) {}
+})();
+
+/* =========================================================
+   Design 3, iteration 16 (9 December 2026): LF-10 Back in the panel, LF-13 the bus matrix, LF-25 the Baselines "?"
+   (claude/look-and-feel-notes.md). Same "Design: Before · After" switch (html.ds3 when After).
+   Decided by Łukasz: ← in the panel goes back to the previous object even on another canvas (it switches the canvas).
+   ========================================================= */
+(() => {
+  document.head.insertAdjacentHTML("beforeend", `<style id="ds3i16css">
+/* LF-10: ← → in the details panel's header */
+.ds3-hist{display:none}
+html.ds3 .ds3-hist{display:flex;gap:2px;float:right;margin:-4px -6px 0 8px}
+html.ds3 .ds3-hist button{width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--ink-2);display:grid;place-items:center;cursor:pointer}
+html.ds3 .ds3-hist button:hover:not(:disabled){background:var(--hover);color:var(--ink)}
+html.ds3 .ds3-hist button:disabled{opacity:.3;cursor:default}
+html.ds3 .ds3-hist svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* LF-13: the bus matrix on the whole screen, dimension heads upright, a crosshair */
+html.ds3 #wsmodal.ds3-bus{padding:0;background:var(--surface)}
+html.ds3 #wsmodal.ds3-bus .rte-box{width:100vw;max-height:none;height:100vh;border-radius:0;box-shadow:none}
+html.ds3 #wsmodal.ds3-bus .wsm-body{max-height:none;flex:1;padding:16px 32px}
+html.ds3 #wsmodal.ds3-bus .rte-head{padding-left:20px}
+html.ds3 #wsmodal.ds3-bus .ds3-busback{margin-right:12px}
+html.ds3 #wsmodal.ds3-bus .rte-head > div:first-of-type{display:flex;align-items:center}
+html.ds3 .ds3-bus .bus{min-width:0;width:auto}
+html.ds3 .ds3-bus .bus thead th:not(:first-child){padding:8px 4px;width:32px;min-width:32px;max-width:32px;height:180px}
+html.ds3 .ds3-bus .bus thead th:not(:first-child) .ds3v{writing-mode:vertical-rl;transform:rotate(180deg);display:inline-flex;align-items:center;gap:6px;max-height:172px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+html.ds3 .ds3-bus .bus thead th:not(:first-child) .ds3v small{display:inline;font-size:12px}
+html.ds3 .ds3-bus .bus thead th:first-child,html.ds3 .ds3-bus .bus tbody th,html.ds3 .ds3-bus .bus tfoot td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;min-width:220px}
+html.ds3 .ds3-bus .bus thead th:first-child{z-index:2}
+html.ds3 .ds3-bus .bus td{padding:4px 2px}
+html.ds3 .ds3-bus .bus tfoot td:not(:first-child){font-size:12px;writing-mode:vertical-rl;transform:rotate(180deg);height:90px;text-align:left!important;padding:6px 4px}
+html.ds3 .ds3-bus .bus tfoot td .conf{display:inline}
+html.ds3 .ds3-bus .bus tfoot td br{display:none}
+html.ds3 .ds3-bus .bus .ds3x{background:color-mix(in srgb,var(--logical) 7%,transparent)}
+html.ds3 .ds3-bus .bus .ds3xx{background:color-mix(in srgb,var(--logical) 16%,transparent)}
+html.ds3 .ds3-bus .bus tbody th small,html.ds3 .ds3-bus .bus thead th small{font-size:12px}
+/* LF-25: the Baselines tab's "?" close to its tab, the size of the other "?" */
+html.ds3 .wh-tabs .hq{width:16px;height:16px;margin:0 10px 0 -9px}
+</style>`);
+  const on = () => document.documentElement.classList.contains("ds3");
+  /* ---------- LF-10: a short history of selected objects, across canvases ---------- */
+  const H = {list:[], i:-1, moving:false};
+  const key = x => x ? `${x.dia}|${x.sel.t}|${x.sel.id}` : "";
+  function nameOf(x) {
+    const s = x.sel;
+    try {
+      if (s.t === "entity") return I.ent[s.id].name;
+      if (s.t === "attr") return `${I.ent[I.attr[s.id].entityId].name}.${I.attr[s.id].name}`;
+      if (s.t === "map") return `${colLabel(I.map[s.id].columnId)} → ${attrLabel(I.map[s.id].attributeId)}`;
+      if (s.t === "rel") return relText(S.relationships.find(r => r.id === s.id));
+      if (s.t === "req") { const r = S.requirements.find(q => q.id === s.id); return `${r.key} ${r.name}`; }
+      if (s.t === "frame") return S.diagrams.find(d => d.id === x.dia)?.frames?.find(f => f.id === s.id)?.name || "the frame";
+      if (s.t === "source") return s.id;
+    } catch (e) {}
+    return "the previous item";
+  }
+  const alive = x => { try { return S.diagrams.some(d => d.id === x.dia) && nameOf(x) !== "the previous item" || x.sel.t === "system" || x.sel.t === "note"; } catch (e) { return false; } };
+  function record() {
+    if (H.moving || V.home || V.wsHome || !V.sel || V.sel.t === "multi") return;
+    const cur = {sel:{t:V.sel.t, id:V.sel.id}, dia:V.dia};
+    const last = H.list[H.i]; if (last && last.sel.t === cur.sel.t && last.sel.id === cur.sel.id) return;   // the same object: a canvas switch alone is no new step
+    H.list = H.list.slice(0, H.i + 1); H.list.push(cur); if (H.list.length > 50) H.list.shift(); H.i = H.list.length - 1;
+  }
+  const BK = `<svg viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>`, FW = `<svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg>`;
+  function bar() {
+    const box = document.getElementById("ins"); if (!box || !on() || V.home || V.wsHome || !V.sel) return;
+    const k = box.querySelector(".kind"); if (!k || box.querySelector(".ds3-hist")) return;
+    const p = H.list[H.i - 1], n = H.list[H.i + 1], other = x => x.dia !== V.dia ? ` (on ${S.diagrams.find(d => d.id === x.dia)?.name || "another canvas"})` : "";
+    k.insertAdjacentHTML("afterbegin", `<span class="ds3-hist"><button type="button" data-ds3h="-1" ${p ? "" : "disabled"} title="${p ? "Back to " + esc(nameOf(p) + other(p)) : "Nothing selected before"}" aria-label="Back to the previously selected item">${BK}</button><button type="button" data-ds3h="1" ${n ? "" : "disabled"} title="${n ? "Forward to " + esc(nameOf(n) + other(n)) : "Nothing to go forward to"}" aria-label="Forward">${FW}</button></span>`);
+  }
+  function go(step) {
+    let j = H.i + step;
+    while (H.list[j] && !alive(H.list[j])) { H.list.splice(j, 1); if (step < 0) { j--; H.i--; } }
+    const t = H.list[j]; if (!t) return;
+    H.moving = true; H.i = j;
+    try {
+      if (t.dia !== V.dia || V.home || V.wsHome) switchDia(t.dia, false);
+      select(t.sel); requestAnimationFrame(() => { try { centerOnSel(); } catch (e) {} });
+    } finally { H.moving = false; }
+    renderInspector();
+  }
+  document.addEventListener("click", ev => { const b = ev.target.closest("[data-ds3h]"); if (!b || b.disabled) return; ev.stopPropagation(); go(+b.dataset.ds3h); }, true);
+  const _ri = renderInspector; renderInspector = function () { _ri(); record(); bar(); };
+  /* ---------- LF-13: the bus matrix ---------- */
+  const _bm = openBusMatrix;
+  openBusMatrix = function () {
+    _bm(); const m = document.getElementById("wsmodal"); if (m.hidden) return;
+    m.classList.toggle("ds3-bus", on()); if (!on()) return;
+    const head = m.querySelector(".rte-head > div");
+    if (head && !head.querySelector(".ds3-busback")) { const t = document.createElement("div"); while (head.firstChild) t.appendChild(head.firstChild); head.appendChild(t);
+      head.insertAdjacentHTML("afterbegin", `<button type="button" class="btn sm ds3-busback" data-wsm="close" title="Back to the canvas (Esc)">← Back</button>`); }
+    m.querySelectorAll(".bus thead th:not(:first-child)").forEach(th => { const w = document.createElement("span"); w.className = "ds3v"; while (th.firstChild) w.appendChild(th.firstChild); th.appendChild(w); th.title = w.textContent.trim(); });
+  };
+  function cross(td) {
+    const t = td?.closest(".ds3-bus .bus"); document.querySelectorAll(".ds3-bus .ds3x, .ds3-bus .ds3xx").forEach(x => x.classList.remove("ds3x", "ds3xx"));
+    if (!t || !td.matches("td, th") || !td.closest("tbody")) return;
+    const ci = [...td.parentElement.children].indexOf(td);
+    [...td.parentElement.children].forEach(c => c.classList.add("ds3x"));
+    t.querySelectorAll("tr").forEach(r => r.children[ci]?.classList.add("ds3x"));
+    td.classList.add("ds3xx");
+  }
+  document.addEventListener("mouseover", ev => { if (document.querySelector("#wsmodal.ds3-bus:not([hidden])")) cross(ev.target.closest(".bus td, .bus tbody th")); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.querySelector("#wsmodal.ds3-bus:not([hidden])")) { ev.stopPropagation(); document.querySelector('#wsmodal [data-wsm="close"]').click(); } }, true);
+  new MutationObserver(() => { const m = document.getElementById("wsmodal"); if (m.hidden) { m.classList.remove("ds3-bus"); m.querySelector(".ds3-busback")?.remove(); } }).observe(document.getElementById("wsmodal"), {attributes:true, attributeFilter:["hidden"]});
+})();
+
+/* =========================================================
+   Iteration 17 (11 December 2026): import a logical model from a file (claude/ldm-import-notes.md).
+   v1 starts a new model: everything in the file is created new on the active canvas, one undo step.
+   A name already in the workspace gets "_IMP" ("_IMP2", "_IMP3", …). The template, the instructions for an AI agent
+   and the JSON Schema are made at the click for this workspace (its stereotypes, types, language, naming conventions).
+   The prototype reads YAML with a small reader of its own (the subset the template uses) and JSON; the app uses a
+   library. Mappings, sources and requirements are not in v1.
+   ========================================================= */
+const LDM = (() => {
+const $l = s => document.querySelector(s);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + "s")}`;
+const LW = {step:1, text:"", fileName:"", parsed:null};
+const dlgL = $l("#ldmDlg");
+const FORMAT = "ldm/v1";
+const CARDS = ["1", "0..1", "0..*", "1..*"];
+
+/* ---------- a small YAML reader: maps, lists, flow {…} and […], quoted strings, comments, | and > blocks ---------- */
+function yamlRead(src) {
+  const lines = src.replace(/\t/g, "  ").split(/\r?\n/);
+  const L = [];
+  lines.forEach((raw, i) => { const s = stripComment(raw); if (s.trim() === "" || s.trim() === "---") { L.push({blank:true, raw, n:i + 1}); return; }
+    L.push({ind:s.match(/^ */)[0].length, text:s.trim(), raw, n:i + 1}); });
+  let p = 0;
+  const skip = () => { while (p < L.length && L[p].blank) p++; };
+  function fail(msg, ln) { const e = new Error(msg); e.line = ln; throw e; }
+  function block(ind) {
+    skip(); if (p >= L.length) return null;
+    const l = L[p];
+    if (l.text.startsWith("- ") || l.text === "-") return list(l.ind);
+    return map(l.ind);
+  }
+  function list(ind) {
+    const out = [];
+    for (;;) { skip(); if (p >= L.length) break; const l = L[p];
+      if (l.ind < ind) break; if (l.ind > ind) fail("Unexpected indentation.", l.n);
+      if (!(l.text.startsWith("- ") || l.text === "-")) break;
+      const rest = l.text === "-" ? "" : l.text.slice(2).trim();
+      if (rest === "") { p++; out.push(block(ind + 1)); continue; }
+      if (/^[^"'{\[][^:]*:(\s|$)/.test(rest) || /^["'][^"']*["']\s*:(\s|$)/.test(rest)) {     // "- key: value" starts a map
+        const childInd = ind + 2; L[p] = {ind:childInd, text:rest, raw:l.raw, n:l.n}; out.push(map(childInd)); continue; }
+      p++; out.push(scalar(rest, l.n));
+    }
+    return out;
+  }
+  function map(ind) {
+    const out = {};
+    for (;;) { skip(); if (p >= L.length) break; const l = L[p];
+      if (l.ind < ind) break; if (l.ind > ind) fail("Unexpected indentation.", l.n);
+      if (l.text.startsWith("- ")) break;
+      const m = l.text.match(/^("([^"]*)"|'([^']*)'|[^:]+?)\s*:(\s+(.*))?$/);
+      if (!m) fail(`Expected "key: value", found "${l.text}".`, l.n);
+      const key = m[2] ?? m[3] ?? m[1].trim(), val = (m[5] ?? "").trim();
+      if (key in out) fail(`The key "${key}" appears twice.`, l.n);
+      p++;
+      if (val === "") { skip(); out[key] = p < L.length && (L[p].ind > ind || (L[p].ind === ind && L[p].text.startsWith("- "))) ? block(L[p].ind) : null; }
+      else if (val === "|" || val === ">" || val === "|-" || val === ">-") out[key] = blockText(ind, val[0]);
+      else out[key] = scalar(val, l.n);
+    }
+    return out;
+  }
+  function blockText(ind, kind) {
+    const parts = []; let bi = null;
+    while (p < L.length) { const raw = lines[L[p].n - 1].replace(/\t/g, "  "); const ii = raw.match(/^ */)[0].length;
+      if (raw.trim() !== "" && ii <= ind) break;
+      if (raw.trim() !== "" && bi == null) bi = ii;
+      parts.push(raw.trim() === "" ? "" : raw.slice(bi)); p++; }
+    while (parts.length && parts[parts.length - 1] === "") parts.pop();
+    return kind === "|" ? parts.join("\n") : parts.join(" ").replace(/\s+/g, " ").trim();
+  }
+  function scalar(s, ln) {
+    if (s.startsWith("{") || s.startsWith("[")) { const r = flow(s, 0, ln); if (s.slice(r.i).trim()) fail("Unexpected text after a closing bracket.", ln); return r.v; }
+    return atom(s, ln);
+  }
+  function atom(s, ln) {
+    s = s.trim();
+    if (s.startsWith('"')) { try { return JSON.parse(s); } catch (e) { fail("A double-quoted text is not closed.", ln); } }
+    if (s.startsWith("'")) { if (!s.endsWith("'") || s.length < 2) fail("A single-quoted text is not closed.", ln); return s.slice(1, -1).replace(/''/g, "'"); }
+    if (/^(true|yes)$/i.test(s)) return true; if (/^(false|no)$/i.test(s)) return false;
+    if (/^(null|~)$/i.test(s) || s === "") return null;
+    if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
+    return s;
+  }
+  function flow(s, i, ln) {      // returns {v, i}
+    const ws = () => { while (i < s.length && s[i] === " ") i++; };
+    const tok = stop => { ws(); if (s[i] === '"' || s[i] === "'") { const q = s[i]; let j = i + 1; while (j < s.length && !(s[j] === q && s[j - 1] !== "\\")) j++;
+        const t = s.slice(i, j + 1); i = j + 1; return atom(t, ln); }
+      if (s[i] === "{" || s[i] === "[") { const r = flow(s, i, ln); i = r.i; return r.v; }
+      let j = i; while (j < s.length && !stop.includes(s[j])) j++; const t = s.slice(i, j); i = j; return atom(t, ln); };
+    if (s[i] === "[") { i++; const v = []; ws(); if (s[i] === "]") return {v, i:i + 1};
+      for (;;) { v.push(tok(",]")); ws(); if (s[i] === ",") { i++; continue; } if (s[i] === "]") return {v, i:i + 1}; fail("A list in […] is not closed.", ln); } }
+    i++; const v = {}; ws(); if (s[i] === "}") return {v, i:i + 1};
+    for (;;) { ws(); let k; if (s[i] === '"' || s[i] === "'") k = String(tok(":")); else { let j = i; while (j < s.length && s[j] !== ":") j++; k = s.slice(i, j).trim(); i = j; }
+      ws(); if (s[i] !== ":") fail(`Expected ":" after "${k}" in {…}.`, ln); i++;
+      v[k] = tok(",}"); ws(); if (s[i] === ",") { i++; continue; } if (s[i] === "}") return {v, i:i + 1}; fail("A map in {…} is not closed.", ln); }
+  }
+  const v = block(0); skip(); if (p < L.length) fail("Unexpected indentation.", L[p].n);
+  return v;
+}
+function stripComment(s) {
+  let q = null;
+  for (let i = 0; i < s.length; i++) { const c = s[i];
+    if (q) { if (c === q && s[i - 1] !== "\\") q = null; continue; }
+    if (c === '"' || c === "'") q = c;
+    else if (c === "#" && (i === 0 || /\s/.test(s[i - 1]))) return s.slice(0, i).replace(/\s+$/, ""); }
+  return s.replace(/\s+$/, "");
+}
+
+/* ---------- reading a file into a plan ---------- */
+const stList = () => CONV.stList();
+const nk = s => String(s ?? "").trim().toLowerCase();
+function readType(t) {
+  if (t == null || t === "") return {err:"no type"};
+  const m = String(t).trim().match(/^([A-Za-z]+)\s*(\(\s*(\d+)\s*(,\s*(\d+)\s*)?\))?$/);
+  if (!m) return {err:`type “${t}” is not readable`};
+  const base = LTYPES.find(x => x.toLowerCase() === m[1].toLowerCase());
+  if (!base) return {err:`type “${t}” is not one of ${LTYPES.join(", ")}`};
+  return {type:base, length:m[3] ? (m[5] ? `${m[3]},${m[5]}` : m[3]) : ""};
+}
+function readCard(c) { const s = String(c ?? "").trim().replace(/\s/g, "").replace(/\.\.(n|N|\*)$/, "..*"); return {"1":[1, 1], "1..1":[1, 1], "0..1":[0, 1], "0..*":[0, "N"], "*":[0, "N"], "1..*":[1, "N"]}[s] || null; }
+const asList = v => Array.isArray(v) ? v : v == null ? [] : [v];
+const bool = v => v === true || /^(true|yes|y|1|x)$/i.test(String(v ?? ""));
+function parse(text, fileName) {
+  const out = {fileName, errors:[], warnings:[], concepts:[], entities:[], relationships:[], attrs:0, renamed:[]};
+  let doc;
+  try { doc = /^\s*[{\[]/.test(text) ? JSON.parse(text) : yamlRead(text); }
+  catch (e) { out.errors.push(`The file is not readable as ${/^\s*[{\[]/.test(text) ? "JSON" : "YAML"}${e.line ? ` (line ${e.line})` : ""}: ${e.message}`); return out; }
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) { out.errors.push("The file holds no model: it should start with “infomapper: ldm/v1”."); return out; }
+  if (doc.infomapper !== FORMAT) out.errors.push(doc.infomapper ? `The file says “infomapper: ${doc.infomapper}”; this InfoMapper reads ${FORMAT}.` : `The first line should be “infomapper: ${FORMAT}”, so InfoMapper knows the file is one of its models.`);
+  const known = new Set(["infomapper", "model", "concepts", "entities", "relationships"]);
+  Object.keys(doc).filter(k => !known.has(k)).forEach(k => out.warnings.push(`“${k}” is not part of ${FORMAT}; it is ignored.`));
+  const cNames = new Map(), eNames = new Map();
+  asList(doc.concepts).forEach((c, i) => {
+    if (!c || typeof c !== "object" || !String(c.name ?? "").trim()) { out.errors.push(`Concept ${i + 1} has no name.`); return; }
+    const name = String(c.name).trim();
+    if (cNames.has(nk(name))) { out.errors.push(`The concept “${name}” is in the file twice.`); return; }
+    const x = {name, definition:String(c.definition ?? "").trim()}; cNames.set(nk(name), x); out.concepts.push(x);
+  });
+  if (!out.concepts.length && !out.errors.length) out.errors.push("The file has no concepts. Every entity belongs to a concept, so the file needs at least one.");
+  asList(doc.entities).forEach((e, i) => {
+    if (!e || typeof e !== "object" || !String(e.name ?? "").trim()) { out.errors.push(`Entity ${i + 1} has no name.`); return; }
+    const name = String(e.name).trim();
+    if (eNames.has(nk(name))) { out.errors.push(`The entity “${name}” is in the file twice.`); return; }
+    const con = cNames.get(nk(e.concept));
+    if (!con) { out.errors.push(e.concept ? `The entity “${name}” belongs to “${e.concept}”, which is not a concept in the file.` : `The entity “${name}” has no concept.`); return; }
+    let st = stList().find(s => nk(s.name) === nk(e.stereotype) || nk(s.key) === nk(e.stereotype));
+    if (e.stereotype && !st) out.warnings.push(`${name}: the stereotype “${e.stereotype}” is not in this workspace; it becomes ${stList()[0].name}.`);
+    st ||= stList()[0];
+    const x = {name, concept:con, stereotype:st.key, definition:String(e.definition ?? "").trim(), alias:String(e.alias ?? "").trim(), attributes:[]};
+    const aNames = new Set();
+    asList(e.attributes).forEach((a, j) => {
+      if (!a || typeof a !== "object" || !String(a.name ?? "").trim()) { out.warnings.push(`${name}: attribute ${j + 1} has no name; it is skipped.`); return; }
+      const an = String(a.name).trim();
+      if (aNames.has(nk(an))) { out.warnings.push(`${name}.${an} is in the file twice; the second is skipped.`); return; }
+      const t = readType(a.type);
+      if (t.err) out.warnings.push(`${name}.${an}: ${t.err}; it becomes String.`);
+      aNames.add(nk(an));
+      const pk = bool(a.pk);
+      x.attributes.push({name:an, type:t.type || "String", length:t.length || "", pk, bk:bool(a.business_key), pii:bool(a.personal_data),
+        nullable:a.nullable == null ? !pk : bool(a.nullable), definition:String(a.definition ?? "").trim(), alias:String(a.alias ?? "").trim()});
+    });
+    if (!x.attributes.length) out.warnings.push(`${name} has no attributes; its card will be empty.`);
+    out.attrs += x.attributes.length; eNames.set(nk(name), x); out.entities.push(x);
+  });
+  asList(doc.relationships).forEach((r, i) => {
+    if (!r || typeof r !== "object") { out.errors.push(`Relationship ${i + 1} is not readable.`); return; }
+    const f = eNames.get(nk(r.from)), t = eNames.get(nk(r.to)), lbl = `${r.from ?? "?"} → ${r.to ?? "?"}`;
+    if (!f || !t) { out.errors.push(`The relationship ${lbl} names ${!f ? `“${r.from ?? ""}”` : `“${r.to ?? ""}”`}, which is not an entity in the file.`); return; }
+    const fc = readCard(r.from_card ?? "1"), tc = readCard(r.to_card ?? "0..*");
+    if (!fc || !tc) { out.errors.push(`The relationship ${lbl}: cardinality “${!fc ? r.from_card : r.to_card}” is not one of ${CARDS.join(", ")}.`); return; }
+    out.relationships.push({from:f, to:t, label:String(r.label ?? "").trim(), fc, tc, fromCard:String(r.from_card ?? "1"), toCard:String(r.to_card ?? "0..*")});
+  });
+  // names already in the workspace: "_IMP", then "_IMP2", "_IMP3", …
+  const taken = (list, getName) => new Set(list.map(x => nk(getName(x))));
+  const cTaken = taken(S.concepts, c => c.name), eTaken = taken(S.entities.filter(e => !e.level), e => e.name);
+  const rename = (x, set, kind) => { if (!set.has(nk(x.name))) { x.finalName = x.name; set.add(nk(x.name)); return; }
+    let n = 1, nm; do { nm = `${x.name}_IMP${n === 1 ? "" : n}`; n++; } while (set.has(nk(nm)));
+    x.finalName = nm; set.add(nk(nm)); out.renamed.push({kind, from:x.name, to:nm}); };
+  out.concepts.forEach(c => rename(c, cTaken, "Concept")); out.entities.forEach(e => rename(e, eTaken, "Entity"));
+  return out;
+}
+
+/* ---------- applying: one undo step, cards on the active canvas ---------- */
+function apply() {
+  const P = LW.parsed; if (!P || P.errors.length) return;
+  if (V.home || V.wsHome) { V.home = false; V.wsHome = false; }
+  const cv = CV(), b = contentBounds(), x0 = b ? Math.ceil((b.x + b.w + 160) / 8) * 8 : 32, y0 = b ? Math.round(b.y / 8) * 8 + 40 : 40;
+  let box = null;
+  mutate(() => {
+    const cIds = new Map(), eIds = new Map();
+    P.concepts.forEach(c => { const id = uid("conc"); cIds.set(c, id);
+      S.concepts.push({id, name:c.finalName, color:nextConceptColor(), description:c.definition ? `<p>${esc(c.definition)}</p>` : ""}); });
+    P.entities.forEach(e => { const id = uid("lent"); eIds.set(e, id);
+      S.entities.push({id, conceptId:cIds.get(e.concept), name:e.finalName, stereotype:e.stereotype, description:e.definition, ...(e.alias ? {alias:e.alias} : {})});
+      e.attributes.forEach((a, i) => S.attributes.push({id:uid("latr"), entityId:id, name:a.name, dataType:a.type, ...(a.length ? {length:a.length} : {}),
+        isPrimaryKey:a.pk, isForeignKey:false, isPII:a.pii, isNullable:a.nullable, description:a.definition, order:i, ...(a.bk ? {bk:true} : {}), ...(a.alias ? {alias:a.alias} : {})})); });
+    P.relationships.forEach(r => S.relationships.push({id:uid("rel"), from:eIds.get(r.from), to:eIds.get(r.to), label:r.label, fromMin:r.fc[0], fromMax:r.fc[1], toMin:r.tc[0], toMax:r.tc[1]}));
+    idx();
+    // one column per concept, in the file's order, each in a concept frame; entities stacked in it
+    let x = x0; const frames = cv.frames ||= [];
+    P.concepts.forEach(c => { const ents = P.entities.filter(e => e.concept === c); if (!ents.length) return;
+      const f = {id:uid("frm"), name:c.finalName, kind:"concept", ref:cIds.get(c), x:0, y:0, w:0, h:0}; frames.push(f);
+      let y = y0;
+      ents.forEach(e => { const id = eIds.get(e); cv.ent[id] = {x, y, f:"all", c:false, fr:f.id}; y += cardH("ent", id) + 48; });
+      fitFrameToContent(f);
+      box = box ? {x0:Math.min(box.x0, f.x), y0:Math.min(box.y0, f.y - 30), x1:Math.max(box.x1, f.x + f.w), y1:Math.max(box.y1, f.y + f.h)} : {x0:f.x, y0:f.y - 30, x1:f.x + f.w, y1:f.y + f.h};
+      x = f.x + f.w + 96 + 32; });
+    V.sel = null;
+  });
+  const n = P.renamed.length;
+  toast(`Imported ${plural(P.concepts.length, "concept")}, ${plural(P.entities.length, "entity", "entities")}, ${plural(P.attrs, "attribute")} and ${plural(P.relationships.length, "relationship")} onto ${CV().name}.${n ? ` ${plural(n, "name")} got _IMP.` : ""}`, true);
+  dlgL.close();
+  if (box) requestAnimationFrame(() => fitRect({x:box.x0, y:box.y0, w:box.x1 - box.x0, h:box.y1 - box.y0}, true));
+}
+
+/* ---------- the template, the instructions and the schema, made for this workspace ---------- */
+function wsFacts() {
+  const w = curWs();
+  return {ws:w.name, lang:w.lang || "English", dv:!!(w.settings || {}).dv2, naming:String((S.conv || {}).naming || "").trim(),
+    st:stList().map(s => ({name:s.name, def:s.def || ""})), types:LTYPES};
+}
+function template() {
+  const f = wsFacts();
+  return `# InfoMapper logical model, format ${FORMAT}
+# Made for the workspace "${f.ws}" on ${new Date().toISOString().slice(0, 10)}. Write names and definitions in ${f.lang}.
+# Fill it in, save it as .yaml (or .json with the same structure) and import it in InfoMapper:
+#   Model tab → Import model…  Everything in the file is created new on the active canvas.
+# A name that already exists in the workspace gets the suffix _IMP (then _IMP2, _IMP3).
+# References (an entity's concept, a relationship's ends) use names from this file.
+${f.naming ? `#\n# This workspace's naming conventions:\n${f.naming.split(/\r?\n/).map(l => "#   " + l).join("\n")}\n` : ""}
+infomapper: ${FORMAT}            # required, keep as it is
+
+concepts:                        # required: at least one; every entity belongs to a concept
+  - name: Customer               # required, unique in the file
+    definition: >                # optional; one paragraph
+      Everyone who rents a bike, with an account.
+
+entities:
+  - name: Customer               # required, unique in the file
+    concept: Customer            # required: a concept above
+    stereotype: ${f.st[0].name}             # optional, default ${f.st[0].name}; one of: ${f.st.map(s => s.name).join(", ")}
+    definition: A person with an account who rents bikes.   # optional
+    alias: Rider                 # optional: a business name shown instead of the name
+    attributes:                  # in the order they should be listed
+      - name: customer_id        # required, unique in its entity
+        type: Integer            # one of: ${f.types.join(", ")}; a length as String(100), Decimal(12,2)
+        pk: true                 # optional, default false
+      - name: email
+        type: String(100)
+        business_key: true       # optional, default false
+        personal_data: true      # optional, default false
+        nullable: false          # optional, default true (false for a pk)
+        definition: The address we send receipts to.
+
+relationships:
+  - from: Customer               # an entity above
+    to: Customer                 # an entity above (the same entity: a relationship to itself)
+    label: refers                # optional: a verb, read "from label to"
+    from_card: "0..1"            # how many "from" one "to" has: ${CARDS.join(", ")} (default 1)
+    to_card: "0..*"              # how many "to" one "from" has: ${CARDS.join(", ")} (default 0..*)
+`;
+}
+function instructions() {
+  const f = wsFacts();
+  return `# Instructions: write an InfoMapper logical model file (${FORMAT})
+
+You are helping a data modeller. From the description you are given, write ONE file in YAML that InfoMapper can import.
+Answer with the file only, in one code block, nothing before or after it.
+
+## The goal
+A logical data model: business concepts, the entities in them, their attributes, and the relationships between entities.
+No physical details (schemas, indexes, technical columns), no source systems, no mappings.
+
+## The workspace
+- Workspace: ${f.ws}
+- Write names, definitions and labels in ${f.lang}.
+- Data Vault 2.0 mode is ${f.dv ? "on: mark the attribute that identifies each core entity as business_key: true" : "off"}.
+${f.naming ? `- Naming conventions of this workspace (follow them):\n${f.naming.split(/\r?\n/).map(l => "  " + l).join("\n")}` : "- No naming conventions are set: use snake_case for attributes and Title Case for entities and concepts."}
+
+## The structure
+\`\`\`yaml
+infomapper: ${FORMAT}
+concepts:      [ {name, definition} ]
+entities:      [ {name, concept, stereotype, definition, alias, attributes: [ {name, type, pk, business_key, personal_data, nullable, definition, alias} ]} ]
+relationships: [ {from, to, label, from_card, to_card} ]
+\`\`\`
+
+## Rules
+1. The first line is \`infomapper: ${FORMAT}\`.
+2. Every entity belongs to exactly one concept of the file (\`concept:\` is its name). Group entities by business meaning.
+3. Names are unique: concepts in the file, entities in the file, attributes in their entity.
+4. References use the names written in this file, exactly.
+5. Stereotypes (default ${f.st[0].name}):
+${f.st.map(s => `   - ${s.name}${s.def ? `: ${s.def}` : ""}`).join("\n")}
+6. Types: ${f.types.join(", ")}. Give a length where it matters: String(100), Decimal(12,2).
+7. Every entity has a primary key (pk: true). Mark personal data (personal_data: true) on anything that identifies a person.
+8. A relationship reads "from label to"; from_card is how many "from" one "to" has, to_card how many "to" one "from" has.
+   Allowed: ${CARDS.join(", ")}. Example: Customer places Order → from: Customer, to: Order, label: places, from_card: "1", to_card: "0..*".
+9. Do not add foreign key attributes for relationships: InfoMapper adds them as copies later.
+10. Write a definition for every concept and entity, and for attributes whose meaning is not obvious.
+11. Quote values with ":", "#" or "," in them (a type with a scale inside { }: type: "Decimal(12,2)"), and every cardinality ("0..1").
+
+## Check before you answer
+- [ ] First line \`infomapper: ${FORMAT}\`
+- [ ] Every entity names a concept of the file; every relationship end names an entity of the file
+- [ ] No name twice; every entity has a pk
+- [ ] Only the stereotypes, types and cardinalities listed above
+
+## A small example
+\`\`\`yaml
+${template().split("\n").filter(l => !l.startsWith("#")).map(l => l.replace(/\s+#.*$/, "")).join("\n").trim()}
+\`\`\`
+`;
+}
+function schema() {
+  const f = wsFacts(), str = {type:"string"}, card = {type:"string", enum:CARDS};
+  return JSON.stringify({$schema:"https://json-schema.org/draft/2020-12/schema", title:`InfoMapper logical model (${FORMAT}) for ${f.ws}`, type:"object",
+    required:["infomapper", "concepts"], additionalProperties:false,
+    properties:{infomapper:{const:FORMAT}, model:str,
+      concepts:{type:"array", minItems:1, items:{type:"object", required:["name"], additionalProperties:false, properties:{name:str, definition:str}}},
+      entities:{type:"array", items:{type:"object", required:["name", "concept"], additionalProperties:false, properties:{name:str, concept:str,
+        stereotype:{type:"string", enum:f.st.map(s => s.name)}, definition:str, alias:str,
+        attributes:{type:"array", items:{type:"object", required:["name", "type"], additionalProperties:false, properties:{name:str,
+          type:{type:"string", pattern:`^(${f.types.join("|")})(\\(\\d+(,\\d+)?\\))?$`}, pk:{type:"boolean"}, business_key:{type:"boolean"}, personal_data:{type:"boolean"},
+          nullable:{type:"boolean"}, definition:str, alias:str}}}}}},
+      relationships:{type:"array", items:{type:"object", required:["from", "to"], additionalProperties:false, properties:{from:str, to:str, label:str, from_card:card, to_card:card}}}}}, null, 2);
+}
+const fileBase = () => "ldm-" + curWs().name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function download(name, text, type) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast(`Downloaded ${name}.`);
+}
+
+/* ---------- samples ---------- */
+const SAMPLE_OK = `infomapper: ldm/v1
+model: Bike rental
+
+concepts:
+  - name: Customer
+    definition: Everyone who rents a bike, with an account.
+  - name: Rental
+    definition: One ride from a pick-up to a return.
+  - name: Fleet
+    definition: The bikes and their models.
+  - name: Station
+    definition: A place where bikes are picked up and returned.
+
+entities:
+  - name: Customer
+    concept: Customer
+    stereotype: Object
+    definition: A person with an account who rents bikes.
+    alias: Rider
+    attributes:
+      - { name: customer_id, type: Integer, pk: true }
+      - { name: email, type: String(100), business_key: true, personal_data: true, nullable: false }
+      - { name: first_name, type: String(50), personal_data: true }
+      - { name: last_name, type: String(50), personal_data: true }
+      - { name: phone, type: String(20), personal_data: true }
+      - { name: registered_on, type: Date, nullable: false }
+  - name: Rental
+    concept: Rental
+    stereotype: Link
+    definition: One ride of one customer on one bike, from one station to another.
+    attributes:
+      - { name: rental_id, type: Integer, pk: true }
+      - { name: rental_number, type: String(12), business_key: true }
+      - { name: started_at, type: Date, nullable: false }
+      - { name: ended_at, type: Date }
+      - { name: duration_min, type: Integer, alias: "Ride time (min)" }
+      - { name: price, type: "Decimal(8,2)" }
+  - name: Bike
+    concept: Fleet
+    definition: One bike of the fleet.
+    attributes:
+      - { name: bike_id, type: Integer, pk: true }
+      - { name: serial_number, type: String(20), business_key: true }
+      - { name: in_service, type: Boolean }
+  - name: Bike Model
+    concept: Fleet
+    stereotype: Dictionary
+    attributes:
+      - { name: model_code, type: String(10), pk: true }
+      - { name: model_name, type: String(60) }
+  - name: Station
+    concept: Station
+    alias: Dock
+    attributes:
+      - { name: station_id, type: Integer, pk: true }
+      - { name: station_code, type: String(8), business_key: true }
+      - { name: station_name, type: String(80) }
+      - { name: capacity, type: Integer }
+
+relationships:
+  - { from: Customer, to: Rental, label: rents, from_card: "1", to_card: "0..*" }
+  - { from: Bike, to: Rental, label: is used in, from_card: "1", to_card: "0..*" }
+  - { from: Bike Model, to: Bike, label: describes, from_card: "1", to_card: "0..*" }
+  - { from: Station, to: Rental, label: starts, from_card: "1", to_card: "0..*" }
+  - { from: Customer, to: Customer, label: refers, from_card: "0..1", to_card: "0..*" }
+`;
+const SAMPLE_BAD = `infomapper: ldm/v1
+concepts:
+  - name: Order
+entities:
+  - name: Invoice
+    concept: Billing              # not a concept of the file: an error
+    attributes:
+      - { name: invoice_id, type: Integer, pk: true }
+  - name: Order
+    concept: Order
+    stereotype: Hub               # not a stereotype of this workspace: a warning
+    attributes:
+      - { name: order_id, type: Integer, pk: true }
+      - { name: amount, type: Money }   # not a type: a warning
+relationships:
+  - { from: Order, to: Customer, from_card: "many" }
+`;
+
+/* ---------- the dialog ---------- */
+function open() {
+  if (wsPerm() !== "full") { toast("Your role cannot import a model here."); return; }
+  Object.assign(LW, {step:1, text:"", fileName:"", parsed:null, paste:false});
+  dlgL.showModal(); render();
+}
+function readText(text, name) { LW.text = text; LW.fileName = name; LW.parsed = text.trim() ? parse(text, name) : null; }
+const ok = () => LW.parsed && !LW.parsed.errors.length;
+function render() {
+  const steps = [["File"], ["Review"]];
+  dlgL.innerHTML = `<div class="whead"><h2 id="ldmTitle">Import a model onto ${esc(CV().name)}</h2>
+    <ol class="steps">${steps.map(([l], i) => `<li><button data-lstep="${i + 1}" ${LW.step === i + 1 ? 'aria-current="step"' : ""} class="${LW.step > i + 1 ? "done" : ""}" ${i === 0 || ok() ? "" : "disabled"}><span class="num">${i + 1}</span>${l}</button></li>`).join("")}</ol>
+    <button class="tb" data-lclose aria-label="Close"><svg class="i" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  <div class="wbody">${LW.step === 1 ? stepFile() : stepReview()}</div>
+  <div class="wfoot"><span class="note">${foot()}</span>
+    ${LW.step > 1 ? `<button class="btn" data-lstep="1">Back</button>` : `<button class="btn" data-lclose>Cancel</button>`}
+    ${LW.step < 2 ? `<button class="btn primary" data-lstep="2" ${ok() ? "" : "disabled"}>Next</button>` : `<button class="btn primary" data-lapply>Import onto ${esc(CV().name)}</button>`}</div>`;
+}
+function foot() {
+  if (LW.step === 2) return "Nothing is written until you import. The import is one undo step.";
+  if (!LW.parsed) return "Choose a filled file, paste its text, or use a sample.";
+  if (LW.parsed.errors.length) return "Fix the file to continue.";
+  return `Read ${plural(LW.parsed.concepts.length, "concept")}, ${plural(LW.parsed.entities.length, "entity", "entities")} and ${plural(LW.parsed.relationships.length, "relationship")} from ${esc(LW.parsed.fileName)}.`;
+}
+function stepFile() {
+  const f = wsFacts(), p = LW.parsed;
+  const ic = d => `<svg class="i" viewBox="0 0 16 16">${d}</svg>`;
+  const state = p ? (p.errors.length
+      ? `<div class="err"><b>The file can’t be imported.</b><ul class="ldm-ul">${p.errors.map(e => `<li>${esc(e)}</li>`).join("")}</ul>${p.warnings.length ? `<p class="hint" style="margin-top:8px">And ${plural(p.warnings.length, "warning")}, which do not stop the import:</p><ul class="ldm-ul ldm-w">${p.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}<p><button class="btn small" data-lclear>Choose another</button></p></div>`
+      : `<div class="loaded">${ic('<path d="M3 8.5l3 3 7-7"/>')}<span class="lname"><b>${esc(p.fileName)}</b><span>${plural(p.concepts.length, "concept")}, ${plural(p.entities.length, "entity", "entities")}, ${plural(p.attrs, "attribute")}, ${plural(p.relationships.length, "relationship")}${p.warnings.length ? `, ${plural(p.warnings.length, "warning")}` : ""}${p.renamed.length ? `, ${plural(p.renamed.length, "name")} to get _IMP` : ""}</span></span><button class="btn small" data-lclear>Choose another</button></div>`)
+    : LW.paste ? `<div class="codebox"><div class="codehead"><span class="muted">Paste the YAML or JSON</span><span class="sp"></span><button class="btn small" data-lpasteread>Read it</button></div>
+        <textarea class="code" id="ldmPaste" wrap="off" spellcheck="false" rows="10" placeholder="infomapper: ldm/v1" aria-label="The model as YAML or JSON"></textarea></div>`
+    : `<label class="drop" id="ldmDrop">${ic('<path d="M8 10.5v-8M4.5 6L8 2.5 11.5 6M2.5 10.5v3h11v-3"/>').replace('class="i"', 'class="i" style="width:22px;height:22px"')}
+        <span>Drop the filled file here, or <u>choose one</u></span><span class="muted" style="font-size:12px">.yaml, .yml or .json in InfoMapper’s format ${FORMAT}</span>
+        <input type="file" id="ldmFile" accept=".yaml,.yml,.json,text/yaml,application/json" class="sr"></label>
+      <p class="hint"><button class="link" data-lpaste>Paste the text instead</button> · No file at hand? <button class="link" data-lsample="ok">Use the Bike rental sample</button> or <button class="link" data-lsample="bad">a file with mistakes</button>.</p>`;
+  return `<div class="col1">
+  <section class="wsec"><h3 class="wh">1. Get the template</h3>
+    <p class="ldm-p">Fill it in yourself, or give the instructions to an AI agent with a description of the business and import what it writes.</p>
+    <div class="ldm-get">
+      <button class="ldm-card" data-ldl="tpl">${ic('<path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3M8 7.5v4.5M6 10l2 2 2-2"/>')}<span><b>Download the template</b><small>${esc(fileBase())}.yaml · comments on every field, one example</small></span></button>
+      <button class="ldm-card" data-lcopy>${ic('<rect x="5" y="5" width="8.5" height="9" rx="1.5"/><path d="M3 11V3.5A1.5 1.5 0 0 1 4.5 2H10"/>')}<span><b>Copy the instructions for AI</b><small>the rules, this workspace’s values, a check list and an example</small></span></button>
+    </div>
+    <p class="hint">Made for <b>${esc(f.ws)}</b>: its stereotypes (${esc(f.st.map(s => s.name).join(", "))}), types, documentation language (${esc(f.lang)})${f.naming ? " and naming conventions" : ""}${f.dv ? ", with Data Vault 2.0 mode on" : ""}. Also: <button class="link" data-ldl="ins">the instructions as a file</button> · <button class="link" data-ldl="schema">the JSON Schema</button></p>
+  </section>
+  <section class="wsec"><h3 class="wh">2. Load the filled file</h3>${state}</section>
+  <details class="std"><summary>What the file holds (${FORMAT})</summary>
+    <div class="scroll"><table class="grid" style="min-width:560px"><thead><tr><th>Part</th><th>Fields</th><th>Notes</th></tr></thead><tbody>
+    <tr><td class="mono">concepts</td><td class="mono">name, definition</td><td>At least one. Every entity belongs to one.</td></tr>
+    <tr><td class="mono">entities</td><td class="mono">name, concept, stereotype, definition, alias, attributes</td><td>The concept by its name in the file. Stereotype by default ${esc(f.st[0].name)}.</td></tr>
+    <tr><td class="mono">attributes</td><td class="mono">name, type, pk, business_key, personal_data, nullable, definition, alias</td><td>Type one of ${esc(f.types.join(", "))}, with a length: String(100).</td></tr>
+    <tr><td class="mono">relationships</td><td class="mono">from, to, label, from_card, to_card</td><td>Ends by entity name; cardinality ${CARDS.join(", ")}.</td></tr>
+    </tbody></table></div>
+    <p class="hint">Not in this version: source tables, mappings, requirements, foreign key copies. Everything is created new; a name already in the workspace gets _IMP.</p></details></div>`;
+}
+function stepReview() {
+  const p = LW.parsed, card = (mn, mx) => mn === 1 && mx === 1 ? "1" : `${mn}..${mx === "N" ? "*" : mx}`;
+  const stName = k => CONV.stName(k);
+  const groups = p.concepts.map(c => {
+    const ents = p.entities.filter(e => e.concept === c);
+    return `<div class="tcard"><header><span class="tag new">New</span><span class="tn">${esc(c.finalName)}</span>${c.finalName !== c.name ? `<span class="tag rename" title="“${esc(c.name)}” is already in the workspace">was ${esc(c.name)}</span>` : ""}<span class="sum">concept · ${plural(ents.length, "entity", "entities")}</span></header>
+      ${ents.map(e => `<div class="ldm-ent"><div class="ldm-eh"><b>${esc(e.finalName)}</b>${e.finalName !== e.name ? ` <span class="tag rename">was ${esc(e.name)}</span>` : ""} <span class="muted">${esc(stName(e.stereotype))}${e.alias ? ` · alias ${esc(e.alias)}` : ""} · ${plural(e.attributes.length, "attribute")}</span></div>
+        <div class="ldm-attrs">${e.attributes.map(a => `<span class="ldm-a"><span class="mono">${esc(a.name)}</span> <span class="muted">${esc(a.type)}${a.length ? `(${esc(a.length)})` : ""}</span>${a.pk ? ' <span class="k">PK</span>' : ""}${a.bk ? ' <span class="k">BK</span>' : ""}${a.pii ? ' <span class="k ldm-pii">PII</span>' : ""}</span>`).join("")}</div></div>`).join("") || `<div class="ldm-ent muted">No entities: the concept is created without a frame.</div>`}</div>`; }).join("");
+  const rels = p.relationships.length ? `<h4 class="sub">Relationships</h4><ul class="ldm-rels">${p.relationships.map(r => `<li><b>${esc(r.from.finalName)}</b> <span class="muted">${esc(card(r.fc[0], r.fc[1]))}</span> ${esc(r.label || "—")} <span class="muted">${esc(card(r.tc[0], r.tc[1]))}</span> <b>${esc(r.to.finalName)}</b></li>`).join("")}</ul>` : "";
+  return `<div class="counts"><span class="ldm-c"><b>${p.concepts.length}</b> concepts</span><span class="ldm-c"><b>${p.entities.length}</b> entities</span><span class="ldm-c"><b>${p.attrs}</b> attributes</span><span class="ldm-c"><b>${p.relationships.length}</b> relationships</span></div>
+    ${p.renamed.length ? `<div class="callout"><b>${plural(p.renamed.length, "name")} changed to avoid a conflict</b> with the workspace: ${p.renamed.map(r => `${r.kind.toLowerCase()} ${esc(r.from)} → <b>${esc(r.to)}</b>`).join(", ")}. Rename them after the import if you like.</div>` : ""}
+    ${p.warnings.length ? `<div class="callout warn"><b>${plural(p.warnings.length, "warning")}.</b> The import goes ahead with them.<ul class="ldm-ul">${p.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
+    <p class="ldm-p">Everything below is created new on <b>${esc(CV().name)}</b>, to the right of what is there, one frame per concept.</p>
+    ${groups}${rels}`;
+}
+dlgL.addEventListener("cancel", e => { e.preventDefault(); dlgL.close(); });
+dlgL.addEventListener("click", ev => {
+  if (ev.target === dlgL) { dlgL.close(); return; }
+  const t = ev.target;
+  if (t.closest("[data-lclose]")) { dlgL.close(); return; }
+  const st = t.closest("[data-lstep]"); if (st && !st.disabled) { LW.step = +st.dataset.lstep; render(); return; }
+  if (t.closest("[data-lapply]")) { apply(); return; }
+  if (t.closest("[data-lclear]")) { Object.assign(LW, {text:"", fileName:"", parsed:null, paste:false}); render(); return; }
+  if (t.closest("[data-lpaste]")) { LW.paste = true; render(); $l("#ldmPaste")?.focus(); return; }
+  if (t.closest("[data-lpasteread]")) { const v = $l("#ldmPaste").value; if (v.trim()) { readText(v, "pasted text"); render(); } return; }
+  const sm = t.closest("[data-lsample]"); if (sm) { const okS = sm.dataset.lsample === "ok"; readText(okS ? SAMPLE_OK : SAMPLE_BAD, okS ? "bike-rental.yaml" : "with-mistakes.yaml"); render(); return; }
+  const dl = t.closest("[data-ldl]"); if (dl) { const k = dl.dataset.ldl;
+    if (k === "tpl") download(fileBase() + ".yaml", template(), "text/yaml");
+    else if (k === "ins") download(fileBase() + "-instructions.md", instructions(), "text/markdown");
+    else download(fileBase() + ".schema.json", schema(), "application/json"); return; }
+  if (t.closest("[data-lcopy]")) { const txt = instructions();
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Instructions copied. Paste them to your AI agent with a description of the business."),
+      () => toast("The browser did not allow copying. Download the instructions as a file instead.")); return; }
+});
+dlgL.addEventListener("change", ev => { if (ev.target.id !== "ldmFile") return; const f = ev.target.files[0]; if (!f) return;
+  f.text().then(tx => { readText(tx, f.name); render(); }); });
+dlgL.addEventListener("dragover", ev => { const d = ev.target.closest?.("#ldmDrop"); if (d) { ev.preventDefault(); d.classList.add("over"); } });
+dlgL.addEventListener("dragleave", ev => { ev.target.closest?.("#ldmDrop")?.classList.remove("over"); });
+dlgL.addEventListener("drop", ev => { const d = ev.target.closest?.("#ldmDrop"); if (!d) return; ev.preventDefault(); const f = ev.dataTransfer.files[0]; if (!f) return;
+  f.text().then(tx => { readText(tx, f.name); render(); }); });
+return {open, parse, yamlRead, template, instructions, schema, SAMPLE_OK, SAMPLE_BAD, _state:LW};
+})();
+$("#tree").addEventListener("click", ev => { const b = ev.target.closest("[data-ldmimport]"); if (b) { ev.stopImmediatePropagation(); LDM.open(); } }, true);
+
+
 /* =========================================================
    Boot
    ========================================================= */
 const saved = load();
+HELP.beforeBoot(saved);                                                 // the help's example (round H5)
 if (saved) Object.assign(V, {layer:saved.layer || "all", notation:saved.notation || "ie", mini:saved.mini !== false, hideResolved:!!saved.hideResolved, ctxLabel:saved.ctxLabel || null, projOnly:!!saved.projOnly, shut:new Set(saved.shut || []), secShut:new Set(saved.secShut || ["How to work here"]), canvasOnly:!!saved.canvasOnly, wsTab:saved.wsTab || "overview", lw:saved.lw || 264, rw:saved.rw || 340});
 V.ws = (saved && ROOT.workspaces.some(w => w.id === saved.ws)) ? saved.ws : ROOT.workspaces[0].id;
 enterWorkspace(V.ws, true);
@@ -12922,6 +14606,7 @@ const v0 = V.views[V.dia];
 rebuild();
 if (v0) applyT(); else requestAnimationFrame(() => fit(false));
 PLAT.boot();                                                           // sign-in and the landing zone come first (prototype, 25 November 2026)
+HELP.afterBoot();
 </script>
 </body>
 </html>

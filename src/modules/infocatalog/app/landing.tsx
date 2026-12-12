@@ -1,15 +1,17 @@
 // The landing zone (slice 39, S39-01, the prototype's `landing()`): after sign-in for a person who reads an
-// organization's InfoCatalog. A greeting, the lead line and the two tiles, InfoMapper's and InfoCatalog's, each with its
+// organization's InfoCatalog; since slice 54 (D-P1 (b)) the start page of everyone signed in through "All apps", the
+// InfoCatalog tile greyed for a person who does not read a catalog (D-P2), and the InfoLabs portfolio under the tiles. A greeting, the lead line and the two tiles, InfoMapper's and InfoCatalog's, each with its
 // three bullets, a count line and its button. Plain data from the page (`src/compose/catalog-pages.tsx`); the texts are
 // the PRD's (InfoCatalog's third bullet as agreed on 27 November 2026).
 
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { HelpPage } from "@/app/_components/help-page";
+import { PortfolioSections } from "@/app/_components/portfolio";
 import { PlatformBar, type PlatformUser } from "@/app/_components/platform-bar";
 import type { HelpPlace } from "@/data/example/places";
 import { HelpTerm } from "@/ui/help-term";
-import { buttonVariants } from "@/ui/components/button";
+import { Button, buttonVariants } from "@/ui/components/button";
 import { cn } from "@/ui/lib/utils";
 import { Greeting } from "./greeting";
 import { CATALOG_TILE, catalogCount, LANDING_LEAD, LANDING_TITLE, MAPPER_TILE, mapperCount } from "./landing-words";
@@ -18,7 +20,8 @@ export interface LandingProps {
   user: PlatformUser;
   firstName: string;
   mapper: { workspaces: number; last: string | null };
-  catalog: { organization: string; organizationId: string; items: number; workspaces: number };
+  /** The catalog the person reads, or (slice 54, D-P2) why its tile is greyed: a guest, or no licence. */
+  catalog: { organization: string; organizationId: string; items: number; workspaces: number } | { unavailable: "licence" | "guest"; organization: string };
   /** Slice 48 (step 4b): each help topic's place in the example, for the help page the tile's "?" opens. */
   helpPlaces: Readonly<Record<string, HelpPlace>>;
 }
@@ -27,7 +30,7 @@ export function CatalogLanding({ user, firstName, mapper, catalog, helpPlaces }:
   return (
     <div className="flex min-h-dvh flex-col bg-im-surface">
       <PlatformBar title={LANDING_TITLE} user={user} />
-      <main data-testid="page-landing" className="mx-auto w-full max-w-[1040px] px-4 pb-12 pt-9">
+      <main data-testid="page-landing" className="mx-auto w-full max-w-[1120px] px-4 pb-12 pt-9">
         <Greeting firstName={firstName} />
         <p data-testid="text-landing-lead" className="m-0 mb-7 max-w-[62ch] text-im-ink-2">
           {LANDING_LEAD}
@@ -55,13 +58,14 @@ export function CatalogLanding({ user, firstName, mapper, catalog, helpPlaces }:
             tag={CATALOG_TILE.tag}
             text={CATALOG_TILE.text(catalog.organization)}
             bullets={CATALOG_TILE.bullets}
-            count={catalogCount(catalog.items, catalog.workspaces, catalog.organization)}
-            href={`/catalog?org=${catalog.organizationId}`}
+            count={"unavailable" in catalog ? CATALOG_TILE.unavailable[catalog.unavailable](catalog.organization) : catalogCount(catalog.items, catalog.workspaces, catalog.organization)}
+            href={"unavailable" in catalog ? null : `/catalog?org=${catalog.organizationId}`}
             button={CATALOG_TILE.button}
             buttonTestId="button-open-infocatalog"
             help="infoCatalog"
           />
         </div>
+        <PortfolioSections />
       </main>
       <HelpPage places={helpPlaces} example={false} />
     </div>
@@ -78,27 +82,28 @@ function Tile(p: {
   text: string;
   bullets: readonly string[];
   count: string;
-  href: string;
+  /** Slice 54 (D-P2): null greys the tile (its text, bullets, icon and tag at half strength) and disables its button. */
+  href: string | null;
   button: string;
   buttonTestId: string;
   /** Slice 48 (step 4b): the help's "?" after the tile's name. */
   help?: "infoCatalog";
 }) {
   return (
-    <section data-testid={p.testId} className="flex flex-col gap-3 rounded-lg border border-im-line bg-im-surface p-[22px]">
+    <section data-testid={p.testId} data-off={p.href === null || undefined} className="group/tile flex flex-col gap-3 rounded-lg border border-im-line bg-im-surface p-[22px]">
       <div className="flex items-center gap-3">
-        <i className={cn("grid size-10 flex-none place-items-center rounded-[9px]", p.iconClass)}>{p.icon}</i>
+        <i className={cn("grid size-10 flex-none place-items-center rounded-[9px] group-data-[off]/tile:opacity-50", p.iconClass)}>{p.icon}</i>
         <div>
           <h2 className="m-0 text-[17px] font-semibold">
             {p.name}
             {p.isNew && <span className="ml-1.5 rounded-sm bg-im-map-soft px-1.5 py-0.5 align-middle text-[12px] font-semibold uppercase tracking-[.04em] text-im-map">New</span>}
             {p.help && <HelpTerm term={p.help} label={p.name} className="ml-1" />}
           </h2>
-          <div className="text-xs text-im-ink-3">{p.tag}</div>
+          <div className="text-xs text-im-ink-3 group-data-[off]/tile:opacity-50">{p.tag}</div>
         </div>
       </div>
-      <p className="m-0 text-im-ink-2">{p.text}</p>
-      <ul className="m-0 grid gap-[3px] pl-[18px] text-im-ink-2">
+      <p className="m-0 text-im-ink-2 group-data-[off]/tile:opacity-50">{p.text}</p>
+      <ul className="m-0 grid gap-[3px] pl-[18px] text-im-ink-2 group-data-[off]/tile:opacity-50">
         {p.bullets.map((b) => (
           <li key={b}>{b}</li>
         ))}
@@ -107,9 +112,15 @@ function Tile(p: {
         <span data-testid={`${p.testId}-count`} className="text-xs text-im-ink-3">
           {p.count}
         </span>
-        <Link href={p.href} data-testid={p.buttonTestId} className={cn(buttonVariants({ variant: "primary" }), "inline-flex items-center px-3.5 hover:brightness-108")}>
-          {p.button}
-        </Link>
+        {p.href === null ? (
+          <Button variant="secondary" disabled data-testid={p.buttonTestId} title={p.count} className="px-3.5">
+            {p.button}
+          </Button>
+        ) : (
+          <Link href={p.href} data-testid={p.buttonTestId} className={cn(buttonVariants({ variant: "primary" }), "inline-flex items-center px-3.5 hover:brightness-108")}>
+            {p.button}
+          </Link>
+        )}
       </div>
     </section>
   );

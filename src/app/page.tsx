@@ -13,7 +13,9 @@ import { buttonVariants } from "@/ui/components/button";
 // After sign-in: the last used workspace, else the first one (AD-07), among the organizations this session has
 // unlocked (slice 8, F13); with none unlocked, the first organization's password. Slice 39 (S39-01, C5): a person who
 // reads the InfoCatalog of any of those organizations (its licence, a member, not a guest) gets the landing zone here
-// instead; its "Open InfoMapper" is `/?to=workspace`, today's redirect.
+// instead; its "Open InfoMapper" is `/?to=workspace`, today's redirect. Slice 54 (D-P1 (b)): sign-in keeps that rule, and
+// `/?to=apps` ("All apps", shown to everyone signed in) shows the start page to anyone with a workspace in an unlocked
+// organization, the InfoCatalog tile greyed where the person reads no catalog.
 export default async function Landing({ searchParams }: { searchParams: Promise<{ to?: string | string[] }> }) {
   const session = await getSession();
   if (!session) redirect("/sign-in");
@@ -22,9 +24,10 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
   const workspaces = all.filter((w) => session.unlocked.has(w.organization_id));
   const last = (await cookies()).get(LAST_WORKSPACE_COOKIE)?.value;
   const target = workspaces.find((w) => w.id === last) ?? workspaces[0];
-  if ((await searchParams).to !== "workspace") {
+  const to = (await searchParams).to;
+  if (to !== "workspace") {
     const readable = await catalogReadableFor(user.id, session.unlocked);
-    if (readable.length) {
+    if (readable.length || (to === "apps" && workspaces.length)) {
       return (
         <LandingPage
           user={{ id: user.id, name: user.display_name, email: user.email, online: isPostgresMode() }}
