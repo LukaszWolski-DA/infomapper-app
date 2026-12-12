@@ -467,3 +467,88 @@ closing run, is at 1,320).
 `after/`, git-ignored): the seven canvases whose cards grew (Fact and grain, Measures, Calculated attribute, History (SCD),
 Role-playing dimensions, Unknown member, Several inputs) and Learn: G's home before and after, the ten new canvases, the
 Cube tab and the bus matrix.
+
+## 12. Step 2b accepted; step 3 (12 December 2026): the topics, the places, the "?", the bus matrix's link
+
+Step 2b accepted by Łukasz (12 December 2026), with the entities' creation order (Fact Station Availability last) and
+Learn: G's two «Type conflicts» lines as they are.
+
+**The topics** (`src/domain/help/topics.ts`): chapter G in D-G1's order: InfoCube (the module, moved to the chapter's
+head), Create a dimension from an entity (`g_createdim`), Dimensional mappings and "fed" (`g_feeds`), Lookups
+(`g_lookups`), Fact type and grain, Measures and additivity, A calculated measure (`g_calcmeasure`), A dimension's history
+(SCD), Role-playing dimensions, Unknown member, Outriggers (`g_outriggers`), Junk dimension (`g_junk`), Periodic snapshot
+fact (`g_periodic`), Accumulating snapshot fact (`g_accumulating`), Factless fact (`g_factless`), Aggregate fact
+(`g_aggregate`), The bus matrix (`g_busmatrix`, a guide). Each term opens its canvas of Learn: G with its object selected
+(§4). Chapter G left `HELP_SOON`: 57 topics (10 guides, 41 terms, 6 modules), 40 still to come, the first greyed chapter E's
+«Kinds of requirements», «Help 4». The `soon:` links became topics: Fact type and grain → Accumulating snapshot fact,
+Measures and additivity → Aggregate fact, Role-playing dimensions → The bus matrix, Unknown member and Several inputs →
+Lookups; InfoCube's module relates to The bus matrix.
+
+**Changes to the accepted texts beyond §2** (the app wins; the click-through below):
+
+| Topic | The file | Now | Why |
+| --- | --- | --- | --- |
+| G1, G2 lead | marks in the lead (`Create dimension from this…`, «{n} of {m} …») | plain text | a lead is plain text (the "?" popover's), as slice 52 |
+| G1 how 1 | «open the header's menu» | «open its menu … offered to those who edit the model while InfoCube is on (a reader of the example sees only the result)» | D-H8; the item is the card menu's, editors only |
+| G1 walk 3 | «Not fed yet…» | the hint whole | the app's words |
+| G2 rules | «`Direct copy` or `Lookup` with more than one input: refused» | two rows: a second input added to a direct copy or a lookup makes it a transformation («It reads … too, so it is a transformation now. Describe the rule.»); choosing `Direct copy` or `Lookup` with more than one input is refused, each with its message | `addCubeMappingInput` turns it into a transformation; `updateCubeMapping` refuses (`mappings.ts:483`, `:563-564`) |
+| G2 walk 6 | «Fact Rental.price, and, since Help 3, Fact Rental Monthly's revenue» | «Fact Rental Monthly.revenue, by a rule (ƒ), and Fact Rental.price» | the panel's order and its ƒ |
+| G3 walk 4 | «Click Dim Bike.bike_type» | «Click the line into Dim Bike.bike_type» | a row's click selects the attribute; the relationship and `When no match` are the mapping's |
+| G4 how 3–4, rules | «mapped», one warning | «fed»; the panel's warning and the model check, each in its words | §2 rows 15–16 |
+| G5 how 2 | the relationship | «… with a role (Account opened)» | D-H11 |
+| G5 walk 2, 3 | the list [CC] | «the card's role reads «Dimension · Outrigger»»; `Used by` in the model's order, Fact Station Availability last | the screen; the model's order by creation (step 2b) |
+| G5 walk 5 | «Fed from Customer.created_at by a rule» | «`Comes from the logical model`: Customer.created_at, by a rule» | the panel's words |
+| G6 walk 4 (new) | – | «Read Model checks … Two «input not covered», on purpose: … read Rental.status, which went back to review with Alex's rule of 9 December …» | D-H2's deliberate gap, named on its topic |
+| G6 rules | «The card and the bus matrix: «Junk dimension»» | «The card and the Cube tab»: «Dimension · Junk», title «Junk dimension», the Cube tab's «junk» | the bus matrix shows no kind (§2 row 22) |
+| G8 how 4 | «(D-G4)» | without the decision's name | a help text names no decision |
+| G8 walk 5 | «Click repaired_date_key's rule» | «Click the line into repaired_date_key» and the rule as the seed writes it | the rule is the mapping's |
+| G9 rules | «`Factless fact` off without measures» | «A fact without measures, not factless: `Measures` says …» | the hint is the field's (§2) |
+| G11 | rules in a table | folded into «Good to know» and how 4 («No facts or dimensions yet.») | a guide has no rules (the help's form) |
+| G11 walk 1–2 | «Five facts: Fact Rental, Fact Station Availability, Fact Bike Repair, Fact Maintenance Visit, Fact Rental Monthly» | «… Fact Rental, Fact Rental Monthly, Fact Bike Repair, Fact Maintenance Visit, Fact Station Availability», over Topic: Fact and grain | by concept, then the model's order (§2 row 31, step 2b) |
+| G11 walk 5 (new), 8 (new) | – | Dim Bike's column (D-H9); «Press `← Back`» | D-H9; the way back |
+| Related topics | the file's | each with a reason, by id | the help's form |
+
+**The "?"** (`src/domain/help/terms.ts`, D-G7, D-H10, D-T4):
+
+| Label | Key | Topics | Drawn |
+| --- | --- | --- | --- |
+| `Fact type` | `factType` | Fact type and grain, Periodic snapshot fact, Accumulating snapshot fact | a fact's panel, `Field`'s `help` (existing) |
+| `Factless fact` | `factless` (new) | Factless fact | `HelpTerm` beside the flag, as Unknown member's (`FACTLESS_LABEL`, `sections.tsx`) |
+| `Aggregate of` | `aggregateOf` (new) | Aggregate fact | `Field`'s `help` |
+| `Kind` (a dimension) | `dimKind` (new) | Junk dimension | `Field`'s `help` |
+| `How the value is carried` (InfoCube) | `cubeCarried` (new) | Lookups, Dimensional mappings and "fed" | the dimensional mapping panel's `Field`; `carried` keeps the logical panel only |
+
+**The bus matrix's link** (D-H7, D-T6): `src/ui/tab-dialog-arrival.ts` (`dialogArrival`, `withoutDialog`, unit test) read
+once by the left panel when it mounts (`left-panel.tsx`): `?dialog={key}` opens a dialog a tab of this page offers (a
+`TAB_DIALOGS` key among the tabs' actions; InfoMapper never names the module), a frame later; the parameter leaves the
+address at once (`history.replaceState`), so a reload or Back does not open it again. **A bad link** (an unknown key, an
+empty one, or InfoCube off so no tab offers it) opens nothing and the parameter is dropped as well. The place:
+`HelpOpen`'s `dialog`, «on the canvas Topic: Fact and grain, with the Bus matrix open» (`places.ts`).
+
+**Tests:** `tests/help-topics.test.ts` (57 topics, 10, 41, 6; chapter G's order; 40 still to come, `Help [4-5]`; the
+places and their words; the bus matrix's href; chapter G's words), `tests/help.test.ts` (the four new keys, the
+`cubeCarried` label), `tests/help-figures.test.ts` (41 figures), `src/ui/tab-dialog-arrival.test.ts`; `e2e/slice-48/S48-01`
+(the new keys at their places; Several inputs shows `cubeCarried`), `S48-03`, `e2e/slice-50/S50-01`, `e2e/slice-51/S51-01`,
+`e2e/slice-52/S52-01` (counts); slice 53's `S53-01` (the topics, their order and form), `S53-02` (each place, the bus matrix
+over Topic: Fact and grain, a bad link, a reload), `S53-03` (the matrix, the types, the five "?", nothing written),
+`S53-04` (Compare's nine, Show on canvas's checks, Learn: G's model checks). The seed's Dim Station definition («used by
+four facts, by Fact Rental twice, as start and as end»), rebuilt. `docs/help/README.md`: 57 active, 40 to come, chapter
+G's note.
+
+**Click-through** (the demo server on 127.0.0.1:3001, a reader of the example, 1,440 × 900; each step's place by its
+arrival; `.data/screens/s53-step3/walk/`): every walk-through step of the eleven topics and of Show on canvas and model
+checks shows the topic's words: Dim Station's 3/4 and «Not fed yet …» on station_key, Station.station_name feeding Dim
+Station.station_name; Rental.price `Approved` into Fact Rental.price, start_date_key's and customer_key's rules, `Fed from
+concepts` «Rental · 11 attributes», Rental.price feeding Fact Rental Monthly.revenue (ƒ) and Fact Rental.price; the lookup's
+sentence word for word, bike_type's «Unknown», Dim Bike's unknown member; avg_price «Every input is fed.», revenue and
+rentals ƒ `Approved`; Dim Date «Dimension · Outrigger», `Outrigger of` Dim Customer «from the relationship», its eight `Used
+by` rows, Dim Customer's `Outriggers`, account_opened_date_key from Customer.created_at; Dim Rental Flags «Dimension · Junk»,
+its three feeds, the two «input not covered» checks on its canvas, Fact Rental's `Dimensions` with Dim Rental Flags; Fact
+Station Availability `Periodic snapshot`, bikes_docked «Σ~ Semi-additive, Date», hour_of_day «Not a measure: …», «Nothing to
+check …», Station Status `Context` from STATION_STATUS; Fact Bike Repair `Accumulating snapshot`, Dim Date as Reported,
+Repaired, Back in fleet, repaired_date_key's rule «…; -1 while the repair is open»; Fact Maintenance Visit «It records …»,
+«None: a factless fact. Count its rows.»; Fact Rental Monthly «It summarises Fact Rental at a coarser grain …», Dim Station
+as Start station and Dim Date as Month, revenue's three inputs, Fact Rental's `Aggregated by`; the bus matrix opened by the
+link (rows and columns as step 2b, Fact Bike Repair's dots' titles), `← Back` to the canvas, no dialog after a reload,
+nothing on `?dialog=nothing`; Show on canvas's two checks and the click selecting the mapping into Dim Bike.serial_number;
+each of the five "?" opening its topics. Two fixes from it: G2 walk 6's order, Dim Station's definition.

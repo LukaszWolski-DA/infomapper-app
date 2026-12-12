@@ -37,9 +37,10 @@ const PLACES: readonly [topic: string, terms: readonly HelpTermKey[]][] = [
   ["c_self", ["roleAtEnd", "roleAtEnd"]],
   // slice 52 (D-D3): the logical mapping panel's Inputs and Status
   ["d_statuses", ["mappingInputs", "carried", "mappingStatus"]],
-  ["unknown", ["history", "unknownMember"]],
   // slice 53 (D-H10): InfoCube's dimensional mapping panel's own "How the value is carried"
   ["g_lookups", ["readsFrom", "cubeCarried"]],
+  // the last place: its Unknown member "?" is opened below
+  ["unknown", ["history", "unknownMember"]],
 ];
 
 const CUSTOMER = seedId(RETAIL, "entity:customer");
