@@ -549,3 +549,15 @@ See the PR's description, "Manual review".
 fixes' notes (#151, #152) and the closing's ui:check addition, all as quoted in §12 (12 December 2026). The two notes are
 in `docs/decisions.md` word for word; the technical decisions stay quoted in §12. On his command PR #150 is merged into
 `dev`; the tag `slice-52` waits for his acceptance on the deployed `dev`. Next: `fix/role-texts-modeler-approves` (D-E1).
+
+## 14. Accepted and tagged (12 December 2026)
+
+**Accepted:** Łukasz reviewed slice 52 on the deployed `dev` and accepted it on 12 December 2026. On his command the
+annotated tag `slice-52` («Slice 52 – Help 2c: chapter D, mappings»; tag object `431210e`) is on `b95d9ab`, PR #150's
+merge commit into `dev`, and pushed.
+
+**After the merge:** `fix/role-texts-modeler-approves` (D-E1, PR #153, merged into `dev` as `a5e9744`): the role texts
+say a Modeler approves («Edits the model, canvases and notes, and approves.», «You can edit the model and canvases, and
+approve mappings and requirements.»), Four-eyes approval's help step 4, `docs/data-model-v2.md` and a note under AD-05;
+its full run 48952963321: 1,225 passed, 0 failed, 0 flaky, all 23 parts ran. It is not part of the tag.
+
