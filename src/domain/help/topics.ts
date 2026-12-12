@@ -127,7 +127,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The example's workspace home: Example – Bike rental, in the organization Example, with the line «Client: Example. The help's example: one bike rental model, the same for everyone and read-only. It grows with the app.»" },
       { do: "Read the banner.", see: "«You are a reader here: read-only.»" },
-      { do: "Look at the tabs.", see: "`Overview`, `Documentation (1)`, `Baselines (1)`, `People (2)`, `Metadata conventions`, `Settings`: InfoDocumenter is on in the example, and one baseline was signed off." },
+      { do: "Look at the tabs.", see: "`Overview`, `Documentation (1)`, `Baselines (2)`, `People (2)`, `Metadata conventions`, `Settings`: InfoDocumenter is on in the example, and two baselines were taken: the sign-off and the hand-over to developers." },
       { do: "Open People.", see: "Alex Modeller (Modeler) writes the model, Sam Reviewer (Reviewer) approves it." },
     ],
     notes: [
@@ -2407,8 +2407,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Baselines are outside undo: deleting one asks first.",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The `Baselines (1)` tab: Stage 1 sign-off, by Alex Modeller, «Signed off with the operations team on 8 December 2026.»" },
-      { do: "Compare it with Now.", see: "Nine changes since the sign-off. Alex's two in the model: Added, the attribute Customer.phone and the mapping CUSTOMER.PHONE → Customer.phone; Changed, the mapping into Rental.status: «status: Approved → In review, source columns: RENTAL.STATUS_CD → RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL, rule (changed)». And what the re-imports of 9 December brought: the mapping BIKE.SERIAL_NO → Bike.serial_number back In review, the new column STATION.CAPACITY, STATION_NAME renamed STATION_NM, CREATED_BY and PURCHASED missing from the source, and SERIAL_NO's new type." },
+      { do: "Open the example on this topic.", see: "The `Baselines (2)` tab, newest first: Hand-over to developers, «Handed to the build team.», and Stage 1 sign-off, «Signed off with the operations team on 8 December 2026.», both by Alex Modeller." },
+      { do: "Compare Stage 1 sign-off with Now.", see: "Nine changes since the sign-off. Alex's two in the model: Added, the attribute Customer.phone and the mapping CUSTOMER.PHONE → Customer.phone; Changed, the mapping into Rental.status: «status: Approved → In review, source columns: RENTAL.STATUS_CD → RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL, rule (changed)». And what the re-imports of 9 December brought: the mapping BIKE.SERIAL_NO → Bike.serial_number back In review, the new column STATION.CAPACITY, STATION_NAME renamed STATION_NM, CREATED_BY and PURCHASED missing from the source, and SERIAL_NO's new type." },
       { do: "Filter by \"status\".", see: "Only Rental.status's change: after the sign-off Alex added CODE's columns as inputs and rewrote the rule, so it went back to review." },
       { do: "Look at the example's document.", see: "It was made from this baseline, so it shows none of these changes." },
     ],

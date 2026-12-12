@@ -9,7 +9,7 @@ import { buildExample, buildExampleDb, EXAMPLE_BASELINES_FILE, EXAMPLE_DB_FILE, 
 import { baselineContentOfRows } from "@/compose/baselines";
 import { compareBaselines } from "@/domain/baseline/compare";
 import { baselineSummary } from "@/domain/baseline/content";
-import { EXAMPLE_BASELINE, EXAMPLE_CHANGED_AT, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId } from "@/data/example/ids";
+import { EXAMPLE_BASELINE, EXAMPLE_CHANGED_AT, EXAMPLE_HANDOVER, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId } from "@/data/example/ids";
 import { EXAMPLE_TWO_ROW_CANVASES } from "@/data/example/seed";
 import { lastContentEditor } from "@/domain/model/mapping-rules";
 
@@ -61,8 +61,12 @@ describe("the example's seed", () => {
   });
 
   // fix/help-1-content, decision (a) 2 and B1
-  it("holds the baseline Stage 1 sign-off, taken before Alex's two changes and the two re-imports of 9 December (slice 50, D-B3)", () => {
-    expect(db.baseline.map((b) => [b.name, b.created_by, b.created_at, b.note])).toEqual([[EXAMPLE_BASELINE.name, alex.id, EXAMPLE_BASELINE.at, EXAMPLE_BASELINE.note]]);
+  it("holds the baseline Stage 1 sign-off, taken before Alex's two changes and the two re-imports of 9 December (slice 50, D-B3), and the hand-over after them (slice 55)", () => {
+    expect(db.baseline.map((b) => [b.name, b.created_by, b.created_at, b.note])).toEqual([
+      [EXAMPLE_BASELINE.name, alex.id, EXAMPLE_BASELINE.at, EXAMPLE_BASELINE.note],
+      // slice 55 (Help 4a, D-R2, D-T3): Hand-over to developers, 9 December 12:00, after everything of that day
+      [EXAMPLE_HANDOVER.name, alex.id, EXAMPLE_HANDOVER.at, EXAMPLE_HANDOVER.note],
+    ]);
     const content = baselines[db.baseline[0]!.id]!;
     expect(db.baseline[0]).toMatchObject(baselineSummary(content));
     const changes = compareBaselines(content, baselineContentOfRows(db, EXAMPLE_IDS.workspace)!);
@@ -78,6 +82,16 @@ describe("the example's seed", () => {
       ["source_column", "changed", "BOOKING · STATION.STATION_NM", "name"],
       ["source_column", "changed", "FLEET · BIKE.PURCHASED", "missing"],
       ["source_column", "changed", "FLEET · BIKE.SERIAL_NO", "type"],
+    ]);
+    // slice 55 (D-R2): Stage 1 compared with the hand-over shows the same nine; the hand-over with Now none; the rows' counts
+    const handover = baselines[db.baseline[1]!.id]!;
+    expect(db.baseline[1]).toMatchObject(baselineSummary(handover));
+    const key = (c: { kind: string; change: string; label: string }) => `${c.kind} ${c.change} ${c.label}`;
+    expect(compareBaselines(content, handover).map(key)).toEqual(changes.map(key));
+    expect(compareBaselines(handover, baselineContentOfRows(db, EXAMPLE_IDS.workspace)!)).toEqual([]);
+    expect(db.baseline.map((b) => [b.entity_count, b.mapping_count, b.requirement_count])).toEqual([
+      [10, 59, 8],
+      [10, 60, 8],
     ]);
     const status = db.mapping.find((m) => m.id === exampleId("mapping:rental.STATUS_CD>rental.status"))!;
     expect(status).toMatchObject({ status: "review", approved_by: null, updated_by: alex.id, updated_at: EXAMPLE_CHANGED_AT, version: 3 });
@@ -103,7 +117,7 @@ describe("the example's seed", () => {
     ]);
   });
 
-  it("holds the core model: 4 systems, 10 tables, 10 logical entities (slice 51: Weather and City Mobility Report; slice 53: REPAIR, VISIT, Station Status, Bike Repair, Maintenance Visit), the star of 10 (slice 53: five facts, five dimensions), 3 requirements, 2 source keys", () => {
+  it("holds the core model: 4 systems, 10 tables, 10 logical entities (slice 51: Weather and City Mobility Report; slice 53: REPAIR, VISIT, Station Status, Bike Repair, Maintenance Visit), the star of 10 (slice 53: five facts, five dimensions), 8 requirements (slice 55: BR-4 to BR-8), 2 source keys", () => {
     const entities = live(db.entity);
     expect(live(db.source_system).map((s) => s.name)).toEqual(["BOOKING", "FLEET", "WEATHER", "DOCK_FEED"]);
     expect(live(db.source_table).map((t) => t.name)).toEqual(["CUSTOMER", "STATION", "RENTAL", "CODE", "BIKE", "BIKE_MODEL", "REPAIR", "VISIT", "DAILY_WEATHER", "STATION_STATUS"]);
@@ -113,7 +127,7 @@ describe("the example's seed", () => {
       "Fact Station Availability", "Fact Bike Repair", "Fact Maintenance Visit", "Fact Rental Monthly", "Dim Rental Flags",
     ]);
     expect(live(db.concept).map((c) => c.name)).toEqual(["Customer", "Rental", "Fleet", "Stations"]);
-    expect(live(db.requirement).map((r) => `${r.key} ${r.kind}`)).toEqual(["BR-1 need", "BR-2 data", "BR-3 dq_rule"]);
+    expect(live(db.requirement).map((r) => `${r.key} ${r.kind}`)).toEqual(["BR-1 need", "BR-2 data", "BR-3 dq_rule", "BR-4 business_rule", "BR-5 non_functional", "BR-6 need", "BR-7 data", "BR-8 data"]);
     expect(live(db.source_relationship).map((r) => r.name)).toEqual(["FK_RENTAL_CUSTOMER", "FK_RENTAL_START_STATION"]);
     expect(db.cube_entity.map((c) => [c.role, c.fact_type ?? c.history])).toEqual([
       ["fact", "transaction"],
@@ -129,7 +143,7 @@ describe("the example's seed", () => {
     ]);
   });
 
-  it("has the five Learn projects with their canvases in tab order", () => {
+  it("has the six Learn projects with their canvases in tab order", () => {
     const canvasName = new Map(db.canvas.map((c) => [c.id, c.name]));
     const projects = db.project.map((p) => [p.name, db.project_canvas.filter((l) => l.project_id === p.id).sort((a, b) => a.sort_order - b.sort_order).map((l) => canvasName.get(l.canvas_id))]);
     expect(projects).toEqual([
@@ -145,6 +159,8 @@ describe("the example's seed", () => {
         "Learn: D Mappings",
         ["Topic: Direct copy", "Topic: Transformation", "Topic: Combined mapping", "Topic: Several inputs", "Topic: Statuses", "Topic: Type check", "Topic: Sent back to review", "Topic: Mapping notes"],
       ],
+      // slice 55 (D-R4): chapter E's six, in the chapter's order
+      ["Learn: E Requirements", ["Topic: Requirement kinds", "Topic: Breaking a need down", "Topic: Linking", "Topic: Coverage", "Topic: Requirement cards", "Topic: Focus on a requirement"]],
       // slice 53 (D-G1): chapter G's order, Help 1's five slotted in
       [
         "Learn: G InfoCube",
@@ -161,13 +177,14 @@ describe("the example's seed", () => {
 
   // slice 52 (D-E5, Łukasz, 11 December 2026): one row, unless a line would pass through a card; then two rows
   it("lays every canvas out in one row (H3.1), but in two rows where a line would pass through a card, and Topic: Source systems", () => {
-    expect(Object.keys(EXAMPLE_TWO_ROW_CANVASES)).toEqual(["sources", "informative", "overview", "relationships", "concepts", "transform", "fact", "unknown", "lookups", "periodic", "accumulating", "factless", "aggregate"]);
+    expect(Object.keys(EXAMPLE_TWO_ROW_CANVASES)).toEqual(["sources", "informative", "overview", "relationships", "concepts", "transform", "fact", "unknown", "lookups", "periodic", "accumulating", "factless", "aggregate", "reqkinds", "linking", "reqfocus"]);
     const rows = Object.fromEntries(
       (
         [
           ["sources", [4, 4]],
           ["informative", [3, 2]],
-          ["overview", [4, 1]],
+          // slice 55: requirement cards count too (a trace is a line): BR-3 under Customer
+          ["overview", [4, 2]],
           ["relationships", [3, 1]],
           ["concepts", [4, 1]],
           ["transform", [2, 1]],
@@ -179,11 +196,15 @@ describe("the example's seed", () => {
           ["accumulating", [3, 1]],
           ["factless", [3, 1]],
           ["aggregate", [3, 1]],
+          // slice 55 (D-T4): the five requirement cards under Rental and Customer; BR-4 under RENTAL; BR-2 under Rental
+          ["reqkinds", [2, 5]],
+          ["linking", [3, 1]],
+          ["reqfocus", [3, 1]],
         ] as const
       ).map(([k, r]) => [EXAMPLE_IDS.canvas(k), r]),
     ) as Record<string, readonly number[]>;
     for (const c of db.canvas) {
-      const items = db.canvas_item.filter((i) => i.canvas_id === c.id && !i.requirement_id);
+      const items = db.canvas_item.filter((i) => i.canvas_id === c.id);
       const ys = [...new Set(items.map((i) => i.y))].sort((a, b) => a - b);
       if (!rows[c.id]) expect(ys.length, c.name).toBe(1);
       else expect(ys.map((y) => items.filter((i) => i.y === y).length), c.name).toEqual(rows[c.id]);
@@ -233,11 +254,14 @@ describe("the example's seed", () => {
       // slice 50 (D-B1, D-B2): in every project that shows Bike
       // slice 52 (D-E2): Alex's two Drafts in every project that shows Station or STATION_STATUS (The type check); Learn: D
       // shows Bike since Topic: Sent back to review
-      consistency: ["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: D Mappings", "Learn: G InfoCube"].flatMap((p) =>
-        // slice 53: Learn: G shows Station since Topic: Create a dimension, so the Drafts' lines too
-        [`${p}: ${purchase}`, ...["LAT", "LON"].map((c) => `${p}: ${draft(c)}`), `${p}: ${serial}`],
+      consistency: ["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: D Mappings", "Learn: E Requirements", "Learn: G InfoCube"].flatMap((p) =>
+        // slice 53: Learn: G shows Station since Topic: Create a dimension, so the Drafts' lines too; slice 55: Learn: E
+        // shows Bike (Topic: Coverage) but neither Station nor STATION_STATUS, so no Draft's line
+        p === "Learn: E Requirements" ? [`${p}: ${purchase}`, `${p}: ${serial}`] : [`${p}: ${purchase}`, ...["LAT", "LON"].map((c) => `${p}: ${draft(c)}`), `${p}: ${serial}`],
       ),
-      requirements: [],
+      // slice 55 (D-R1): BR-7's rainy_days In review (Breaking a need down, Coverage and its reasons); BR-8's
+      // purchase_date, whose column left the source (Coverage and its reasons)
+      requirements: ["BR-7: City Mobility Report.rainy_days mapped, not approved", "BR-8: Bike.purchase_date mapped, not approved"],
       // G2: Four-eyes approval; G3: Transformation; slice 50: Re-import and changes to resolve
       // slice 51: City Mobility Report.rainy_days, whose join the booking team must confirm (An Informative entity)
       notApproved: [
@@ -257,7 +281,7 @@ describe("the example's seed", () => {
       // Mobility Report STATION_STATUS's station, time and bikes docked; the rest of DOCK_FEED is not mapped yet (B6, B8)
       // slice 52: LAT and LON read by Alex's two Drafts; slice 53: DOCKS_FREE read by Station Status
       unreadColumns: ["STATION.CAPACITY"],
-      coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1"],
+      coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1", "BR-4: 1 of 1", "BR-5: 1 of 1", "BR-6: 1 of 1", "BR-7: 3 of 4", "BR-8: 0 of 1"],
     });
   });
 });

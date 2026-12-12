@@ -120,7 +120,9 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     LON are read since slice 52, DOCKS_FREE since slice 53); since slice 51: `DAILY_WEATHER.OBS_DATE + … →
     City Mobility Report.rainy_days` In review; since slice 52: Station.geo_point fed only by two Drafts with a type problem,
     `STATION_STATUS.LAT → Station.geo_point` and `STATION_STATUS.LON → Station.geo_point`, also listed under Model
-    consistency's «Type conflicts» in every project that shows Station or STATION_STATUS (The type check)); every other gap the app finds is fixed in
+    consistency's «Type conflicts» in every project that shows Station or STATION_STATUS (The type check); since slice 55:
+    BR-7 «3 of 4 covered», City Mobility Report.rainy_days In review (Breaking a need down, Coverage and its reasons), and
+    BR-8 «0 of 1 covered», Bike.purchase_date «column left the source» (Coverage and its reasons)); every other gap the app finds is fixed in
     the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these.
 - **The figures:** a term topic shows its canvas under "In the example", drawn by InfoDocumenter's figure engine (D-82)
   from the example's seed (`src/compose/help-figures.ts`), served by `/help/figure/{topic}`, prerendered once per build,
@@ -324,6 +326,6 @@ and its topics too, or put the label back.
   Alt+click, the panel's head) and "Search, Back and Forward" (the details panel's ‹ ›, apart from the browser's Back).
   The Baselines tab's "?" is a 16 px icon 4 px after its label; its registry entry is unchanged.
 - **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
-  (Help 2b, done: Weather and the City Mobility Report; Help 3, done: the four new facts; Help 4: documents, a baseline, labels, the
-  second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
+  (Help 2b, done: Weather and the City Mobility Report; Help 3, done: the four new facts; Help 4a, done: BR-4 to BR-8
+  and the baseline Hand-over to developers; Help 4b and 4c: labels, notes, documents, the second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
   Data Vault 2.0 mode, the baseline and its two later changes, one document, three catalog entries.

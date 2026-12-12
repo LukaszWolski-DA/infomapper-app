@@ -61,8 +61,10 @@ describe("the router", () => {
     expect((await s.modules.list(WS, "cube_entity")).length).toBe(10);
     expect((await s.snapshot(WS, ["cube_entity"]))?.workspace.name).toBe("Example – Bike rental");
     // fix/help-1-content (Q4): the baseline and its committed content, read through the shapes every content takes
-    const [baseline] = await s.baselines.list(WS);
-    expect(baseline?.name).toBe("Stage 1 sign-off");
+    // slice 55: newest first, the hand-over before the sign-off
+    const list = await s.baselines.list(WS);
+    expect(list.map((b) => b.name)).toEqual(["Hand-over to developers", "Stage 1 sign-off"]);
+    const baseline = list[1];
     const content = await s.baselines.content(WS, baseline!.id);
     expect(content?.model.attributes.some((a) => a.name === "phone")).toBe(false);
     expect(await s.baselines.content(WS, OTHER_WS)).toBeNull();

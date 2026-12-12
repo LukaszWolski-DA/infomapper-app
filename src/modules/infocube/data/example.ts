@@ -217,6 +217,8 @@ export const EXAMPLE_STAR_LAYOUT: Partial<Record<ExampleCanvas, Record<string, [
   accumulating: { repair: [420, 40], bike: [800, 40], date: [420, 480] },
   factless: { mvisit: [420, 40], station: [800, 40], date: [420, 480] },
   aggregate: { station: [40, 40], rental: [420, 40], date: [800, 40], monthly: [420, 480] },
+  // slice 55 (Help 4a, D-S1): Fact Rental beside Rental on Topic: Focus on a requirement, to show it fades
+  reqfocus: { rental: [800, 40] },
 };
 
 /** Adds InfoCube's part of the example to the file `addExampleModel` filled. */

@@ -1,13 +1,14 @@
 // The help's example "Example – Bike rental" (slice 48, H5.1, H5.4, AD-46 as proposed): one model, the same for everyone,
 // defined in the repository and changed only by slices, never in the app. `buildExample` joins InfoMapper's part
 // (`addExampleModel`, the rows as they stood at the sign-off), InfoCube's (`addExampleStar`), the baseline "Stage 1
-// sign-off" (`addExampleBaseline`), what came after it (`addExampleLaterChanges`, slice 50),
+// sign-off" (`addExampleBaseline`), what came after it (`addExampleLaterChanges`, slice 50), the baseline "Hand-over to
+// developers" after that (slice 55),
 // InfoDocumenter's document on it (`addExampleDocument`) and InfoCatalog's entries (`addExampleCatalog`) into the rows of one data file and checks them by the local
 // adapter's rules; `npm run example:build` writes the rows to `src/data/example/example-db.json` and the baseline's content
 // to `src/data/example/example-baselines.json`, which the app reads (step 2b; fix/help-1-content, Q4), and
 // `tests/example-seed.test.ts` fails when either file is not what the builder makes now.
 
-import { EXAMPLE_BASELINE, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId } from "@/data/example/ids";
+import { EXAMPLE_BASELINE, EXAMPLE_HANDOVER, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampleId } from "@/data/example/ids";
 import { addExampleLaterChanges } from "@/data/example/later";
 import { addExampleModel } from "@/data/example/seed";
 import { emptyDb, findViolation } from "@/data/local/schema";
@@ -33,29 +34,33 @@ export interface ExampleBuild {
   baselines: Readonly<Record<string, BaselineContent>>;
 }
 
+/** A baseline of the example: its key, name, note and time (`EXAMPLE_BASELINE`, `EXAMPLE_HANDOVER`). */
+type ExampleBaselineSpec = { readonly key: string; readonly name: string; readonly note: string; readonly at: string };
+
 /**
- * The baseline "Stage 1 sign-off" (fix/help-1-content, B1; slice 50, F7): taken by the rule every baseline is taken with
- * (`baselineContentOfRows`) from the rows as they stood at the sign-off: the builder adds what came after it only once the
- * baseline is taken (`addExampleLaterChanges`). No change event, as the seed's other rows.
+ * A baseline of the example, taken by Alex by the rule every baseline is taken with (`baselineContentOfRows`) from the rows
+ * as they stand when it is called: "Stage 1 sign-off" (fix/help-1-content, B1; slice 50, F7) before the builder adds what
+ * came after it (`addExampleLaterChanges`), "Hand-over to developers" (slice 55, D-T3) after that. No change event, as the
+ * seed's other rows.
  */
-export function addExampleBaseline(db: ComposedDb): { row: Baseline; content: BaselineContent } {
+export function addExampleBaseline(db: ComposedDb, spec: ExampleBaselineSpec = EXAMPLE_BASELINE): { row: Baseline; content: BaselineContent } {
   const now = baselineContentOfRows(db, EXAMPLE_IDS.workspace);
   if (!now) throw new Error("Example: no workspace for the baseline");
   // a copy: the later changes update some of these rows in place
   const content = structuredClone(now);
   const alex = EXAMPLE_PEOPLE.alex.id;
   const row: Baseline = {
-    id: exampleId(EXAMPLE_BASELINE.key),
+    id: exampleId(spec.key),
     workspace_id: EXAMPLE_IDS.workspace,
     version: 1,
-    created_at: EXAMPLE_BASELINE.at,
+    created_at: spec.at,
     created_by: alex,
-    updated_at: EXAMPLE_BASELINE.at,
+    updated_at: spec.at,
     updated_by: alex,
     deleted_at: null,
-    name: EXAMPLE_BASELINE.name,
-    name_key: baselineNameKey(EXAMPLE_BASELINE.name),
-    note: EXAMPLE_BASELINE.note,
+    name: spec.name,
+    name_key: baselineNameKey(spec.name),
+    note: spec.note,
     snapshot_schema: SNAPSHOT_SCHEMA,
     ...baselineSummary(content),
   };
@@ -82,12 +87,14 @@ export function buildExample(): ExampleBuild {
   const baseline = addExampleBaseline(db);
   // 9 December (slice 50): Alex's two model changes, BOOKING's and FLEET's re-imports, PURCHASED retired
   addExampleLaterChanges(db);
+  // slice 55 (Help 4a, D-R2): the hand-over, after everything of 9 December
+  const handover = addExampleBaseline(db, EXAMPLE_HANDOVER);
   addExampleDocument(db, DOCUMENT_SECTION_KINDS.values());
   // after the baseline: catalog entries are no baseline content (flag "out")
   addExampleCatalog(db);
   const violation = findViolation(db, undefined, STORE_SCHEMA);
   if (violation) throw new Error(`The example breaks a rule: ${violation.table}: ${violation.detail}`);
-  return { db, baselines: { [baseline.row.id]: baseline.content } };
+  return { db, baselines: { [baseline.row.id]: baseline.content, [handover.row.id]: handover.content } };
 }
 
 /** The example's rows (`buildExample`'s). */

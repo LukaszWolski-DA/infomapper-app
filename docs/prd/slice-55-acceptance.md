@@ -296,3 +296,19 @@ is about a third of slice 53's, so it is not split.
 - **D-T8** The help test's counts: 65 topics (12 guides, 47 terms, 6 modules), 47 figures on 49 canvases, 32 still to come;
   `HELP_SOON` F «Help 4b», H «Help 4c», J, K and L «Help 5»; the first greyed chapter F's «Frames».
 - **D-T9** Full runs after step 2 and at the closing (the PRD's); none after step 3 (its specs in CI by the single-file check).
+
+## 9. Łukasz's decisions (12 December 2026)
+
+Step 1 accepted. Quoted word for word:
+
+- D-S1 (a): Fact Rental stays on the canvas; the Focus topic says it fades and why.
+- D-S2: yes, add "(for those who edit the model; the example's readers see the result only)" to the steps a reader can't follow.
+- D-S3 (a): accept that BR-4 has no trace on Topic: Requirement kinds; Topic: Linking shows it.
+- D-S4 (a): BR-4 to BR-8 in their kind's template headings; BR-1 to BR-3 keep their one sentence.
+- D-S5 (a): a link that opens the Compare dialog.
+- D-S6: take the Q2 table's text corrections as written.
+
+Claude's technical notes with them: for D-S5, reuse slice 53's `?dialog=` arrival pattern (as for the bus matrix) instead of
+a new `?compare=` parameter, unless the code gives a concrete reason not to; report the server function's size before and
+after the baselines file grows, and stop if it nears Vercel's limit. **D-T1 to D-T9** stay proposals, quoted for Łukasz's
+approval at the closing.
