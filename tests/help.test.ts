@@ -48,9 +48,12 @@ describe("every \"?\" in the app", () => {
 });
 
 describe("the help's label registry", () => {
-  it("holds the twelve term labels of Łukasz's list and slice 51's relationship ends (D-C6), each with term topics that exist", () => {
+  // slice 52 (D-D3): the mapping panel's Status and Inputs; Status lists Statuses, then the module Four-eyes approval
+  it("holds the twelve term labels of Łukasz's list, slice 51's relationship ends (D-C6) and slice 52's Status and Inputs, each led by a term topic, every topic existing", () => {
     expect(TERM_KEYS.map((k) => HELP_TERMS[k].label)).toEqual([
       "How the value is carried",
+      "Status",
+      "Inputs",
       "Reads from the logical model",
       "Calculated from",
       "Flags",
@@ -66,7 +69,8 @@ describe("the help's label registry", () => {
     ]);
     for (const k of TERM_KEYS) {
       expect(HELP_TERMS[k].topics.length, k).toBeGreaterThan(0);
-      for (const id of HELP_TERMS[k].topics) expect(HELP_TOPICS.find((t) => t.id === id)?.kind, `${k}: ${id}`).toBe("term");
+      expect(HELP_TOPICS.find((t) => t.id === HELP_TERMS[k].topics[0])?.kind, k).toBe("term");
+      for (const id of HELP_TERMS[k].topics) expect(HELP_TOPICS.some((t) => t.id === id), `${k}: ${id}`).toBe(true);
     }
   });
 

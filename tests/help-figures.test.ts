@@ -2,7 +2,8 @@
 // example's seed, from the canvas its "Open in example" opens, with the same cards; the guides and modules have none.
 
 import { describe, expect, it } from "vitest";
-import { FIGURE_TOPICS, exampleSnapshot, hasHelpFigure, helpFigure, helpFigureDrawing } from "@/compose/help-figures";
+import { FIGURE_TOPICS, exampleCanvasDrawing, exampleSnapshot, hasHelpFigure, helpFigure, helpFigureDrawing } from "@/compose/help-figures";
+import { figureBoxes, linesThroughCards } from "./lib/figure-lines";
 import { helpPlace } from "@/data/example/places";
 import { EXAMPLE_IDS } from "@/data/example/ids";
 import { EXAMPLE_TWO_ROW_CANVASES } from "@/data/example/seed";
@@ -11,8 +12,8 @@ import { HELP_TOPICS } from "@/domain/help/topics";
 const canvasOfPlace = (href: string) => /\/c\/([^/?]+)/.exec(href)![1]!;
 
 describe("the help's figures", () => {
-  it("are the 26 term topics' (slice 50: chapter B's six; slice 51: chapter C's ten), and no guide's or module's", () => {
-    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(26);
+  it("are the 31 term topics' (slice 50: chapter B's six; slice 51: chapter C's ten; slice 52: chapter D's five), and no guide's or module's", () => {
+    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(31);
     for (const t of HELP_TOPICS) expect(hasHelpFigure(t.id)).toBe(t.kind === "term");
   });
 
@@ -36,7 +37,10 @@ describe("the help's figures", () => {
       const readingOrder = [...items].sort((a, b) => (twoRows ? a.y - b.y : 0) || a.x - b.x);
       const drawnNames = drawing.content.cards.map((c) => c.name);
       const expected = readingOrder.map((i) => names.get((i.entity_id ?? i.source_table_id)!));
-      expect(twoRows ? [...drawnNames].sort() : drawnNames, topic.id).toEqual(twoRows ? [...expected].sort() : expected);
+      // the engine lists source tables before entities (`buildCards`): since slice 52 a table may stand right of an entity
+      // in one row (Topic: Statuses, Type check, Sent back to review: no line through a card), so the names are compared as
+      // a set; the row is the next line's check
+      expect([...drawnNames].sort(), topic.id).toEqual([...expected].sort());
       expect(new Set(items.map((i) => i.y)).size, topic.id).toBe(twoRows ? 2 : 1);
       // a landscape figure, but for a canvas of one card (Topic: Notes, RENTAL alone): one card is taller than wide
       if (items.length > 1) expect(drawing.box.w, topic.id).toBeGreaterThan(drawing.box.h);
@@ -54,6 +58,21 @@ describe("the help's figures", () => {
     expect(byCanvas.size).toBe(FIGURE_TOPICS.length);
     // Topic: Source systems is no term topic's: it is chapter B's guides' (B1, B2)
     expect(canvases.some(([, c]) => c === EXAMPLE_IDS.canvas("sources"))).toBe(false);
+  });
+
+  // slice 52 (D-E5, D-T3; Łukasz, 11 December 2026): one row, unless a line would pass through a card; then two rows. On
+  // every canvas of the example, a topic's or not, no line passes through a card, with no exception
+  it("draw no line through a card, on any canvas of the example", async () => {
+    const snapshot = await exampleSnapshot();
+    expect(snapshot.canvases.length).toBe(33);
+    for (const canvas of snapshot.canvases) {
+      const drawing = exampleCanvasDrawing(snapshot, canvas.id);
+      expect(drawing.kind, canvas.name).toBe("drawn");
+      if (drawing.kind !== "drawn") continue;
+      // the reader finds every card (the requirement cards included), so a box it missed cannot hide a line
+      expect(figureBoxes(drawing.svg).length, canvas.name).toBe(snapshot.canvasItems.filter((i) => i.canvas_id === canvas.id && i.deleted_at === null).length);
+      expect(linesThroughCards(drawing.svg), canvas.name).toEqual([]);
+    }
   });
 
   it("are answered with the SVG, its faces and the canvas's name as the caption, drawn once per process", async () => {

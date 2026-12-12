@@ -19,6 +19,9 @@ export interface HelpTerm {
 
 export const HELP_TERMS = {
   carried: { label: "How the value is carried", topics: ["direct", "transform"], where: ["src/app/_panels/mapping-panel.tsx", "src/modules/infocube/app/mapping-panel.tsx"] },
+  // slice 52 (D-D3, D-T4): the logical mapping panel's Status and Inputs (not InfoCube's dimensional mapping panel)
+  mappingStatus: { label: "Status", topics: ["d_statuses", "m_foureyes"], where: ["src/app/_panels/mapping-panel.tsx"] },
+  mappingInputs: { label: "Inputs", topics: ["d_combined", "transform"], where: ["src/app/_panels/mapping-panel.tsx"] },
   readsFrom: { label: "Reads from the logical model", topics: ["inputs"], where: ["src/modules/infocube/app/mapping-panel.tsx"] },
   calculatedFrom: { label: "Calculated from", topics: ["calc"], where: ["src/app/_panels/calculation-section.tsx"] },
   flags: { label: "Flags", topics: ["keys"], where: ["src/app/_panels/attribute-panel.tsx"] },

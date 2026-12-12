@@ -12,11 +12,11 @@ test("S50-01: chapter B's eight topics, each with its kind's sections, the app's
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  // slice 51: chapter C is active, chapter D's still to come say "Help 2c"
-  await expect(page.getByTestId("help-topic")).toHaveCount(41);
-  await expect(page.getByTestId("help-soon")).toHaveCount(56);
+  // slice 51: chapter C is active; slice 52: chapter D too
+  await expect(page.getByTestId("help-topic")).toHaveCount(46);
+  await expect(page.getByTestId("help-soon")).toHaveCount(51);
   await expect(page.getByTestId("help-soon").filter({ hasText: "Concepts and colours" })).toHaveCount(0);
-  await expect(page.getByTestId("help-soon").filter({ hasText: "Statuses" })).toContainText("Help 2c");
+  await expect(page.getByTestId("help-soon").filter({ hasText: "Statuses" })).toHaveCount(0);
   await expect(page.getByTestId("help-soon").filter({ hasText: "Importing sources" })).toHaveCount(0);
 
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();

@@ -55,6 +55,8 @@ export const EXAMPLE_MODEL_AT = {
   weather: "2026-12-08T11:40:00.000Z",
   report: "2026-12-08T11:45:00.000Z",
   approved: "2026-12-08T11:55:00.000Z",
+  /** Slice 52 (Help 2c, D-T1): Alex's first try at Station.geo_point, two Drafts from DOCK_FEED's LAT and LON. */
+  drafts: "2026-12-08T11:50:00.000Z",
 } as const;
 
 /** The example's two made-up people (round H5.10; Łukasz's answer 5): Alex writes the model, Sam approves it. */
@@ -66,7 +68,7 @@ export const EXAMPLE_PEOPLE = {
 /** The example's projects (H5.7: one "Learn: …" project per chapter) and canvases, by key. */
 export const EXAMPLE_PROJECTS = ["a", "b", "c", "d", "g"] as const;
 export type ExampleProject = (typeof EXAMPLE_PROJECTS)[number];
-export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown", "concepts", "entities", "attributes", "copy", "aliases", "lrels", "lroles", "self", "context", "informative"] as const;
+export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown", "concepts", "entities", "attributes", "copy", "aliases", "lrels", "lroles", "self", "context", "informative", "combined", "statuses", "typecheck", "sentback", "mapnotes"] as const;
 export type ExampleCanvas = (typeof EXAMPLE_CANVASES)[number];
 
 export const EXAMPLE_IDS = {

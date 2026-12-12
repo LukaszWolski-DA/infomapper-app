@@ -32,6 +32,8 @@ const PLACES: readonly [topic: string, terms: readonly HelpTermKey[]][] = [
   ["roles", ["roleOf", "roleOf"]],
   // slice 51 (D-C6): a relationship to itself's ends
   ["c_self", ["roleAtEnd", "roleAtEnd"]],
+  // slice 52 (D-D3): the logical mapping panel's Inputs and Status
+  ["d_statuses", ["mappingInputs", "carried", "mappingStatus"]],
   ["unknown", ["history", "unknownMember"]],
 ];
 

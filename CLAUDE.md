@@ -206,6 +206,12 @@ columns, aliases on "Topic: Aliases", Customer refers Customer, Weather (Context
 naming conventions), one canvas per term topic, "Topic: Informative entity" the second two-row canvas; Metadata
 conventions opens `?tab=conventions`; the "?" of "Role at the right/top end"; chapter D's still to come say "Help 2c". No
 migration.
+Slice 52 (D-100's note, AD-46's note) is Help 2c: chapter D's 5 topics (mappings) active (46 in all, 51 still to come from
+"Help 3"), Four-eyes approval last in the chapter; the example's mappings story before the sign-off (Alex's two Draft
+direct copies STATION_STATUS.LAT and LON → Station.geo_point, each with a type problem, the Note on LAT's), one canvas per
+term topic in Learn: D Mappings; the "?" of the mapping panel's `Status` and `Inputs`. The example's layout rule: one row,
+unless a line would pass through a card, then two rows; eight canvases fixed, the figure test fails any line through a
+card. No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -774,8 +780,10 @@ list up to date in each sub-slice):
     adds 9 December through the app's own commands (`src/data/example/later.ts`: `importSources`, `retireChange`, a fixed
     context); a system's first import is recorded with the engine's counts (`src/data/example/imports.ts`); **a later
     change of the example's sources** goes through those commands, checked by `tests/example-story.test.ts`. Every canvas
-    is one row (H3.1) but those named in `EXAMPLE_TWO_ROW_CANVASES` ("Topic: Source systems", "Topic: Informative
-    entity"). Since slice 51 an attribute's type parameters come from its mapped column (`exampleType`, `logicalTypeOf`)
+    is one row (H3.1), unless a line would pass through a card: then two rows (slice 52, D-E5), each such canvas named with
+    its reason in `EXAMPLE_TWO_ROW_CANVASES` ("Topic: Source systems" for its size, and seven for their lines);
+    `tests/help-figures.test.ts` fails any line through a card on any canvas of the example (`tests/lib/figure-lines.ts`
+    over the figure engine's SVG, `exampleCanvasDrawing`). Since slice 51 an attribute's type parameters come from its mapped column (`exampleType`, `logicalTypeOf`)
     and the hand-written rows are checked by the domain's rules in `tests/example-story.test.ts`.
     It is served read-only in every mode by `src/data/example/store.ts` (the local adapter's
     reads, `src/data/local/reads.ts`, over the file in memory; every write refused, the undo history empty, everyone its

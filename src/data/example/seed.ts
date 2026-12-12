@@ -91,7 +91,7 @@ const ATTRIBUTE_ALIASES: Record<string, string> = { "rental.duration_min": "Ride
 
 /** The prototype's attributes, its types in the app's words (Integer → integer, Date → date, …). */
 export const ATTRIBUTES: Record<string, [name: string, type: LogicalType, flags?: Flags][]> = {
-  // slice 51: referred_by (C8, a copy of customer_id), Station.geo_point (C3, a custom type no source feeds)
+  // slice 51: referred_by (C8, a copy of customer_id), Station.geo_point (C3, a custom type; slice 52: fed only by two Drafts)
   customer: [["customer_id", "integer", "PK"], ["customer_number", "string", "BK"], ["first_name", "string", "PII"], ["last_name", "string", "PII"], ["email", "string", "PII"], ["phone", "string", "PII"], ["home_district", "string"], ["created_at", "date"], ["referred_by", "integer", "FK"]],
   station: [["station_id", "integer", "PK"], ["station_code", "string", "BK"], ["station_name", "string"], ["district", "string"], ["geo_point", "custom"]],
   bikemodel: [["model_code", "string", "PK BK"], ["model_name", "string"], ["bike_type", "string"]],
@@ -121,7 +121,8 @@ const ATTRIBUTE_DEFINITIONS: Record<string, string> = {
   "station.station_code": "The code painted on the station's first dock; never reused.",
   "station.station_name": "The station's name as the app shows it, usually a street or a square.",
   "station.district": "The city district the station stands in, as the city names its districts.",
-  "station.geo_point": "Where the station stands on the map. No source gives it yet.",
+  // slice 52 (D-E7): no longer "No source gives it yet." (Alex's two Drafts read LAT and LON)
+  "station.geo_point": "Where the station stands on the map.",
   "bikemodel.model_code": "The fleet team's code for a model of bike.",
   "bikemodel.model_name": "The model's name as the manufacturer sells it.",
   "bikemodel.bike_type": "Classic or E-bike.",
@@ -298,7 +299,17 @@ export const MAPPINGS: [table: string, column: string, entity: string, attribute
   ["rental", "START_STATION_ID", "report", "revenue", "approved", REPORT_RULES.revenue, undefined, ["rental.START_TS", "rental.PRICE"]],
   ["station_status", "STATION_CD", "report", "avg_bikes_docked", "approved", REPORT_RULES.docked, undefined, ["station_status.TS", "station_status.BIKES_DOCKED"]],
   ["daily_weather", "OBS_DATE", "report", "rainy_days", "review", REPORT_RULES.rainy, "Reads the weather of the start station's district: the booking team has to confirm the join.", ["daily_weather.DISTRICT", "daily_weather.PRECIP_MM", "station.DISTRICT"]],
+  // slice 52 (Help 2c, D-D1): Alex's first try at Station.geo_point, two Drafts with a type problem (numeric(9,6) into
+  // geography), the Note on LAT's; at their own time (`MAPPING_AT`), after DOCK_FEED's import, before the sign-off
+  ["station_status", "LAT", "station", "geo_point", "draft", undefined, "First try. LAT and LON are two halves of one point: merge them into one transformation once the dock feed's coordinate system is confirmed."],
+  ["station_status", "LON", "station", "geo_point", "draft"],
 ];
+
+/** Slice 52 (D-T1): mappings written at a time of their own, by their key ("{table}.{COLUMN}>{entity}.{attribute}"). */
+const MAPPING_AT: Record<string, string> = {
+  "station_status.LAT>station.geo_point": EXAMPLE_MODEL_AT.drafts,
+  "station_status.LON>station.geo_point": EXAMPLE_MODEL_AT.drafts,
+};
 
 /**
  * The logical relationships: the first end 1..1, the second 0..n unless given; a role at the first end where the prototype
@@ -327,7 +338,8 @@ const PROJECTS: [key: ExampleProject, name: string, description: string, canvase
   ["b", "Learn: B Sources", "Four source systems, their imports and re-imports, and what is left to resolve.", ["sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading"]],
   // slice 51 (D-C8): in the chapter's order, Help 1's Keys and Calculated slotted in
   ["c", "Learn: C The logical model", "Concepts, entities, attributes, keys, copies, aliases, relationships and conventions.", ["concepts", "entities", "attributes", "keys", "copy", "calc", "aliases", "lrels", "lroles", "self", "context", "informative"]],
-  ["d", "Learn: D Mappings", "Direct copies, transformations and several inputs.", ["direct", "transform", "inputs"]],
+  // slice 52 (D-E6): in the chapter's order, Help 1's three slotted in
+  ["d", "Learn: D Mappings", "Direct copies, transformations, combined mappings, statuses, the type check, approvals and notes.", ["direct", "transform", "combined", "inputs", "statuses", "typecheck", "sentback", "mapnotes"]],
   ["g", "Learn: G InfoCube", "The Rental star: grain, measures, history, roles and the unknown member.", ["fact", "measures", "scd", "roles", "unknown"]],
 ];
 
@@ -336,22 +348,24 @@ const PROJECTS: [key: ExampleProject, name: string, description: string, canvase
  * source tables and requirement cards. InfoCube's cards are in `addExampleStar`'s layout.
  */
 export const EXAMPLE_CANVAS_LAYOUT: Record<ExampleCanvas, { name: string; entities?: Record<string, [number, number]>; tables?: Record<string, [number, number]>; requirements?: Record<string, [number, number]> }> = {
-  overview: { name: "Overview: logical model", entities: { bikemodel: [40, 40], bike: [420, 40], rental: [800, 40], customer: [1180, 40], station: [1560, 40] }, requirements: { "BR-3": [1560, 300] } },
+  // slice 52 (D-E5): two rows, Station under Rental (in one row its relationships to Rental passed through a card)
+  overview: { name: "Overview: logical model", entities: { bikemodel: [40, 40], bike: [420, 40], rental: [800, 40], customer: [1180, 40], station: [800, 480] }, requirements: { "BR-3": [1180, 480] } },
   // slice 50: one card per table of the four systems, in two rows of four (`EXAMPLE_TWO_ROW_CANVASES`): BOOKING's four,
   // then FLEET's two, WEATHER's and DOCK_FEED's. Every term topic of chapter B has a canvas of its own (fix/help-2a-canvases,
   // Łukasz's option (a)), holding only what its topic is about: its figure is that canvas.
   sources: {
     name: "Topic: Source systems",
-    tables: { customer: [40, 40], station: [420, 40], rental: [800, 40], code: [1180, 40], bike: [40, 480], bikemodel: [420, 480], daily_weather: [800, 480], station_status: [1180, 480] },
+    // slice 52 (D-E5): RENTAL between the two tables its keys point to
+    tables: { customer: [40, 40], rental: [420, 40], station: [800, 40], code: [1180, 40], bike: [40, 480], bikemodel: [420, 480], daily_weather: [800, 480], station_status: [1180, 480] },
   },
   reimport: { name: "Topic: Re-import", tables: { bike: [40, 40] }, entities: { bike: [420, 40] } },
   states: { name: "Topic: Column states", tables: { customer: [40, 40], bike: [420, 40], daily_weather: [800, 40] } },
-  relationships: { name: "Topic: Source relationships", tables: { customer: [40, 40], station: [420, 40], rental: [800, 40] }, entities: { rental: [1180, 40] } },
+  relationships: { name: "Topic: Source relationships", tables: { customer: [40, 40], rental: [420, 40], station: [420, 480] }, entities: { rental: [800, 40] } },
   classifications: { name: "Topic: Classifications", tables: { customer: [40, 40], station_status: [420, 40] } },
   notes: { name: "Topic: Notes", tables: { rental: [40, 40] } },
   dvreading: { name: "Topic: Data Vault reading", tables: { rental: [40, 40], bike: [420, 40], station_status: [800, 40] } },
   direct: { name: "Topic: Direct copy", entities: { customer: [440, 40] }, tables: { customer: [40, 40] } },
-  transform: { name: "Topic: Transformation", entities: { rental: [800, 40] }, tables: { code: [40, 40], rental: [420, 40] } },
+  transform: { name: "Topic: Transformation", entities: { rental: [420, 40] }, tables: { rental: [40, 40], code: [40, 480] } },
   inputs: { name: "Topic: Several inputs", entities: { customer: [40, 40] } },
   calc: { name: "Topic: Calculated attribute", entities: { rental: [440, 40] }, tables: { rental: [40, 40] } },
   keys: { name: "Topic: Keys and copies", entities: { bikemodel: [420, 40], bike: [800, 40], rental: [1180, 40] }, tables: { bikemodel: [40, 40] } },
@@ -359,19 +373,27 @@ export const EXAMPLE_CANVAS_LAYOUT: Record<ExampleCanvas, { name: string; entiti
   measures: { name: "Topic: Measures", entities: { rental: [40, 40] } },
   scd: { name: "Topic: History (SCD)", entities: { customer: [40, 40] } },
   roles: { name: "Topic: Role-playing dimensions" },
-  unknown: { name: "Topic: Unknown member", entities: { bikemodel: [40, 40], bike: [420, 40] } },
+  unknown: { name: "Topic: Unknown member", entities: { bike: [40, 40], bikemodel: [40, 480] } },
   // slice 51: chapter C's term topics, each a canvas of its own with what its walk-through selects (D-C5)
-  concepts: { name: "Topic: Concepts", entities: { customer: [40, 40], rental: [420, 40], bikemodel: [800, 40], bike: [1180, 40], station: [1560, 40] } },
+  concepts: { name: "Topic: Concepts", entities: { customer: [40, 40], rental: [420, 40], bike: [800, 40], bikemodel: [1180, 40], station: [420, 480] } },
   entities: { name: "Topic: Entities and stereotypes", entities: { customer: [40, 40], rental: [420, 40], bikemodel: [800, 40], weather: [1180, 40], report: [1560, 40] } },
   attributes: { name: "Topic: Attributes", entities: { customer: [40, 40], rental: [420, 40], station: [800, 40] } },
   copy: { name: "Topic: Copy and paste", entities: { station: [40, 40], report: [420, 40] } },
-  aliases: { name: "Topic: Aliases", entities: { customer: [40, 40], station: [420, 40], rental: [800, 40] } },
+  aliases: { name: "Topic: Aliases", entities: { customer: [40, 40], rental: [420, 40], station: [800, 40] } },
   lrels: { name: "Topic: Relationships", entities: { bikemodel: [40, 40], bike: [420, 40], rental: [800, 40], customer: [1180, 40] } },
   lroles: { name: "Topic: Roles", entities: { station: [40, 40], rental: [420, 40] } },
   self: { name: "Topic: Self relationship", entities: { customer: [40, 40] } },
   context: { name: "Topic: Context entity", tables: { daily_weather: [40, 40] }, entities: { weather: [420, 40], station: [800, 40] } },
-  // two rows (`EXAMPLE_TWO_ROW_CANVASES`): the report between RENTAL and Station, the two other sources under its sides
-  informative: { name: "Topic: Informative entity", tables: { rental: [40, 40], station_status: [40, 480], daily_weather: [800, 480] }, entities: { report: [420, 40], station: [800, 40] } },
+  // two rows (`EXAMPLE_TWO_ROW_CANVASES`): the report between RENTAL and Station, DAILY_WEATHER under RENTAL and
+  // STATION_STATUS under the report (slice 52, D-E3: LAT's and LON's lines reach Station past the report)
+  informative: { name: "Topic: Informative entity", tables: { rental: [40, 40], daily_weather: [40, 480], station_status: [420, 480] }, entities: { report: [420, 40], station: [800, 40] } },
+  // slice 52: chapter D's term topics (Help 2c), each a canvas of its own (D-T2), in one row
+  combined: { name: "Topic: Combined mapping", tables: { station_status: [40, 40] }, entities: { station: [420, 40] } },
+  statuses: { name: "Topic: Statuses", tables: { customer: [40, 40], station_status: [1180, 40] }, entities: { customer: [420, 40], station: [800, 40] } },
+  typecheck: { name: "Topic: Type check", tables: { station: [40, 40], station_status: [800, 40] }, entities: { station: [420, 40] } },
+  sentback: { name: "Topic: Sent back to review", tables: { bike: [40, 40], rental: [1180, 40] }, entities: { bike: [420, 40], rental: [800, 40] } },
+  // D-E4: without STATION, whose DISTRICT input's line would pass through a card; the panel lists all four inputs
+  mapnotes: { name: "Topic: Mapping notes", tables: { daily_weather: [40, 40] }, entities: { report: [420, 40] } },
 };
 
 /** The canvas that shows aliases (slice 51, C5): its entity and attribute names in that mode (D-64). */
@@ -458,13 +480,21 @@ export function addExampleMapping(db: DevDb, [table, column, entity, attr, statu
 }
 
 /**
- * The one exception to H3.1's single row (Łukasz, 11 December 2026, slice 50): the canvas and why. The help's tests read
- * it, so no other canvas may leave its row.
+ * The exceptions to H3.1's single row, each with its reason. The rule since slice 52 (Łukasz, 11 December 2026, D-E5):
+ * one row, unless a line would pass through a card; then two rows (Topic: Source systems, since slice 50, for its
+ * figure's size). The help's tests read it, so no other canvas may leave its row, and no line may pass through a card.
  */
 export const EXAMPLE_TWO_ROW_CANVASES: Readonly<Partial<Record<ExampleCanvas, string>>> = {
   sources: "eight tables of four systems: in one row the help's figure is too small to read, so two rows of four, one system's tables together where they fit",
   // Łukasz, 11 December 2026 (slice 51, step 2): no line may pass through a card
-  informative: "the report is linked to four cards (RENTAL, STATION_STATUS, DAILY_WEATHER and Station) and a row gives it only two neighbours, so its other lines would pass through cards: RENTAL, the report and Station in the first row, STATION_STATUS and DAILY_WEATHER under the report's two sides",
+  informative: "the report is linked to four cards (RENTAL, STATION_STATUS, DAILY_WEATHER and Station) and a row gives it only two neighbours, so its other lines would pass through cards: RENTAL, the report and Station in the first row, DAILY_WEATHER under RENTAL and STATION_STATUS under the report, so the lines from LAT and LON reach Station past the report (slice 52)",
+  // slice 52 (D-E5): Rental, RENTAL, Fact Rental and Dim Bike each have three neighbours, which one row cannot give
+  overview: "Rental is related to Bike, Customer and Station: Bike Model, Bike, Rental and Customer in the first row, Station under Rental and BR-3 under Customer",
+  relationships: "RENTAL's keys point to CUSTOMER and STATION and it feeds Rental: CUSTOMER, RENTAL and Rental in the first row, STATION under RENTAL",
+  concepts: "Rental is related to Customer, Bike and Station: Customer, Rental, Bike and Bike Model in the first row, Station under Rental",
+  transform: "Rental.status reads RENTAL and CODE, and CODE beside RENTAL put its lines through a card: RENTAL and Rental in the first row, CODE under RENTAL",
+  fact: "Fact Rental is fed from Rental and related to Dim Customer and Dim Bike: Rental, Fact Rental and Dim Customer in the first row, Dim Bike under Dim Customer",
+  unknown: "Dim Bike is fed from Bike and Bike Model and related to Fact Rental: Bike, Dim Bike and Fact Rental in the first row, Bike Model under Bike",
 };
 
 /** A card on a canvas (an entity, a source table or a requirement), its id from the canvas and the object's key. */
@@ -623,7 +653,7 @@ export function addExampleModel(db: DevDb): void {
   }
 
   // written by Alex; an approved one approved by Sam, its last change (H5.10: four-eyes on, the author never approves)
-  for (const m of MAPPINGS) addExampleMapping(db, m, ENTITY_AT[m[2]] ?? AT);
+  for (const m of MAPPINGS) addExampleMapping(db, m, MAPPING_AT[`${m[0]}.${m[1]}>${m[2]}.${m[3]}`] ?? ENTITY_AT[m[2]] ?? AT);
 
   // each system's first import, its counts the engine's (slice 50, Q1): after the tables it brought
   for (const [system, channel, label, at] of FIRST_IMPORTS) addFirstImport(db, { systemId: id(`system:${system}`), channel, label, at, by: ALEX });

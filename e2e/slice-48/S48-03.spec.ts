@@ -43,12 +43,13 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   await expect(help(page)).toHaveAttribute("data-topic", "a_orgs");
   await expect(page.getByTestId("help-where")).toHaveText("A. Getting started · Organizations and workspaces");
   await expect(page.getByTestId("help-chapter")).toHaveCount(12);
-  // slice 50: Help 1's 22 and chapter B's 8; slice 51: chapter C's 11, and chapter D's greyed topics say "Help 2c"
-  await expect(page.getByTestId("help-topic")).toHaveCount(41);
+  // slice 50: Help 1's 22 and chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5, and the first greyed
+  // topic is chapter E's, "Help 4"
+  await expect(page.getByTestId("help-topic")).toHaveCount(46);
   const soon = page.getByTestId("help-soon");
-  await expect(soon).toHaveCount(56);
+  await expect(soon).toHaveCount(51);
   await expect(soon.first()).toBeDisabled();
-  await expect(soon.first()).toContainText("Help 2c");
+  await expect(soon.first()).toContainText("Help 4");
   await expect(soon.filter({ hasText: "Proposals from InfoCatalog to InfoMapper" })).toContainText("Help 5");
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();
   // fix/help-1-content: a guide's sections in the richer form (no rules)
@@ -70,7 +71,8 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   expect(await sections()).toEqual(["What it is for", "How to use it", "In the example", "Rules the app applies", "Common mistakes", "Related topics"]);
   await expect(page.getByTestId("help-example")).toContainText("CUSTOMER.PHONE → Customer.phone selected: In review, waiting for Sam's check.");
   // a related topic opens its page; one still to come is greyed with its help slice
-  await expect(page.getByTestId("help-related-soon").filter({ hasText: "Statuses" })).toContainText("Help 2");
+  // slice 52: Statuses is a link now; Roles is still to come
+  await expect(page.getByTestId("help-related-soon").filter({ hasText: "Roles" })).toContainText("Help 5");
   await page.getByTestId("help-related-topic").filter({ hasText: "Transformation" }).click();
   await expect(help(page)).toHaveAttribute("data-topic", "transform");
   await topic(page, "m_foureyes").click();

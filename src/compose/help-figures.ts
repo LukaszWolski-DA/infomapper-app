@@ -51,7 +51,10 @@ const SPEC = (canvasId: Uuid): FigureSpec => ({
 });
 
 /** The figure engine's drawing of a topic's canvas from the example's snapshot (pure over it). */
-export function helpFigureDrawing(snapshot: WorkspaceSnapshot<ModuleTable>, topic: HelpTopic): FigureDrawing {
+export const helpFigureDrawing = (snapshot: WorkspaceSnapshot<ModuleTable>, topic: HelpTopic): FigureDrawing => exampleCanvasDrawing(snapshot, figureCanvasId(topic));
+
+/** Any canvas of the example drawn as the help draws a topic's (slice 52, D-T3: the test that no line passes through a card). */
+export function exampleCanvasDrawing(snapshot: WorkspaceSnapshot<ModuleTable>, canvasId: Uuid): FigureDrawing {
   const state = documentStateFor(snapshot);
   const model = snapshot.model;
   return figureDrawing(
@@ -73,7 +76,7 @@ export function helpFigureDrawing(snapshot: WorkspaceSnapshot<ModuleTable>, topi
       notation: "ie",
       mono: false,
     },
-    SPEC(figureCanvasId(topic)),
+    SPEC(canvasId),
   );
 }
 
