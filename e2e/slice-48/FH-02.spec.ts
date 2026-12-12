@@ -25,7 +25,7 @@ test("FH-02: a project's home, and a canvas with nothing selected", async ({ pag
   await expect(page.getByTestId("page-project-home")).toContainText("Topic: Fact and grain");
   await page.goto(places.a_show!.href);
   await expect(page.getByTestId("panel-inspector")).toContainText("Nothing selected");
-  await expect(page.getByTestId("panel-inspector")).toContainText("no unknown member");
+  await expect(page.getByTestId("panel-inspector")).toContainText("input not covered");
 });
 
 test("FH-02: a source table selected, with its Data Vault reading", async ({ page }) => {

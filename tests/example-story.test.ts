@@ -20,6 +20,11 @@ import { checkMappingTypes } from "@/domain/model/type-check";
 import { standardText } from "@/data/example/imports";
 import { classificationIndex } from "@/domain/model/classifications";
 import { dataVaultReading, readingText } from "@/domain/model/data-vault-reading";
+import { cubeIndex, factHints, usedBy } from "@/modules/infocube/domain/keys";
+import { busMatrix } from "@/modules/infocube/domain/bus-matrix";
+import { cubeTitle, typeContext } from "@/modules/infocube/domain/view";
+import { unknownValueOf } from "@/modules/infocube/domain/unknown-member";
+import type { InfoCubeDb } from "@/modules/infocube/data/tables";
 
 const { db } = buildExample();
 const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
@@ -439,5 +444,103 @@ describe("the example's sources and logical entities for chapter G (slice 53)", 
       for (const row of [entityNamed(n), ...attributesOf(n), ...mappingsInto(n)]) expect(row.updated_at < EXAMPLE_BASELINE.at, n).toBe(true);
       for (const m of mappingsInto(n)) expect(m.approved_at! >= m.created_at, n).toBe(true);
     }
+  });
+});
+
+// Chapter G's star (slice 53, Help 3, step 2b; D-G1 to D-G7, D-H2, D-H3, D-H6, D-H9, D-H11, D-T1): the four new facts, the
+// junk dimension, the outrigger and Dim Date's unknown member, read by InfoCube's own rules, all before the sign-off.
+describe("the example's star for chapter G (slice 53)", () => {
+  const model = workspaceModelOf(db as unknown as StoredRows, EXAMPLE_IDS.workspace);
+  const cube = db as unknown as InfoCubeDb;
+  const index = cubeIndex({ entities: model.entities, attributes: model.attributes, relationships: model.relationships, cubeEntities: cube.cube_entity, cubeMeasures: cube.cube_measure, cubeKeys: cube.cube_key, cubeAttributes: cube.cube_attribute });
+  const x = typeContext(cube.cube_entity, model.relationships, model.entities);
+  const named = (name: string) => model.entities.find((e) => e.name === name && e.model_level === "dimensional")!;
+  const facts = ["Fact Rental", "Fact Station Availability", "Fact Bike Repair", "Fact Maintenance Visit", "Fact Rental Monthly"];
+  const role = (name: string) => cubeTitle(index.cubeOf(named(name).id)!, x);
+  const attr = (entity: string, name: string) => model.attributes.find((a) => a.entity_id === named(entity).id && a.name === name)!;
+
+  it("gives every fact a grain and no hint (G7 to G10: nothing to check)", () => {
+    for (const f of facts) {
+      expect(index.cubeOf(named(f).id)!.grain, f).toBeTruthy();
+      expect(factHints(index, named(f).id).map((h) => h.text), f).toEqual([]);
+    }
+  });
+
+  it("names each fact's and dimension's role on its card and in its title (G5 to G10)", () => {
+    expect(["Fact Station Availability", "Fact Bike Repair", "Fact Maintenance Visit", "Fact Rental Monthly", "Dim Rental Flags", "Dim Date"].map((n) => [n, role(n).short, role(n).long])).toEqual([
+      ["Fact Station Availability", "Fact · Snapshot", "Periodic snapshot fact"],
+      ["Fact Bike Repair", "Fact · Accumulating", "Accumulating snapshot fact"],
+      ["Fact Maintenance Visit", "Fact · Factless", "Transaction fact, factless"],
+      ["Fact Rental Monthly", "Fact · Aggregate", "Transaction fact, aggregate of Fact Rental"],
+      ["Dim Rental Flags", "Dimension · Junk", "Junk dimension"],
+      ["Dim Date", "Dimension · Outrigger", "Dimension, outrigger of Dim Customer"],
+    ]);
+    expect(x.outriggers.outs(named("Dim Customer").id)).toEqual([named("Dim Date").id]);
+    expect(x.aggregates.aggregatesOf(named("Fact Rental").id)).toEqual([named("Fact Rental Monthly").id]);
+  });
+
+  it("lists Dim Date's users, one row per role, and the outrigger's role «Account opened» (G5, D-H11)", () => {
+    expect(usedBy(index, named("Dim Date").id, model.relationships).map((k) => `${index.nameOf(k.factId)} as ${k.role}: ${k.key?.name}`)).toEqual([
+      "Fact Rental as Start date: start_date_key",
+      "Fact Rental as End date: end_date_key",
+      "Fact Bike Repair as Reported: reported_date_key",
+      "Fact Bike Repair as Repaired: repaired_date_key",
+      "Fact Bike Repair as Back in fleet: back_date_key",
+      "Fact Maintenance Visit as Visit date: visit_date_key",
+      "Fact Rental Monthly as Month: month_key",
+      // written last, after Station Status (D-T1): the model's order is by creation
+      "Fact Station Availability as Snapshot date: snapshot_date_key",
+    ]);
+    const outrigger = model.relationships.find((r) => r.id === exampleId("infocube:relationship:outrigger"))!;
+    expect([outrigger.from_entity_id, outrigger.to_entity_id, outrigger.label, outrigger.from_role]).toEqual([named("Dim Date").id, named("Dim Customer").id, "opened on", "Account opened"]);
+    expect(attr("Dim Customer", "account_opened_date_key")).toMatchObject({ is_foreign_key: true, data_type: "integer" });
+  });
+
+  it("shows the bus matrix with five facts and Dim Date, Dim Station and Dim Bike conformed (G11, D-H6, D-H9)", () => {
+    const m = busMatrix(index, model.entities, model.concepts, "Example – Bike rental");
+    expect(m.facts.map((f) => f.name)).toEqual(["Fact Rental", "Fact Rental Monthly", "Fact Bike Repair", "Fact Maintenance Visit", "Fact Station Availability"]);
+    expect(m.dimensions.map((d) => [d.name, d.history, d.facts])).toEqual([
+      ["Dim Customer", "SCD 2", 1],
+      ["Dim Date", "SCD 0", 5],
+      ["Dim Rental Flags", "SCD 0", 1],
+      ["Dim Bike", "SCD 1", 2],
+      ["Dim Station", "SCD 1", 4],
+    ]);
+    const dots = (fact: string, dim: string) => (m.cells[named(fact).id]![named(dim).id] ?? []).map((d) => d.title);
+    expect(dots("Fact Bike Repair", "Dim Date")).toEqual([
+      "Fact Bike Repair uses Dim Date as Reported: reported_date_key",
+      "Fact Bike Repair uses Dim Date as Repaired: repaired_date_key",
+      "Fact Bike Repair uses Dim Date as Back in fleet: back_date_key",
+    ]);
+    expect(Object.values(m.cells).flatMap((row) => Object.values(row).flat()).every((d) => d.key)).toBe(true);
+  });
+
+  it("measures as the topics say: levels semi-additive across Date, the month's average non-additive and calculated (G4, G7, G8)", () => {
+    const measure = (e: string, a: string) => {
+      const m = index.measureOf(attr(e, a).id)!;
+      return [m.additivity, m.semi_note];
+    };
+    expect(measure("Fact Station Availability", "bikes_docked")).toEqual(["semi", "Date"]);
+    expect(measure("Fact Bike Repair", "days_to_repair")).toEqual(["additive", null]);
+    expect(measure("Fact Rental Monthly", "avg_price")).toEqual(["non", null]);
+    expect(attr("Fact Rental Monthly", "avg_price")).toMatchObject({ is_calculated: true, calc_rule: "revenue / NULLIF(rentals, 0)" });
+    expect(model.attributes.filter((a) => a.entity_id === named("Fact Maintenance Visit").id).some((a) => index.measureOf(a.id))).toBe(false);
+    expect(index.cubeOf(named("Fact Maintenance Visit").id)!.is_factless).toBe(true);
+  });
+
+  it("turns Dim Date's unknown member on, date_key -1 and date_label «Not yet» (D-G4, D-H3)", () => {
+    expect(index.unknownOn(named("Dim Date").id)).toBe(true);
+    expect(["date_key", "date_label", "calendar_date"].map((a) => unknownValueOf(index, attr("Dim Date", a)))).toEqual(["-1", "Not yet", ""]);
+  });
+
+  it("writes the star before the sign-off, Fact Station Availability after Station Status, every feed approved by Sam (D-T1)", () => {
+    const star = new Set(model.entities.filter((e) => e.model_level === "dimensional").map((e) => e.id));
+    const targets = new Set(model.attributes.filter((a) => star.has(a.entity_id)).map((a) => a.id));
+    for (const m of cube.cube_mapping.filter((r) => targets.has(r.attribute_id))) {
+      expect([m.status, m.approved_by], m.id).toEqual(["approved", EXAMPLE_PEOPLE.sam.id]);
+      expect(m.approved_at! < EXAMPLE_BASELINE.at && m.approved_at! >= m.created_at, m.id).toBe(true);
+    }
+    expect(named("Fact Station Availability").created_at > EXAMPLE_MODEL_AT.stationStatus).toBe(true);
+    for (const e of model.entities.filter((r) => star.has(r.id))) expect(e.updated_at < EXAMPLE_BASELINE.at, e.name).toBe(true);
   });
 });

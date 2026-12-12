@@ -103,12 +103,15 @@ describe("the example's seed", () => {
     ]);
   });
 
-  it("holds the core model: 4 systems, 10 tables, 10 logical entities (slice 51: Weather and City Mobility Report; slice 53: REPAIR, VISIT, Station Status, Bike Repair, Maintenance Visit), the Rental star of 5, 3 requirements, 2 source keys", () => {
+  it("holds the core model: 4 systems, 10 tables, 10 logical entities (slice 51: Weather and City Mobility Report; slice 53: REPAIR, VISIT, Station Status, Bike Repair, Maintenance Visit), the star of 10 (slice 53: five facts, five dimensions), 3 requirements, 2 source keys", () => {
     const entities = live(db.entity);
     expect(live(db.source_system).map((s) => s.name)).toEqual(["BOOKING", "FLEET", "WEATHER", "DOCK_FEED"]);
     expect(live(db.source_table).map((t) => t.name)).toEqual(["CUSTOMER", "STATION", "RENTAL", "CODE", "BIKE", "BIKE_MODEL", "REPAIR", "VISIT", "DAILY_WEATHER", "STATION_STATUS"]);
     expect(entities.filter((e) => e.model_level === "logical").map((e) => e.name)).toEqual(["Customer", "Station", "Bike Model", "Bike", "Rental", "Weather", "City Mobility Report", "Station Status", "Bike Repair", "Maintenance Visit"]);
-    expect(entities.filter((e) => e.model_level === "dimensional").map((e) => e.name)).toEqual(["Fact Rental", "Dim Customer", "Dim Bike", "Dim Station", "Dim Date"]);
+    expect(entities.filter((e) => e.model_level === "dimensional").map((e) => e.name)).toEqual([
+      "Fact Rental", "Dim Customer", "Dim Bike", "Dim Station", "Dim Date",
+      "Fact Station Availability", "Fact Bike Repair", "Fact Maintenance Visit", "Fact Rental Monthly", "Dim Rental Flags",
+    ]);
     expect(live(db.concept).map((c) => c.name)).toEqual(["Customer", "Rental", "Fleet", "Stations"]);
     expect(live(db.requirement).map((r) => `${r.key} ${r.kind}`)).toEqual(["BR-1 need", "BR-2 data", "BR-3 dq_rule"]);
     expect(live(db.source_relationship).map((r) => r.name)).toEqual(["FK_RENTAL_CUSTOMER", "FK_RENTAL_START_STATION"]);
@@ -117,6 +120,11 @@ describe("the example's seed", () => {
       ["dimension", "history"],
       ["dimension", "overwrite"],
       ["dimension", "overwrite"],
+      ["dimension", "keep"],
+      ["fact", "periodic"],
+      ["fact", "accumulating"],
+      ["fact", "transaction"],
+      ["fact", "transaction"],
       ["dimension", "keep"],
     ]);
   });
@@ -137,7 +145,14 @@ describe("the example's seed", () => {
         "Learn: D Mappings",
         ["Topic: Direct copy", "Topic: Transformation", "Topic: Combined mapping", "Topic: Several inputs", "Topic: Statuses", "Topic: Type check", "Topic: Sent back to review", "Topic: Mapping notes"],
       ],
-      ["Learn: G InfoCube", ["Topic: Fact and grain", "Topic: Measures", "Topic: History (SCD)", "Topic: Role-playing dimensions", "Topic: Unknown member"]],
+      // slice 53 (D-G1): chapter G's order, Help 1's five slotted in
+      [
+        "Learn: G InfoCube",
+        [
+          "Topic: Create a dimension", "Topic: Dimensional mappings", "Topic: Lookups", "Topic: Fact and grain", "Topic: Measures", "Topic: Calculated measure", "Topic: History (SCD)",
+          "Topic: Role-playing dimensions", "Topic: Unknown member", "Topic: Outriggers", "Topic: Junk dimension", "Topic: Periodic snapshot", "Topic: Accumulating snapshot", "Topic: Factless fact", "Topic: Aggregate fact",
+        ],
+      ],
     ]);
     // every canvas in exactly one project, every card's canvas a canvas of the example
     expect(new Set(db.project_canvas.map((l) => l.canvas_id)).size).toBe(db.canvas.length);
@@ -146,7 +161,7 @@ describe("the example's seed", () => {
 
   // slice 52 (D-E5, Łukasz, 11 December 2026): one row, unless a line would pass through a card; then two rows
   it("lays every canvas out in one row (H3.1), but in two rows where a line would pass through a card, and Topic: Source systems", () => {
-    expect(Object.keys(EXAMPLE_TWO_ROW_CANVASES)).toEqual(["sources", "informative", "overview", "relationships", "concepts", "transform", "fact", "unknown"]);
+    expect(Object.keys(EXAMPLE_TWO_ROW_CANVASES)).toEqual(["sources", "informative", "overview", "relationships", "concepts", "transform", "fact", "unknown", "lookups", "periodic", "accumulating", "factless", "aggregate"]);
     const rows = Object.fromEntries(
       (
         [
@@ -158,6 +173,12 @@ describe("the example's seed", () => {
           ["transform", [2, 1]],
           ["fact", [3, 1]],
           ["unknown", [3, 1]],
+          // slice 53 (D-T3)
+          ["lookups", [2, 1]],
+          ["periodic", [3, 1]],
+          ["accumulating", [3, 1]],
+          ["factless", [3, 1]],
+          ["aggregate", [3, 1]],
         ] as const
       ).map(([k, r]) => [EXAMPLE_IDS.canvas(k), r]),
     ) as Record<string, readonly number[]>;
@@ -202,15 +223,19 @@ describe("the example's seed", () => {
     const draft = (c: string) => `Type conflicts: STATION_STATUS.${c} → Station.geo_point (Draft: numeric(9,6) into geography)`;
     expect(exampleGaps(db)).toEqual({
       // G1: Unknown member; "Show on canvas and model checks"; slice 50 (D-B1): FLEET's re-import sent Bike.serial_number's mapping back
+      // slice 53 (D-G4): Dim Date has its unknown member; (D-H2) Dim Rental Flags.status and Fact Rental.rental_flags_key read
+      // Rental.status, back in review since Alex's rule of 9 December (Junk dimension)
       checks: [
-        "Dimensions without an unknown member: Dim Date — used by Fact Rental",
         "Approved feeds over logical attributes not yet covered: Bike.serial_number → Dim Bike.serial_number — serial_number has no approved source mapping",
+        "Approved feeds over logical attributes not yet covered: Rental.status → Dim Rental Flags.status — status has no approved source mapping",
+        "Approved feeds over logical attributes not yet covered: Rental.status + Rental.start_station_id + Rental.end_station_id + Rental.duration_min → Fact Rental.rental_flags_key — status has no approved source mapping",
       ],
       // slice 50 (D-B1, D-B2): in every project that shows Bike
       // slice 52 (D-E2): Alex's two Drafts in every project that shows Station or STATION_STATUS (The type check); Learn: D
       // shows Bike since Topic: Sent back to review
       consistency: ["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: D Mappings", "Learn: G InfoCube"].flatMap((p) =>
-        p === "Learn: G InfoCube" ? [`${p}: ${purchase}`, `${p}: ${serial}`] : [`${p}: ${purchase}`, ...["LAT", "LON"].map((c) => `${p}: ${draft(c)}`), `${p}: ${serial}`],
+        // slice 53: Learn: G shows Station since Topic: Create a dimension, so the Drafts' lines too
+        [`${p}: ${purchase}`, ...["LAT", "LON"].map((c) => `${p}: ${draft(c)}`), `${p}: ${serial}`],
       ),
       requirements: [],
       // G2: Four-eyes approval; G3: Transformation; slice 50: Re-import and changes to resolve
@@ -225,7 +250,8 @@ describe("the example's seed", () => {
         "CUSTOMER.PHONE → Customer.phone: review",
       ],
       // G6: InfoCube (the surrogate keys and Dim Date's calendar, made by the warehouse); Station.geo_point fed by two Drafts since slice 52
-      notFed: ["Dim Bike.bike_key", "Dim Customer.customer_key", "Dim Date.calendar_date", "Dim Date.date_key", "Dim Date.month", "Dim Date.year", "Dim Station.station_key"],
+      // slice 53: Dim Date's date_label (D-H3) and Dim Rental Flags' key, made by the warehouse as well
+      notFed: ["Dim Bike.bike_key", "Dim Customer.customer_key", "Dim Date.calendar_date", "Dim Date.date_key", "Dim Date.date_label", "Dim Date.month", "Dim Date.year", "Dim Rental Flags.rental_flags_key", "Dim Station.station_key"],
       // G7's CODE columns are read since fix/help-1-content (Łukasz, 10 December 2026: the status rule's inputs)
       // slice 50: the new column STATION.CAPACITY to decide (B3); since slice 51 Weather reads DAILY_WEATHER and City
       // Mobility Report STATION_STATUS's station, time and bikes docked; the rest of DOCK_FEED is not mapped yet (B6, B8)

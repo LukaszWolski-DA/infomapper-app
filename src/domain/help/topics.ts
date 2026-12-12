@@ -259,11 +259,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "The status bar's `Model checks` counts them for this canvas.",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The canvas Topic: Role-playing dimensions, nothing selected." },
-      { do: "Read Model checks in the details panel.", see: "One check, on purpose: Dim Date, «no unknown member»." },
-      { do: "Click it.", see: "Dim Date is selected and centred." },
-      { do: "Press Show on canvas in Dim Date's panel.", see: "The canvas stays; the card is centred again." },
-      { do: "Open the project home of Learn: G InfoCube.", see: "The same check, as one line in Model checks: Dimensions without an unknown member; and a second one since FLEET's re-import, Approved feeds over logical attributes not yet covered: Bike.serial_number → Dim Bike.serial_number." },
+      { do: "Open the example on this topic.", see: "The canvas Topic: Unknown member, nothing selected." },
+      { do: "Read Model checks in the details panel.", see: "Two, on purpose, both «input not covered»: Bike.serial_number → Dim Bike.serial_number, and the feed of Fact Rental.rental_flags_key, which reads Rental.status." },
+      { do: "Click Bike.serial_number → Dim Bike.serial_number.", see: "Its dimensional mapping is selected and shown: Sam approved it, but Bike.serial_number went back to review with FLEET's re-import, so it covers nothing yet." },
+      { do: "Press Show on canvas in its panel.", see: "The canvas stays; it is shown again." },
+      { do: "Open the project home of Learn: G InfoCube.", see: "The same checks in Model checks, one group: Approved feeds over logical attributes not yet covered, with Bike.serial_number's feed and the two that read Rental.status, back in review since Alex's rule of 9 December (Junk dimension)." },
     ],
     notes: [
       { title: "Checks follow the canvas", text: "in the panel and the project on its home: a check on a card you never placed does not show in this canvas's panel." },
@@ -271,10 +271,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     related: [
       { topic: "a_nav", why: "getting back after a jump" },
-      { topic: "unknown", why: "the example's unknown member check" },
+      { topic: "unknown", why: "the row a missing key finds" },
       { soon: "Focus and the layers", why: "seeing only what an object touches" },
     ],
-    open: { canvas: "roles" },
+    open: { canvas: "unknown" },
   },
   {
     id: "a_help",
@@ -1636,7 +1636,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The canvas Topic: Fact and grain, Fact Rental selected." },
       { do: "Read Fact type and Grain.", see: "`Transaction`, «One row per rental»." },
       { do: "Read Measures.", see: "price, duration_min, distance_km and price_per_km." },
-      { do: "Read Dimensions.", see: "Dim Customer, Dim Bike, Dim Station twice and Dim Date twice: one row per rental is described by who rode which bike from where to where, and when." },
+      { do: "Read Dimensions.", see: "Dim Customer, Dim Bike, Dim Station twice, Dim Date twice and Dim Rental Flags: one row per rental is described by who rode which bike from where to where, when, and how it went (its flags)." },
       { do: "Read Hints.", see: "«Nothing to check: grain, keys and measures look complete.»" },
     ],
     rules: [
@@ -1812,7 +1812,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Read Unknown member.", see: "On: bike_key ⟦-1⟧, serial_number ⟦Unknown⟧, model_name ⟦Unknown model⟧." },
       { do: "Select the lookup into Dim Bike.model_name.", see: "`When no match`: Unknown model, the same text." },
       { do: "Read Fact Rental.bike_key's rule.", see: "⟦Look up bike_key in Dim Bike by serial_number; -1 when not found⟧." },
-      { do: "Select Dim Date.", see: "No unknown member, and the model check Dimensions without an unknown member says so: every rental has dates. One of the example's deliberate gaps." },
+      { do: "Select Dim Date.", see: "On: date_key ⟦-1⟧, date_label ⟦Not yet⟧. A repair still in the workshop has no repaired date yet: its row points to this one (Accumulating snapshot fact)." },
     ],
     rules: [
       { when: "A dimension used by a fact has none", what: "Model check Dimensions without an unknown member: «A fact row whose key is empty or has no match finds no row. Turn on the dimension's unknown member, or say in its description why not.»" },
@@ -1852,9 +1852,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "`Bus matrix` in the Cube tab shows which facts use which dimensions, on the whole screen.",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The project home of Learn: G InfoCube: five canvases, one per InfoCube topic." },
-      { do: "Open Topic: Fact and grain and the Cube tab.", see: "Fact Rental with Dim Customer, Dim Bike, Dim Station and Dim Date." },
-      { do: "Open the Bus matrix.", see: "One fact, four dimensions; Dim Station and Dim Date with two dots each (two roles)." },
+      { do: "Open the example on this topic.", see: "The project home of Learn: G InfoCube: fifteen canvases, one per InfoCube topic." },
+      { do: "Open Topic: Fact and grain and the Cube tab.", see: "Five facts, Fact Rental with its aggregate, a periodic, an accumulating and a factless one, and five dimensions." },
+      { do: "Open the Bus matrix.", see: "Five facts, five dimensions; Dim Date in every row, Dim Station in four, Dim Bike in two: conformed. Dim Customer and Dim Rental Flags serve Fact Rental only." },
       { do: "Select Dim Customer.customer_key.", see: "Not fed: the warehouse makes surrogate keys, and Dim Date's calendar too, so they show as not fed on purpose." },
     ],
     rules: [

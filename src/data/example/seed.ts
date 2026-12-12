@@ -397,7 +397,8 @@ const PROJECTS: [key: ExampleProject, name: string, description: string, canvase
   ["c", "Learn: C The logical model", "Concepts, entities, attributes, keys, copies, aliases, relationships and conventions.", ["concepts", "entities", "attributes", "keys", "copy", "calc", "aliases", "lrels", "lroles", "self", "context", "informative"]],
   // slice 52 (D-E6): in the chapter's order, Help 1's three slotted in
   ["d", "Learn: D Mappings", "Direct copies, transformations, combined mappings, statuses, the type check, approvals and notes.", ["direct", "transform", "combined", "inputs", "statuses", "typecheck", "sentback", "mapnotes"]],
-  ["g", "Learn: G InfoCube", "The Rental star: grain, measures, history, roles and the unknown member.", ["fact", "measures", "scd", "roles", "unknown"]],
+  // slice 53 (D-G1): in the chapter's order, Help 1's five slotted in
+  ["g", "Learn: G InfoCube", "Five facts on the logical model: dimensions made and fed from it, lookups, the fact types, measures, history, roles, outriggers, a junk dimension, the unknown member and the bus matrix.", ["createdim", "dimmaps", "lookups", "fact", "measures", "calcmeasure", "scd", "roles", "unknown", "outriggers", "junk", "periodic", "accumulating", "factless", "aggregate"]],
 ];
 
 /**
@@ -451,6 +452,17 @@ export const EXAMPLE_CANVAS_LAYOUT: Record<ExampleCanvas, { name: string; entiti
   sentback: { name: "Topic: Sent back to review", tables: { bike: [40, 40], rental: [1180, 40] }, entities: { bike: [420, 40], rental: [800, 40] } },
   // D-E4: without STATION, whose DISTRICT input's line would pass through a card; the panel lists all four inputs
   mapnotes: { name: "Topic: Mapping notes", tables: { daily_weather: [40, 40] }, entities: { report: [420, 40] } },
+  // slice 53: chapter G's term topics (Help 3, D-T3); their InfoCube cards are in `EXAMPLE_STAR_LAYOUT`
+  createdim: { name: "Topic: Create a dimension", entities: { station: [40, 40] } },
+  dimmaps: { name: "Topic: Dimensional mappings", entities: { rental: [40, 40] } },
+  lookups: { name: "Topic: Lookups", entities: { bike: [40, 40], bikemodel: [40, 480] } },
+  calcmeasure: { name: "Topic: Calculated measure" },
+  outriggers: { name: "Topic: Outriggers" },
+  junk: { name: "Topic: Junk dimension" },
+  periodic: { name: "Topic: Periodic snapshot", entities: { stationstatus: [40, 40] } },
+  accumulating: { name: "Topic: Accumulating snapshot", entities: { bikerepair: [40, 40] } },
+  factless: { name: "Topic: Factless fact", entities: { visit: [40, 40] } },
+  aggregate: { name: "Topic: Aggregate fact" },
 };
 
 /** The canvas that shows aliases (slice 51, C5): its entity and attribute names in that mode (D-64). */
@@ -552,6 +564,12 @@ export const EXAMPLE_TWO_ROW_CANVASES: Readonly<Partial<Record<ExampleCanvas, st
   transform: "Rental.status reads RENTAL and CODE, and CODE beside RENTAL put its lines through a card: RENTAL and Rental in the first row, CODE under RENTAL",
   fact: "Fact Rental is fed from Rental and related to Dim Customer and Dim Bike: Rental, Fact Rental and Dim Customer in the first row, Dim Bike under Dim Customer",
   unknown: "Dim Bike is fed from Bike and Bike Model and related to Fact Rental: Bike, Dim Bike and Fact Rental in the first row, Bike Model under Bike",
+  // slice 53 (Help 3, D-T3): chapter G's canvases whose cards are all joined, or a fact with three neighbours
+  lookups: "Bike Model, Bike and Dim Bike are each joined to the other two (the relationship, the lookups, the serial number's feed): Bike and Dim Bike in the first row, Bike Model under Bike",
+  periodic: "Fact Station Availability is fed from Station Status and related to Dim Station and Dim Date: Station Status, the fact and Dim Station in the first row, Dim Date under the fact",
+  accumulating: "Fact Bike Repair is fed from Bike Repair and related to Dim Bike and Dim Date (three roles): Bike Repair, the fact and Dim Bike in the first row, Dim Date under the fact",
+  factless: "Fact Maintenance Visit is fed from Maintenance Visit and related to Dim Station and Dim Date: Maintenance Visit, the fact and Dim Station in the first row, Dim Date under the fact",
+  aggregate: "Dim Station and Dim Date are related to both facts: Dim Station, Fact Rental and Dim Date in the first row, Fact Rental Monthly under Fact Rental",
 };
 
 /** A card on a canvas (an entity, a source table or a requirement), its id from the canvas and the object's key. */

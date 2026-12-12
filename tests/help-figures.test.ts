@@ -64,7 +64,7 @@ describe("the help's figures", () => {
   // every canvas of the example, a topic's or not, no line passes through a card, with no exception
   it("draw no line through a card, on any canvas of the example", async () => {
     const snapshot = await exampleSnapshot();
-    expect(snapshot.canvases.length).toBe(33);
+    expect(snapshot.canvases.length).toBe(43);
     for (const canvas of snapshot.canvases) {
       const drawing = exampleCanvasDrawing(snapshot, canvas.id);
       expect(drawing.kind, canvas.name).toBe("drawn");

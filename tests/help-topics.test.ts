@@ -189,7 +189,7 @@ const PLACE_WORDS: Record<string, string> = {
   a_projects: "on the project home of Learn: A Getting started",
   a_panels: "on the canvas Overview: logical model, with Rental selected",
   a_nav: "on the canvas Overview: logical model, with Customer.email selected",
-  a_show: "on the canvas Topic: Role-playing dimensions",
+  a_show: "on the canvas Topic: Unknown member",
   a_help: "on the canvas Topic: Direct copy, with CUSTOMER.FIRST_NAME → Customer.first_name selected",
   b_systems: "on the canvas Topic: Source systems",
   b_import: "on the canvas Topic: Source systems, with the system BOOKING selected",

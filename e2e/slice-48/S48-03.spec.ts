@@ -142,10 +142,10 @@ test("S48-04: Open in example opens the topic's place in the example window, reu
   await topic(page, "m_infocube").click();
   await page.getByTestId("button-help-open-in-example").click();
   await expect(popup).toHaveURL(new RegExp(`${helpPlace(helpTopic("m_infocube")).href}$`));
-  // the model checks' topic: the Role-playing canvas, where Dim Date's check shows
+  // the model checks' topic: Topic: Unknown member, where Bike.serial_number's feed check shows (slice 53, D-H4)
   await topic(page, "a_show").click();
   await page.getByTestId("button-help-open-in-example").click();
-  await expect(popup).toHaveURL(new RegExp(`${exampleCanvasUrl("Learn: G InfoCube", "Topic: Role-playing dimensions")}$`));
+  await expect(popup).toHaveURL(new RegExp(`${exampleCanvasUrl("Learn: G InfoCube", "Topic: Unknown member")}$`));
   await expect(popup.getByTestId("mark-example")).toBeVisible();
   expect(page.context().pages()).toHaveLength(2);
 
