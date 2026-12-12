@@ -388,3 +388,82 @@ example specs, every spec of `e2e/slice-48`, `slice-50`, `slice-51` and `slice-5
 ([48960693378](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48960693378), one round): **52 passed, 1
 skipped, 0 failed.** No full run (D-T7). Draft PR [#155](https://github.com/LukaszWolski-DA/infomapper-app/pull/155): CI's
 `check`, `migrations` and `smoke` pass.
+
+## 11. Step 2a accepted; step 2b (12 December 2026): the star
+
+Step 2a accepted by Łukasz (12 December 2026).
+
+**The builder** (`src/modules/infocube/data/example.ts`, `src/data/example/seed.ts`, `ids.ts`), every row before the sign-off:
+
+| What | In the seed |
+| --- | --- |
+| Fact Station Availability | `periodic`, Stations, «One row per station and hour, as the dock feed reported it»; station_key, snapshot_date_key (Dim Date «Snapshot date»), hour_of_day, bikes_docked and docks_free (`Semi-additive`, «Date»); fed from Station Status; written at 11:48 UTC (`EXAMPLE_MODEL_AT.availability`, after Station Status), approved 11:58 (`STAR_AT`, D-T1) |
+| Fact Bike Repair | `accumulating`, Fleet; bike_key (Dim Bike), reported_date_key, repaired_date_key, back_date_key (Dim Date «Reported», «Repaired», «Back in fleet»), repair_number, cost_eur, days_to_repair, days_out_of_fleet (`Additive`); the milestone keys' rules end «-1 while the repair is open» / «-1 until the bike is back in the fleet» |
+| Fact Maintenance Visit | `transaction`, `Factless fact`, Stations; station_key, visit_date_key («Visit date»), visit_number, visit_type; no measures |
+| Fact Rental Monthly | `transaction`, `Aggregate of` Fact Rental, Rental; start_station_key («Start station»), month_key («Month»), rentals, revenue, ride_minutes (`Additive`, rules over Rental), avg_price (`Calculated from` revenue and rentals, ⟦revenue / NULLIF(rentals, 0)⟧, `Non-additive`) |
+| Dim Rental Flags | `junk`, `0 · keep`, Rental; rental_flags_key, status (direct ← Rental.status, D-H2), round_trip, ride_length; Fact Rental gains rental_flags_key (after bike_key) with its relationship and key |
+| The outrigger | Dim Date 1 → 0..* Dim Customer «opened on», role «Account opened» at Dim Date's end (D-H11); Dim Customer.account_opened_date_key ⟦CONVERT(int, FORMAT(created_at, 'yyyyMMdd'))⟧ |
+| Dim Date | its unknown member on; date_key ⟦-1⟧, date_label ⟦Not yet⟧ (new attribute, D-H3); its definition «… used by every fact, and as an outrigger of Dim Customer.» |
+| Ten canvases (D-T3) | in Learn: G in D-G1's order (Create a dimension, Dimensional mappings, Lookups, Fact and grain, Measures, Calculated measure, History (SCD), Role-playing dimensions, Unknown member, Outriggers, Junk dimension, Periodic snapshot, Accumulating snapshot, Factless fact, Aggregate fact), §4's layouts; Topic: Lookups, Periodic snapshot, Accumulating snapshot, Factless fact and Aggregate fact in `EXAMPLE_TWO_ROW_CANVASES` with their reasons; Learn: G's description «Five facts on the logical model: …» |
+
+27 new dimensional mappings (46 in all), all approved by Sam. The model's order is by creation, so Fact Station Availability
+(written last) is the last fact everywhere: in the Cube tab, in Dim Date's `Used by` and in the bus matrix.
+
+**The figure test** (`tests/help-figures.test.ts`): **no line through a card on any of the 43 canvases**; each term topic's
+figure is its canvas.
+
+**The bus matrix as a reader sees it** (the demo server, `.data/screens/s53-step2b/after/bus-matrix.png`): rows Fact Rental
+(«One row per rental»), Fact Rental Monthly, Fact Bike Repair, Fact Maintenance Visit, Fact Station Availability, each with
+its grain; columns Dim Customer (SCD 2, 1 fact), Dim Date (SCD 0, 5 facts, conformed), Dim Rental Flags (SCD 0, 1 fact), Dim
+Bike (SCD 1, 2 facts, conformed), Dim Station (SCD 1, 4 facts, conformed); Fact Rental two dots in Dim Date's and Dim Station's
+columns, Fact Bike Repair three in Dim Date's; every dot filled (a key carries it).
+
+**The gaps now** (`exampleGaps`):
+
+| Where | Before 2b | After |
+| --- | --- | --- |
+| Model checks | «Dimensions without an unknown member: Dim Date»; Bike.serial_number → Dim Bike.serial_number «not yet covered» | Dim Date's gone; Bike.serial_number's stays; + Rental.status → Dim Rental Flags.status and Rental.status + … → Fact Rental.rental_flags_key, «not yet covered» (D-H2) |
+| Model consistency | Learn: G: Bike.purchase_date, BIKE.SERIAL_NO | + the two Drafts' «Type conflicts» in Learn: G (it shows Station since Topic: Create a dimension) |
+| `notFed` | 7 | + Dim Date.date_label, Dim Rental Flags.rental_flags_key |
+| Requirements, `notApproved`, `unreadColumns` | – | unchanged |
+
+**Texts changed** (`src/domain/help/topics.ts`):
+
+| Topic | Was | Now | Why |
+| --- | --- | --- | --- |
+| Show on canvas and model checks: its place | the canvas Topic: Role-playing dimensions | the canvas Topic: Unknown member | D-H4: Dim Date's check is gone |
+| …, walk «Read Model checks» | «One check, on purpose: Dim Date, «no unknown member».» | «Two, on purpose, both «input not covered»: Bike.serial_number → Dim Bike.serial_number, and the feed of Fact Rental.rental_flags_key, which reads Rental.status.» | the canvas holds Dim Bike and Fact Rental (screen) |
+| …, walk «Click it» / «Press Show on canvas» | Dim Date selected and centred; Show on canvas in Dim Date's panel | «Click Bike.serial_number → Dim Bike.serial_number.» → its dimensional mapping selected and shown, with why it covers nothing yet; Show on canvas in its panel | the check selects the mapping (`go: ref`, `checks.ts:115`) |
+| …, walk «Open the project home of Learn: G» | Dim Date's line and Bike.serial_number's | one group, «Approved feeds over logical attributes not yet covered», Bike.serial_number's feed and the two over Rental.status | D-H2 |
+| …, related `unknown` | «the example's unknown member check» | «the row a missing key finds» | no unknown member check any more |
+| Fact type and grain, walk «Read Dimensions» | «Dim Customer, Dim Bike, Dim Station twice and Dim Date twice: … from where to where, and when.» | «…, Dim Date twice and Dim Rental Flags: … from where to where, when, and how it went (its flags).» | D-G3 |
+| Unknown member, walk «Select Dim Date» | «No unknown member, and the model check … says so: every rental has dates. One of the example's deliberate gaps.» | «On: date_key ⟦-1⟧, date_label ⟦Not yet⟧. A repair still in the workshop has no repaired date yet: its row points to this one (Accumulating snapshot fact).» | D-G4, D-H3 |
+| InfoCube, walk 1 | «… five canvases, one per InfoCube topic.» | «… fifteen canvases …» | ten new canvases |
+| InfoCube, walk «Open Topic: Fact and grain and the Cube tab» | «Fact Rental with Dim Customer, Dim Bike, Dim Station and Dim Date.» | «Five facts, Fact Rental with its aggregate, a periodic, an accumulating and a factless one, and five dimensions.» | the star |
+| InfoCube, walk «Open the Bus matrix» | «One fact, four dimensions; Dim Station and Dim Date with two dots each (two roles).» | «Five facts, five dimensions; Dim Date in every row, Dim Station in four, Dim Bike in two: conformed. Dim Customer and Dim Rental Flags serve Fact Rental only.» | the matrix as a reader sees it |
+
+Unchanged and still true (checked on the screens): Measures and additivity, A dimension's history (SCD), Role-playing
+dimensions (Fact Rental's two dots per role), Getting around, chapters B, C and D. The related links to chapter G's topics
+come with step 3.
+
+**Tests:** `tests/example-story.test.ts` gains «the example's star for chapter G (slice 53)» (every fact's grain and no hint,
+the cards' roles and titles, the outrigger and the aggregate, Dim Date's users, the bus matrix's rows, columns and dot titles,
+the measures, the unknown member, the times and approvals); `tests/example-seed.test.ts` (the star of 10, Learn: G's fifteen
+canvases, the two-row canvases and their rows, the gaps), `tests/example-store.test.ts` (20 entities, 10 InfoCube rows),
+`tests/help-figures.test.ts` (43 canvases), `tests/help-topics.test.ts` (Show on canvas's place); `e2e/slice-48/S48-03`
+and `FH-02` (Show on canvas's place and its «input not covered»). `docs/help/README.md`: the star's story, the two-row
+canvases, the gaps.
+
+**Runs (step 2b):** lint, `npm run typecheck` and `npm test` (3,150 passed, 18 skipped) pass. **Full run**
+[48964168737](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/48964168737) on `432987b` (contains `dev`'s
+head `df8568c`), 10:37 to 10:56 UTC: **1,225 passed, 0 failed, 0 flaky, 17 skipped, no expected failures; all 23 parts
+ran.** Its parts (minutes, server heap peak in MB): 1: 11.9, 1,447 · 2: 11.8, 1,320 · 3: 4.8, 1,257 · 4: 6.4, 1,511 · 5: 4.5,
+1,037 · 6: 6.9, 1,326 · 7: 5.6, **1,632** · 8: 3.6, 900 · 9: 5.8, 1,542 · 10: 2.6, 1,016 · 11: 8.3, 1,350 · 12: 6.0, 1,155 ·
+13: 6.6, 1,252 · 14: 3.5, 1,208 · 15: 3.3, 1,262 · 16: 5.7, 1,367 · 17: 7.0, 1,295 · 18: 1.9, 833 · 19: 8.1, 1,137 · 20: 5.1,
+1,161 · 21: 3.2, 1,016 · 22: 3.4, 904 · 23: 6.2, 1,477. No part above 1,700 MB: no cut (part 2, at 1,729 in slice 52's
+closing run, is at 1,320).
+
+**Screens** (the demo server on 127.0.0.1:3001, a reader of the example, 1,440 × 900; `.data/screens/s53-step2b/before/` and
+`after/`, git-ignored): the seven canvases whose cards grew (Fact and grain, Measures, Calculated attribute, History (SCD),
+Role-playing dimensions, Unknown member, Several inputs) and Learn: G's home before and after, the ten new canvases, the
+Cube tab and the bus matrix.

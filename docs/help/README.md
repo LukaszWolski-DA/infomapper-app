@@ -76,13 +76,23 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     (⟦Look up STATION_ID in STATION by STATION_CD⟧), Bike Repair.serial_number a copy of Bike's; Station reports on Station
     Status, Bike is repaired in Bike Repair, Station is visited in Maintenance Visit. Hand-written rows, checked by
     `tests/example-story.test.ts`.
+  - Since slice 53 (Help 3, step 2b) the star's story for chapter G, before the sign-off: Fact Station Availability
+    (periodic, from Station Status, 11:48 UTC), Fact Bike Repair (accumulating, Dim Date as Reported, Repaired and Back in
+    fleet), Fact Maintenance Visit (factless), Fact Rental Monthly (an aggregate of Fact Rental, avg_price calculated from
+    revenue and rentals), Dim Rental Flags (junk: status, round_trip, ride_length; Fact Rental's rental_flags_key), Dim
+    Date as an outrigger of Dim Customer (account_opened_date_key, the role «Account opened»), Dim Date's unknown member
+    on (date_key -1, date_label «Not yet»); every feed approved by Sam. The bus matrix: five facts, Dim Date, Dim Station
+    and Dim Bike conformed. Checked by `tests/example-story.test.ts` with InfoCube's own rules.
   - Its projects are one "Learn: …" project per chapter (Help 1: A, C, D and G; Help 2a: B), each canvas laid out in one row, left
     to right (H3.1), **unless a line would pass through a card; then in two rows** (Łukasz, 11 December 2026, slice 52's
     D-E5). Each two-row canvas is named with its reason in `EXAMPLE_TWO_ROW_CANVASES` (`src/data/example/seed.ts`, which the
     tests read): "Topic: Source systems", two rows of four (in one row its figure is too small to read); "Topic: Informative
     entity" (slice 51; since slice 52 DAILY_WEATHER under RENTAL and STATION_STATUS under the report); and since slice 52
     "Overview: logical model", "Topic: Source relationships", "Topic: Concepts", "Topic: Transformation", "Topic: Fact and
-    grain" and "Topic: Unknown member", each with a card that has three neighbours (Rental, RENTAL, Fact Rental, Dim Bike).
+    grain" and "Topic: Unknown member", each with a card that has three neighbours (Rental, RENTAL, Fact Rental, Dim Bike);
+    since slice 53 "Topic: Lookups" (Bike, Dim Bike and Bike Model each joined to the other two), "Topic: Periodic
+    snapshot", "Topic: Accumulating snapshot", "Topic: Factless fact" (each fact with three neighbours, Dim Date under it)
+    and "Topic: Aggregate fact" (Fact Rental Monthly under Fact Rental).
     "Topic: Aliases" (Customer, Rental, Station) and "Topic: Source systems"' first row (CUSTOMER, RENTAL, STATION, CODE)
     took a new order instead. `tests/help-figures.test.ts` fails any line through a card on any canvas of the example
     (`tests/lib/figure-lines.ts`), with no exception.
@@ -96,7 +106,11 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     Context entity" and "Topic: Informative entity", with Help 1's "Topic: Keys and copies" and "Topic: Calculated
     attribute" in the chapter's order; Metadata conventions (a guide) opens the workspace home's `?tab=conventions`. Its two made-up people are Alex Modeller (Modeler, the mappings' author) and Sam Reviewer
     (Reviewer, their approver; four-eyes is on), both on example.com.
-  - **Deliberate gaps:** only a gap a topic names may stay in the seed (Dim Date without an unknown member,
+  - **Deliberate gaps:** only a gap a topic names may stay in the seed (Dim Date without an unknown member until slice 53;
+    since slice 53 Dim Rental Flags.status and Fact Rental.rental_flags_key, approved feeds over Rental.status, back in
+    review since 9 December, «Approved feeds over logical attributes not yet covered» (Junk dimension); Dim Date.date_label
+    and Dim Rental Flags.rental_flags_key not fed, made by the warehouse; Learn: G shows Station since Topic: Create a
+    dimension, so the two Drafts' «Type conflicts» lines too;
     `CUSTOMER.PHONE → Customer.phone` and `RENTAL.STATUS_CD → Rental.status` In review, the dimensions' surrogate keys
     and Dim Date's calendar not fed; the CODE table's columns are read since fix/help-1-content, as the status rule's
     inputs; since slice 50: `BIKE.SERIAL_NO → Bike.serial_number` In review after FLEET's re-import, with InfoCube's

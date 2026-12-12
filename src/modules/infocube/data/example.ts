@@ -1,7 +1,9 @@
 // The help's example, InfoCube's part (slice 48, step 2a; prototype 13b's `bikeModel()`, "InfoCube: Fact Rental and its
 // dimensions"): Fact Rental (a transaction, one row per rental) with Dim Customer (SCD 2), Dim Bike (SCD 1, two lookups
-// through Bike Model → Bike, its unknown member's values), Dim Station (SCD 1, two roles) and Dim Date (SCD 0, two roles,
-// no unknown member), the measures, each relationship's key, the dimensional mappings (written by Alex Modeller, approved
+// through Bike Model → Bike, its unknown member's values), Dim Station (SCD 1, two roles) and Dim Date (SCD 0, two roles;
+// since slice 53 its unknown member on and an outrigger of Dim Customer); since slice 53 (Help 3, chapter G) Fact Station
+// Availability (periodic), Fact Bike Repair (accumulating), Fact Maintenance Visit (factless), Fact Rental Monthly (an
+// aggregate of Fact Rental) and Dim Rental Flags (junk); the measures, each relationship's key, the dimensional mappings (written by Alex Modeller, approved
 // by Sam Reviewer), the dimensional cards on the topic canvases, the example's InfoCube licence and InfoCube on (H5.6).
 // Run after `addExampleModel` (`src/data/example/seed.ts`) by `buildExampleDb` (`src/compose/example-seed.ts`).
 
