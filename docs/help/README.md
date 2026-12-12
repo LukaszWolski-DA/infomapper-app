@@ -23,8 +23,8 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     everything; the help test fails a mark that is not closed, empty or inside another. Every walk-through is clicked
     through in the example before it is accepted: the app wins.
   - `HELP_SOON`: the topics still to come, by chapter, each chapter with its help slice. The page shows them greyed,
-    not clickable, with "Help 3" to "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b, slice 51:
-    chapter C's 11; Help 2c, slice 52: chapter D's 5).
+    not clickable, with "Help 4" or "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b, slice 51:
+    chapter C's 11; Help 2c, slice 52: chapter D's 5; Help 3, slice 53: chapter G's 11).
 - **The "?"** is one registry, `src/domain/help/terms.ts`: `HELP_TERMS` (a "?" next to a panel's label) and
   `HELP_MODULES` (next to a module's or a feature's heading, a check box or a tab), joined in `HELP_LABELS`. Each key has
   its label as the app shows it (`prefix` when only its start is fixed: "Role of …", "Baselines (…)"), the topics its
@@ -151,8 +151,8 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
   every key is drawn; every topic a key names exists; this file lists every topic still to come.
-- `tests/help-topics.test.ts`: the 46 topics with their sections by kind, their marks, their related topics, the
-  chapters, the 51 still to come with their help slice; every topic's place built from the seed, no two the same, its
+- `tests/help-topics.test.ts`: the 57 topics with their sections by kind, their marks, their related topics, the
+  chapters, the 40 still to come with their help slice; every topic's place built from the seed, no two the same, its
   words, its object on its canvas.
 - `tests/help-labels-in-topics.test.ts`: every `label` a topic names is in `src/` (an allow-list for labels built at
   run time).
@@ -167,7 +167,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (46: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5)
+## The active topics (57: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -217,10 +217,21 @@ and its topics too, or put the label back.
 | C. The logical model | A Context entity | term | `c_context` |
 | C. The logical model | An Informative entity (a report) | term | `c_informative` |
 | C. The logical model | Metadata conventions | guide | `c_conventions` |
+| G. InfoCube | Create a dimension from an entity | term | `g_createdim` |
+| G. InfoCube | Dimensional mappings and "fed" | term | `g_feeds` |
+| G. InfoCube | Lookups | term | `g_lookups` |
+| G. InfoCube | A calculated measure | term | `g_calcmeasure` |
+| G. InfoCube | Outriggers | term | `g_outriggers` |
+| G. InfoCube | Junk dimension | term | `g_junk` |
+| G. InfoCube | Periodic snapshot fact | term | `g_periodic` |
+| G. InfoCube | Accumulating snapshot fact | term | `g_accumulating` |
+| G. InfoCube | Factless fact | term | `g_factless` |
+| G. InfoCube | Aggregate fact | term | `g_aggregate` |
+| G. InfoCube | The bus matrix | guide | `g_busmatrix` |
 
 ## The help backlog
 
-### The topics still to come (51)
+### The topics still to come (40)
 
 ### E. Requirements (Help 4, 6)
 
@@ -242,20 +253,6 @@ and its topics too, or put the label back.
 - Names or aliases on a canvas
 - IE and UML notation
 - The page outline and a canvas in a new window
-
-### G. InfoCube (Help 3, 11)
-
-- Lookups
-- Dimensional mappings and "fed"
-- A calculated measure
-- Outriggers
-- Junk dimension
-- Periodic snapshot fact
-- Accumulating snapshot fact
-- Factless fact
-- Aggregate fact
-- The bus matrix
-- Create a dimension from an entity
 
 ### H. InfoDocumenter (Help 4, 7)
 
@@ -299,6 +296,14 @@ and its topics too, or put the label back.
 
 ### Notes for later help slices
 
+- **Done in Help 3 (slice 53):** chapter G's 11 topics in D-G1's order (InfoCube, Create a dimension, Dimensional mappings
+  and "fed", Lookups, Fact type and grain, Measures, A calculated measure, History, Role-playing dimensions, Unknown
+  member, Outriggers, Junk dimension, the three other fact types, Aggregate fact, The bus matrix), each term on a canvas
+  of its own in Learn: G InfoCube; The bus matrix (a guide) opens the matrix itself over Topic: Fact and grain, by
+  `?dialog=bus-matrix` (a module's tab dialog that a tab of the page offers; any other key opens nothing). The "?" of
+  `Factless fact`, `Aggregate of`, a dimension's `Kind` and InfoCube's `How the value is carried` (Lookups, then
+  Dimensional mappings and "fed"); `Fact type` lists the two snapshots after Fact type and grain. Bridges, a Month
+  dimension and generated SQL are not in the example.
 - **Done in Help 2c (slice 52):** chapter D's five topics, each on a canvas of its own in Learn: D Mappings (Topic:
   Combined mapping, Statuses, Type check, Sent back to review, Mapping notes), the "?" of the mapping panel's `Status`
   (Statuses, then Four-eyes approval) and `Inputs` (A combined mapping, then Transformation); InfoCube's dimensional
@@ -314,13 +319,11 @@ and its topics too, or put the label back.
 - **"An Informative entity (a report)"** (Help 2b): the example's "City Mobility Report" changes with the idea "A report
   entity reads attributes of several entities" (`docs/ideas.md`), if it is built: its figures would then be calculated
   from Rental and Weather, and the topic's limit goes.
-- **Help 3, "The bus matrix":** since slice 49 it opens on the whole screen (an overlay with "← Back" and Esc),
-  dimensions upright in 32 px columns, a crosshair on hover (D-102); the topic describes that layout.
 - **Slice 49 (D-102, D-103)** changed three guides of Help 1: "Projects and canvases" (one path at the top: a project
   from its tile on the workspace home), "The panels and the object browser" (the tabs' "More ▾", the fold toggle and
   Alt+click, the panel's head) and "Search, Back and Forward" (the details panel's ‹ ›, apart from the browser's Back).
   The Baselines tab's "?" is a 16 px icon 4 px after its label; its registry entry is unchanged.
 - **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
-  (Help 2b, done: Weather and the City Mobility Report; Help 3: the four new facts; Help 4: documents, a baseline, labels, the
+  (Help 2b, done: Weather and the City Mobility Report; Help 3, done: the four new facts; Help 4: documents, a baseline, labels, the
   second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
   Data Vault 2.0 mode, the baseline and its two later changes, one document, three catalog entries.

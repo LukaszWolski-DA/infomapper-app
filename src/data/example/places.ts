@@ -103,6 +103,8 @@ export function helpPlace(topic: HelpTopic): HelpPlace {
     return { href: `/catalog?org=${EXAMPLE_IDS.organization}&item=${open.catalog.kind}:${entry.workspace_id}:${id}`, where: `in its catalog, with ${name} open` };
   }
   const { path, name } = canvasPlace(open.canvas);
+  // slice 53 (D-H7, D-T6): the bus matrix opened over the canvas, on the whole screen
+  if (open.dialog) return { href: `${path}?dialog=${open.dialog}`, where: `on the canvas ${name}, with the Bus matrix open` };
   if (!open.select) return { href: path, where: open.canvas === "overview" ? "on its overview" : `on the canvas ${name}` };
   const t = target(open.select);
   return { href: `${path}?${t.query}`, where: `on the canvas ${name}, with ${t.words} selected` };

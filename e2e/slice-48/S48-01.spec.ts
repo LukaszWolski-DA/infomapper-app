@@ -23,18 +23,23 @@ const shownTerms = (page: Page) =>
 const PLACES: readonly [topic: string, terms: readonly HelpTermKey[]][] = [
   ["direct", ["carried"]],
   ["transform", ["carried"]],
-  ["inputs", ["readsFrom", "carried"]],
+  // slice 53 (D-H10): InfoCube's panel draws its own key
+  ["inputs", ["readsFrom", "cubeCarried"]],
   ["calc", ["flags", "calculatedFrom"]],
   ["keys", ["copiedFrom", "flags"]],
-  ["fact", ["factType", "grain"]],
+  // slice 53 (D-G7): a fact's Factless fact and Aggregate of
+  ["fact", ["factType", "factless", "aggregateOf", "grain"]],
   ["measures", ["flags", "measure", "additivity"]],
-  ["scd", ["history", "unknownMember"]],
+  // slice 53 (D-G7): a dimension's Kind
+  ["scd", ["dimKind", "history", "unknownMember"]],
   ["roles", ["roleOf", "roleOf"]],
   // slice 51 (D-C6): a relationship to itself's ends
   ["c_self", ["roleAtEnd", "roleAtEnd"]],
   // slice 52 (D-D3): the logical mapping panel's Inputs and Status
   ["d_statuses", ["mappingInputs", "carried", "mappingStatus"]],
   ["unknown", ["history", "unknownMember"]],
+  // slice 53 (D-H10): InfoCube's dimensional mapping panel's own "How the value is carried"
+  ["g_lookups", ["readsFrom", "cubeCarried"]],
 ];
 
 const CUSTOMER = seedId(RETAIL, "entity:customer");

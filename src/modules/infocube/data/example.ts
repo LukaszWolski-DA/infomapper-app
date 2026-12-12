@@ -38,7 +38,7 @@ const STAR: [key: string, concept: string, name: string, role: CubeRole, definit
   ["rental", "rent", "Fact Rental", "fact", "One row per rental.", "One row per rental", null, "transaction", null],
   ["customer", "cust", "Dim Customer", "dimension", "The customer as reports see it, with its history.", null, "history", null, true],
   ["bike", "fleet", "Dim Bike", "dimension", "Each bike with its model's name and type.", null, "overwrite", null, true],
-  ["station", "place", "Dim Station", "dimension", "Stations; used twice by Fact Rental, as start and as end.", null, "overwrite", null, true],
+  ["station", "place", "Dim Station", "dimension", "Stations; used by four facts, by Fact Rental twice, as start and as end.", null, "overwrite", null, true],
   // slice 53 (D-G4, D-H3): its unknown member on, for an open repair's dates
   ["date", "rent", "Dim Date", "dimension", "Generated calendar, one row per day; used by every fact, and as an outrigger of Dim Customer.", null, "keep", null, true],
   // slice 53 (Help 3, chapter G; D-H6): the other fact types, a junk dimension; each fed from the logical model

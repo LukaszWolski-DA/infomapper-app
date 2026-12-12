@@ -13,8 +13,8 @@ test("S52-01: chapter D's five topics, each with a term's sections, the app's wo
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(46);
-  await expect(page.getByTestId("help-soon")).toHaveCount(51);
+  await expect(page.getByTestId("help-topic")).toHaveCount(57);
+  await expect(page.getByTestId("help-soon")).toHaveCount(40);
   await expect(page.getByTestId("help-soon").first()).toContainText("Help 4");
   const chapterD = HELP_TOPICS.filter((t) => t.chapter === "D").map((t) => t.title);
   expect(chapterD).toEqual(["Direct copy", "Transformation", "A combined mapping at the logical level", "Several inputs", "Statuses", "The type check", "An approved mapping sent back to review", "Notes on a mapping", "Four-eyes approval"]);

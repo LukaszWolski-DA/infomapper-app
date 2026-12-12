@@ -45,9 +45,9 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   await expect(page.getByTestId("help-chapter")).toHaveCount(12);
   // slice 50: Help 1's 22 and chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5, and the first greyed
   // topic is chapter E's, "Help 4"
-  await expect(page.getByTestId("help-topic")).toHaveCount(46);
+  await expect(page.getByTestId("help-topic")).toHaveCount(57);
   const soon = page.getByTestId("help-soon");
-  await expect(soon).toHaveCount(51);
+  await expect(soon).toHaveCount(40);
   await expect(soon.first()).toBeDisabled();
   await expect(soon.first()).toContainText("Help 4");
   await expect(soon.filter({ hasText: "Proposals from InfoCatalog to InfoMapper" })).toContainText("Help 5");

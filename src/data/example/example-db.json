@@ -1646,8 +1646,8 @@
       "alias": null,
       "model_level": "dimensional",
       "stereotype": "object",
-      "definition_html": "<p>Stations; used twice by Fact Rental, as start and as end.</p>",
-      "definition_text": "Stations; used twice by Fact Rental, as start and as end."
+      "definition_html": "<p>Stations; used by four facts, by Fact Rental twice, as start and as end.</p>",
+      "definition_text": "Stations; used by four facts, by Fact Rental twice, as start and as end."
     },
     {
       "id": "01a0f9e9-0845-7846-bb94-2318fea892e7",
