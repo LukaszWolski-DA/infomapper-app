@@ -5,10 +5,11 @@ import { signInAs } from "../slice-00/helpers";
 import { test, expect } from "./fixtures";
 import { EXAMPLE, exampleCanvasUrl } from "../slice-48/helpers";
 
-test("S50-04: Compare with Stage 1 sign-off shows the nine changes since it; four systems; five projects", async ({ page }) => {
+test("S50-04: Compare with Stage 1 sign-off shows the nine changes since it; four systems; six projects (slice 55)", async ({ page }) => {
   await signInAs(page, "Łukasz");
   await page.goto(`/w/${EXAMPLE.workspace}?tab=baselines`);
-  await page.getByRole("button", { name: "Compare…" }).click();
+  // slice 55: two baselines since the hand-over; Stage 1 sign-off's row
+  await page.getByTestId("baseline-row").filter({ hasText: "Stage 1 sign-off" }).getByRole("button", { name: "Compare…" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByTestId("text-compare-line")).toContainText("9 changes from");
   await expect(dialog).toContainText("Added (3)");
@@ -28,7 +29,7 @@ test("S50-04: Compare with Stage 1 sign-off shows the nine changes since it; fou
   await expect(page.getByTestId("tree-system-head")).toHaveText([/^BOOKING/, /^DOCK_FEED/, /^FLEET/, /^WEATHER/]);
   await expect(page.getByTestId("tree-system-changes")).toHaveText(["2", "1"]);
 
-  // A2's step 3: five Learn projects in the path's project menu
+  // A2's step 3: the Learn projects in the path's project menu (slice 55: six, with Learn: E Requirements)
   await page.getByTestId("switcher-project").click();
-  await expect(page.getByTestId("menu-item-project")).toHaveText([/Learn: A Getting started/, /Learn: B Sources/, /Learn: C The logical model/, /Learn: D Mappings/, /Learn: G InfoCube/]);
+  await expect(page.getByTestId("menu-item-project")).toHaveText([/Learn: A Getting started/, /Learn: B Sources/, /Learn: C The logical model/, /Learn: D Mappings/, /Learn: E Requirements/, /Learn: G InfoCube/]);
 });

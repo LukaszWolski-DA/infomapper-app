@@ -3,7 +3,8 @@
 // change is listed in `docs/prd/fix-help-1-content-acceptance.md`), chapter B's 8 (slice 50, Help 2a) and chapter C's 11
 // (slice 51, Help 2b; `docs/prd/help-2b-topics.md`, the changes in `slice-51-acceptance.md`), chapter D's 5 (slice 52,
 // Help 2c; `docs/prd/help-2c-topics.md`, the changes in `slice-52-acceptance.md`), chapter G's 11 (slice 53, Help 3;
-// `docs/prd/help-3-topics.md`, the changes in `slice-53-acceptance.md`), and the 40 topics still to
+// `docs/prd/help-3-topics.md`, the changes in `slice-53-acceptance.md`), chapter E's 6 and I's 2 (slice 55, Help 4a;
+// `docs/prd/help-4a-topics.md`, the changes in `slice-55-acceptance.md`), and the 32 topics still to
 // come with the help slice that brings them. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
 // escaped, as every text of the app. Pure.
 //
@@ -33,10 +34,10 @@ export type HelpChapter = keyof typeof HELP_CHAPTERS;
 /**
  * An object of the example a topic selects: a mapping, a dimensional mapping, an attribute, an entity, a relationship,
  * a source table (fix/help-1-content: `?card=source:`), a source system's panel (`?system=`) or a source column (`?row=`;
- * both slice 50).
+ * both slice 50) or a requirement (`?req=`, slice 55).
  */
 export interface HelpTarget {
-  t: "map" | "cmap" | "attr" | "entity" | "rel" | "table" | "system" | "column";
+  t: "map" | "cmap" | "attr" | "entity" | "rel" | "table" | "system" | "column" | "req";
   /** The object's key in the example's seed (`exampleId(key)` is its id). */
   key: string;
 }
@@ -102,6 +103,8 @@ export type HelpOpen =
   // slice 53 (D-H7): `dialog`, a module's tab dialog opened over the canvas (`?dialog=`, InfoCube's bus matrix)
   | { readonly canvas: string; readonly select?: HelpTarget; readonly dialog?: "bus-matrix" }
   | { readonly home: "overview" | "docs" | "baselines" | "conventions" }
+  // slice 55 (D-S5): a baseline's Compare opened on the Baselines tab (`?dialog=compare:{id}`), by the baseline's seed key
+  | { readonly home: "baselines"; readonly compare: string }
   | { readonly project: string }
   | { readonly catalog: { readonly kind: "entity"; readonly key: string } };
 
@@ -127,7 +130,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The example's workspace home: Example – Bike rental, in the organization Example, with the line «Client: Example. The help's example: one bike rental model, the same for everyone and read-only. It grows with the app.»" },
       { do: "Read the banner.", see: "«You are a reader here: read-only.»" },
-      { do: "Look at the tabs.", see: "`Overview`, `Documentation (1)`, `Baselines (1)`, `People (2)`, `Metadata conventions`, `Settings`: InfoDocumenter is on in the example, and one baseline was signed off." },
+      { do: "Look at the tabs.", see: "`Overview`, `Documentation (1)`, `Baselines (2)`, `People (2)`, `Metadata conventions`, `Settings`: InfoDocumenter is on in the example, and two baselines were taken: the sign-off and the hand-over to developers." },
       { do: "Open People.", see: "Alex Modeller (Modeler) writes the model, Sam Reviewer (Reviewer) approves it." },
     ],
     notes: [
@@ -161,8 +164,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The project home of Learn: A Getting started." },
       { do: "Look at Canvases.", see: "One canvas, Overview: logical model." },
-      { do: "Switch project with the path's project menu.", see: "Five projects, one per help chapter: Learn: A Getting started, Learn: B Sources, Learn: C The logical model, Learn: D Mappings, Learn: G InfoCube." },
-      { do: "Open Learn: D Mappings.", see: "Three canvases, one per topic: Topic: Direct copy, Topic: Transformation, Topic: Several inputs. The entity Customer stands on the overview and on Topic: Direct copy: it is the same Customer." },
+      { do: "Switch project with the path's project menu.", see: "Six projects, one per help chapter with canvases: Learn: A Getting started, Learn: B Sources, Learn: C The logical model, Learn: D Mappings, Learn: E Requirements, Learn: G InfoCube." },
+      { do: "Open Learn: D Mappings.", see: "Eight canvases, one per topic: Topic: Direct copy, Topic: Transformation, Topic: Combined mapping, Topic: Several inputs, Topic: Statuses, Topic: Type check, Topic: Sent back to review, Topic: Mapping notes. The entity Customer stands on the overview and on Topic: Direct copy: it is the same Customer." },
     ],
     notes: [
       { title: "Removing a card from a canvas does not delete the object.", text: "It stays in the model and in the object browser; delete it from its panel if you really mean it." },
@@ -914,7 +917,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "keys", why: "bringing another entity's value over" },
       { topic: "transform", why: "computing a value from a source instead" },
       { topic: "measures", why: "ratios calculated inside a fact" },
-      { soon: "Coverage and its reasons", why: "how a calculation counts for a requirement" },
+      { topic: "e_coverage", why: "how a calculation counts for a requirement" },
     ],
     open: { canvas: "calc", select: { t: "attr", key: "attribute:rental.duration_min" } },
   },
@@ -1609,6 +1612,256 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "m_baselines", why: "what was signed off, and what changed since" },
     ],
     open: { canvas: "direct", select: { t: "map", key: "mapping:customer.PHONE>customer.phone" } },
+  },
+  // ---- E. Requirements (slice 55, Help 4a; help-4a-topics.md as accepted, with step 1's corrections, D-S1 to D-S6) ----
+  {
+    id: "e_kinds",
+    chapter: "E",
+    kind: "term",
+    title: "Kinds of requirements",
+    short: "A requirement says what the model must deliver. Its kind says what sort of promise it is: a business need, the data it needs, a rule, a quality check or a constraint on how the data is handled.",
+    problem:
+      "\"The city wants a monthly report\" and \"price is never negative\" are both requirements, but one is a goal and the other a rule a load can check. Kept in one list without kinds, nobody knows which ones a developer must code, which a tester must check and which only explain why the model exists.",
+    callout: { label: "Rule of thumb.", text: "Need: why. Data requirement: what data. Business rule: how a value is decided. Data quality rule: what valid data looks like. Non-functional: how the data must be handled." },
+    how: [
+      "In the left panel's `Requirements` tab, `New requirement` at the foot of the tab (for those who edit the model; the example's readers see the result only).",
+      "Give it an `ID` (it starts as REQ-{n}; type your own, e.g. BR-4), a `Name` and its `Kind`: `Business need`, `Data requirement`, `Business rule`, `Data quality rule` or `Non-functional`.",
+      "Write the `Description`: the kind's template gives headings and grey hints (a need's «Context and problem», «Who needs it», «Goal and measure of success», …).",
+      "A business rule gets its `Rule`, a data quality rule its `Check` and `When it fails`: `Warn` or `Block the load`.",
+      "Set `Status` (`Draft`, `Agreed`, `Implemented`, `Verified`), `Priority` (`Must`, `Should`, `Could`, `Won't`), `Owner` and `External reference` (a ticket or a document).",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Requirement kinds, BR-4 selected." },
+      { do: "Read BR-4.", see: "`Business rule`, `Rule` ⟦price >= 0⟧, `Agreed`, owner Finance." },
+      { do: "Widen the view, then click BR-3's card.", see: "`Data quality rule`, `Check` ⟦email LIKE '%_@_%._%'⟧, `When it fails` `Warn`." },
+      { do: "Click BR-5's card.", see: "`Non-functional`, `Draft`, ⟦SEC-12⟧: a constraint, not data." },
+      { do: "Click BR-1's card.", see: "`Business need`: «Operations want revenue per start station per calendar month, to decide where to add bikes.»" },
+      { do: "Open the Requirements tab.", see: "Eight, by kind: `Business need` 2, `Data requirement` 3, `Business rule` 1, `Data quality rule` 1, `Non-functional` 1." },
+    ],
+    rules: [
+      { when: "An ID is used by another requirement", what: "«{key} is already used by another requirement.»" },
+      { when: "An ID is empty", what: "«Enter a key.»" },
+      { when: "Four-eyes is on and you changed it last", what: "Setting `Agreed`: «You changed {key} last, so someone else has to agree it.»" },
+      { when: "A requirement is deleted", what: "«Deleted {key}. The model elements it traced to are untouched.»" },
+      { when: "The kind changes", what: "`Rule` or `Check` shows only for the two rule kinds; the text is kept and comes back with the kind; a new data quality rule starts at `Warn`" },
+    ],
+    notes: [
+      { title: "Everything as a need.", text: "A need without data requirements under it cannot be covered; break it down (Breaking a need down)." },
+      { title: "A rule written only in the description.", text: "Put the condition in `Rule` or `Check`, where documents and testers find it." },
+      { title: "A non-functional requirement linked to every attribute.", text: "Link the entity it is about; coverage then says the data is there, not that the masking is built." },
+    ],
+    related: [
+      { topic: "e_breakdown", why: "a need and the parts that deliver it" },
+      { topic: "e_linking", why: "what a requirement is about" },
+      { topic: "e_coverage", why: "whether the model delivers it" },
+      { topic: "m_foureyes", why: "who may agree a requirement" },
+    ],
+    open: { canvas: "reqkinds", select: { t: "req", key: "requirement:BR-4" } },
+  },
+  {
+    id: "e_breakdown",
+    chapter: "E",
+    kind: "term",
+    title: "Breaking a need down",
+    short: "A business need is broken down into the data requirements and rules that deliver it, with Part of. The need says why; its parts say what.",
+    problem:
+      "\"A monthly report to the city\" cannot be mapped: it names no attribute. Linked straight to the report entity, it is covered as soon as one figure is mapped, and the missing ones go unnoticed. Broken down into a data requirement per set of figures, each part can be linked to the attributes it needs and covered on its own.",
+    callout: { label: "Rule of thumb.", text: "Link needs to the thing they are about; link their parts to the attributes they need." },
+    how: [
+      "Create the parts (data requirements, rules) as requirements of their own.",
+      "In each part's panel, `Part of`: choose the need. «None (top level)» undoes it.",
+      "The need's panel then says «Broken down into {keys}.»; click a key to open it.",
+      "Link each part to its attributes (Linking to elements).",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Breaking a need down, BR-6 selected." },
+      { do: "Read BR-6.", see: "`Business need` «Monthly report to the city», ⟦CITY-2026-04⟧, «Broken down into BR-7.»" },
+      { do: "Click BR-7.", see: "`Data requirement` «Monthly figures per station», `Part of` BR-6, linked to four attributes of City Mobility Report." },
+      { do: "Compare their coverage.", see: "BR-6 «1 of 1 covered» (the report has covered attributes); BR-7 «3 of 4 covered»: only the part shows what is missing." },
+      { do: "Open BR-2 from the Requirements tab.", see: "The same pattern: part of BR-1." },
+    ],
+    rules: [
+      { when: "A requirement is made part of itself", what: "«A requirement cannot be part of itself.»" },
+      { when: "Part of one of its own parts", what: "Not offered in `Part of`; sent anyway: «BR-7 is already part of BR-6, so BR-6 cannot be part of it.»" },
+      { when: "The parent's coverage", what: "Its own items only; the parts' coverage is not added up" },
+    ],
+    notes: [
+      { title: "Covering the need directly.", text: "One mapped attribute turns it green; the report is still missing three figures." },
+      { title: "Parts without links.", text: "A data requirement that traces to nothing covers nothing: its card says «nothing traced yet»." },
+      { title: "Deep trees.", text: "Two levels (need → data and rules) are usually enough." },
+    ],
+    related: [
+      { topic: "e_kinds", why: "needs, data requirements and rules" },
+      { topic: "e_coverage", why: "what each part covers" },
+      { topic: "c_informative", why: "the report the city's need is about" },
+    ],
+    open: { canvas: "breakdown", select: { t: "req", key: "requirement:BR-6" } },
+  },
+  {
+    id: "e_linking",
+    chapter: "E",
+    kind: "term",
+    title: "Linking to elements",
+    short: "A requirement is linked to the elements it is about: entities, attributes, mappings, source tables, columns. The links are its scope: what Focus shows, what Traceability prints and what coverage counts.",
+    problem:
+      "A requirement without links is a sentence in a list: nobody can tell which part of the model it is about, and a change to that part never reaches the person who asked for it. Linked, it appears in every element's panel, so a modeller changing Rental.price sees that a business rule depends on it.",
+    callout: { label: "Rule of thumb.", text: "Link to the most precise element: the attribute rather than the entity, the mapping when the requirement is about how a value is loaded." },
+    how: [
+      "In an element's panel, `Requirements` → `Link to requirements…`: type to filter, tick, `Link` (for those who edit the model; the example's readers see the result only).",
+      "Or drag a requirement from the Requirements tab onto a row, a card or a mapping line: it is linked at once, with Undo (for those who edit the model; the example's readers see the result only).",
+      "On an entity, `Link all attributes…` links its attributes in one step («Attributes already linked to a chosen requirement are skipped.») (for those who edit the model; the example's readers see the result only).",
+      "The panel lists direct links first, with × to unlink, then indirect ones without ×: «via attribute», «via mapping», «via column».",
+      "In the requirement's panel, `Traces to` lists its links; «Nothing yet. Link it from the panel of an entity, attribute, mapping, table or column.» when there are none.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Linking, Rental.price selected." },
+      { do: "Read `Requirements`.", see: "BR-2 directly, and BR-4 «via mapping»: BR-4 is linked to the mapping RENTAL.PRICE → Rental.price." },
+      { do: "Click the line from RENTAL.PRICE.", see: "The mapping's panel lists BR-4 directly." },
+      { do: "Select RENTAL.", see: "BR-4 «via mapping»: a requirement reaches the source through a mapping it is linked to. BR-2, linked to attributes, does not reach the table." },
+      { do: "Open BR-4, read `Traces to`.", see: "The mapping RENTAL.PRICE → Rental.price." },
+    ],
+    rules: [
+      { when: "An entity is linked", what: "One item; its attributes are not pulled in" },
+      { when: "A mapping is linked", what: "Its attribute is an item; its columns are in scope" },
+      { when: "A table or column is linked", what: "In scope, not an item" },
+      { when: "An unlink", what: "«Unlinked.», one undo step" },
+      { when: "An entity's panel", what: "Indirect links «via attribute» and «via mapping»; no «via entity»" },
+    ],
+    notes: [
+      { title: "Linking the entity for a requirement about one attribute.", text: "Coverage turns green when any attribute is mapped." },
+      { title: "Linking columns to measure coverage.", text: "Columns are scope, not items; link the attribute." },
+      { title: "Unlinking to make a requirement \"covered\".", text: "Coverage should follow the model, not the other way round." },
+    ],
+    related: [
+      { topic: "e_coverage", why: "what the links count" },
+      { topic: "e_cards", why: "the links drawn on the canvas" },
+      { topic: "e_focus", why: "the links as a view" },
+    ],
+    open: { canvas: "linking", select: { t: "attr", key: "attribute:rental.price" } },
+  },
+  {
+    id: "e_coverage",
+    chapter: "E",
+    kind: "term",
+    title: "Coverage and its reasons",
+    short: "A requirement is covered when every item it is linked to has an approved mapping that works today. When one does not, the panel names it and says why.",
+    problem:
+      "\"Is the city report ready?\" deserves a better answer than yes or no. One figure waits for review, another lost its source column last week. The reasons tell the modeller what to do next, and they change as the model changes, so a requirement marked Implemented can still show a gap.",
+    callout: { label: "Rule of thumb.", text: "Read the reason, not the colour: «not approved» needs a reviewer; «column left the source» needs a new source." },
+    how: [
+      "Open the requirement. `Coverage`: `In scope` «{m} of {n} covered», the tooltip naming the parts («1 entity, 3 attributes»).",
+      "Read the counts: `Entities without an approved mapping`, `Mapped, not approved yet`, `Not mapped`.",
+      "Read each gap's reason and click it to go to the element: «unmapped», «not approved», «type conflict», «column left the source», «logical feed not covered», «an input of its calculation is not covered», «not fed».",
+      "Fix the cause in the model: map it, approve it, change the type, map a new column.",
+      "The card's bar shows the same in three parts: covered, mapped but not approved, not mapped.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Coverage, BR-7 selected." },
+      { do: "Read `Coverage`.", see: "«3 of 4 covered»; `Mapped, not approved yet` 1." },
+      { do: "Click the gap.", see: "City Mobility Report.rainy_days, «not approved»: its mapping waits for the booking team's answer (Notes on a mapping)." },
+      { do: "Click BR-8's card.", see: "`Implemented`, but «0 of 1 covered»: Bike.purchase_date, «column left the source». `Mapped, not approved yet` 1: the mapping is still approved, but its column left the source. FLEET's re-import of 9 December retired PURCHASED." },
+      { do: "Read BR-8's card.", see: "The status says Implemented; the bar is all orange: mapped, covering nothing. Both are true: it was built, and the source changed under it." },
+    ],
+    rules: [
+      { when: "An attribute item", what: "Covered by an approved mapping, no type conflict, its columns in the source" },
+      { when: "An entity item", what: "Covered when one of its attributes is; else «no approved mapping on any attribute»" },
+      { when: "A calculated attribute", what: "Covered when every input is" },
+      { when: "A fact's or a dimension's attribute", what: "Covered through its dimensional mappings and the logical attributes under them; «not fed», «logical feed not covered»" },
+      { when: "No items", what: "Not covered: the card says «nothing traced yet», the panel «0 of 0 covered»" },
+      { when: "The status", what: "Not changed by coverage, nor coverage by the status" },
+    ],
+    notes: [
+      { title: "Approving to turn it green.", text: "Coverage then lies; four-eyes is there for this." },
+      { title: "Implemented means covered.", text: "A re-import can break a built requirement; read the gaps after every import." },
+      { title: "Ignoring «column left the source».", text: "The warehouse still loads yesterday's column; the data is no longer fresh." },
+    ],
+    related: [
+      { topic: "d_statuses", why: "which mappings count" },
+      { topic: "b_states", why: "a column that left the source" },
+      { topic: "e_linking", why: "what the coverage counts" },
+      { topic: "d_typecheck", why: "a type conflict" },
+    ],
+    open: { canvas: "coverage", select: { t: "req", key: "requirement:BR-7" } },
+  },
+  {
+    id: "e_cards",
+    chapter: "E",
+    kind: "term",
+    title: "Requirement cards and traces",
+    short: "A requirement's card on the canvas: its key, kind, name, a coverage bar and its status, with a dashed trace to each element it is linked to on that canvas.",
+    problem:
+      "A model reviewed with the business is read on the canvas, not in panels. Without the requirements there, the conversation is about tables; with their cards and traces, it is about what the business asked for and where it lands.",
+    callout: { label: "Rule of thumb.", text: "Put the cards of the requirements under discussion on the canvas you review with; leave the rest in the list." },
+    how: [
+      "From an element's panel, the row's card icon (`Place {key}'s card`: «Place its card next to this element (or drag the row onto the canvas)»), or drag a requirement from the Requirements tab onto empty canvas (for those who edit the model; the example's readers see the result only).",
+      "`Add all to this canvas` (or «Add the {n} missing to this canvas») places every requirement of the element (for those who edit the model; the example's readers see the result only).",
+      "The card: violet header with the kind's icon, key and kind; the name; the bar (covered, mapped but not approved, not mapped); the status and «{m} of {n} covered».",
+      "Traces show with `All` (Everything) and hide with `Maps` and `Rels`, in the canvas toolbar.",
+      "A requirement has one card per canvas; selecting the card selects the requirement.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Requirement cards, BR-2's card selected." },
+      { do: "Read the card.", see: "`Data requirement`, «Price, start station and start time for every rental», `Agreed`, «3 of 3 covered», the bar all covered." },
+      { do: "Follow its traces.", see: "Three dashed lines, each with an end dot at Rental's price, start_station_id and start_time rows." },
+      { do: "Read BR-1's card.", see: "One trace to Rental's header: an entity item." },
+      { do: "Look at Rental's header.", see: "The requirements' diamond with 3: BR-1, BR-2 (through an attribute) and BR-4 (through a mapping); its tooltip names them." },
+    ],
+    rules: [
+      { when: "Zoom below 40 %", what: "The card shows its header and a plain block" },
+      { when: "A requirement already has a card here", what: "Placing shows it instead" },
+      { when: "The card", what: "Layout only: never a frame member, no label on a live canvas, no pinned notes" },
+      { when: "A requirement is dropped on a row, a card or a line", what: "Linked at once, with Undo" },
+    ],
+    notes: [
+      { title: "Cards for every requirement.", text: "The canvas turns violet; place the ones you discuss." },
+      { title: "A card far from its elements.", text: "Long traces cross the canvas; place it beside them." },
+      { title: "Reading the card's colour as its status.", text: "The header is always violet; the status is the badge." },
+    ],
+    related: [
+      { topic: "e_linking", why: "what the traces show" },
+      { topic: "e_coverage", why: "what the bar shows" },
+      { topic: "e_focus", why: "which cards stay lit" },
+    ],
+    open: { canvas: "reqcards", select: { t: "req", key: "requirement:BR-2" } },
+  },
+  {
+    id: "e_focus",
+    chapter: "E",
+    kind: "term",
+    title: "Focus on a requirement",
+    short: "With Focus on, selecting a requirement fades everything its scope does not hold: what remains is the part of the model and the sources the requirement is about.",
+    problem:
+      "On a busy canvas, \"what does BR-2 touch?\" means following traces and lines by eye. Focus answers it in one click, through the mappings to the source columns.",
+    callout: { label: "Rule of thumb.", text: "Select, then Focus. Turn it off before you edit around the edges." },
+    how: [
+      "Select a requirement (its card, or its row in the Requirements tab).",
+      "Turn on `Focus` in the canvas toolbar (in More when the canvas is narrow). (A card's or a row's right-click menu has «Focus on this»; a requirement card's has not.)",
+      "Read what stays lit: the linked elements' cards, the mappings onto its attributes and their source tables. A requirement linked to a fact's or a dimension's attributes also lights their dimensional mappings and the logical cards under them; one about the logical model does not reach the star.",
+      "Select another element: a requirement card stays lit when its scope holds it.",
+      "Press `Focus` again to see everything.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Focus on a requirement, BR-2 selected." },
+      { do: "Turn on Focus.", see: "RENTAL and Rental stay lit with the lines from PRICE, START_STATION_ID and START_TS; the other lines fade. At 40 % or more, Rental's price, start_station_id and start_time rows are marked blue (covered)." },
+      { do: "Fit the view to see the whole canvas.", see: "Fact Rental and its lines are faded: BR-2 is about the logical model, and Focus does not follow the feeds up to the star. A requirement linked to a fact's attributes lights its dimensional mappings and the logical cards under them. Below 40 % the rows are not drawn: each card shows a dot instead." },
+      { do: "Select Rental.status.", see: "BR-2's card fades: its scope does not hold status." },
+      { do: "Turn Focus off.", see: "Everything is drawn again." },
+    ],
+    rules: [
+      { when: "Focus on a requirement", what: "Its scope stays lit, the rest fades" },
+      { when: "Focus on another element", what: "A requirement card stays lit when its scope holds that element; a trace when both ends are lit" },
+      { when: "Selecting a requirement", what: "Colours its scope (covered blue, gap orange), with or without Focus" },
+    ],
+    notes: [
+      { title: "Leaving Focus on.", text: "New cards and lines appear faded and look missing." },
+      { title: "Expecting Focus to show coverage.", text: "It shows scope; the colours of a selection show coverage." },
+    ],
+    related: [
+      { topic: "e_cards", why: "the cards that stay lit" },
+      { topic: "e_linking", why: "what the scope holds" },
+      { soon: "Focus and the layers", why: "Focus on other elements (chapter F)" },
+    ],
+    open: { canvas: "reqfocus", select: { t: "req", key: "requirement:BR-2" } },
   },
   // ---- G. InfoCube (slice 53, Help 3: `docs/prd/help-3-topics.md`, the changes in `slice-53-acceptance.md`; D-G1's order) ----
   {
@@ -2407,8 +2660,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Baselines are outside undo: deleting one asks first.",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The `Baselines (1)` tab: Stage 1 sign-off, by Alex Modeller, «Signed off with the operations team on 8 December 2026.»" },
-      { do: "Compare it with Now.", see: "Nine changes since the sign-off. Alex's two in the model: Added, the attribute Customer.phone and the mapping CUSTOMER.PHONE → Customer.phone; Changed, the mapping into Rental.status: «status: Approved → In review, source columns: RENTAL.STATUS_CD → RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL, rule (changed)». And what the re-imports of 9 December brought: the mapping BIKE.SERIAL_NO → Bike.serial_number back In review, the new column STATION.CAPACITY, STATION_NAME renamed STATION_NM, CREATED_BY and PURCHASED missing from the source, and SERIAL_NO's new type." },
+      { do: "Open the example on this topic.", see: "The `Baselines (2)` tab, newest first: Hand-over to developers, «Handed to the build team.», and Stage 1 sign-off, «Signed off with the operations team on 8 December 2026.», both by Alex Modeller." },
+      { do: "Compare Stage 1 sign-off with Now.", see: "Nine changes since the sign-off. Alex's two in the model: Added, the attribute Customer.phone and the mapping CUSTOMER.PHONE → Customer.phone; Changed, the mapping into Rental.status: «status: Approved → In review, source columns: RENTAL.STATUS_CD → RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL, rule (changed)». And what the re-imports of 9 December brought: the mapping BIKE.SERIAL_NO → Bike.serial_number back In review, the new column STATION.CAPACITY, STATION_NAME renamed STATION_NM, CREATED_BY and PURCHASED missing from the source, and SERIAL_NO's new type." },
       { do: "Filter by \"status\".", see: "Only Rental.status's change: after the sign-off Alex added CODE's columns as inputs and rewrote the rule, so it went back to review." },
       { do: "Look at the example's document.", see: "It was made from this baseline, so it shows none of these changes." },
     ],
@@ -2426,9 +2679,81 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "m_infodoc", why: "documents made from a baseline" },
       { topic: "m_foureyes", why: "who approved what was signed" },
       { topic: "d_statuses", why: "what In review after a sign-off means" },
-      { soon: "Compare with now", why: "baselines in full" },
+      { topic: "i_create", why: "making one, step by step" },
+      { topic: "i_compare", why: "what changed since a baseline" },
     ],
     open: { home: "baselines" },
+  },
+  // ---- I. Baselines (slice 55, Help 4a): the module's guides ----
+  {
+    id: "i_create",
+    chapter: "I",
+    kind: "guide",
+    title: "Creating a baseline",
+    short: "A baseline freezes the whole model with a name and a note at one moment, for a sign-off, a hand-over or a release.",
+    problem:
+      "\"What did we sign on 8 December?\" is a question a model that keeps changing cannot answer without a frozen copy. A baseline is that copy, kept inside the workspace: it can be compared with today and documented as it was.",
+    callout: { label: "Rule of thumb.", text: "Make a baseline whenever someone signs or receives the model." },
+    how: [
+      "On the workspace home, the `Baselines (n)` tab: «A baseline freezes the model (entities, attributes, sources, mappings, relationships, requirements) with a name, e.g. for a sign-off. Compare it with today, or produce documentation exactly as it was.»",
+      "`New baseline`: a name («Name, e.g. Stage 2 sign-off») and an optional note. Owners, Admins and Modelers.",
+      "The list, newest first: the name; «{time} by {person} · {note} · {e} entities, {m} mappings, {r} requirements».",
+      "`Rename` changes only the name and the note: «Only the name and the note change. What the baseline holds stays as it was taken on {time}.»",
+      "`Delete baseline` (Owners and Admins): «It cannot be brought back here.» Its documents stay and say the baseline is gone.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The workspace home's `Baselines (2)` tab." },
+      { do: "Read the rows.", see: "Hand-over to developers, 9 December, «Handed to the build team.»; Stage 1 sign-off, 8 December, «Signed off with the operations team on 8 December 2026.», both by Alex Modeller, each with its counts." },
+      { do: "Read the counts.", see: "Stage 1: 10 entities, 59 mappings, 8 requirements; the hand-over: 60 mappings, with CUSTOMER.PHONE → Customer.phone. The row counts entities, mappings and requirements, not attributes." },
+      { do: "Look for New baseline.", see: "Not there: a reader of the example cannot make one." },
+    ],
+    notes: [
+      { title: "What a baseline holds.", text: "The model, sources, classifications, stereotypes, mappings, requirements and their links, projects, canvases and frames, every module's model, and the settings Data Vault 2.0 mode, four-eyes, naming conventions and InfoCube. Not: labels, notes, imports and changes to resolve, change events, people and access." },
+      { title: "Outside undo.", text: "Baselines are not undone; their creation, rename and delete are in the change log." },
+      { title: "Names.", text: "«Give the baseline a name.»; «A baseline named {name} already exists in this workspace.»" },
+    ],
+    related: [
+      { topic: "i_compare", why: "what changed since" },
+      { topic: "m_baselines", why: "the module" },
+      { soon: "Documents from a baseline", why: "a document as it was signed (chapter H)" },
+    ],
+    open: { home: "baselines" },
+  },
+  {
+    id: "i_compare",
+    chapter: "I",
+    kind: "guide",
+    title: "Compare with now",
+    short: "Compare lists every change between a baseline and today, or between two baselines: added, changed and removed, each with its kind, its item and what changed.",
+    problem:
+      "After a sign-off the questions are always the same: what is new, what was changed, what was taken away? Reading two models side by side does not answer them. Compare does, field by field, and a document can carry the answer.",
+    callout: { label: "Rule of thumb.", text: "Compare before every meeting with the people who signed." },
+    how: [
+      "On the `Baselines` tab, `Compare…` on a baseline.",
+      "`Compared with`: «Now (the live model)» by default, or another baseline; the older is always the start.",
+      "Narrow it with `Filter` (a name) and `Kind` (entity, attribute, mapping, relationship, requirement, source table, source column).",
+      "Read each change: «old → new» for a short value, «(changed)» for a long text.",
+      "With InfoDocumenter: `Make a document` («Changes since …»), not for a reader.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The Compare dialog of Stage 1 sign-off, compared with Now, over the Baselines tab." },
+      { do: "Read the changes.", see: "Nine changes from Stage 1 sign-off to now: Alex's phone, his rule on Rental.status, FLEET's and BOOKING's re-imports." },
+      { do: "Choose `Kind` `Mapping`.", see: "Only the mappings' changes: «…; 3 shown by the filter.»: CUSTOMER.PHONE added, BIKE.SERIAL_NO's and Rental.status's changed." },
+      { do: "Set `Kind` back to `All kinds`, then choose `Compared with` Hand-over to developers.", see: "«9 changes from “Stage 1 sign-off” ({time}) to “Hand-over to developers” ({time}).»: the same nine, since everything happened before the hand-over." },
+      { do: "Close it and press `Compare…` on Hand-over to developers.", see: "No changes: «No changes from “Hand-over to developers” ({time}) to now.»" },
+    ],
+    notes: [
+      { title: "Right after it is taken.", text: "A baseline compared with Now shows no changes." },
+      { title: "Not compared.", text: "InfoCube's own rows, calculation inputs, requirement links, the classification and stereotype lists themselves." },
+      { title: "On the server.", text: "The comparison runs on the server; the baselines' contents never go to the browser." },
+    ],
+    related: [
+      { topic: "i_create", why: "the baselines compared" },
+      { topic: "d_sentback", why: "a change Compare lists" },
+      { topic: "b_changes", why: "the re-imports' changes" },
+      { soon: "Documents from a baseline", why: "a document of the changes (chapter H)" },
+    ],
+    open: { home: "baselines", compare: "baseline:stage-1" },
   },
   {
     id: "m_infocatalog",
@@ -2450,7 +2775,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The example's catalog, in the example's window, with the entity Customer open." },
       { do: "Read its catalog entry.", see: "A description in practice, two made-up examples under `Show examples`, tags #customer and #personal-data." },
       { do: "Read Responsibility.", see: "Owner Operations team, Data steward Sam Reviewer, both set here." },
-      { do: "Read Lineage.", see: "From the table CUSTOMER and its columns through Customer's attributes to Customer and Dim Customer." },
+      { do: "Read Lineage.", see: "From the table CUSTOMER and its columns through Customer's attributes to Customer and Dim Customer, and the requirements BR-3 and BR-5." },
     ],
     rules: [
       { when: "The organization has no licence", what: "No InfoCatalog tile; the example's catalog still opens for everyone" },
@@ -2512,19 +2837,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
 
 /** The topics still to come, greyed out with the help slice that brings them, by chapter (the prototype's `SOON`). */
 export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; titles: readonly string[] }>>> = {
-  E: {
-    slice: "Help 4",
-    titles: [
-      "Kinds of requirements",
-      "Breaking a need down",
-      "Linking to elements",
-      "Coverage and its reasons",
-      "Requirement cards and traces",
-      "Focus on a requirement",
-    ],
-  },
+  // slice 55: chapters E and I done (Help 4a); F and H are Help 4b and Help 4c
   F: {
-    slice: "Help 4",
+    slice: "Help 4b",
     titles: [
       "Frames",
       "Notes",
@@ -2538,7 +2853,7 @@ export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; ti
     ],
   },
   H: {
-    slice: "Help 4",
+    slice: "Help 4c",
     titles: [
       "Documents and presets",
       "Sections",
@@ -2547,13 +2862,6 @@ export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; ti
       "Print and PDF",
       "Markdown export",
       "Documents from a baseline",
-    ],
-  },
-  I: {
-    slice: "Help 4",
-    titles: [
-      "Creating a baseline",
-      "Compare with now",
     ],
   },
   J: {

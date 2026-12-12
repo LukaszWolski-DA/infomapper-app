@@ -27,11 +27,15 @@ async function drawnFigure(page: Page) {
   return { caption: await page.getByTestId("help-figure-caption").textContent(), svg };
 }
 
-/** The names of the cards on a canvas of the example, by its id. */
+/** The names of the cards on a canvas of the example, by its id (slice 55: a requirement card by its key). */
 const cardNames = (canvasId: string) =>
   seed.canvas_item
     .filter((i) => i.canvas_id === canvasId)
-    .map((i) => [...seed.entity, ...seed.source_table].find((x) => x.id === (i.entity_id ?? i.source_table_id))!.name);
+    .map((i) =>
+      i.requirement_id
+        ? seed.requirement.find((r) => r.id === i.requirement_id)!.key
+        : [...seed.entity, ...seed.source_table].find((x) => x.id === (i.entity_id ?? i.source_table_id))!.name,
+    );
 
 for (const person of ["Łukasz", "Kasia Zielińska", "Marek Lis"] as const) {
   test(`S48-03: every term topic shows its canvas of the example as a figure, as ${person}; a guide and a module none`, async ({ page }) => {

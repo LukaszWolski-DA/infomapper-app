@@ -12,7 +12,7 @@ import { readStandard } from "@/domain/import/standard";
 import { uuidv7 } from "@/domain/ids";
 import { workspaceModelOf, type StoredRows } from "@/domain/model/workspace-model";
 import type { SourceColumn, SourceTable, Workspace } from "@/domain/types";
-import { EXAMPLE_BASELINE, EXAMPLE_IDS, EXAMPLE_MODEL_AT, EXAMPLE_PEOPLE, EXAMPLE_SOURCES_AT, exampleId } from "@/data/example/ids";
+import { EXAMPLE_BASELINE, EXAMPLE_HANDOVER, EXAMPLE_IDS, EXAMPLE_MODEL_AT, EXAMPLE_PEOPLE, EXAMPLE_SOURCES_AT, exampleId } from "@/data/example/ids";
 import { EXAMPLE_CANVAS_LAYOUT, EXAMPLE_NAMING_CONVENTIONS, EXAMPLE_TWO_ROW_CANVASES, REPORT_RULES } from "@/data/example/seed";
 import { FOLLOWED_COLUMNS } from "@/domain/model/copies";
 import { relationshipSentences } from "@/domain/model/relationship-sentences";
@@ -25,6 +25,9 @@ import { busMatrix } from "@/modules/infocube/domain/bus-matrix";
 import { cubeTitle, typeContext } from "@/modules/infocube/domain/view";
 import { unknownValueOf } from "@/modules/infocube/domain/unknown-member";
 import type { InfoCubeDb } from "@/modules/infocube/data/tables";
+import { buildRequirementIndex } from "@/domain/model/requirement-index";
+import { canBeParent, GAP_REASONS, KIND_NAMES, STATUS_NAMES } from "@/domain/model/requirements";
+import { requirementFocusLit } from "@/domain/model/lit";
 
 const { db } = buildExample();
 const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
@@ -542,5 +545,81 @@ describe("the example's star for chapter G (slice 53)", () => {
     }
     expect(named("Fact Station Availability").created_at > EXAMPLE_MODEL_AT.stationStatus).toBe(true);
     for (const e of model.entities.filter((r) => star.has(r.id))) expect(e.updated_at < EXAMPLE_BASELINE.at, e.name).toBe(true);
+  });
+});
+
+describe("the example's requirements and baselines for chapters E and I (slice 55)", () => {
+  const model = workspaceModelOf(db as unknown as StoredRows, EXAMPLE_IDS.workspace);
+  const index = buildRequirementIndex(db.requirement, db.requirement_link, model);
+  const req = (key: string) => live(db.requirement).find((r) => r.key === key)!;
+  const entity = (name: string) => model.entities.find((e) => e.name === name && e.model_level === "logical")!;
+  const attr = (e: string, a: string) => model.attributes.find((x) => x.entity_id === entity(e).id && x.name === a)!;
+  const label = (id: string) => {
+    const a = model.attributes.find((x) => x.id === id)!;
+    return `${model.entities.find((e) => e.id === a.entity_id)!.name}.${a.name}`;
+  };
+
+  it("holds every kind, with the statuses, owners, references and expressions E1 reads (D-R1)", () => {
+    expect(["BR-4", "BR-5", "BR-6", "BR-7", "BR-8"].map((k) => [k, KIND_NAMES[req(k).kind], STATUS_NAMES[req(k).status], req(k).owner_name, req(k).external_ref, req(k).expression])).toEqual([
+      ["BR-4", "Business rule", "Agreed", "Finance", null, "price >= 0"],
+      ["BR-5", "Non-functional", "Draft", "IT security", "SEC-12", null],
+      ["BR-6", "Business need", "Agreed", "Operations team", "CITY-2026-04", null],
+      ["BR-7", "Data requirement", "Agreed", "Operations team", null, null],
+      ["BR-8", "Data requirement", "Implemented", "Fleet team", null, null],
+    ]);
+    // D-S4: the new ones in their kind's template headings, BR-1 to BR-3 one sentence
+    expect(req("BR-4").description_html).toMatch(/^<h4>The rule in words<\/h4><p>/);
+    expect(req("BR-1").description_html).toBe("<p>Operations want revenue per start station per calendar month, to decide where to add bikes.</p>");
+    expect(db.workspace.find((w) => w.id === EXAMPLE_IDS.workspace)!.requirement_key_next).toBe(9);
+  });
+
+  it("breaks BR-6 down into BR-7, and BR-6 cannot be put under its own part (E2)", () => {
+    expect(index.children(req("BR-6").id).map((r) => r.key)).toEqual(["BR-7"]);
+    expect(index.children(req("BR-1").id).map((r) => r.key)).toEqual(["BR-2"]);
+    expect(canBeParent(db.requirement, req("BR-6").id, req("BR-7").id)).toBe(false);
+  });
+
+  it("covers as the topics say: BR-7 3 of 4 (rainy_days not approved), BR-8 0 of 1 (its column left the source), no roll-up (E2, E4)", () => {
+    const line = (key: string) => {
+      const c = index.coverage(req(key).id);
+      return `${c.covered.length} of ${c.total}`;
+    };
+    expect(["BR-4", "BR-5", "BR-6", "BR-7", "BR-8"].map(line)).toEqual(["1 of 1", "1 of 1", "1 of 1", "3 of 4", "0 of 1"]);
+    const gaps = (key: string) => index.coverage(req(key).id).notApproved.map((id) => `${label(id)} · ${GAP_REASONS[index.gapReason(id) ?? "none"]}`);
+    expect(gaps("BR-7")).toEqual(["City Mobility Report.rainy_days · not approved"]);
+    expect(gaps("BR-8")).toEqual(["Bike.purchase_date · column left the source"]);
+  });
+
+  it("reaches the elements as E3 and E5 say: Rental.price BR-2 and BR-4 via mapping, RENTAL BR-4 only, Rental three", () => {
+    const list = (target: Parameters<typeof index.of>[0]) => {
+      const { direct, indirect } = index.of(target);
+      return [...direct.map((r) => r.key), ...indirect.map((x) => `${x.requirement.key} ${x.via}`)];
+    };
+    expect(list({ kind: "attribute", id: attr("Rental", "price").id })).toEqual(["BR-2", "BR-4 via mapping"]);
+    expect(list({ kind: "source_table", id: model.sourceTables.find((t) => t.name === "RENTAL")!.id })).toEqual(["BR-4 via mapping"]);
+    expect(list({ kind: "entity", id: entity("Rental").id })).toEqual(["BR-1", "BR-2 via attribute", "BR-4 via mapping"]);
+    expect(list({ kind: "mapping", id: exampleId("mapping:rental.PRICE>rental.price") })).toEqual(["BR-4"]);
+  });
+
+  it("lights no dimensional mapping under Focus on BR-2: its scope is logical, so Fact Rental fades (E6, D-S1)", () => {
+    const lit = requirementFocusLit(model, index.scope(req("BR-2").id));
+    expect(lit.entities.has(entity("Rental").id)).toBe(true);
+    expect(lit.entities.has(model.entities.find((e) => e.name === "Fact Rental")!.id)).toBe(false);
+    expect(lit.lines?.size ?? 0).toBe(0);
+  });
+
+  it("writes every requirement and link before the sign-off, after what it is about; Sam set the Agreed and Implemented ones (D-T1)", () => {
+    for (const r of live(db.requirement)) {
+      expect(r.updated_at < EXAMPLE_BASELINE.at, r.key).toBe(true);
+      if (["BR-4", "BR-6", "BR-7", "BR-8"].includes(r.key)) expect([r.version, r.updated_by], r.key).toEqual([2, EXAMPLE_PEOPLE.sam.id]);
+    }
+    expect(req("BR-6").created_at > entity("City Mobility Report").created_at).toBe(true);
+    for (const k of live(db.requirement_link)) expect(k.created_at < EXAMPLE_BASELINE.at).toBe(true);
+  });
+
+  it("takes the hand-over on 9 December at 12:00, after the retirement of PURCHASED (I1, D-R2)", () => {
+    const [stage1, handover] = db.baseline;
+    expect([stage1!.name, handover!.name, handover!.note, handover!.created_at]).toEqual([EXAMPLE_BASELINE.name, EXAMPLE_HANDOVER.name, "Handed to the build team.", EXAMPLE_HANDOVER.at]);
+    expect(handover!.created_at > EXAMPLE_SOURCES_AT.retired).toBe(true);
   });
 });

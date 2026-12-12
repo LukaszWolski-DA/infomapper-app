@@ -3,7 +3,7 @@
 // people, the logical model (four concepts, five entities with their keys, business keys, foreign key copies and one
 // calculated attribute; slice 53: Station Status, Bike Repair and Maintenance Visit for chapter G), the sources
 // BOOKING and FLEET (slice 53: with REPAIR and VISIT) with their classifications and two declared keys, the mappings (written by Alex Modeller, the approved
-// ones approved by Sam Reviewer), the requirements BR-1 to BR-3, the four "Learn: …" projects and their canvases with the
+// ones approved by Sam Reviewer), the requirements BR-1 to BR-8 (slice 55: BR-4 to BR-8 for chapter E), the "Learn: …" projects and their canvases with the
 // logical, source and requirement cards in one row (H3.1). Fix/help-1-content: Customer.phone with its mapping and
 // Rental.status's rewritten rule are Alex's changes after the baseline "Stage 1 sign-off" (`EXAMPLE_CHANGED_AT`; the
 // baseline itself is `addExampleBaseline`, `src/compose/example-seed.ts`). InfoCube's part is `addExampleStar`
@@ -16,6 +16,7 @@ import type { ClassificationCode } from "@/domain/model/classifications";
 import { parseColumnLines } from "@/domain/model/column-lines";
 import { logicalTypeOf } from "@/domain/model/type-check";
 import { plainTextPair } from "@/domain/model/plain-text";
+import { sanitizeRich } from "@/domain/model/rich-text";
 import type { BuiltinStereotypeCode } from "@/domain/model/stereotypes";
 import type { DevDb } from "../local/schema";
 import { normClassification } from "@/domain/model/classifications";
@@ -383,11 +384,104 @@ const RELATIONSHIPS: [key: string, from: string, to: string, label: string, from
   ["station-visit", "station", "visit", "is visited in", null],
 ];
 
-const REQUIREMENTS: { key: string; kind: RequirementKind; name: string; description: string; status: RequirementStatus; priority: RequirementPriority; owner: string; parent?: string; expression?: string; severity?: RequirementSeverity; links: string[] }[] = [
+/** A description in its kind's template (slice 55, D-S4): the headings the example fills, each with its paragraph. */
+type TemplateText = readonly (readonly [heading: string, text: string])[];
+
+const REQUIREMENTS: { key: string; kind: RequirementKind; name: string; description: string | TemplateText; status: RequirementStatus; priority: RequirementPriority; owner: string; ref?: string; parent?: string; expression?: string; severity?: RequirementSeverity; links: string[] }[] = [
   { key: "BR-1", kind: "need", name: "Revenue per station per month", description: "Operations want revenue per start station per calendar month, to decide where to add bikes.", status: "agreed", priority: "must", owner: "Operations team", links: ["entity:rental"] },
   { key: "BR-2", kind: "data", parent: "BR-1", name: "Price, start station and start time for every rental", description: "Every rental has its price, its start station and its start time.", status: "agreed", priority: "must", owner: "Operations team", links: ["attribute:rental.price", "attribute:rental.start_station_id", "attribute:rental.start_time"] },
   { key: "BR-3", kind: "dq_rule", name: "Customer email has a valid format", description: "An email has one @ and a dot in the domain.", expression: "email LIKE '%_@_%._%'", severity: "warn", status: "agreed", priority: "should", owner: "Data steward", links: ["attribute:customer.email"] },
+  // slice 55 (Help 4a, D-R1, D-S4): every kind, a breakdown with a gap, and a gap that came after it was built; their
+  // descriptions in their kind's template headings, only the sections the example fills
+  {
+    key: "BR-4",
+    kind: "business_rule",
+    name: "Price is never negative",
+    description: [
+      ["The rule in words", "A rental's price is zero or more; a refund is a separate booking, never a negative price."],
+      ["Source of the rule", "Finance's pricing policy"],
+    ],
+    expression: "price >= 0",
+    status: "agreed",
+    priority: "must",
+    owner: "Finance",
+    links: ["mapping:rental.PRICE>rental.price"],
+  },
+  {
+    key: "BR-5",
+    kind: "non_functional",
+    name: "Personal data masked outside production",
+    description: [
+      ["Category", "Security"],
+      ["Measurable requirement", "No test or development copy shows a customer's name, email or phone in clear text."],
+      ["Reason or regulation", "GDPR, Article 32; internal policy SEC-12"],
+    ],
+    status: "draft",
+    priority: "must",
+    owner: "IT security",
+    ref: "SEC-12",
+    links: ["entity:customer"],
+  },
+  {
+    key: "BR-6",
+    kind: "need",
+    name: "Monthly report to the city",
+    description: [
+      ["Context and problem", "The city's mobility office needs each station's monthly figures by the 10th of the next month."],
+      ["Who needs it", "The city's mobility office; the operations team sends it"],
+    ],
+    status: "agreed",
+    priority: "must",
+    owner: "Operations team",
+    ref: "CITY-2026-04",
+    links: ["entity:report"],
+  },
+  {
+    key: "BR-7",
+    kind: "data",
+    parent: "BR-6",
+    name: "Monthly figures per station",
+    description: [
+      ["Data needed", "Rentals, revenue, average bikes docked and rainy days, per station and month"],
+      ["Granularity", "One row per station per month"],
+    ],
+    status: "agreed",
+    priority: "must",
+    owner: "Operations team",
+    links: ["attribute:report.rentals", "attribute:report.revenue", "attribute:report.avg_bikes_docked", "attribute:report.rainy_days"],
+  },
+  {
+    key: "BR-8",
+    kind: "data",
+    name: "Bike age for the fleet report",
+    description: [
+      ["Data needed", "The day each bike was bought"],
+      ["Freshness", "With each fleet import"],
+    ],
+    status: "implemented",
+    priority: "should",
+    owner: "Fleet team",
+    links: ["attribute:bike.purchase_date"],
+  },
 ];
+
+/**
+ * When a requirement was written and, for one Agreed or Implemented, when Sam set it (slice 55, D-T1): BR-1 to BR-3 as
+ * before (written with the model, no second version); BR-4 and BR-8 with the model, set at `EXAMPLE_APPROVED_AT`; BR-5 a
+ * Draft; BR-6 and BR-7 after the report they are about. All before the sign-off.
+ */
+const REQUIREMENT_AT: Record<string, { at: string; set?: string }> = {
+  "BR-4": { at: AT, set: EXAMPLE_APPROVED_AT },
+  "BR-5": { at: AT },
+  "BR-6": { at: EXAMPLE_MODEL_AT.cityRequirements, set: EXAMPLE_MODEL_AT.cityRequirementsAgreed },
+  "BR-7": { at: EXAMPLE_MODEL_AT.cityRequirements, set: EXAMPLE_MODEL_AT.cityRequirementsAgreed },
+  "BR-8": { at: AT, set: EXAMPLE_APPROVED_AT },
+};
+
+const escapeText = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** A requirement's description as stored: one sentence as a plain pair, a template's sections as sanitized HTML (AD-17). */
+const descriptionPair = (d: string | TemplateText) =>
+  typeof d === "string" ? plainTextPair(d) : sanitizeRich(d.map(([h, t]) => `<h4>${escapeText(h)}</h4><p>${escapeText(t)}</p>`).join(""));
 
 /** The projects (H5.7) with their canvases in tab order. */
 const PROJECTS: [key: ExampleProject, name: string, description: string, canvases: ExampleCanvas[]][] = [
@@ -397,6 +491,8 @@ const PROJECTS: [key: ExampleProject, name: string, description: string, canvase
   ["c", "Learn: C The logical model", "Concepts, entities, attributes, keys, copies, aliases, relationships and conventions.", ["concepts", "entities", "attributes", "keys", "copy", "calc", "aliases", "lrels", "lroles", "self", "context", "informative"]],
   // slice 52 (D-E6): in the chapter's order, Help 1's three slotted in
   ["d", "Learn: D Mappings", "Direct copies, transformations, combined mappings, statuses, the type check, approvals and notes.", ["direct", "transform", "combined", "inputs", "statuses", "typecheck", "sentback", "mapnotes"]],
+  // slice 55 (Help 4a, D-R4, D-T4): chapter E's six term topics, in the chapter's order; chapter I has no project
+  ["e", "Learn: E Requirements", "Kinds of requirements, breaking a need down, links, coverage and its reasons, requirement cards and Focus.", ["reqkinds", "breakdown", "linking", "coverage", "reqcards", "reqfocus"]],
   // slice 53 (D-G1): in the chapter's order, Help 1's five slotted in
   ["g", "Learn: G InfoCube", "Five facts on the logical model: dimensions made and fed from it, lookups, the fact types, measures, history, roles, outriggers, a junk dimension, the unknown member and the bus matrix.", ["createdim", "dimmaps", "lookups", "fact", "measures", "calcmeasure", "scd", "roles", "unknown", "outriggers", "junk", "periodic", "accumulating", "factless", "aggregate"]],
 ];
@@ -463,6 +559,18 @@ export const EXAMPLE_CANVAS_LAYOUT: Record<ExampleCanvas, { name: string; entiti
   accumulating: { name: "Topic: Accumulating snapshot", entities: { bikerepair: [40, 40] } },
   factless: { name: "Topic: Factless fact", entities: { visit: [40, 40] } },
   aggregate: { name: "Topic: Aggregate fact" },
+  // slice 55: chapter E's term topics (Help 4a, D-T4), each a canvas of its own; Fact Rental on Topic: Focus on a
+  // requirement is in `EXAMPLE_STAR_LAYOUT`. Requirement cards' traces are lines too (the figure test)
+  reqkinds: {
+    name: "Topic: Requirement kinds",
+    entities: { rental: [420, 40], customer: [1180, 40] },
+    requirements: { "BR-1": [40, 480], "BR-2": [420, 480], "BR-4": [800, 480], "BR-3": [1180, 480], "BR-5": [1560, 480] },
+  },
+  breakdown: { name: "Topic: Breaking a need down", entities: { report: [420, 40] }, requirements: { "BR-6": [40, 40], "BR-7": [800, 40] } },
+  linking: { name: "Topic: Linking", tables: { rental: [40, 40] }, entities: { rental: [420, 40] }, requirements: { "BR-2": [800, 40], "BR-4": [40, 480] } },
+  coverage: { name: "Topic: Coverage", entities: { report: [420, 40], bike: [800, 40] }, requirements: { "BR-7": [40, 40], "BR-8": [1180, 40] } },
+  reqcards: { name: "Topic: Requirement cards", entities: { rental: [420, 40] }, requirements: { "BR-1": [40, 40], "BR-2": [800, 40] } },
+  reqfocus: { name: "Topic: Focus on a requirement", tables: { rental: [40, 40] }, entities: { rental: [420, 40] }, requirements: { "BR-2": [420, 480] } },
 };
 
 /** The canvas that shows aliases (slice 51, C5): its entity and attribute names in that mode (D-64). */
@@ -570,6 +678,10 @@ export const EXAMPLE_TWO_ROW_CANVASES: Readonly<Partial<Record<ExampleCanvas, st
   accumulating: "Fact Bike Repair is fed from Bike Repair and related to Dim Bike and Dim Date (three roles): Bike Repair, the fact and Dim Bike in the first row, Dim Date under the fact",
   factless: "Fact Maintenance Visit is fed from Maintenance Visit and related to Dim Station and Dim Date: Maintenance Visit, the fact and Dim Station in the first row, Dim Date under the fact",
   aggregate: "Dim Station and Dim Date are related to both facts: Dim Station, Fact Rental and Dim Date in the first row, Fact Rental Monthly under Fact Rental",
+  // slice 55 (Help 4a, D-T4): a requirement card's trace is a line too
+  reqkinds: "five requirement cards trace to Rental and Customer, which one row cannot give without traces through cards: Rental and Customer in the first row, the five cards under them",
+  linking: "BR-4's trace ends at the line of RENTAL.PRICE → Rental.price, between RENTAL and Rental: RENTAL, Rental and BR-2 in the first row, BR-4 under RENTAL",
+  reqfocus: "Rental has three neighbours (RENTAL, Fact Rental and BR-2's card): RENTAL, Rental and Fact Rental in the first row, BR-2 under Rental",
 };
 
 /** A card on a canvas (an entity, a source table or a requirement), its id from the canvas and the object's key. */
@@ -750,9 +862,13 @@ export function addExampleModel(db: DevDb): void {
   }
 
   for (const r of REQUIREMENTS) {
-    const text = plainTextPair(r.description);
+    const text = descriptionPair(r.description);
+    const when = REQUIREMENT_AT[r.key];
+    const at = when?.at ?? AT;
     db.requirement.push({
-      ...std(`requirement:${r.key}`),
+      ...std(`requirement:${r.key}`, ALEX, at),
+      // an Agreed or Implemented one of slice 55 set by Sam (D-T1), as the approved mappings are
+      ...(when?.set ? { version: 2, updated_at: when.set, updated_by: SAM } : {}),
       key: r.key,
       kind: r.kind,
       name: r.name,
@@ -763,17 +879,18 @@ export function addExampleModel(db: DevDb): void {
       status: r.status,
       priority: r.priority,
       owner_name: r.owner,
-      external_ref: null,
+      external_ref: r.ref ?? null,
       parent_id: r.parent ? id(`requirement:${r.parent}`) : null,
     });
     for (const link of r.links) {
       const [kind, target] = [link.slice(0, link.indexOf(":")), link.slice(link.indexOf(":") + 1)];
       db.requirement_link.push({
-        ...std(`requirement-link:${r.key}>${link}`),
+        ...std(`requirement-link:${r.key}>${link}`, ALEX, at),
         requirement_id: id(`requirement:${r.key}`),
         entity_id: kind === "entity" ? id(`entity:${target}`) : null,
         attribute_id: kind === "attribute" ? id(`attribute:${target}`) : null,
-        mapping_id: null,
+        // slice 55 (D-T1): a mapping by its key (`mapping:{table}.{COLUMN}>{entity}.{attribute}`)
+        mapping_id: kind === "mapping" ? id(link) : null,
         source_table_id: null,
         source_column_id: null,
       });

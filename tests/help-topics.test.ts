@@ -12,11 +12,14 @@ import { helpMarkError, helpPlain } from "@/domain/help/inline";
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
 describe("the help's topics", () => {
-  it("are 57, with unique ids: 10 guides, 41 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11)", () => {
-    expect(HELP_TOPICS).toHaveLength(57);
-    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(57);
+  it("are 65, with unique ids: 12 guides, 47 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2)", () => {
+    expect(HELP_TOPICS).toHaveLength(65);
+    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(65);
     const count = (k: string) => HELP_TOPICS.filter((t) => t.kind === k).length;
-    expect([count("guide"), count("term"), count("module")]).toEqual([10, 41, 6]);
+    expect([count("guide"), count("term"), count("module")]).toEqual([12, 47, 6]);
+    // slice 55 (Help 4a): chapter E's order; chapter I the module, then its two guides
+    expect(HELP_TOPICS.filter((t) => t.chapter === "E").map((t) => t.id)).toEqual(["e_kinds", "e_breakdown", "e_linking", "e_coverage", "e_cards", "e_focus"]);
+    expect(HELP_TOPICS.filter((t) => t.chapter === "I").map((t) => t.id)).toEqual(["m_baselines", "i_create", "i_compare"]);
     // slice 53 (D-G1): chapter G's order, the module first, Help 1's five slotted in, the bus matrix last
     expect(HELP_TOPICS.filter((t) => t.chapter === "G").map((t) => t.id)).toEqual([
       "m_infocube", "g_createdim", "g_feeds", "g_lookups", "fact", "measures", "g_calcmeasure", "scd", "roles", "unknown",
@@ -64,14 +67,12 @@ describe("the help's topics", () => {
     }
   });
 
-  it("sit in the 12 chapters A–L; the 40 still to come carry Help 4 and Help 5 (slice 52: chapter D done; slice 53: chapter G)", () => {
+  it("sit in the 12 chapters A–L; the 32 still to come carry Help 4b, Help 4c and Help 5 (slice 52: chapter D done; slice 53: chapter G; slice 55: E and I)", () => {
     expect(Object.keys(HELP_CHAPTERS)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]);
     for (const t of HELP_TOPICS) expect(Object.keys(HELP_CHAPTERS)).toContain(t.chapter);
     const soon = Object.values(HELP_SOON);
-    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(40);
-    for (const s of soon) expect(s!.slice).toMatch(/^Help [4-5]$/);
-    expect(HELP_SOON.E!.slice).toBe("Help 4");
-    expect(new Set(Object.keys(HELP_SOON))).toEqual(new Set(["E", "F", "H", "I", "J", "K", "L"]));
+    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(32);
+    expect(Object.entries(HELP_SOON).map(([c, s]) => `${c} ${s!.slice}`)).toEqual(["F Help 4b", "H Help 4c", "J Help 5", "K Help 5", "L Help 5"]);
   });
 
   // fix/help-1-content: a few of the changes the app made to the accepted texts (step 1's §2, step 3's list)
@@ -123,6 +124,20 @@ describe("the help's topics", () => {
     expect(all("d_sentback")).toContain("rule (changed)");
     expect(all("d_combined")).toContain("the rule is dropped");
     expect(all("d_notes")).toContain("the mapping you merge from");
+    // slice 55: the app's words where they differ from help-4a-topics.md (slice-55-acceptance.md, §2, D-S1, D-S2)
+    expect(all("e_kinds")).toContain("`New requirement` at the foot of the tab (for those who edit the model; the example's readers see the result only)");
+    expect(all("e_kinds")).toContain("the text is kept and comes back with the kind");
+    expect(all("e_breakdown")).toContain("«BR-7 is already part of BR-6, so BR-6 cannot be part of it.»");
+    expect(all("e_breakdown")).toContain("«nothing traced yet»");
+    expect(all("e_linking")).toContain("BR-2, linked to attributes, does not reach the table.");
+    expect(all("e_coverage")).toContain("the bar is all orange: mapped, covering nothing");
+    expect(all("e_cards")).toContain("`All` (Everything)");
+    expect(all("e_cards")).toContain("The requirements' diamond with 3");
+    expect(all("e_focus")).toContain("Focus does not follow the feeds up to the star");
+    expect(all("e_focus")).toContain("a requirement card's has not");
+    expect(all("i_create")).toContain("projects, canvases and frames");
+    expect(all("i_create")).toContain("not attributes");
+    expect(all("a_projects")).toContain("Eight canvases, one per topic");
     for (const t of HELP_TOPICS) expect(all(t.id), t.id).not.toMatch(/\[CC:|\[seed:|Copy of|If not found|send a proposal|An organization's owner or admin/);
   });
 });
@@ -137,9 +152,14 @@ describe("Open in example", () => {
   // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(57);
-    const hrefs = HELP_TOPICS.map((t) => places[t.id]!.href);
-    expect(new Set(hrefs).size, "no two topics share a place").toBe(57);
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(65);
+    // slice 55 (the PRD, D-R3; Łukasz, 12 December 2026): Creating a baseline opens the Baselines tab, as the module
+    // Baselines has since Help 1: the one place two topics share, as a guide whose reader cannot create a baseline in the
+    // read-only example has nothing else to open
+    const SHARED: Record<string, string> = { i_create: "m_baselines" };
+    expect(places.i_create!.href).toBe(places[SHARED.i_create!]!.href);
+    const hrefs = HELP_TOPICS.filter((t) => !SHARED[t.id]).map((t) => places[t.id]!.href);
+    expect(new Set(hrefs).size, "no two topics share a place").toBe(64);
     expect(Object.fromEntries(HELP_TOPICS.map((t) => [t.id, places[t.id]!.where]))).toEqual(PLACE_WORDS);
     expect(places[EXAMPLE_OVERVIEW_PLACE]).toEqual({ href: expect.stringContaining(exampleId("canvas:overview")), where: "on its overview" });
   });
@@ -162,6 +182,10 @@ describe("Open in example", () => {
     expect(places.b_class!.href).toContain(`?row=${exampleId("column:customer.CUST_NO")}`);
     // slice 53 (D-H7, D-T6): the bus matrix opened over Topic: Fact and grain
     expect(places.g_busmatrix!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:g")}/c/${exampleId("canvas:fact")}?dialog=bus-matrix`);
+    // slice 55 (D-S5): a requirement's arrival; Stage 1 sign-off's Compare on the Baselines tab
+    expect(places.e_kinds!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:e")}/c/${exampleId("canvas:reqkinds")}?req=${exampleId("requirement:BR-4")}`);
+    expect(places.i_create!.href).toBe(`/w/${EXAMPLE_IDS.workspace}?tab=baselines`);
+    expect(places.i_compare!.href).toBe(`/w/${EXAMPLE_IDS.workspace}?tab=baselines&dialog=compare:${exampleId("baseline:stage-1")}`);
     expect(places.b_dvread!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:b")}/c/${exampleId("canvas:dvreading")}?card=source:${exampleId("table:rental")}`);
   });
 
@@ -184,6 +208,8 @@ describe("Open in example", () => {
       // slice 50: a column's table is on the canvas; a system has a table there
       if (kind === "column") expect(cards.some((c) => c.source_table_id === seed.source_column.find((x) => x.id === id)!.source_table_id), t.id).toBe(true);
       if (kind === "system") expect(cards.some((c) => seed.source_table.find((x) => x.id === c.source_table_id)?.source_system_id === id), t.id).toBe(true);
+      // slice 55: a requirement has its card on the canvas
+      if (kind === "req") expect(cards.some((c) => c.requirement_id === id), t.id).toBe(true);
       if (kind === "rel") {
         const r = seed.relationship.find((x) => x.id === id)!;
         expect(onCanvas(r.from_entity_id) && onCanvas(r.to_entity_id), t.id).toBe(true);
@@ -259,5 +285,14 @@ const PLACE_WORDS: Record<string, string> = {
   m_baselines: "on its Baselines tab",
   m_infocatalog: "in its catalog, with Customer open",
   m_foureyes: "on the canvas Topic: Direct copy, with CUSTOMER.PHONE → Customer.phone selected",
+  // slice 55 (Help 4a): chapters E and I
+  e_kinds: "on the canvas Topic: Requirement kinds, with BR-4 selected",
+  e_breakdown: "on the canvas Topic: Breaking a need down, with BR-6 selected",
+  e_linking: "on the canvas Topic: Linking, with Rental.price selected",
+  e_coverage: "on the canvas Topic: Coverage, with BR-7 selected",
+  e_cards: "on the canvas Topic: Requirement cards, with BR-2 selected",
+  e_focus: "on the canvas Topic: Focus on a requirement, with BR-2 selected",
+  i_create: "on its Baselines tab",
+  i_compare: "on its Baselines tab, with Compare “Stage 1 sign-off” open",
   m_dv2: "on the canvas Topic: Direct copy, with the table CUSTOMER selected",
 };

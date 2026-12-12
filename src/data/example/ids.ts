@@ -28,6 +28,17 @@ export const EXAMPLE_BASELINE = {
   at: "2026-12-08T12:00:00.000Z",
   documentAt: "2026-12-08T13:00:00.000Z",
 } as const;
+/**
+ * The baseline "Hand-over to developers" (slice 55, Help 4a, D-R2, D-T3): taken by Alex on 9 December at 12:00 UTC, after
+ * his two changes, the re-imports and the retirement of BIKE.PURCHASED, so Stage 1 sign-off compared with it shows the same
+ * nine changes as with Now, and it compared with Now shows none.
+ */
+export const EXAMPLE_HANDOVER = {
+  key: "baseline:handover",
+  name: "Hand-over to developers",
+  note: "Handed to the build team.",
+  at: "2026-12-09T12:00:00.000Z",
+} as const;
 /** When Alex made the two changes after the sign-off. */
 export const EXAMPLE_CHANGED_AT = "2026-12-09T09:00:00.000Z";
 
@@ -62,6 +73,9 @@ export const EXAMPLE_MODEL_AT = {
   /** Slice 53 (step 2b, D-T1): Fact Station Availability, after Station Status; Sam's approval of its feeds before 12:00. */
   availability: "2026-12-08T11:48:00.000Z",
   availabilityApproved: "2026-12-08T11:58:00.000Z",
+  /** Slice 55 (Help 4a, D-T1): BR-6 and BR-7, the city report's need and its data, after the report; agreed by Sam. */
+  cityRequirements: "2026-12-08T11:52:00.000Z",
+  cityRequirementsAgreed: "2026-12-08T11:56:00.000Z",
 } as const;
 
 /** The example's two made-up people (round H5.10; Łukasz's answer 5): Alex writes the model, Sam approves it. */
@@ -71,9 +85,9 @@ export const EXAMPLE_PEOPLE = {
 } as const;
 
 /** The example's projects (H5.7: one "Learn: …" project per chapter) and canvases, by key. */
-export const EXAMPLE_PROJECTS = ["a", "b", "c", "d", "g"] as const;
+export const EXAMPLE_PROJECTS = ["a", "b", "c", "d", "e", "g"] as const;
 export type ExampleProject = (typeof EXAMPLE_PROJECTS)[number];
-export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown", "concepts", "entities", "attributes", "copy", "aliases", "lrels", "lroles", "self", "context", "informative", "combined", "statuses", "typecheck", "sentback", "mapnotes", "createdim", "dimmaps", "lookups", "calcmeasure", "outriggers", "junk", "periodic", "accumulating", "factless", "aggregate"] as const;
+export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown", "concepts", "entities", "attributes", "copy", "aliases", "lrels", "lroles", "self", "context", "informative", "combined", "statuses", "typecheck", "sentback", "mapnotes", "createdim", "dimmaps", "lookups", "calcmeasure", "outriggers", "junk", "periodic", "accumulating", "factless", "aggregate", "reqkinds", "breakdown", "linking", "coverage", "reqcards", "reqfocus"] as const;
 export type ExampleCanvas = (typeof EXAMPLE_CANVASES)[number];
 
 export const EXAMPLE_IDS = {

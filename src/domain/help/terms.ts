@@ -41,6 +41,11 @@ export const HELP_TERMS = {
   roleOf: { label: "Role of ", prefix: true, topics: ["c_roles", "roles"], where: ["src/app/_panels/relationship-panel.tsx"] },
   roleAtEnd: { label: "Role at the ", prefix: true, topics: ["c_self"], where: ["src/app/_panels/relationship-panel.tsx"] },
   unknownMember: { label: "Unknown member", topics: ["unknown"], where: ["src/modules/infocube/app/sections.tsx"] },
+  // slice 55 (Help 4a, D-R5, D-T7): a requirement's Kind, Part of and Coverage heading, and an element's Requirements section
+  requirementKind: { label: "Kind", topics: ["e_kinds"], where: ["src/app/_panels/requirement-panel.tsx"] },
+  partOf: { label: "Part of", topics: ["e_breakdown"], where: ["src/app/_panels/requirement-panel.tsx"] },
+  coverage: { label: "Coverage", topics: ["e_coverage"], where: ["src/app/_panels/requirement-panel.tsx"] },
+  requirements: { label: "Requirements", topics: ["e_linking"], where: ["src/app/_panels/requirements-section.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 
 /**

@@ -49,7 +49,7 @@ describe("every \"?\" in the app", () => {
 
 describe("the help's label registry", () => {
   // slice 52 (D-D3): the mapping panel's Status and Inputs; Status lists Statuses, then the module Four-eyes approval
-  it("holds the twelve term labels of Łukasz's list, slice 51's relationship ends (D-C6), slice 52's Status and Inputs and slice 53's four (D-G7), each led by a term topic, every topic existing", () => {
+  it("holds the twelve term labels of Łukasz's list, slice 51's relationship ends (D-C6), slice 52's Status and Inputs, slice 53's four (D-G7) and slice 55's four (D-R5), each led by a term topic, every topic existing", () => {
     expect(TERM_KEYS.map((k) => HELP_TERMS[k].label)).toEqual([
       "How the value is carried",
       // slice 53 (D-H10): InfoCube's dimensional mapping panel's own
@@ -72,6 +72,11 @@ describe("the help's label registry", () => {
       "Role of ",
       "Role at the ",
       "Unknown member",
+      // slice 55 (D-R5): a requirement's Kind, Part of and Coverage; an element's Requirements
+      "Kind",
+      "Part of",
+      "Coverage",
+      "Requirements",
     ]);
     for (const k of TERM_KEYS) {
       expect(HELP_TERMS[k].topics.length, k).toBeGreaterThan(0);
