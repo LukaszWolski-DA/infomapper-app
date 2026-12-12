@@ -1633,7 +1633,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The canvas Topic: Requirement kinds, BR-4 selected." },
       { do: "Read BR-4.", see: "`Business rule`, `Rule` ⟦price >= 0⟧, `Agreed`, owner Finance." },
-      { do: "Click BR-3's card.", see: "`Data quality rule`, `Check` ⟦email LIKE '%_@_%._%'⟧, `When it fails` `Warn`." },
+      { do: "Widen the view, then click BR-3's card.", see: "`Data quality rule`, `Check` ⟦email LIKE '%_@_%._%'⟧, `When it fails` `Warn`." },
       { do: "Click BR-5's card.", see: "`Non-functional`, `Draft`, ⟦SEC-12⟧: a constraint, not data." },
       { do: "Click BR-1's card.", see: "`Business need`: «Operations want revenue per start station per calendar month, to decide where to add bikes.»" },
       { do: "Open the Requirements tab.", see: "Eight, by kind: `Business need` 2, `Data requirement` 3, `Business rule` 1, `Data quality rule` 1, `Non-functional` 1." },
@@ -1835,15 +1835,15 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     callout: { label: "Rule of thumb.", text: "Select, then Focus. Turn it off before you edit around the edges." },
     how: [
       "Select a requirement (its card, or its row in the Requirements tab).",
-      "Turn on `Focus` in the canvas toolbar. (A card's or a row's right-click menu has «Focus on this»; a requirement card's has not.)",
+      "Turn on `Focus` in the canvas toolbar (in More when the canvas is narrow). (A card's or a row's right-click menu has «Focus on this»; a requirement card's has not.)",
       "Read what stays lit: the linked elements' cards, the mappings onto its attributes and their source tables. A requirement linked to a fact's or a dimension's attributes also lights their dimensional mappings and the logical cards under them; one about the logical model does not reach the star.",
       "Select another element: a requirement card stays lit when its scope holds it.",
       "Press `Focus` again to see everything.",
     ],
     walk: [
       { do: "Open the example on this topic.", see: "The canvas Topic: Focus on a requirement, BR-2 selected." },
-      { do: "Turn on Focus.", see: "RENTAL and Rental stay lit with the lines from PRICE, START_STATION_ID and START_TS; the other lines fade; the three rows are blue (covered)." },
-      { do: "Look at Fact Rental.", see: "Faded: BR-2 is about the logical model, and Focus does not follow the feeds up to the star. A requirement linked to a fact's attributes lights its dimensional mappings and the logical cards under them." },
+      { do: "Turn on Focus.", see: "RENTAL and Rental stay lit with the lines from PRICE, START_STATION_ID and START_TS; the other lines fade. At 40 % or more, Rental's price, start_station_id and start_time rows are marked blue (covered)." },
+      { do: "Fit the view to see the whole canvas.", see: "Fact Rental and its lines are faded: BR-2 is about the logical model, and Focus does not follow the feeds up to the star. A requirement linked to a fact's attributes lights its dimensional mappings and the logical cards under them. Below 40 % the rows are not drawn: each card shows a dot instead." },
       { do: "Select Rental.status.", see: "BR-2's card fades: its scope does not hold status." },
       { do: "Turn Focus off.", see: "Everything is drawn again." },
     ],
@@ -2739,7 +2739,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The Compare dialog of Stage 1 sign-off, compared with Now, over the Baselines tab." },
       { do: "Read the changes.", see: "Nine changes from Stage 1 sign-off to now: Alex's phone, his rule on Rental.status, FLEET's and BOOKING's re-imports." },
       { do: "Choose `Kind` `Mapping`.", see: "Only the mappings' changes: «…; 3 shown by the filter.»: CUSTOMER.PHONE added, BIKE.SERIAL_NO's and Rental.status's changed." },
-      { do: "Choose `Compared with` Hand-over to developers.", see: "The same nine, now to Hand-over to developers: everything happened before the hand-over." },
+      { do: "Set `Kind` back to `All kinds`, then choose `Compared with` Hand-over to developers.", see: "«9 changes from “Stage 1 sign-off” ({time}) to “Hand-over to developers” ({time}).»: the same nine, since everything happened before the hand-over." },
       { do: "Close it and press `Compare…` on Hand-over to developers.", see: "No changes: «No changes from “Hand-over to developers” ({time}) to now.»" },
     ],
     notes: [

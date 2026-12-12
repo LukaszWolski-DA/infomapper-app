@@ -477,3 +477,78 @@ panels): every step of the eight walk-throughs shows what it says. Where it took
 | E6 2 | With both side panels the canvas's room is under 595 px: `Focus` is in the toolbar's "More" (by design, slice 38). The three rows are coloured only from 40 %; at the fitted 35 % (needed to see Fact Rental) a card shows its dot instead. | E6 how 2 «… `Focus` in the canvas toolbar (in "More" when the canvas is narrow)». |
 | E6 2 | Escape, to close "More", also cleared the selection; BR-2 selected again from the Requirements tab. | Leave. |
 | I2 4 | `Kind` `Mapping` from step 3 stays: the line adds «; 3 shown by the filter». | Leave (the nine are there). |
+
+## 13. Step 3 accepted; step 4, the closing (12 December 2026)
+
+Łukasz's answers, quoted word for word:
+
+- The shared place: keep it. Creating a baseline and the Baselines module topic both open the Baselines tab; the test names it as its one exception, with the reason (a guide whose reader cannot create a baseline in the read-only example).
+- Apply both of your wording tweaks: E1 walk 3 "Widen the view, then click BR-3's card", and E6 how 2 "in More when the canvas is narrow".
+- E6, walk step 2: split it so each step can be followed literally: first see the three rows' colours (at 40 % or more), then zoom out to the fitted view to see Fact Rental fade. Word it from what the screen shows.
+- I2, walk step 4: start it with clearing the Mapping filter from step 3, so the line reads the nine changes with no "shown by the filter" part.
+
+**As written in the topics:**
+
+| Topic | Now |
+| --- | --- |
+| E1 walk 3 | «Widen the view, then click BR-3's card.» → as before |
+| E6 how 2 | «Turn on `Focus` in the canvas toolbar (in More when the canvas is narrow). (A card's or a row's right-click menu has «Focus on this»; a requirement card's has not.)» |
+| E6 walk 2 | «Turn on Focus.» → «RENTAL and Rental stay lit with the lines from PRICE, START_STATION_ID and START_TS; the other lines fade. At 40 % or more, Rental's price, start_station_id and start_time rows are marked blue (covered).» |
+| E6 walk 3 | «Fit the view to see the whole canvas.» → «Fact Rental and its lines are faded: BR-2 is about the logical model, and Focus does not follow the feeds up to the star. A requirement linked to a fact's attributes lights its dimensional mappings and the logical cards under them. Below 40 % the rows are not drawn: each card shows a dot instead.» (E6 now has six steps) |
+| I2 walk 4 | «Set `Kind` back to `All kinds`, then choose `Compared with` Hand-over to developers.» → ««9 changes from “Stage 1 sign-off” ({time}) to “Hand-over to developers” ({time}).»: the same nine, since everything happened before the hand-over.» |
+
+The test's exception (`tests/help-topics.test.ts`) gives the reason: a guide whose reader cannot create a baseline in the
+read-only example has nothing else to open.
+
+**The click-through after the change:** E1 (the arrival, the fit, BR-3, BR-5, BR-1, the Requirements tab's five groups), E6
+(Focus from "More", closed with its own button so the selection stays; at 100 % the price and start_time rows marked blue;
+the fit at 33 %: Fact Rental and its lines faded, Rental's dot) and I2 (`Kind` `Mapping`, «…; 3 shown by the filter.»; back to
+`All kinds`, `Compared with` Hand-over to developers: «9 changes from “Stage 1 sign-off” (2026-12-08 13:00) to “Hand-over to
+developers” (2026-12-09 13:00).») each read as written. A note: a click while the fit's animation runs lands on empty
+canvas and clears the selection; a second click selects.
+
+### The technical decisions for Łukasz's approval (D-T1 to D-T9, as built)
+
+- **D-T1** BR-4 to BR-8 as rows of `addExampleModel`, before the baseline, each with a time of its own (`REQUIREMENT_AT`, as
+  `ENTITY_AT`): BR-4, BR-5 and BR-8 written at 09:00 with the model, BR-6 and BR-7 at 11:52 after City Mobility Report
+  (11:45); an Agreed or Implemented one is written by Alex and set by Sam (version 2, `updated_by` Sam; BR-4 and BR-8 at
+  10:00, BR-6 and BR-7 at 11:56), as the approved mappings are; BR-1 to BR-3 unchanged. A link of kind `mapping:` (BR-4 on
+  `mapping:rental.PRICE>rental.price`, the link's `mapping_id`). `requirement_key_next` 9.
+- **D-T2** A description in its kind's template: the headings the example fills, each with its paragraph, as HTML through
+  `sanitizeRich` with the plain text it derives (AD-17), by a seed helper (`descriptionPair`); a one-sentence description
+  stays a plain pair.
+- **D-T3** The second baseline: `EXAMPLE_HANDOVER` in `src/data/example/ids.ts` (`baseline:handover`, «Hand-over to
+  developers», «Handed to the build team.», `2026-12-09T12:00:00.000Z`); `addExampleBaseline(db, spec)` takes a baseline's
+  key, name, note and time; `buildExample` takes Stage 1 sign-off before `addExampleLaterChanges` and the hand-over after it;
+  `example-baselines.json` holds both contents (1,306 KB; the server functions +0.52 MB, the largest 13.45 MB).
+- **D-T4** The project key `e` (between D and G), the canvas keys `reqkinds`, `breakdown`, `linking`, `coverage`, `reqcards`,
+  `reqfocus`, the topic ids `e_kinds`, `e_breakdown`, `e_linking`, `e_coverage`, `e_cards`, `e_focus`, `i_create`,
+  `i_compare`, and §4's layouts; `reqkinds`, `linking` and `reqfocus` in `EXAMPLE_TWO_ROW_CANVASES` with their reasons (the
+  figure engine draws 3, 1 and 3 lines through cards with each in one row); Fact Rental on `reqfocus` in InfoCube's
+  `EXAMPLE_STAR_LAYOUT`. The seed test's rows count requirement cards too (Overview [4, 2]).
+- **D-T5** `HelpTarget`'s `req` (`?req=`, slice 47's arrival; its words the requirement's key) and `HelpOpen`'s `{ home:
+  "baselines", compare: "{seed key}" }` (its words «on its Baselines tab, with Compare “{name}” open»).
+- **D-T6** The Compare link: the Baselines tab reads `?dialog=compare:{baselineId}` (`compareDialogKey`,
+  `src/domain/baseline/names.ts`) once when it mounts, with slice 53's `dialogArrival` and `withoutDialog`: offered only for a
+  baseline the tab lists, the parameter out of the address at once (`?tab=baselines` stays), that baseline's Compare with Now
+  opened a frame later; an id the tab does not list opens nothing; a reload does not open it again. S55-02 checks it.
+- **D-T7** The "?" keys `requirementKind`, `partOf`, `coverage` and `requirements` (`src/domain/help/terms.ts`); `coverage`
+  drawn by `HelpTerm` beside the text inside the `Section` (no change to `Section`), the others by `Field`'s and `Fold`'s
+  `help`. The label test's `BUILT` gains `Place {key}'s card`.
+- **D-T8** The help test's counts: 65 topics (12 guides, 47 terms, 6 modules), 47 figures, 49 canvases, 32 still to come;
+  `HELP_SOON` F «Help 4b», H «Help 4c», J, K and L «Help 5»; the one shared place named in `tests/help-topics.test.ts` with
+  its reason.
+- **D-T9** Full runs after step 2 and at the closing; none after step 3 (its specs locally and in CI's `check`).
+
+### The notes for `docs/decisions.md` (as written)
+
+Under **D-100**, «Note (slice 55, Help 4a; …)»; under **AD-46**, «Note (slice 55): …»; both quoted in full in the report and
+in the file. `docs/ideas.md`: «Focus on a requirement follows lineage into InfoCube facts (a requirement on Rental lights
+Fact Rental); found in slice 55, D-S1.»
+
+**ui:check** (`npm run ui:check -- --label s55-closing --only help-e-,help-i-,example-e-,example-i- --widths 1280,1440,1920
+--themes light,dark`; `scripts/ui-check.ts` gains chapters E's and I's eight topics on the help page and their eight places
+in the example, Compare by its link): 96 views, **0 overlaps, 0 text out of its control, 0 words run together, 0 controls past
+the edge, 0 cut text, 0 texts under 12 px**; targets under 24 px, **all spaced** (0 not spaced): the left panel's «Only what
+this project uses» and «Only on this canvas» check boxes (13 px, existing) in each canvas place, and «Broken down into BR-7.»'s
+link (31 × 20 px) on Topic: Breaking a need down. `npm run typecheck`, lint and `npm test` (3,166 passed, 18 skipped) pass.

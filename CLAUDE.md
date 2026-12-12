@@ -227,6 +227,12 @@ columns with Today and Next, "Next across InfoLabs"), all from one data file; a 
 "All apps" is everyone's (never in the example's window) and opens the start page at `/?to=apps`, the InfoCatalog tile
 greyed with why for a person who reads no catalog; sign-in keeps D-91's rule; the working context's label gives way
 before the switchers (D-90's note). No migration.
+Slice 55 (D-100's note, AD-46's note) is Help 4a: chapters E's 6 topics (requirements) and I's 2 guides (baselines) active
+(65 in all, 32 still to come: F "Help 4b", H "Help 4c", J to L "Help 5"); the example's BR-4 to BR-8 before the sign-off
+(every kind, BR-7 «3 of 4 covered», BR-8 «column left the source», BR-4 linked to a mapping) and the baseline "Hand-over to
+developers" after 9 December's changes; "Learn: E Requirements"; a place may select a requirement (`?req=`) or open a
+baseline's Compare (`?tab=baselines&dialog=compare:{id}`); Creating a baseline shares the Baselines tab with the module, the
+one shared place; the "?" of a requirement's `Kind`, `Part of` and `Coverage` and an element's `Requirements`. No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.

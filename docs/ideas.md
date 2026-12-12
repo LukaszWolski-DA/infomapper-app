@@ -1681,3 +1681,4 @@ the DWH or the reporting tool).
   using columns from different source systems gets a Data Vault 2.0 hint (suggest a business rule in a later layer), but no
   code draws it. The help's example would show it on City Mobility Report.rainy_days (WEATHER's DAILY_WEATHER and
   BOOKING's STATION in one mapping). The help says nothing about it until it is built.
+- Focus on a requirement follows lineage into InfoCube facts (a requirement on Rental lights Fact Rental); found in slice 55, D-S1.

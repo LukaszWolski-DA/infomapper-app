@@ -153,8 +153,9 @@ describe("Open in example", () => {
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
     expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(65);
-    // slice 55 (the PRD, D-R3): Creating a baseline opens the Baselines tab, as the module Baselines has since Help 1; the
-    // one place two topics share, named here (step 3's report)
+    // slice 55 (the PRD, D-R3; Łukasz, 12 December 2026): Creating a baseline opens the Baselines tab, as the module
+    // Baselines has since Help 1: the one place two topics share, as a guide whose reader cannot create a baseline in the
+    // read-only example has nothing else to open
     const SHARED: Record<string, string> = { i_create: "m_baselines" };
     expect(places.i_create!.href).toBe(places[SHARED.i_create!]!.href);
     const hrefs = HELP_TOPICS.filter((t) => !SHARED[t.id]).map((t) => places[t.id]!.href);
