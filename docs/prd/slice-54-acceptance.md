@@ -430,3 +430,14 @@ from the organization's licence and the person's membership.
    sideways, on both pages. In a workspace at about 1,280 px the organization's name in the top bar is not cut to a few
    letters. Help → Organizations and workspaces: its first line names the start page.
 5. **S54-05** Nothing else changed: a canvas, the workspace home and (with a licence) InfoCatalog work as before.
+
+## The merge, the acceptance and the tag (12 December 2026)
+
+**The merge:** on Łukasz's command, after his word-for-word approval of D-104 (with D-T1 to D-T8), the notes for D-91,
+D-90 and AD-41 (committed in `a987065`) and with `check`, `migrations` and `smoke` green on the branch's head, PR #157
+was merged into `dev` as `1c6c028`; CI and Schema passed on it, and `dev`'s preview deployed it (Vercel, 15:44 UTC).
+S39-05's CI freeze from the first full run is recorded in `docs/known-limitations.md` as the third occurrence.
+
+**Accepted:** Łukasz reviewed slice 54 on the deployed `dev` and accepted it on 12 December 2026. On his command the
+annotated tag `slice-54` («Slice 54 – The InfoLabs portfolio on the start page»; tag object `3b2e23d`) is on `1c6c028`,
+PR #157's merge commit into `dev`, and pushed.
