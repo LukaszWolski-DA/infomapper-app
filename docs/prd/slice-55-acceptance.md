@@ -579,3 +579,9 @@ link (31 × 20 px) on Topic: Breaking a need down. `npm run typecheck`, lint and
 | S55-03 | `S55-03` (kinds, breakdown, links, BR-7 and BR-8's gaps, two baselines, the four "?", nothing written); `tests/example-story.test.ts`, `tests/example-seed.test.ts` |
 | S55-04 | `S55-04`, `S50-04`, `S51-04`, `S52-04`, `S53-04` (nine changes; six projects; Learn: D's eight canvases; the portfolio) |
 | S55-05 | the help test, `npm run typecheck`, the full run above; KB not opened, read, written or measured |
+
+## 14. The approval (12 December 2026)
+
+Łukasz approves D-T1 to D-T9 and the notes under D-100 and AD-46 as written (12 December 2026), and gives the command to
+merge. It is still 12 December in Europe/Warsaw (21:02), so the portfolio's `asOf` («12 December 2026») stays as it is. The
+merge into `dev` is a merge commit; the tag `slice-55` waits for Łukasz's review on `dev`.
