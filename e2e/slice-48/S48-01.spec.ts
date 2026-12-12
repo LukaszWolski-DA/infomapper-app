@@ -43,6 +43,10 @@ const PLACES: readonly [topic: string, terms: readonly HelpTermKey[]][] = [
   // slice 55 (D-R5): a requirement's Kind, Part of and Coverage; an element's Requirements section
   ["e_kinds", ["requirementKind", "partOf", "coverage"]],
   ["e_linking", ["flags", "requirements"]],
+  // slice 56 (D-F5): a frame's Stands for, a note's Attached to, an element's Labels
+  ["f_frames", ["standsFor"]],
+  ["f_notes", ["attachedTo"]],
+  ["f_labels", ["flags", "labels"]],
 ];
 
 const CUSTOMER = seedId(RETAIL, "entity:customer");

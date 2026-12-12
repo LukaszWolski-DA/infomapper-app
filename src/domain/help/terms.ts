@@ -46,6 +46,10 @@ export const HELP_TERMS = {
   partOf: { label: "Part of", topics: ["e_breakdown"], where: ["src/app/_panels/requirement-panel.tsx"] },
   coverage: { label: "Coverage", topics: ["e_coverage"], where: ["src/app/_panels/requirement-panel.tsx"] },
   requirements: { label: "Requirements", topics: ["e_linking"], where: ["src/app/_panels/requirements-section.tsx"] },
+  // slice 56 (Help 4b, D-F5, D-T8): a frame's Stands for, a note's Attached to heading, an element's Labels field
+  standsFor: { label: "Stands for", topics: ["f_frames"], where: ["src/app/_panels/frame-panel.tsx"] },
+  attachedTo: { label: "Attached to", topics: ["f_notes"], where: ["src/app/_panels/note-panel.tsx"] },
+  labels: { label: "Labels", topics: ["f_labels"], where: ["src/app/_panels/labels-field.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 
 /**

@@ -4,7 +4,8 @@
 // (slice 51, Help 2b; `docs/prd/help-2b-topics.md`, the changes in `slice-51-acceptance.md`), chapter D's 5 (slice 52,
 // Help 2c; `docs/prd/help-2c-topics.md`, the changes in `slice-52-acceptance.md`), chapter G's 11 (slice 53, Help 3;
 // `docs/prd/help-3-topics.md`, the changes in `slice-53-acceptance.md`), chapter E's 6 and I's 2 (slice 55, Help 4a;
-// `docs/prd/help-4a-topics.md`, the changes in `slice-55-acceptance.md`), and the 32 topics still to
+// `docs/prd/help-4a-topics.md`, the changes in `slice-55-acceptance.md`), chapter F's 9 (slice 56, Help 4b;
+// `docs/prd/help-4b-topics.md`, the changes in `slice-56-acceptance.md`), and the 23 topics still to
 // come with the help slice that brings them. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
 // escaped, as every text of the app. Pure.
 //
@@ -34,10 +35,11 @@ export type HelpChapter = keyof typeof HELP_CHAPTERS;
 /**
  * An object of the example a topic selects: a mapping, a dimensional mapping, an attribute, an entity, a relationship,
  * a source table (fix/help-1-content: `?card=source:`), a source system's panel (`?system=`) or a source column (`?row=`;
- * both slice 50) or a requirement (`?req=`, slice 55).
+ * both slice 50) or a requirement (`?req=`, slice 55); since slice 56 (D-T5) a frame (`?frame=`) or a note (`?note=`) of the
+ * canvas, by the arrivals the canvas page has had since slices 49 and 3a.
  */
 export interface HelpTarget {
-  t: "map" | "cmap" | "attr" | "entity" | "rel" | "table" | "system" | "column" | "req";
+  t: "map" | "cmap" | "attr" | "entity" | "rel" | "table" | "system" | "column" | "req" | "frame" | "note";
   /** The object's key in the example's seed (`exampleId(key)` is its id). */
   key: string;
 }
@@ -175,7 +177,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "a_orgs", why: "where projects live" },
       { topic: "a_panels", why: "finding what a canvas shows" },
       { topic: "a_show", why: "bringing an object onto a canvas" },
-      { soon: "Frames", why: "grouping cards on a canvas" },
+      { topic: "f_frames", why: "grouping cards on a canvas" },
     ],
     open: { project: "a" },
   },
@@ -278,7 +280,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "a_nav", why: "getting back after a jump" },
       { topic: "unknown", why: "the row a missing key finds" },
-      { soon: "Focus and the layers", why: "seeing only what an object touches" },
+      { topic: "f_focus", why: "seeing only what an object touches" },
     ],
     open: { canvas: "unknown" },
   },
@@ -954,7 +956,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "c_entities", why: "the panel that holds the alias" },
       { topic: "c_conventions", why: "the names aliases stand beside" },
-      { soon: "Names or aliases on a canvas", why: "the canvas's switch in detail" },
+      { topic: "f_names", why: "the canvas's switch in detail" },
     ],
     open: { canvas: "aliases", select: { t: "entity", key: "entity:customer" } },
   },
@@ -1859,9 +1861,376 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "e_cards", why: "the cards that stay lit" },
       { topic: "e_linking", why: "what the scope holds" },
-      { soon: "Focus and the layers", why: "Focus on other elements (chapter F)" },
+      { topic: "f_focus", why: "Focus on other elements" },
     ],
     open: { canvas: "reqfocus", select: { t: "req", key: "requirement:BR-2" } },
+  },
+  // ---- F. The canvas and the working layer (slice 56, Help 4b; help-4b-topics.md as accepted, with step 1's corrections,
+  // D-S1 to D-S6) ----
+  {
+    id: "f_frames",
+    chapter: "F",
+    kind: "term",
+    title: "Frames",
+    short: "A frame groups cards on a canvas. It can stand for a concept, a source system, or nothing but this canvas's layout.",
+    problem:
+      "A canvas with forty cards is read as forty boxes. Grouped by concept or by source system, it reads as a few areas with a name each, and a card that sits in the wrong area stands out at once.",
+    callout: { label: "Rule of thumb.", text: "Frame by concept on logical canvases, by source system on source canvases; use a free area only for \"later\" or \"open\"." },
+    how: [
+      "Press the Frame tool (A) and drag on the canvas (for those who edit the model; the example's readers see the result only).",
+      "In the frame's panel, give it a `Name` and choose what it `Stands for`: `Free area`, `Concept` or `Source system`, then the concept or the system (a free area gets a `Colour`).",
+      "Drag cards into it. `In this frame` lists them with their counts («{m} of {n} attributes mapped.», «{u} of {c} columns used.»).",
+      "`Doesn't belong here` lists cards that do not match: an entity of another concept (`Move to {concept}`, for those who edit the model), a table of another system («system {name}»).",
+      "`Collapse frame` turns it into one block with its lines bundled; `Expand frame` and `Zoom to frame` are everyone's. `Fit frame to its content` and `Delete frame`, which keeps the cards on the canvas, are for those who edit the model.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Frames, the frame BOOKING selected." },
+      { do: "Read `Stands for`.", see: "`Source system`, BOOKING: «Mirrors a source system. Tables from other systems are flagged.»" },
+      { do: "Read `Doesn't belong here`.", see: "BIKE, «system FLEET»: it was dropped in the wrong frame." },
+      { do: "Click the frame Fleet's name.", see: "`Concept` Fleet: Bike Model and Bike, «6 of 6 attributes mapped.»" },
+      { do: "Click the block Later.", see: "A collapsed free area: one block listing Station Status and STATION_STATUS, «4 of 4 attributes mapped. 6 of 6 columns used. 2 type problems. 2 draft mappings.» Its lines to Station are bundled: Station Status's relationship («1 relationship») and STATION_STATUS's two Draft mappings into Station.geo_point, with the count 2. `Expand frame` opens it in your window only." },
+    ],
+    rules: [
+      { when: "An entity of another concept is dropped into a concept frame", what: "Asks «… Move it to {concept} in the model?»: `Move to {concept}` or `Keep in {concept}`; kept, the frame lists it under `Doesn't belong here`" },
+      { when: "A table of another system is in a source-system frame", what: "Listed under `Doesn't belong here`" },
+      { when: "A frame is drawn, resized or fitted", what: "Notes are never moved or claimed (D-20)" },
+      { when: "A frame is deleted", what: "Its cards stay on the canvas" },
+      { when: "A reviewer or reader collapses a frame", what: "In their own tab only, nothing saved" },
+      { when: "A frame inside a frame", what: "Not possible (D-23)" },
+    ],
+    notes: [
+      { title: "A free area named after a concept.", text: "It says nothing about the model; choose `Concept` and the frame checks its cards." },
+      { title: "Collapsing to hide a problem.", text: "The block still counts its type problems and drafts; read its panel." },
+      { title: "Moving an entity by dragging it into a frame.", text: "The frame asks first; the concept is the model's, the frame only mirrors it." },
+    ],
+    related: [
+      { topic: "c_concepts", why: "what a concept frame mirrors" },
+      { topic: "b_systems", why: "what a source-system frame mirrors" },
+      { topic: "f_notes", why: "notes in and on frames" },
+      { topic: "f_focus", why: "hiding and fading instead of grouping" },
+    ],
+    open: { canvas: "frames", select: { t: "frame", key: "frame:frames:booking" } },
+  },
+  {
+    id: "f_notes",
+    chapter: "F",
+    kind: "term",
+    title: "Notes",
+    short: "A note on a canvas is a sticky note for the people working on it: a question, an observation, a to-do. It belongs to the canvas, not to the model.",
+    problem:
+      "Questions raised in a workshop get lost in e-mails. Written on the canvas, next to the card they are about, they are seen by the next person who opens it, and they can be ticked off when answered.",
+    callout: { label: "Rule of thumb.", text: "A note for a question about the layout or the work; a model note (on a column or a mapping) for what the model must remember." },
+    how: [
+      "Press the Note tool (N) and click on the canvas (a free note), a card or a frame's name (a pinned note). Write; Ctrl+Enter or a click outside saves it. An empty note disappears (for editors and reviewers; the example's readers see the result only).",
+      "In its panel: `Text`, `Status` `Open` / `Resolved`, `Colour`, and `Attached to` with `Unpin` or `Pin to`.",
+      "The ✓ on the note marks it resolved (↺ reopens), for editors and reviewers.",
+      "With nothing selected, the canvas's panel lists «Notes on this canvas»; «Show resolved notes on the canvas» hides or shows the resolved ones, for you only.",
+      "The project home lists «Open notes» of all its canvases.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Canvas notes, the note on Rental selected." },
+      { do: "Read the note.", see: "«on Rental», «Ask Finance: does a cancelled rental still count in revenue?», `Open`, «Created 8 Dec 2026 by Alex Modeller.»" },
+      { do: "Look at the dashed line from the note to Rental's card.", see: "The note is pinned: it follows the card when an editor moves it." },
+      { do: "Click the green note.", see: "A free note, `Resolved`, by Sam." },
+      { do: "Click empty canvas.", see: "«Notes on this canvas» (1): one open. Untick «Show resolved notes on the canvas»: Sam's note goes, and the chip «Resolved notes hidden» says so." },
+    ],
+    rules: [
+      { when: "A new note stays empty", what: "It disappears, no undo step (D-21)" },
+      { when: "A free note is dropped in a frame", what: "It joins the frame" },
+      { when: "A note's card or frame leaves the canvas", what: "The note stays as a free note at its place" },
+      { when: "Duplicate layout", what: "Copies no notes" },
+      { when: "Who writes", what: "Anyone who may write notes (editors and reviewers) edits any note; its panel names who wrote it" },
+      { when: "Readers", what: "See notes read-only" },
+    ],
+    notes: [
+      { title: "A decision kept in a note.", text: "Notes are not in a baseline or a document; write the decision into the model (a definition, a mapping's rule)." },
+      { title: "Notes never resolved.", text: "The project home's «Open notes» grows into noise; resolve what is answered." },
+      { title: "A canvas note for a column's quirk.", text: "Use the column's own note (Notes on tables and columns): it follows the column everywhere." },
+    ],
+    related: [
+      { topic: "b_notes", why: "a note that follows the column" },
+      { topic: "d_notes", why: "a note that follows the mapping" },
+      { topic: "f_frames", why: "notes in and on frames" },
+      { topic: "f_labels", why: "the other part of the working layer" },
+    ],
+    open: { canvas: "canvasnotes", select: { t: "note", key: "note:rental" } },
+  },
+  {
+    id: "f_labels",
+    chapter: "F",
+    kind: "term",
+    title: "Labels and pins",
+    short: "A working label marks model items for a ticket or a change request: GDPR-3, CR-23. It is kept apart from the model, and a project can pin the labels it works on.",
+    problem:
+      "\"Which attributes did the GDPR change touch?\" is asked months later. A label put on every item the ticket touched answers it in one click, without changing the model's own structure.",
+    callout: { label: "Rule of thumb.", text: "One label per ticket; put it on the most precise item: the attribute, the mapping, the column." },
+    how: [
+      "In an entity's, attribute's, mapping's, table's or column's panel, `Labels`: type a name, pick it or «Create “{name}”» (for those who edit the model; the example's readers see the result only).",
+      "A chip's name opens the label; its × takes it off this item.",
+      "The label's panel: «Marks {counts}.», the items by kind as links, `Open as live canvas` (or `Go to its live canvas`), `Delete label` (the model is untouched).",
+      "On the project home, «Labels in this project»: the star pins a label to the project («Pinned to this project»).",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Labels, Customer.email selected." },
+      { do: "Read `Labels`.", see: "GDPR-3." },
+      { do: "Click GDPR-3.", see: "«Working label», «Marks 2 attributes, 2 columns, 2 mappings.»: email and phone, CUSTOMER.EMAIL and PHONE, and the two mappings between them." },
+      { do: "Click Bike.purchase_date.", see: "BIKE-12." },
+      { do: "Open the project home with the path's project menu.", see: "«Labels in this project»: ★ GDPR-3 (pinned, 6 items), then BIKE-12 (1 item)." },
+    ],
+    rules: [
+      { when: "A label's name exists", what: "Picked, not created again; names are unique" },
+      { when: "A label is deleted", what: "Taken off every item; «Deleted the label {name}.» with Undo; a live canvas becomes a normal canvas" },
+      { when: "Pin or unpin on a project", what: "One undo step" },
+      { when: "A baseline or a document", what: "Labels are not in them" },
+    ],
+    notes: [
+      { title: "Labels as a classification.", text: "Personal data and business keys are classifications (chapter B); labels are for work in progress." },
+      { title: "Labelling the entity for a change of one attribute.", text: "The live canvas then shows the whole card as changed." },
+      { title: "Never deleting finished labels.", text: "Pin the current ones; delete a label when its ticket is closed and nobody will ask again." },
+    ],
+    related: [
+      { topic: "f_live", why: "a canvas drawn from a label" },
+      { topic: "b_class", why: "tags with a fixed meaning" },
+      { topic: "f_notes", why: "the other part of the working layer" },
+    ],
+    open: { canvas: "labels", select: { t: "attr", key: "attribute:customer.email" } },
+  },
+  {
+    id: "f_live",
+    chapter: "F",
+    kind: "term",
+    title: "Live canvases and the working context",
+    short: "A live canvas follows a label: what you label appears on it, what you unlabel disappears. The working context labels everything you change while it is on.",
+    problem:
+      "A change request touches a few attributes in five entities and two source tables. Drawing a canvas for it by hand goes stale the day after. A live canvas is drawn from the label, and the working context makes sure nothing changed for the ticket is forgotten.",
+    callout: { label: "Rule of thumb.", text: "Switch the working context on before you start a ticket; open its live canvas to review it." },
+    how: [
+      "In the label's panel (or on the project home), `Open as live canvas`: «Live canvas for {name}. It follows the label: what you label appears here, what you unlabel disappears.» (for those who edit the model; the example's readers see the result only).",
+      "Read it: fully labeled items whole; others as context cards (dashed outline, light header, «context only») with their labeled rows bold; unlabeled mappings faded.",
+      "The view-state bar starts with «Live: {name}», without ×: «This canvas follows the label».",
+      "Owners, Admins and Modelers: `Working context` in the top bar, choose the label. «Working on {label}: everything you create or change in the model gets this label. Layout changes don't.»",
+      "Switch it off when the ticket is done: «Working context switched off.»",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The live canvas GDPR-3, Customer.email selected." },
+      { do: "Read the chip.", see: "«Live: GDPR-3»." },
+      { do: "Read Customer's card.", see: "«context only», dashed: email and phone bold, the other rows hidden by the `Labeled` filter." },
+      { do: "Read CUSTOMER's card.", see: "The same for EMAIL and PHONE; their two mapping lines drawn. The app put each card in its concept's or system's frame when it made the canvas." },
+      { do: "Look for Working context.", see: "Not there: the example's readers cannot change the model." },
+    ],
+    rules: [
+      { when: "The working context is on", what: "Every model change gets the label in the same undo step; layout changes do not" },
+      { when: "Not labeled by the context", what: "Deletions, source tables, columns, concepts, imports; undo and redo" },
+      { when: "The context's label is deleted", what: "The context switches off with a toast" },
+      { when: "On a live canvas", what: "The `Labeled` filter is not counted as filtered and «Show all» keeps it" },
+      { when: "Who has the switch", what: "Owners, Admins and Modelers; per person and workspace, in the browser" },
+    ],
+    notes: [
+      { title: "Forgetting the context on.", text: "The next ticket's changes get the old label; the top bar says which label is on." },
+      { title: "Expecting an import to be labeled.", text: "It never is; label the columns by hand." },
+      { title: "Arranging a live canvas as a working canvas.", text: "It is drawn from the label; arrange its cards, but add items by labelling them." },
+    ],
+    related: [
+      { topic: "f_labels", why: "what the canvas follows" },
+      { topic: "f_focus", why: "fading instead of a canvas of its own" },
+      { topic: "b_changes", why: "an import labels nothing" },
+    ],
+    open: { canvas: "gdpr3", select: { t: "attr", key: "attribute:customer.email" } },
+  },
+  {
+    id: "f_focus",
+    chapter: "F",
+    kind: "term",
+    title: "Focus and the layers",
+    short: "The layers choose which lines a canvas shows; Focus fades everything not connected to what you select. Both change the view, never the model.",
+    problem:
+      "A canvas with every relationship and every mapping drawn is a web. To talk about how sources feed the model, the relationships are in the way; to talk about the model's structure, the mappings are. And \"what does this touch?\" needs the rest out of sight for a moment.",
+    callout: { label: "Rule of thumb.", text: "Pick the layer for the conversation; Focus for one question; `Show all` before you leave." },
+    how: [
+      "In the canvas toolbar, `All`, `Maps` or `Rels`: everything, mappings only, relationships only. Editors save it with the canvas; reviewers and readers switch it in their browser.",
+      "The tab menu's «Relationship lines»: «Between entities», «Between source tables» hide a kind of line on this canvas (for those who edit the model; a chip's × shows a kind again in your browser).",
+      "Select a card, a row, a line or a requirement and press `Focus` in the canvas toolbar (in More when the canvas is narrow): what is not connected fades.",
+      "The view-state bar names everything that hides or fades: each chip has its ×; `Show all` removes them (shown when two or more things hide or fade).",
+      "On a narrow canvas Focus and the switches move into `More`.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Focus and the layers, Rental.start_station_id selected." },
+      { do: "Press `Maps`.", see: "Only the mapping lines from RENTAL; the chip «Mappings only»." },
+      { do: "Press `Rels`.", see: "Only the relationships between Rental, Station, Bike and Customer; the chip «Relationships only»." },
+      { do: "Keep `Rels`, press `Focus`.", see: "Rental and RENTAL stay; Station, Bike and Customer fade: Focus follows the attribute's mappings, not its relationships. Two chips: «Relationships only» and «Focus»." },
+      { do: "Press `Show all`.", see: "«Showing everything on this canvas.»: back to `All`, nothing faded." },
+    ],
+    rules: [
+      { when: "Focus", what: "Momentary: off after a reload or another canvas, outside undo" },
+      { when: "Focus and the Changes view", what: "Exclude each other" },
+      { when: "The layer", what: "Saved per canvas for editors; in the browser for reviewers and readers" },
+      { when: "A hidden line kind", what: "A chip in every layer; reviewers' and readers' × shows it in their browser" },
+      { when: "`Show all`", what: "Turns off Focus, the Changes view, the layer, filters, collapsed cards and frames, hidden notes, the tool; one undo step for what is saved; shown when two or more things hide or fade" },
+    ],
+    notes: [
+      { title: "\"A mapping is missing.\"", text: "The layer is `Rels`; read the chips." },
+      { title: "Leaving Focus on.", text: "New cards appear faded; press `Show all`." },
+      { title: "Hiding lines to tidy a canvas for good.", text: "Use a second canvas; hidden kinds are easy to forget." },
+    ],
+    related: [
+      { topic: "e_focus", why: "Focus on a requirement" },
+      { topic: "f_changes", why: "the other fading view" },
+      { topic: "a_show", why: "bringing an object into view" },
+    ],
+    open: { canvas: "layers", select: { t: "attr", key: "attribute:rental.start_station_id" } },
+  },
+  {
+    id: "f_changes",
+    chapter: "F",
+    kind: "term",
+    title: "The Changes view",
+    short: "The Changes view fades everything the open source changes do not touch, so a re-import's consequences show on the canvas.",
+    problem:
+      "After a re-import the system's panel lists changes to resolve, but the modeller thinks in cards: which entities and mappings are affected? The Changes view answers on the canvas.",
+    callout: { label: "Rule of thumb.", text: "Open the Changes view after every re-import, before you resolve anything." },
+    how: [
+      "In the canvas toolbar, `Changes` («Show only what source changes touch»; in More when the canvas is narrow).",
+      "The bar: «Which changes»: «All open changes» or one import («Import into {system}, {date and time}, {file}»); the counts «{t} tables, {m} mappings, {a} attributes», or «Nothing on record».",
+      "Click a lit table to open its panel: its changes are under «To resolve», and its system's panel lists them under `Changes to resolve`.",
+      "`Close` (or the chip's ×, or `Show all`) ends it. Turning Focus on ends it too.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Changes view, the table BIKE selected." },
+      { do: "Press `Changes`.", see: "«All open changes», «3 tables, 1 mapping, 1 attribute»: CUSTOMER, STATION and BIKE, and Bike through SERIAL_NO's mapping, back in review; Customer and Station fade, since CREATED_BY and CAPACITY feed nothing." },
+      { do: "Choose BOOKING's import of 9 December.", see: "«Import into BOOKING, 9 Dec 2026, …»: «2 tables, 0 mappings, 0 attributes», CUSTOMER and STATION: CREATED_BY left the source, CAPACITY is new." },
+      { do: "Choose FLEET's import of 9 December.", see: "«1 table, 2 mappings, 2 attributes»: BIKE, with SERIAL_NO's business key change and PURCHASED's retirement, resolved: one import's view shows everything it raised." },
+      { do: "Press `Focus`.", see: "The Changes view ends: they exclude each other." },
+    ],
+    rules: [
+      { when: "The view is on", what: "Momentary, like Focus: off after a reload or another canvas, outside undo" },
+      { when: "A resolved change", what: "Not lit under «All open changes»; lit under the import that raised it" },
+      { when: "Nothing on this canvas is touched", what: "«Nothing on record»" },
+      { when: "The view's chip", what: "«Changes: {which}»" },
+    ],
+    notes: [
+      { title: "Resolving from the list without looking.", text: "A changed column may feed a requirement; look at the lit mappings first." },
+      { title: "Reading a faded card as unchanged forever.", text: "«All open changes» shows open changes only." },
+    ],
+    related: [
+      { topic: "b_changes", why: "the changes it shows" },
+      { topic: "b_states", why: "missing, back, retired and not needed" },
+      { topic: "f_focus", why: "the other fading view" },
+    ],
+    open: { canvas: "changes", select: { t: "table", key: "table:bike" } },
+  },
+  {
+    id: "f_names",
+    chapter: "F",
+    kind: "term",
+    title: "Names or aliases on a canvas",
+    short: "A canvas shows entities' and attributes' names or their aliases, each set separately, with exceptions per card.",
+    problem:
+      "The same model is reviewed with the business, who say \"Rider\", and with developers, who say \"Customer\". Two canvases with the same cards can each speak its audience's language without renaming anything.",
+    callout: { label: "Rule of thumb.", text: "Names on working canvases; aliases on canvases you show to the business." },
+    how: [
+      "`Names ▾` in the canvas toolbar: «Entity aliases», «Attribute aliases».",
+      "Ticked shows aliases; a card without an alias shows its name. A mark between means a card has an exception.",
+      "A card's header menu makes it an exception in either dimension, «Entity name» or «Attribute names», `Name` or `Alias`; its header (or its rows) is tinted (for those who edit the model; the example's readers see the result only).",
+      "Clicking a check box clears the exceptions of that dimension: one undo step, and undo brings them back.",
+      "Only editors change it: «Only editors change what this canvas shows».",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Names on a canvas, Customer selected." },
+      { do: "Read the cards.", see: "Customer, Rental and Dock; Rental's row «Ride time (min)»." },
+      { do: "Open `Names ▾`.", see: "«Entity aliases» between: Customer's card is an exception; «Attribute aliases» ticked. Both greyed: «Only editors change what this canvas shows»." },
+      { do: "Read Customer's card.", see: "Its header tinted: it shows its name, Customer, where the canvas shows aliases." },
+      { do: "Read Customer's panel.", see: "The name stays Customer; `Alias` Rider. Outside the canvas the name is shown." },
+    ],
+    rules: [
+      { when: "No alias", what: "The name is shown" },
+      { when: "A check box is clicked", what: "Sets the canvas's mode and clears that dimension's exceptions; one undo step" },
+      { when: "Table and requirement cards", what: "Unchanged" },
+      { when: "Everything outside the canvas", what: "Shows the name; the object browser's search finds aliases too" },
+    ],
+    notes: [
+      { title: "Aliases as a second naming convention.", text: "The name is primary; an alias is free text for one audience." },
+      { title: "Exceptions everywhere.", text: "Then make a second canvas." },
+    ],
+    related: [
+      { topic: "c_aliases", why: "where an alias is written" },
+      { topic: "a_projects", why: "a canvas per audience" },
+      { topic: "f_notation", why: "the other drawing choice" },
+    ],
+    open: { canvas: "names", select: { t: "entity", key: "entity:customer" } },
+  },
+  {
+    id: "f_notation",
+    chapter: "F",
+    kind: "term",
+    title: "IE and UML notation",
+    short: "Relationships are drawn in crow's foot (Information Engineering) or as UML multiplicities, as in Enterprise Architect.",
+    problem:
+      "Database people read crow's feet; people from UML tools read \"0..1\" and \"1..*\". The same relationship drawn in the reader's notation needs no explanation.",
+    callout: { label: "Rule of thumb.", text: "Pick the notation of the people you review with." },
+    how: [
+      "`IE` / `UML` in the canvas toolbar (in `More` on a narrow canvas).",
+      "The setting is your browser's, for every canvas (D-22); readers switch it too. Set in the example's window, it is the notation your own canvases open in next (a canvas already open keeps its own until it is opened again): press `IE` again before you go back.",
+      "A relationship's cardinality is the model's; the notation only draws it.",
+      "InfoDocumenter's figures take the document's own notation.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Notation, the relationship Customer rents Rental selected." },
+      { do: "Read the line.", see: "`IE`: one Customer, zero or many Rentals." },
+      { do: "Press `UML`.", see: "«1» and «0..*»." },
+      { do: "Read Customer's loop.", see: "«0..1» at the Referrer's end, «0..*» at the referred customer's." },
+      { do: "Press `IE` again.", see: "Crow's feet again. The setting is your browser's: your own canvases open in it next." },
+    ],
+    rules: [
+      { when: "The switch", what: "Changes every canvas in this browser; not an undo step" },
+      { when: "Source relationships", what: "No cardinality marks in either notation (D-62)" },
+      { when: "A document", what: "Its own notation, set in its style" },
+    ],
+    notes: [
+      { title: "Changing cardinality to fix how a line looks.", text: "The notation draws the same cardinality differently." },
+    ],
+    related: [
+      { topic: "c_rels", why: "the cardinality it draws" },
+      { topic: "c_roles", why: "the names on a relationship's ends" },
+      { soon: "Figures", why: "a document's own notation (chapter H)" },
+    ],
+    open: { canvas: "notation", select: { t: "rel", key: "relationship:cust-rental" } },
+  },
+  {
+    id: "f_outline",
+    chapter: "F",
+    kind: "term",
+    title: "The page outline",
+    short: "A canvas can show the outline of printed pages, so a figure in a document fits a page with readable names.",
+    problem:
+      "A canvas drawn freely prints at 4 pt on A4. Laying it out against the page from the start keeps the document's figure readable without a second drawing.",
+    callout: { label: "Rule of thumb.", text: "Turn the outline on for every canvas that goes into a document." },
+    how: [
+      "With nothing selected, the details panel's `Canvas look` → «Page outline for documentation»: `A4` or `A3` (with InfoDocumenter on; for those who edit the model; the example's readers see the result only).",
+      "`Portrait` or `Landscape`, and «Smallest names» `6 pt`, `7 pt` or `8 pt`.",
+      "«Keep the cards inside page 1 and this canvas prints whole, with attribute names at least {n} pt.»",
+      "It is part of the canvas's look: saved, not an undo step.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Page outline, Bike selected." },
+      { do: "Read the outline.", see: "One A4 page in landscape behind the cards: «A4 landscape at 7 pt · fits on one page»." },
+      { do: "Read what a canvas too wide would show.", see: "Here nothing: one page. A card outside page 1 adds pages, and page 1 says how many: «needs {n} pages: move cards into page 1 to keep it whole»." },
+      { do: "Click empty canvas.", see: "No `Canvas look` for readers: an editor set the outline." },
+    ],
+    rules: [
+      { when: "InfoDocumenter is off", what: "The control is not shown" },
+      { when: "The outline", what: "Drawn behind the frames; notes are not counted" },
+      { when: "Use this look on all canvases", what: "Copies the background and the grid, not the outline" },
+    ],
+    notes: [
+      { title: "Cards over the page's edge.", text: "The figure is cut or shrunk below the smallest size." },
+      { title: "The outline as a frame.", text: "It holds nothing; frames still group." },
+    ],
+    related: [
+      { soon: "Figures", why: "the document's figure (chapter H)" },
+      { topic: "f_frames", why: "what still groups" },
+      { topic: "a_projects", why: "the canvases a document draws" },
+    ],
+    open: { canvas: "outline", select: { t: "entity", key: "entity:bike" } },
   },
   // ---- G. InfoCube (slice 53, Help 3: `docs/prd/help-3-topics.md`, the changes in `slice-53-acceptance.md`; D-G1's order) ----
   {
@@ -2837,21 +3206,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
 
 /** The topics still to come, greyed out with the help slice that brings them, by chapter (the prototype's `SOON`). */
 export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; titles: readonly string[] }>>> = {
-  // slice 55: chapters E and I done (Help 4a); F and H are Help 4b and Help 4c
-  F: {
-    slice: "Help 4b",
-    titles: [
-      "Frames",
-      "Notes",
-      "Labels and pins",
-      "Live canvases and the working context",
-      "Focus and the layers",
-      "The Changes view",
-      "Names or aliases on a canvas",
-      "IE and UML notation",
-      "The page outline and a canvas in a new window",
-    ],
-  },
+  // slice 55: chapters E and I done (Help 4a); slice 56: chapter F (Help 4b); H is Help 4c
   H: {
     slice: "Help 4c",
     titles: [

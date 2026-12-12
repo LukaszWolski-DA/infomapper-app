@@ -74,7 +74,7 @@ export interface Portfolio {
 }
 
 export const PORTFOLIO: Portfolio = {
-  asOf: "12 December 2026",
+  asOf: "13 December 2026",
   flow: [
     {
       key: "sources",
@@ -153,12 +153,12 @@ export const PORTFOLIO: Portfolio = {
         "A licence per app",
         "Change log and undo for each person",
         "Baselines and Compare with now",
-        "Help, chapters A to E, G and I, with a live example",
+        "Help, chapters A to G and I, with a live example",
         "Light and dark theme",
         "The start page's portfolio",
       ],
       next: [
-        { status: "designed", text: "Help for the canvas, documents, InfoCatalog, people and Data Vault (chapters F, H, J, K and L)" },
+        { status: "designed", text: "Help for documents, InfoCatalog, people and Data Vault (chapters H, J, K and L)" },
         { status: "idea", text: "Sign-in with the client's SSO" },
         { status: "idea", text: "Production release for other organizations" },
       ],

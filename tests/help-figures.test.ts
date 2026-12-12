@@ -13,8 +13,8 @@ import { cardShownNames } from "@/domain/model/aliases";
 const canvasOfPlace = (href: string) => /\/c\/([^/?]+)/.exec(href)![1]!;
 
 describe("the help's figures", () => {
-  it("are the 47 term topics' (slice 50: chapter B's six; slice 51: chapter C's ten; slice 52: chapter D's five; slice 53: chapter G's ten; slice 55: chapter E's six), and no guide's or module's", () => {
-    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(47);
+  it("are the 56 term topics' (slice 50: chapter B's six; slice 51: chapter C's ten; slice 52: chapter D's five; slice 53: chapter G's ten; slice 55: chapter E's six; slice 56: chapter F's nine), and no guide's or module's", () => {
+    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(56);
     for (const t of HELP_TOPICS) expect(hasHelpFigure(t.id)).toBe(t.kind === "term");
   });
 

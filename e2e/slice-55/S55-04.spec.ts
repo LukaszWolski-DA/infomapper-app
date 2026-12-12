@@ -1,5 +1,5 @@
 // S55-04: Help 1's to 3's topics still hold as changed: Compare Stage 1 sign-off with Now shows nine changes; six Learn
-// projects, Learn: D's eight canvases; the portfolio's Help line reads chapters A to E, G and I.
+// projects, Learn: D's eight canvases; the portfolio's Help line reads chapters A to G and I (slice 56).
 
 import { signInAs } from "../slice-00/helpers";
 import { test, expect } from "./fixtures";
@@ -28,6 +28,6 @@ test("S55-04: nine changes still; seven projects (slice 56) and Learn: D's eight
   // the start page's portfolio
   await page.goto("/infolabs");
   const platform = page.getByTestId("column-portfolio-platform");
-  await expect(platform).toContainText("Help, chapters A to E, G and I, with a live example");
-  await expect(platform).toContainText("Help for the canvas, documents, InfoCatalog, people and Data Vault (chapters F, H, J, K and L)");
+  await expect(platform).toContainText("Help, chapters A to G and I, with a live example");
+  await expect(platform).toContainText("Help for documents, InfoCatalog, people and Data Vault (chapters H, J, K and L)");
 });

@@ -356,3 +356,87 @@ to `slice-55`: S48-01, S48-03, S48-03-figures, S50-01 to S55-04, every spec §3 
 1,458 · 10 2:33 1,092 · 11 5:40 1,258 · 12 4:18 1,373 · 13 6:51 1,240 · 14 4:02 1,185 · 15 5:08 1,137 · 16 4:04 1,432 · 17
 10:09 1,309 · 18 2:10 921 · 19 7:14 1,422 · 20 5:30 1,309 · 21 2:15 797 · 22 2:13 787 · 23 9:17 1,642. No part above
 1,700 MB: no cut.
+
+## 12. Step 2 accepted; step 3 (13 December 2026): the topics, the places, the "?", the portfolio
+
+Step 2 accepted by Claude for Łukasz (12 December 2026), the GDPR-3 date (9 December) accepted.
+
+**The one-row check of *Topic: Focus and the layers*:** drawn in one row by the figure engine in every one of the 120 orders
+of its five cards (RENTAL, Rental, Station, Customer, Bike), at least **2 lines pass through cards** (best: Customer, RENTAL,
+Rental, Station, Bike). It stays in two rows; `EXAMPLE_TWO_ROW_CANVASES.layers` gives that count as its reason.
+
+**What changed:**
+
+- `src/domain/help/topics.ts`: F1 to F9 after chapter E (`f_frames`, `f_notes`, `f_labels`, `f_live`, `f_focus`,
+  `f_changes`, `f_names`, `f_notation`, `f_outline`), the accepted texts with the changes below; `HelpTarget`'s `frame` and
+  `note` (D-T5); chapter F out of `HELP_SOON` (23 still to come, H «Help 4c» first); the four `soon` links now topics
+  (Projects and canvases → `f_frames`, Show on canvas and model checks → `f_focus`, Aliases → `f_names`, Focus on a
+  requirement → `f_focus`, its reason without «(chapter F)»). «The page outline and a canvas in a new window» is gone from
+  the help (D-F2): no text of the help or `docs/help/README.md` promises a canvas in a new window.
+- `src/data/example/places.ts`: `?frame=` («with the frame BOOKING selected») and `?note=` («with the note on Rental
+  selected»).
+- The "?" (D-T8): `standsFor` (`frame-panel.tsx`, `Field`'s `help`), `labels` (`labels-field.tsx`, `Field`'s `help`, in the
+  entity, attribute, mapping, table and column panels), `attachedTo` (`note-panel.tsx`, a `HelpTerm` beside the text inside
+  the `Section`, as slice 55's `Coverage`).
+- `src/domain/portfolio/portfolio.ts`: «Help, chapters A to G and I, with a live example»; «Help for documents, InfoCatalog,
+  people and Data Vault (chapters H, J, K and L)», Designed; `asOf` «13 December 2026» (today; set again at the merge if the
+  day differs).
+- `docs/help/README.md`: 74 active (Help 4b's 9 in the table), 23 still to come, F's list gone, «Done in Help 4b».
+- Tests: `tests/help-topics.test.ts` (74 topics: 12 guides, 56 terms, 6 modules; chapter F's order; 23 still to come, no
+  «new window»; 74 places, 73 different; the frame's and the note's addresses; their words), `tests/help.test.ts` (the three
+  keys), `tests/help-figures.test.ts` (56 figures), `tests/help-labels-in-topics.test.ts` (`Move to {concept}` and `Keep in
+  {concept}`, built in `conceptAsk`). Specs: `S48-01` (the three "?" in their places), `S48-03`, `S50-01` to `S53-01`,
+  `S55-01` (74 topics, 23 to come, the first greyed chapter H's «Documents and presets», «Help 4c»), `S54-02`, `S55-04` (the
+  portfolio's lines). New: `e2e/slice-56` (S56-01 to S56-04).
+
+**The texts, as changed from the accepted ones** (`help-4b-topics.md`; the reason is §2's row or the click-through):
+
+| Topic | Change | Reason |
+| --- | --- | --- |
+| F1 how 1, 4, 5 | «(for those who edit the model; the example's readers see the result only)» on the Frame tool; `Move to {concept}`, `Fit frame to its content` and `Delete frame` for those who edit the model, `Expand frame` and `Zoom to frame` everyone's | D-S5, §2 rows 7–8 |
+| F1 how 3, 4 | «{u} of {c} columns used.» beside the attributes' count; a table's row «system {name}» | §2 row 7, the panel |
+| F1 walk 4 | «Click the frame Fleet's name.» → «`Concept` Fleet: Bike Model and Bike, «6 of 6 attributes mapped.»» | §2 row 4; a frame is selected by its name |
+| F1 walk 5 | Later holds Station Status and STATION_STATUS: its counts «4 of 4 attributes mapped. 6 of 6 columns used. 2 type problems. 2 draft mappings.», its bundles («1 relationship» to Station, STATION_STATUS's two Drafts into Station.geo_point with the count 2) | D-S6 as Łukasz changed it, §11 |
+| F1 rules, the move | «Asks «… Move it to {concept} in the model?»: `Move to {concept}` or `Keep in {concept}`; kept, the frame lists it under `Doesn't belong here`» | §2 row 6 |
+| F1 related | `c_concepts`, `b_systems`, `f_notes`, `f_focus` | the ids |
+| F2 how 1, 3 | «(for editors and reviewers; the example's readers see the result only)»: D-S5's note in its true form, since reviewers write notes too | D-S5, §2 row 11 |
+| F2 walk 2 | «Created 8 Dec 2026 by Alex Modeller.» | §2 row 9 |
+| F2 walk 3 | «Look at the dashed line from the note to Rental's card. → The note is pinned: it follows the card when an editor moves it.» | §2 row 10 |
+| F2 walk 5 | ««Notes on this canvas» (1): one open. Untick …: Sam's note goes, and the chip «Resolved notes hidden» says so.» | §2 row 12 |
+| F2 rules, who writes | «(editors and reviewers)» | §2 row 11 |
+| F3 how 1, 3 | D-S5's note; `Open as live canvas` «(or `Go to its live canvas`)» | D-S5, §2 row 16 |
+| F3 walk 3 | «Marks 2 attributes, 2 columns, 2 mappings.»: the items named | §2 row 14, F11 |
+| F3 walk 5 | «Open the project home with the path's project menu. → ★ GDPR-3 (pinned, 6 items), then BIKE-12 (1 item).» | §2 row 15, the screen |
+| F4 how 1 | the toast in full, D-S5's note | §2 row 16 |
+| F4 walk 1, 4 | «… Customer.email selected»; «… their two mapping lines drawn. The app put each card in its concept's or system's frame when it made the canvas.» | D-T5 (a term selects), §2 row 18, F16 |
+| F5 how 2–4 | the hidden kinds for editors; `Focus` in the toolbar (in More when narrow); `Show all` shown with two or more things | §2 rows 20, 21, 24 |
+| F5 walk 3–5 | «Keep `Rels`, press `Focus`. → Rental and RENTAL stay; Station, Bike and Customer fade …»; `Show all` back to `All` | F9, F10, §2 row 23 |
+| F6 how 1–3 | More; the import's option «Import into {system}, {date and time}, {file}»; a lit table's panel lists its changes under «To resolve» | §2 rows 27, 29, the click-through |
+| F6 walk 1–4 | the table BIKE selected; «3 tables, 1 mapping, 1 attribute», Customer and Station faded; BOOKING's «2 tables, 0 mappings, 0 attributes»; FLEET's «1 table, 2 mappings, 2 attributes» with PURCHASED's resolved retirement lit | D-S1 (b), D-T5, §2 rows 26–28, F4, the screen |
+| F6 rules, notes | a resolved change lit under its import; ««All open changes» shows open changes only.» | F4 |
+| F7 how 3 | «Entity name» or «Attribute names», `Name` or `Alias`; D-S5's note | §2 row 31 |
+| F7 walk 2–4 | «Customer, Rental and Dock; Rental's row «Ride time (min)».»; «Entity aliases» between, «Attribute aliases» ticked, both greyed; Customer's header tinted, it shows its name | D-S3, the screen |
+| F8 how 2, walk 5, rules | the setting is the browser's, readers switch it too; set in the example's window, it is the notation your own canvases open in next (a canvas already open keeps its own until it is opened again); press `IE` again before you go back | D-S2, the click-through (below) |
+| F8 walk 1, 4 | «the relationship Customer rents Rental»; «0..1» at the Referrer's end, «0..*» at the referred customer's | the place's words, §2 row 33 |
+| F9 how 1, 2 | the details panel's `Canvas look` with nothing selected, with InfoDocumenter on, D-S5's note; `6 pt`, `7 pt`, `8 pt` | §2 row 35, F5 |
+| F9 walk 1–4 | Bike selected; «A4 landscape at 7 pt · fits on one page»; walk 3 «Read what a canvas too wide would show»; walk 4 «Click empty canvas. → No `Canvas look` for readers» | D-T5, §2 row 36, F7 |
+| F9 rules | «Use this look on all canvases: copies the background and the grid, not the outline» | §2 row 37, F6 |
+| F9, F8 related | «Figures» stays `soon` (chapter H); `f_frames`, `a_projects`; `c_rels`, `c_roles` | the ids |
+
+**The click-through** (the demo server on `.data/demo-db.json`, a reader of the example, the pane at 1,440 × 900 with both
+side panels): every step of the nine walk-throughs showed what it says. Where it took more than the words:
+
+| Topic, step | What it took | Proposal |
+| --- | --- | --- |
+| F1 5 | The frame's arrival keeps the canvas at 13–21 %; Later's block is about 60 × 30 px there, and one click landed on Station beside it; the next, on the block's middle, selected Later. `Expand frame` drew its two cards in this tab only. | Leave, or «Click the block Later (zoom in if it is small).» |
+| F6 2 | Changes sits in More when the canvas is narrow; with the object browser hidden it is in the toolbar. | Leave (how 1 says so). |
+| F6 3–4 | The options carry the browser's local time: «Import into BOOKING, 9 Dec 2026, 11:00, booking-dbo.sql (translated)», «Import into FLEET, 9 Dec 2026, 11:30, FLEET.csv» in Warsaw. | The texts quote the date only. |
+| F8 5 (D-S2) | `UML` pressed in the example: a canvas of my own work opened afterwards in another tab showed UML («1», «0..*», «1..*»); `IE` pressed again in the example: that already open tab still showed UML until it opened a canvas again. | The texts say so (how 2, walk 5). |
+
+**Checks:** `npm run typecheck`, `npm run lint`, `npm test` (3,174 passed, 18 skipped) pass. Part 23 locally (`slice-48` to
+`slice-56`, every touched spec and S56-01 to S56-04): 88 passed, 3 failed, 1 skipped on the first try. Two were my own
+specs' mistakes, fixed: S56-01 looked for «…» where the help page draws “…”, S56-03 named the label chip's button by its
+title (its name is the label's). The third was **S48-03-figures «the figure in the example window too»**, timed out in the
+example window's help after the three long figure tests, as once in slice 55's closing; alone it passed. Then
+`e2e/slice-56` and S48-03-figures together: 9 passed, 1 skipped, S56-03 failed on my outline check (the label is the page's
+`::before`, so it reads `data-label` now); S56-03 alone: passed. No full run in this step.

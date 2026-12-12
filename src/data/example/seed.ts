@@ -709,7 +709,7 @@ export const EXAMPLE_TWO_ROW_CANVASES: Readonly<Partial<Record<ExampleCanvas, st
   linking: "BR-4's trace ends at the line of RENTAL.PRICE → Rental.price, between RENTAL and Rental: RENTAL, Rental and BR-2 in the first row, BR-4 under RENTAL",
   reqfocus: "Rental has three neighbours (RENTAL, Fact Rental and BR-2's card): RENTAL, Rental and Fact Rental in the first row, BR-2 under Rental",
   // slice 56 (Help 4b, D-T4)
-  layers: "Rental has four neighbours (RENTAL, Station, Customer and Bike): RENTAL, Rental and Station in the first row, Customer under Rental and Bike under Station",
+  layers: "Rental has four neighbours (RENTAL, Station, Customer and Bike), which one row cannot give: in one row the figure engine draws at least 2 lines through cards (all 120 orders tried, slice 56 step 3); RENTAL, Rental and Station in the first row, Customer under Rental and Bike under Station",
 };
 
 /** A card on a canvas (an entity, a source table or a requirement), its id from the canvas and the object's key. */
