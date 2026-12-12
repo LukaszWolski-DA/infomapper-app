@@ -298,3 +298,61 @@ Step 1 accepted. Quoted word for word:
 - D-S6: take §2's corrections as written, with one change from Claude: the collapsed free area Later holds Station Status and STATION_STATUS instead of Weather and DAILY_WEATHER, so its block shows bundled relationships and mappings (Station Status's relationship to Station and the mappings from STATION_STATUS cross its edge). If that puts a line through a card or breaks another topic's figure, say so and propose another pair whose lines cross the frame's edge.
 
 D-T1 to D-T10 stay proposals, quoted for Łukasz's approval at the closing.
+
+## 11. Step 2 (12 December 2026): the example's additions
+
+**What changed** (`dd1a19b`):
+
+- `src/data/example/working-layer.ts` (new): `addExampleWorkingLayer` (8 December, before the sign-off: the frames on
+  Topic: Frames by `frameAround`, the two notes, BIKE-12) and `addExampleLiveCanvas` (9 December 11:30–11:35: GDPR-3, its
+  links, its pin to Learn: F Canvas, its live canvas by `openLiveCanvas` with a fixed context, its tab put after Topic:
+  Labels). **One change from the story's dates:** GDPR-3, its links and its live canvas are of 9 December, not 8: GDPR-3 marks
+  Customer.phone and its mapping, which Alex added after the sign-off (`EXAMPLE_CHANGED_AT`, 9 December 09:00). Labels are
+  no baseline content and Compare compares no canvas, so nothing changes in Compare; *Stage 1 sign-off* holds Learn: F's
+  eight other canvases, *Hand-over* all nine.
+- `src/data/example/ids.ts`: project `f`, the eight canvas keys, `EXAMPLE_CANVAS_AT`, `EXAMPLE_LIVE_CANVAS` (`gdpr3`).
+- `src/data/example/seed.ts`: Learn: F Canvas between E and G with its layouts; `EXAMPLE_ALIAS_CANVASES` (Topic: Aliases
+  and Topic: Names on a canvas), `EXAMPLE_NAME_EXCEPTIONS` (Customer «name», D-S3), `EXAMPLE_OUTLINE` (A4, landscape,
+  7 pt); `layers` in `EXAMPLE_TWO_ROW_CANVASES`.
+- `src/compose/example-seed.ts` calls both; `src/modules/infodocumenter/data/example.ts` leaves the live canvas out of the
+  document's Diagrams (D-T7).
+- `src/compose/example-gaps.ts` and `scripts/example-gaps.ts`: a section `canvas` (a card in a frame it does not belong
+  to, by `isMisplaced`; an open note): «Topic: Frames: BIKE in the frame BOOKING», «Topic: Canvas notes: open note «Ask
+  Finance: …»». Learn: F Canvas's Model consistency lines: Bike.purchase_date, the two Drafts' type conflicts,
+  BIKE.SERIAL_NO (it shows Bike and Station).
+- Tests: `tests/example-seed.test.ts` (seven projects, `layers` [3, 2], the gaps), `tests/example-story.test.ts` (aliases
+  on two canvases; a chapter F block: the frames and `Doesn't belong here` = BIKE, the notes, the labels' counts in the
+  panel's order, the pin, the live canvas by `liveMembership`, Learn: F's order and dates, `namesControl` mixed/alias, one
+  outline page, Focus on Rental.start_station_id lighting Rental and RENTAL only), `tests/help-figures.test.ts` (58
+  canvases; D-T6).
+- Help: Projects and canvases, walk 3; `docs/help/README.md` (the gaps, the «Later» line). Specs: S50-04 and S55-04
+  (seven projects).
+
+**The figure test:** no line through a card on all 58 canvases. **Two rows:** only *Topic: Focus and the layers*
+(Rental has four neighbours: RENTAL, Station, Customer and Bike; RENTAL, Rental and Station in the first row, Customer under
+Rental, Bike under Station), set so by reasoning and not tried in one row. The live canvas GDPR-3 is one row as
+`openLiveCanvas` arranges it (Customer's concept frame and BOOKING's frame side by side). *Topic: Frames* is one row of
+seven boxes (Bike Model, Bike | BIKE, CUSTOMER, RENTAL | Station | Later's block).
+
+**Later's block** (D-S6, as Łukasz changed it): «Free area · collapsed», listing Station Status and STATION_STATUS; it bundles
+**Station Status's relationship to Station** («reports on», drawn as a bundle with the pill «1 relationship») and the **two
+Draft mappings STATION_STATUS.LAT and LON → Station.geo_point**, one mapping bundle with the count 2 (draft, with the type
+warning). STATION_STATUS's mappings into Station Status stay inside the block. No line through a card; no other topic's
+figure changed.
+
+**Compare:** *Stage 1 sign-off* → Now nine changes, *Hand-over* → Now none (`tests/example-seed.test.ts`, S50-04,
+S55-04).
+
+**The server function's size** (`next build`, the files a route's `.js.nft.json` traces): the canvas page **14.15 MB before,
+14.25 MB after** (+0.10 MB; `example-baselines.json` 1,338 → 1,416 KB, `example-db.json` 667 → 719 KB); the workspace home
+14.11 → 14.21 MB. (Slice 55 reported 13.45 MB for the same page with a narrower count; this step's two numbers are by one
+script, `.data`-free, on `5d64449` and `dd1a19b`.)
+
+**Checks:** `npm run lint`, `npm run typecheck`, `npm test` (3,174 passed, 18 skipped) pass. Locally part 23 (`slice-48`
+to `slice-55`: S48-01, S48-03, S48-03-figures, S50-01 to S55-04, every spec §3 lists): 87 passed, 1 skipped. The full run on
+`dd1a19b` ([run 49030437810](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49030437810)), 21:48–22:05 UTC
+(17 min): **1,247 passed, 0 failed, 0 flaky, 17 skipped, 0 expected failures.** Parts (time, server heap peak in MB): 1 14:25
+1,497 · 2 8:04 1,649 · 3 4:20 1,277 · 4 6:57 1,292 · 5 3:14 1,093 · 6 5:19 1,391 · 7 4:45 1,659 · 8 2:34 1,008 · 9 6:50
+1,458 · 10 2:33 1,092 · 11 5:40 1,258 · 12 4:18 1,373 · 13 6:51 1,240 · 14 4:02 1,185 · 15 5:08 1,137 · 16 4:04 1,432 · 17
+10:09 1,309 · 18 2:10 921 · 19 7:14 1,422 · 20 5:30 1,309 · 21 2:15 797 · 22 2:13 787 · 23 9:17 1,642. No part above
+1,700 MB: no cut.
