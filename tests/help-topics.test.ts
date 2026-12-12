@@ -12,11 +12,16 @@ import { helpMarkError, helpPlain } from "@/domain/help/inline";
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
 describe("the help's topics", () => {
-  it("are 46, with unique ids: 9 guides, 31 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5)", () => {
-    expect(HELP_TOPICS).toHaveLength(46);
-    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(46);
+  it("are 57, with unique ids: 10 guides, 41 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11)", () => {
+    expect(HELP_TOPICS).toHaveLength(57);
+    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(57);
     const count = (k: string) => HELP_TOPICS.filter((t) => t.kind === k).length;
-    expect([count("guide"), count("term"), count("module")]).toEqual([9, 31, 6]);
+    expect([count("guide"), count("term"), count("module")]).toEqual([10, 41, 6]);
+    // slice 53 (D-G1): chapter G's order, the module first, Help 1's five slotted in, the bus matrix last
+    expect(HELP_TOPICS.filter((t) => t.chapter === "G").map((t) => t.id)).toEqual([
+      "m_infocube", "g_createdim", "g_feeds", "g_lookups", "fact", "measures", "g_calcmeasure", "scd", "roles", "unknown",
+      "g_outriggers", "g_junk", "g_periodic", "g_accumulating", "g_factless", "g_aggregate", "g_busmatrix",
+    ]);
     // slice 52 (D-E6): chapter D's order, Help 1's three slotted in, the module last
     expect(HELP_TOPICS.filter((t) => t.chapter === "D").map((t) => t.id)).toEqual(["direct", "transform", "d_combined", "inputs", "d_statuses", "d_typecheck", "d_sentback", "d_notes", "m_foureyes"]);
     expect(HELP_TOPICS.filter((t) => t.chapter === "B").map((t) => t.id)).toEqual(["b_systems", "b_import", "b_changes", "b_states", "b_rels", "b_class", "b_notes", "b_dvread"]);
@@ -59,14 +64,14 @@ describe("the help's topics", () => {
     }
   });
 
-  it("sit in the 12 chapters A–L; the 51 still to come carry Help 3 to Help 5 (slice 52: chapter D done)", () => {
+  it("sit in the 12 chapters A–L; the 40 still to come carry Help 4 and Help 5 (slice 52: chapter D done; slice 53: chapter G)", () => {
     expect(Object.keys(HELP_CHAPTERS)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]);
     for (const t of HELP_TOPICS) expect(Object.keys(HELP_CHAPTERS)).toContain(t.chapter);
     const soon = Object.values(HELP_SOON);
-    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(51);
-    for (const s of soon) expect(s!.slice).toMatch(/^Help [3-5]$/);
+    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(40);
+    for (const s of soon) expect(s!.slice).toMatch(/^Help [4-5]$/);
     expect(HELP_SOON.E!.slice).toBe("Help 4");
-    expect(new Set(Object.keys(HELP_SOON))).toEqual(new Set(["E", "F", "G", "H", "I", "J", "K", "L"]));
+    expect(new Set(Object.keys(HELP_SOON))).toEqual(new Set(["E", "F", "H", "I", "J", "K", "L"]));
   });
 
   // fix/help-1-content: a few of the changes the app made to the accepted texts (step 1's §2, step 3's list)
@@ -103,7 +108,16 @@ describe("the help's topics", () => {
     // slice 52: chapter D in the app's words (slice-52-acceptance.md, §2 and §8)
     expect(all("d_typecheck")).toContain("«numeric(9,6) does not fit geography. Add a transformation rule or change the attribute's data type.»");
     expect(all("d_typecheck")).toContain("«Type conflicts»");
-    expect(all("d_statuses")).toContain("«Mappings 45, drafts 2»");
+    expect(all("d_statuses")).toContain("«Mappings 60, drafts 2»");
+    // slice 53: the app's words where they differ from help-3-topics.md (slice-53-acceptance.md, §2 and §12)
+    expect(all("g_createdim")).toContain("«Another entity is already called “{name}”. Rename one of them if they mean different things.»");
+    expect(all("g_createdim")).toContain("the bar's tooltip says «3 of 4 attributes fed from the logical model»");
+    expect(all("g_feeds")).toContain("one row, Rental, «11 attributes»");
+    expect(all("g_lookups")).toContain("«Each Bike row finds its Bike Model by model_code and takes model_name; when the code is empty or has no match, the value is “Unknown model”.»");
+    expect(all("g_calcmeasure")).toContain("«Every input is fed.»");
+    expect(all("g_outriggers")).toContain("«Dimension · Outrigger»");
+    expect(all("g_junk")).toContain("`0 · keep`");
+    expect(all("g_busmatrix")).toContain("«Fact Bike Repair uses Dim Date as Repaired: repaired_date_key»");
     expect(all("d_statuses")).toContain("`Mappings included`");
     expect(all("d_sentback")).toContain("`Mapping no longer fits the source`");
     expect(all("d_sentback")).toContain("rule (changed)");
@@ -123,9 +137,9 @@ describe("Open in example", () => {
   // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(46);
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(57);
     const hrefs = HELP_TOPICS.map((t) => places[t.id]!.href);
-    expect(new Set(hrefs).size, "no two topics share a place").toBe(46);
+    expect(new Set(hrefs).size, "no two topics share a place").toBe(57);
     expect(Object.fromEntries(HELP_TOPICS.map((t) => [t.id, places[t.id]!.where]))).toEqual(PLACE_WORDS);
     expect(places[EXAMPLE_OVERVIEW_PLACE]).toEqual({ href: expect.stringContaining(exampleId("canvas:overview")), where: "on its overview" });
   });
@@ -146,6 +160,8 @@ describe("Open in example", () => {
     expect(places.b_import!.href).toContain(`?system=${exampleId("system:BOOKING")}`);
     expect(places.b_changes!.href).toContain(`?system=${exampleId("system:FLEET")}`);
     expect(places.b_class!.href).toContain(`?row=${exampleId("column:customer.CUST_NO")}`);
+    // slice 53 (D-H7, D-T6): the bus matrix opened over Topic: Fact and grain
+    expect(places.g_busmatrix!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:g")}/c/${exampleId("canvas:fact")}?dialog=bus-matrix`);
     expect(places.b_dvread!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:b")}/c/${exampleId("canvas:dvreading")}?card=source:${exampleId("table:rental")}`);
   });
 
@@ -189,7 +205,7 @@ const PLACE_WORDS: Record<string, string> = {
   a_projects: "on the project home of Learn: A Getting started",
   a_panels: "on the canvas Overview: logical model, with Rental selected",
   a_nav: "on the canvas Overview: logical model, with Customer.email selected",
-  a_show: "on the canvas Topic: Role-playing dimensions",
+  a_show: "on the canvas Topic: Unknown member",
   a_help: "on the canvas Topic: Direct copy, with CUSTOMER.FIRST_NAME → Customer.first_name selected",
   b_systems: "on the canvas Topic: Source systems",
   b_import: "on the canvas Topic: Source systems, with the system BOOKING selected",
@@ -226,6 +242,18 @@ const PLACE_WORDS: Record<string, string> = {
   scd: "on the canvas Topic: History (SCD), with Dim Customer selected",
   roles: "on the canvas Topic: Role-playing dimensions, with the relationship Start station selected",
   unknown: "on the canvas Topic: Unknown member, with Dim Bike selected",
+  // slice 53 (Help 3): chapter G's
+  g_createdim: "on the canvas Topic: Create a dimension, with Dim Station selected",
+  g_feeds: "on the canvas Topic: Dimensional mappings, with Fact Rental.price selected",
+  g_lookups: "on the canvas Topic: Lookups, with the mapping into Dim Bike.model_name selected",
+  g_calcmeasure: "on the canvas Topic: Calculated measure, with Fact Rental Monthly.avg_price selected",
+  g_outriggers: "on the canvas Topic: Outriggers, with Dim Date selected",
+  g_junk: "on the canvas Topic: Junk dimension, with Dim Rental Flags selected",
+  g_periodic: "on the canvas Topic: Periodic snapshot, with Fact Station Availability selected",
+  g_accumulating: "on the canvas Topic: Accumulating snapshot, with Fact Bike Repair selected",
+  g_factless: "on the canvas Topic: Factless fact, with Fact Maintenance Visit selected",
+  g_aggregate: "on the canvas Topic: Aggregate fact, with Fact Rental Monthly selected",
+  g_busmatrix: "on the canvas Topic: Fact and grain, with the Bus matrix open",
   m_infocube: "on the project home of Learn: G InfoCube",
   m_infodoc: "on its Documentation tab",
   m_baselines: "on its Baselines tab",

@@ -17,7 +17,7 @@ test("S52-03: the two Drafts, their type problem and Note, read-only; the Status
   await expect(mapping.locator("#f-note")).toHaveValue(/^First try\. LAT and LON are two halves of one point/);
   await expect(mapping.locator("#f-note")).toHaveAttribute("readonly", "");
   await expect(mapping).toContainText("Other sources for geo_point");
-  await expect(page.getByTestId("status-mappings")).toHaveText("Mappings 45, drafts 2");
+  await expect(page.getByTestId("status-mappings")).toHaveText("Mappings 60, drafts 2");
   await expect(page.getByTestId("status-type-problems")).toHaveText("Type problems 2");
 
   // the "?" next to Status: Statuses, then Four-eyes approval

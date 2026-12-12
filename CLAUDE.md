@@ -212,6 +212,14 @@ direct copies STATION_STATUS.LAT and LON → Station.geo_point, each with a type
 term topic in Learn: D Mappings; the "?" of the mapping panel's `Status` and `Inputs`. The example's layout rule: one row,
 unless a line would pass through a card, then two rows; eight canvases fixed, the figure test fails any line through a
 card. No migration.
+Slice 53 (D-100's note, AD-46's note) is Help 3: chapter G's 11 topics (InfoCube) active (57 in all, 40 still to come from
+"Help 4"), in D-G1's order with the module first and The bus matrix (a guide) last; the example's star before the
+sign-off on three new logical entities (Station Status, Bike Repair, Maintenance Visit, from FLEET's new sheets REPAIR and
+VISIT and STATION_STATUS): Fact Station Availability (periodic), Fact Bike Repair (accumulating), Fact Maintenance Visit
+(factless), Fact Rental Monthly (an aggregate, avg_price calculated), Dim Rental Flags (junk), Dim Date an outrigger of Dim
+Customer and with its unknown member; ten canvases in Learn: G; the "?" of `Factless fact`, `Aggregate of`, a dimension's
+`Kind` and InfoCube's own `How the value is carried`; `?dialog={key}` opens a tab dialog a tab of the page offers (the
+bus matrix, `src/ui/tab-dialog-arrival.ts`). No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -781,10 +789,12 @@ list up to date in each sub-slice):
     context); a system's first import is recorded with the engine's counts (`src/data/example/imports.ts`); **a later
     change of the example's sources** goes through those commands, checked by `tests/example-story.test.ts`. Every canvas
     is one row (H3.1), unless a line would pass through a card: then two rows (slice 52, D-E5), each such canvas named with
-    its reason in `EXAMPLE_TWO_ROW_CANVASES` ("Topic: Source systems" for its size, and seven for their lines);
+    its reason in `EXAMPLE_TWO_ROW_CANVASES` ("Topic: Source systems" for its size, and twelve for their lines);
     `tests/help-figures.test.ts` fails any line through a card on any canvas of the example (`tests/lib/figure-lines.ts`
     over the figure engine's SVG, `exampleCanvasDrawing`). Since slice 51 an attribute's type parameters come from its mapped column (`exampleType`, `logicalTypeOf`)
-    and the hand-written rows are checked by the domain's rules in `tests/example-story.test.ts`.
+    and the hand-written rows are checked by the domain's rules in `tests/example-story.test.ts`. Since slice 53 a fact or
+    dimension of the example may be written at a time of its own (`STAR_AT` in `src/modules/infocube/data/example.ts`),
+    and the star is checked by InfoCube's own rules there (hints, roles, the bus matrix, the unknown member).
     It is served read-only in every mode by `src/data/example/store.ts` (the local adapter's
     reads, `src/data/local/reads.ts`, over the file in memory; every write refused, the undo history empty, everyone its
     Reader) through the router in front of either adapter (`withExample`, `src/data/example/router.ts`, in
@@ -795,7 +805,9 @@ list up to date in each sub-slice):
   - **The page and the window:** `src/app/_components/help-page.tsx` (over the app, never a route; its state and Esc and
     Back in `src/ui/help-store.ts`; `helpHistory.skipKey` keeps the canvas's history out of it), "Open in example" by
     `helpPlaces` (`src/data/example/places.ts`, slice 47's arrivals) in the window `src/ui/example-window.ts` (one named
-    window, reused; the blocked-window toast).
+    window, reused; the blocked-window toast). Since slice 53 a place may open a module's tab dialog over its canvas
+    (`HelpOpen`'s `dialog`, `?dialog={key}`, read once by the left panel through `src/ui/tab-dialog-arrival.ts`; a key
+    no tab of the page offers opens nothing); **a later dialog a help place opens** is a `TAB_DIALOGS` key the same way.
   - **The figures:** `src/compose/help-figures.ts` (`figureDrawing` over the example's snapshot, D-82), served by the
     route `/help/figure/[topic]` (prerendered at build, `dynamicParams = false`; the proxy's resource rule
     `HELP_FIGURE_PATH`), drawn by `src/app/_components/help-figure.tsx` with IBM Plex embedded.

@@ -20,6 +20,11 @@ import { checkMappingTypes } from "@/domain/model/type-check";
 import { standardText } from "@/data/example/imports";
 import { classificationIndex } from "@/domain/model/classifications";
 import { dataVaultReading, readingText } from "@/domain/model/data-vault-reading";
+import { cubeIndex, factHints, usedBy } from "@/modules/infocube/domain/keys";
+import { busMatrix } from "@/modules/infocube/domain/bus-matrix";
+import { cubeTitle, typeContext } from "@/modules/infocube/domain/view";
+import { unknownValueOf } from "@/modules/infocube/domain/unknown-member";
+import type { InfoCubeDb } from "@/modules/infocube/data/tables";
 
 const { db } = buildExample();
 const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
@@ -32,7 +37,7 @@ describe("the example's sources (slice 50)", () => {
     const imports = live(db.source_import).map((i) => [db.source_system.find((s) => s.id === i.source_system_id)!.name, i.channel, i.source_label, i.created_at, importSummary(i)]);
     expect(imports).toEqual([
       ["BOOKING", "query", "pasted query result", "2026-12-08T09:00:00.000Z", "4 new tables, 28 new columns, 2 new relationships"],
-      ["FLEET", "file", "FLEET.csv", "2026-12-08T09:00:00.000Z", "2 new tables, 6 new columns"],
+      ["FLEET", "file", "FLEET.csv", "2026-12-08T09:00:00.000Z", "4 new tables, 17 new columns"],
       ["WEATHER", "file", "weather-columns.csv", EXAMPLE_SOURCES_AT.weather, "1 new table, 7 new columns"],
       ["DOCK_FEED", "query", "pasted query result", EXAMPLE_SOURCES_AT.dockFeed, "1 new table, 6 new columns"],
       ["BOOKING", "ddl", "booking-dbo.sql (translated)", EXAMPLE_SOURCES_AT.bookingReimport, "1 new column, 1 renamed column, 1 missing from source, 2 to resolve"],
@@ -351,5 +356,191 @@ describe("the example's mappings (slice 52)", () => {
       );
       expect(new Set(items.map((i) => i.y)).size, key).toBe(1);
     }
+  });
+});
+
+// Chapter G's sources and logical model (slice 53, Help 3, step 2a; D-G6, D-H1, D-T1, D-T2): what the new facts of step 2b
+// are built on, since a star reads the logical model only. FLEET's two new sheets are in both of its imports (the first
+// import's counts above; the re-import's lines unchanged), and every row is from before the sign-off.
+describe("the example's sources and logical entities for chapter G (slice 53)", () => {
+  const model = workspaceModelOf(db as unknown as StoredRows, EXAMPLE_IDS.workspace);
+  const entityNamed = (name: string) => model.entities.find((e) => e.name === name && e.model_level === "logical")!;
+  const tableNamed = (name: string) => model.sourceTables.find((t) => t.name === name)!;
+  const NEW = ["Station Status", "Bike Repair", "Maintenance Visit"] as const;
+  const conceptOf = (id: string) => model.concepts.find((c) => c.id === id)!.name;
+  const attributesOf = (entity: string) => model.attributes.filter((a) => a.entity_id === entityNamed(entity).id).sort((a, b) => a.sort_order - b.sort_order);
+  const mappingsInto = (entity: string) => {
+    const ids = new Set(attributesOf(entity).map((a) => a.id));
+    return model.mappings.filter((m) => ids.has(m.attribute_id));
+  };
+
+  it("holds REPAIR and VISIT in FLEET.xlsx's Sheets with the columns D-T2 gives, written with FLEET's first import", () => {
+    const columns = (table: string) => model.sourceColumns.filter((c) => c.source_table_id === tableNamed(table).id).sort((a, b) => a.ordinal - b.ordinal).map((c) => `${c.name} ${c.data_type}${c.type_length ? `(${c.type_length})` : ""}${c.type_precision ? `(${c.type_precision},${c.type_scale})` : ""}${c.is_primary_key ? " PK" : ""}`);
+    const firstImport = db.source_import.filter((i) => i.source_system_id === systemOf("FLEET")).sort((a, b) => a.created_at.localeCompare(b.created_at))[0]!;
+    for (const t of ["REPAIR", "VISIT"]) {
+      expect(tableNamed(t)).toMatchObject({ source_system_id: systemOf("FLEET"), database_name: "FLEET.xlsx", schema_name: "Sheets", created_at: firstImport.created_at });
+    }
+    expect(columns("REPAIR")).toEqual(["REPAIR_ID varchar(10) PK", "SERIAL_NO varchar(20)", "REPORTED_ON date", "REPAIRED_ON date", "BACK_IN_FLEET_ON date", "FAULT nvarchar(80)", "COST_EUR decimal(8,2)"]);
+    expect(columns("VISIT")).toEqual(["VISIT_ID varchar(10) PK", "STATION_CD varchar(6)", "VISIT_DATE date", "VISIT_TYPE varchar(12)"]);
+    // the re-import of 9 December reads them unchanged: nothing of REPAIR or VISIT is missing, changed or to resolve
+    const ids = new Set(["REPAIR", "VISIT"].map((t) => tableNamed(t).id));
+    expect(model.sourceColumns.filter((c) => ids.has(c.source_table_id) && (c.missing_since || c.retired_since))).toEqual([]);
+    expect(live(db.source_change).filter((c) => (c.source_table_id && ids.has(c.source_table_id)) || model.sourceColumns.some((x) => x.id === c.source_column_id && ids.has(x.source_table_id)))).toEqual([]);
+  });
+
+  it("holds Station Status (Context, Stations), Bike Repair (Object, Fleet) and Maintenance Visit (Object, Stations) with their attributes (D-G6, D-H6)", () => {
+    expect(NEW.map((n) => [n, entityNamed(n).stereotype, conceptOf(entityNamed(n).concept_id)])).toEqual([
+      ["Station Status", "context", "Stations"],
+      ["Bike Repair", "object", "Fleet"],
+      ["Maintenance Visit", "object", "Stations"],
+    ]);
+    expect(attributesOf("Station Status").map((a) => a.name)).toEqual(["station_id", "observed_at", "bikes_docked", "docks_free"]);
+    expect(attributesOf("Bike Repair").map((a) => a.name)).toEqual(["repair_id", "serial_number", "reported_on", "repaired_on", "back_in_fleet_on", "fault", "cost"]);
+    expect(attributesOf("Maintenance Visit").map((a) => a.name)).toEqual(["visit_id", "station_id", "visit_date", "visit_type"]);
+    expect(attributesOf("Station Status").filter((a) => a.is_primary_key).map((a) => a.name)).toEqual(["station_id", "observed_at"]);
+  });
+
+  it("copies each one's key from Station or Bike, the primary key, so the relationship has its copied key (D-H1)", () => {
+    const station = model.attributes.find((a) => a.id === exampleId("attribute:station.station_id"))!;
+    const bike = model.attributes.find((a) => a.id === exampleId("attribute:bike.serial_number"))!;
+    expect(attributesOf("Station Status")[0]).toMatchObject({ copied_from_attribute_id: station.id, is_foreign_key: true, data_type: "integer" });
+    expect(attributesOf("Maintenance Visit")[1]).toMatchObject({ copied_from_attribute_id: station.id, is_foreign_key: true });
+    expect(attributesOf("Bike Repair")[1]).toMatchObject({ copied_from_attribute_id: bike.id, is_foreign_key: true, type_length: 20 });
+    const sentences = (key: string) => {
+      const r = model.relationships.find((x) => x.id === exampleId(`relationship:${key}`))!;
+      const name = (id: string) => model.entities.find((e) => e.id === id)!.name;
+      return relationshipSentences(r, name(r.from_entity_id), name(r.to_entity_id))[0];
+    };
+    expect(["station-status", "bike-repair", "station-visit"].map(sentences)).toEqual([
+      "Each Station reports on zero or more Station Status.",
+      "Each Bike is repaired in zero or more Bike Repair.",
+      "Each Station is visited in zero or more Maintenance Visit.",
+    ]);
+  });
+
+  it("maps every column of REPAIR, VISIT and STATION_STATUS's status into them, approved by Sam; a station's id by its code", () => {
+    const inputs = (id: string) => model.mappingInputs.filter((i) => i.mapping_id === id).sort((a, b) => a.sort_order - b.sort_order).map((i) => {
+      const c = model.sourceColumns.find((x) => x.id === i.source_column_id)!;
+      return `${model.sourceTables.find((t) => t.id === c.source_table_id)!.name}.${c.name}`;
+    });
+    const all = NEW.flatMap((n) => mappingsInto(n));
+    expect(all).toHaveLength(15);
+    for (const m of all) expect([m.status, m.created_by, m.approved_by]).toEqual(["approved", alex.id, EXAMPLE_PEOPLE.sam.id]);
+    const lookups = all.filter((m) => m.kind === "transform");
+    expect(lookups.map((m) => [m.rule_expression, inputs(m.id)])).toEqual([
+      ["Look up STATION_ID in STATION by STATION_CD", ["STATION_STATUS.STATION_CD", "STATION.STATION_CD", "STATION.STATION_ID"]],
+      ["Look up STATION_ID in STATION by STATION_CD", ["VISIT.STATION_CD", "STATION.STATION_CD", "STATION.STATION_ID"]],
+    ]);
+    const read = new Set(model.mappingInputs.map((i) => i.source_column_id));
+    for (const t of ["REPAIR", "VISIT", "STATION_STATUS"]) {
+      expect(model.sourceColumns.filter((c) => c.source_table_id === tableNamed(t).id && !read.has(c.id)).map((c) => c.name), t).toEqual([]);
+    }
+  });
+
+  it("writes Station Status after DOCK_FEED's import, the other two with the model, and every approval before the sign-off (D-T1)", () => {
+    expect(entityNamed("Station Status").created_at).toBe(EXAMPLE_MODEL_AT.stationStatus);
+    expect(EXAMPLE_MODEL_AT.stationStatus > EXAMPLE_SOURCES_AT.dockFeed).toBe(true);
+    for (const n of NEW) {
+      for (const row of [entityNamed(n), ...attributesOf(n), ...mappingsInto(n)]) expect(row.updated_at < EXAMPLE_BASELINE.at, n).toBe(true);
+      for (const m of mappingsInto(n)) expect(m.approved_at! >= m.created_at, n).toBe(true);
+    }
+  });
+});
+
+// Chapter G's star (slice 53, Help 3, step 2b; D-G1 to D-G7, D-H2, D-H3, D-H6, D-H9, D-H11, D-T1): the four new facts, the
+// junk dimension, the outrigger and Dim Date's unknown member, read by InfoCube's own rules, all before the sign-off.
+describe("the example's star for chapter G (slice 53)", () => {
+  const model = workspaceModelOf(db as unknown as StoredRows, EXAMPLE_IDS.workspace);
+  const cube = db as unknown as InfoCubeDb;
+  const index = cubeIndex({ entities: model.entities, attributes: model.attributes, relationships: model.relationships, cubeEntities: cube.cube_entity, cubeMeasures: cube.cube_measure, cubeKeys: cube.cube_key, cubeAttributes: cube.cube_attribute });
+  const x = typeContext(cube.cube_entity, model.relationships, model.entities);
+  const named = (name: string) => model.entities.find((e) => e.name === name && e.model_level === "dimensional")!;
+  const facts = ["Fact Rental", "Fact Station Availability", "Fact Bike Repair", "Fact Maintenance Visit", "Fact Rental Monthly"];
+  const role = (name: string) => cubeTitle(index.cubeOf(named(name).id)!, x);
+  const attr = (entity: string, name: string) => model.attributes.find((a) => a.entity_id === named(entity).id && a.name === name)!;
+
+  it("gives every fact a grain and no hint (G7 to G10: nothing to check)", () => {
+    for (const f of facts) {
+      expect(index.cubeOf(named(f).id)!.grain, f).toBeTruthy();
+      expect(factHints(index, named(f).id).map((h) => h.text), f).toEqual([]);
+    }
+  });
+
+  it("names each fact's and dimension's role on its card and in its title (G5 to G10)", () => {
+    expect(["Fact Station Availability", "Fact Bike Repair", "Fact Maintenance Visit", "Fact Rental Monthly", "Dim Rental Flags", "Dim Date"].map((n) => [n, role(n).short, role(n).long])).toEqual([
+      ["Fact Station Availability", "Fact · Snapshot", "Periodic snapshot fact"],
+      ["Fact Bike Repair", "Fact · Accumulating", "Accumulating snapshot fact"],
+      ["Fact Maintenance Visit", "Fact · Factless", "Transaction fact, factless"],
+      ["Fact Rental Monthly", "Fact · Aggregate", "Transaction fact, aggregate of Fact Rental"],
+      ["Dim Rental Flags", "Dimension · Junk", "Junk dimension"],
+      ["Dim Date", "Dimension · Outrigger", "Dimension, outrigger of Dim Customer"],
+    ]);
+    expect(x.outriggers.outs(named("Dim Customer").id)).toEqual([named("Dim Date").id]);
+    expect(x.aggregates.aggregatesOf(named("Fact Rental").id)).toEqual([named("Fact Rental Monthly").id]);
+  });
+
+  it("lists Dim Date's users, one row per role, and the outrigger's role «Account opened» (G5, D-H11)", () => {
+    expect(usedBy(index, named("Dim Date").id, model.relationships).map((k) => `${index.nameOf(k.factId)} as ${k.role}: ${k.key?.name}`)).toEqual([
+      "Fact Rental as Start date: start_date_key",
+      "Fact Rental as End date: end_date_key",
+      "Fact Bike Repair as Reported: reported_date_key",
+      "Fact Bike Repair as Repaired: repaired_date_key",
+      "Fact Bike Repair as Back in fleet: back_date_key",
+      "Fact Maintenance Visit as Visit date: visit_date_key",
+      "Fact Rental Monthly as Month: month_key",
+      // written last, after Station Status (D-T1): the model's order is by creation
+      "Fact Station Availability as Snapshot date: snapshot_date_key",
+    ]);
+    const outrigger = model.relationships.find((r) => r.id === exampleId("infocube:relationship:outrigger"))!;
+    expect([outrigger.from_entity_id, outrigger.to_entity_id, outrigger.label, outrigger.from_role]).toEqual([named("Dim Date").id, named("Dim Customer").id, "opened on", "Account opened"]);
+    expect(attr("Dim Customer", "account_opened_date_key")).toMatchObject({ is_foreign_key: true, data_type: "integer" });
+  });
+
+  it("shows the bus matrix with five facts and Dim Date, Dim Station and Dim Bike conformed (G11, D-H6, D-H9)", () => {
+    const m = busMatrix(index, model.entities, model.concepts, "Example – Bike rental");
+    expect(m.facts.map((f) => f.name)).toEqual(["Fact Rental", "Fact Rental Monthly", "Fact Bike Repair", "Fact Maintenance Visit", "Fact Station Availability"]);
+    expect(m.dimensions.map((d) => [d.name, d.history, d.facts])).toEqual([
+      ["Dim Customer", "SCD 2", 1],
+      ["Dim Date", "SCD 0", 5],
+      ["Dim Rental Flags", "SCD 0", 1],
+      ["Dim Bike", "SCD 1", 2],
+      ["Dim Station", "SCD 1", 4],
+    ]);
+    const dots = (fact: string, dim: string) => (m.cells[named(fact).id]![named(dim).id] ?? []).map((d) => d.title);
+    expect(dots("Fact Bike Repair", "Dim Date")).toEqual([
+      "Fact Bike Repair uses Dim Date as Reported: reported_date_key",
+      "Fact Bike Repair uses Dim Date as Repaired: repaired_date_key",
+      "Fact Bike Repair uses Dim Date as Back in fleet: back_date_key",
+    ]);
+    expect(Object.values(m.cells).flatMap((row) => Object.values(row).flat()).every((d) => d.key)).toBe(true);
+  });
+
+  it("measures as the topics say: levels semi-additive across Date, the month's average non-additive and calculated (G4, G7, G8)", () => {
+    const measure = (e: string, a: string) => {
+      const m = index.measureOf(attr(e, a).id)!;
+      return [m.additivity, m.semi_note];
+    };
+    expect(measure("Fact Station Availability", "bikes_docked")).toEqual(["semi", "Date"]);
+    expect(measure("Fact Bike Repair", "days_to_repair")).toEqual(["additive", null]);
+    expect(measure("Fact Rental Monthly", "avg_price")).toEqual(["non", null]);
+    expect(attr("Fact Rental Monthly", "avg_price")).toMatchObject({ is_calculated: true, calc_rule: "revenue / NULLIF(rentals, 0)" });
+    expect(model.attributes.filter((a) => a.entity_id === named("Fact Maintenance Visit").id).some((a) => index.measureOf(a.id))).toBe(false);
+    expect(index.cubeOf(named("Fact Maintenance Visit").id)!.is_factless).toBe(true);
+  });
+
+  it("turns Dim Date's unknown member on, date_key -1 and date_label «Not yet» (D-G4, D-H3)", () => {
+    expect(index.unknownOn(named("Dim Date").id)).toBe(true);
+    expect(["date_key", "date_label", "calendar_date"].map((a) => unknownValueOf(index, attr("Dim Date", a)))).toEqual(["-1", "Not yet", ""]);
+  });
+
+  it("writes the star before the sign-off, Fact Station Availability after Station Status, every feed approved by Sam (D-T1)", () => {
+    const star = new Set(model.entities.filter((e) => e.model_level === "dimensional").map((e) => e.id));
+    const targets = new Set(model.attributes.filter((a) => star.has(a.entity_id)).map((a) => a.id));
+    for (const m of cube.cube_mapping.filter((r) => targets.has(r.attribute_id))) {
+      expect([m.status, m.approved_by], m.id).toEqual(["approved", EXAMPLE_PEOPLE.sam.id]);
+      expect(m.approved_at! < EXAMPLE_BASELINE.at && m.approved_at! >= m.created_at, m.id).toBe(true);
+    }
+    expect(named("Fact Station Availability").created_at > EXAMPLE_MODEL_AT.stationStatus).toBe(true);
+    for (const e of model.entities.filter((r) => star.has(r.id))) expect(e.updated_at < EXAMPLE_BASELINE.at, e.name).toBe(true);
   });
 });

@@ -18,7 +18,9 @@ export interface HelpTerm {
 }
 
 export const HELP_TERMS = {
-  carried: { label: "How the value is carried", topics: ["direct", "transform"], where: ["src/app/_panels/mapping-panel.tsx", "src/modules/infocube/app/mapping-panel.tsx"] },
+  carried: { label: "How the value is carried", topics: ["direct", "transform"], where: ["src/app/_panels/mapping-panel.tsx"] },
+  // slice 53 (D-G7, D-H10): InfoCube's dimensional mapping panel has its own (Lookups, then Dimensional mappings and "fed")
+  cubeCarried: { label: "How the value is carried", topics: ["g_lookups", "g_feeds"], where: ["src/modules/infocube/app/mapping-panel.tsx"] },
   // slice 52 (D-D3, D-T4): the logical mapping panel's Status and Inputs (not InfoCube's dimensional mapping panel)
   mappingStatus: { label: "Status", topics: ["d_statuses", "m_foureyes"], where: ["src/app/_panels/mapping-panel.tsx"] },
   mappingInputs: { label: "Inputs", topics: ["d_combined", "transform"], where: ["src/app/_panels/mapping-panel.tsx"] },
@@ -26,7 +28,11 @@ export const HELP_TERMS = {
   calculatedFrom: { label: "Calculated from", topics: ["calc"], where: ["src/app/_panels/calculation-section.tsx"] },
   flags: { label: "Flags", topics: ["keys"], where: ["src/app/_panels/attribute-panel.tsx"] },
   copiedFrom: { label: "Copied from", topics: ["keys"], where: ["src/app/_panels/attribute-panel.tsx"] },
-  factType: { label: "Fact type", topics: ["fact"], where: ["src/modules/infocube/app/sections.tsx"] },
+  // slice 53 (D-G7): Fact type and grain, then the two snapshots
+  factType: { label: "Fact type", topics: ["fact", "g_periodic", "g_accumulating"], where: ["src/modules/infocube/app/sections.tsx"] },
+  factless: { label: "Factless fact", topics: ["g_factless"], where: ["src/modules/infocube/app/sections.tsx"] },
+  aggregateOf: { label: "Aggregate of", topics: ["g_aggregate"], where: ["src/modules/infocube/app/sections.tsx"] },
+  dimKind: { label: "Kind", topics: ["g_junk"], where: ["src/modules/infocube/app/sections.tsx"] },
   grain: { label: "Grain", topics: ["fact"], where: ["src/modules/infocube/app/sections.tsx"] },
   measure: { label: "Measure", topics: ["measures"], where: ["src/modules/infocube/app/sections.tsx"] },
   additivity: { label: "Additivity", topics: ["measures"], where: ["src/modules/infocube/app/sections.tsx"] },

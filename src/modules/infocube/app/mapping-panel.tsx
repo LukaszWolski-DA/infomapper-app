@@ -245,7 +245,7 @@ function MappingFields({ id, index }: { id: Uuid; index: MappingIndex }) {
           options={columnGroups(dimensional)}
         />
       </Field>
-      <Field label="How the value is carried" help="carried">
+      <Field label="How the value is carried" help="cubeCarried">
         <Seg value={kind.value} options={KINDS} onChange={kind.choose} disabled={!p.editable} testId="seg-cube-kind" />
       </Field>
       {kind.value === "lookup" ? (

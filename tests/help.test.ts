@@ -49,8 +49,10 @@ describe("every \"?\" in the app", () => {
 
 describe("the help's label registry", () => {
   // slice 52 (D-D3): the mapping panel's Status and Inputs; Status lists Statuses, then the module Four-eyes approval
-  it("holds the twelve term labels of Łukasz's list, slice 51's relationship ends (D-C6) and slice 52's Status and Inputs, each led by a term topic, every topic existing", () => {
+  it("holds the twelve term labels of Łukasz's list, slice 51's relationship ends (D-C6), slice 52's Status and Inputs and slice 53's four (D-G7), each led by a term topic, every topic existing", () => {
     expect(TERM_KEYS.map((k) => HELP_TERMS[k].label)).toEqual([
+      "How the value is carried",
+      // slice 53 (D-H10): InfoCube's dimensional mapping panel's own
       "How the value is carried",
       "Status",
       "Inputs",
@@ -59,6 +61,10 @@ describe("the help's label registry", () => {
       "Flags",
       "Copied from",
       "Fact type",
+      // slice 53 (D-G7)
+      "Factless fact",
+      "Aggregate of",
+      "Kind",
       "Grain",
       "Measure",
       "Additivity",

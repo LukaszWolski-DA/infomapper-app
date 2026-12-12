@@ -57,6 +57,11 @@ export const EXAMPLE_MODEL_AT = {
   approved: "2026-12-08T11:55:00.000Z",
   /** Slice 52 (Help 2c, D-T1): Alex's first try at Station.geo_point, two Drafts from DOCK_FEED's LAT and LON. */
   drafts: "2026-12-08T11:50:00.000Z",
+  /** Slice 53 (Help 3, D-T1): Station Status, after DOCK_FEED's import and with the report; approved with it at 11:55. */
+  stationStatus: "2026-12-08T11:46:00.000Z",
+  /** Slice 53 (step 2b, D-T1): Fact Station Availability, after Station Status; Sam's approval of its feeds before 12:00. */
+  availability: "2026-12-08T11:48:00.000Z",
+  availabilityApproved: "2026-12-08T11:58:00.000Z",
 } as const;
 
 /** The example's two made-up people (round H5.10; Łukasz's answer 5): Alex writes the model, Sam approves it. */
@@ -68,7 +73,7 @@ export const EXAMPLE_PEOPLE = {
 /** The example's projects (H5.7: one "Learn: …" project per chapter) and canvases, by key. */
 export const EXAMPLE_PROJECTS = ["a", "b", "c", "d", "g"] as const;
 export type ExampleProject = (typeof EXAMPLE_PROJECTS)[number];
-export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown", "concepts", "entities", "attributes", "copy", "aliases", "lrels", "lroles", "self", "context", "informative", "combined", "statuses", "typecheck", "sentback", "mapnotes"] as const;
+export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown", "concepts", "entities", "attributes", "copy", "aliases", "lrels", "lroles", "self", "context", "informative", "combined", "statuses", "typecheck", "sentback", "mapnotes", "createdim", "dimmaps", "lookups", "calcmeasure", "outriggers", "junk", "periodic", "accumulating", "factless", "aggregate"] as const;
 export type ExampleCanvas = (typeof EXAMPLE_CANVASES)[number];
 
 export const EXAMPLE_IDS = {

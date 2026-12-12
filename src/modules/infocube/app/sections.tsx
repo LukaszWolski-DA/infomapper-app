@@ -78,6 +78,8 @@ export const DIM_KIND_SENTENCE: Record<DimKind, string> = {
 };
 export const OUTRIGGER_SENTENCE = "A dimension referenced by another dimension, not by a fact. It follows from the relationship.";
 export const NOT_AN_AGGREGATE = "Not an aggregate";
+/** The factless switch's label, also its "?" (slice 53, D-G7). */
+export const FACTLESS_LABEL = "Factless fact";
 const sentenceClass = "mt-1.5 text-[12px] text-im-ink-3";
 const NUMERIC = new Set<Attribute["data_type"]>(["integer", "decimal"]);
 
@@ -188,13 +190,20 @@ function FactSection({ entity, row, cube }: { entity: Entity; row: CubeEntity; c
             <b className="font-semibold">{FACT_TYPE_NAMES[type.value]}.</b> {FACT_TYPE_SENTENCE[type.value]}
           </p>
         </Field>
-        <div className="mt-3" data-testid="field-cube-factless">
-          <Flag on={factless.value} label="Factless fact" disabled={!p.editable} onToggle={() => factless.choose(!factless.value)} />
+        <div className="mt-3">
+          {/* slice 53 (D-G7, D-T4): the "?" right after the toggle, beside its group, as Unknown member's (slice 48): the
+              group holds the toggle alone, so the toggle is the only button named "Factless fact" in it */}
+          <div className="flex items-center gap-0.5">
+            <div className="flex flex-wrap gap-1.5" data-testid="field-cube-factless">
+              <Flag on={factless.value} label={FACTLESS_LABEL} disabled={!p.editable} onToggle={() => factless.choose(!factless.value)} />
+            </div>
+            <HelpTerm term="factless" label={FACTLESS_LABEL} />
+          </div>
           <p className={sentenceClass} data-testid="text-cube-factless">
             {factless.value ? FACTLESS_SENTENCE.on : FACTLESS_SENTENCE.off}
           </p>
         </div>
-        <Field label="Aggregate of" htmlFor="f-base">
+        <Field label="Aggregate of" htmlFor="f-base" help="aggregateOf">
           <Select
             id="f-base"
             value={baseChoice.value}
@@ -345,7 +354,7 @@ function DimensionSection({ entity, row, cube }: { entity: Entity; row: CubeEnti
   return (
     <Fold title="Dimension" testId="section-cube-dimension">
       <div className="rounded-lg border border-im-line px-3 pb-3 pt-0.5">
-        <Field label="Kind">
+        <Field label="Kind" help="dimKind">
           <Seg key={fieldKey(row.id, "dim_kind")} value={kind.value} options={DIM_KIND_OPTIONS} disabled={!p.editable} onChange={(v) => kind.choose(v)} testId="seg-cube-kind-dim" />
           <p className={sentenceClass} data-testid="text-cube-dim-kind">
             {DIM_KIND_SENTENCE[kind.value]}

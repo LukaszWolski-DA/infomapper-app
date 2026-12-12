@@ -45,9 +45,9 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   await expect(page.getByTestId("help-chapter")).toHaveCount(12);
   // slice 50: Help 1's 22 and chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5, and the first greyed
   // topic is chapter E's, "Help 4"
-  await expect(page.getByTestId("help-topic")).toHaveCount(46);
+  await expect(page.getByTestId("help-topic")).toHaveCount(57);
   const soon = page.getByTestId("help-soon");
-  await expect(soon).toHaveCount(51);
+  await expect(soon).toHaveCount(40);
   await expect(soon.first()).toBeDisabled();
   await expect(soon.first()).toContainText("Help 4");
   await expect(soon.filter({ hasText: "Proposals from InfoCatalog to InfoMapper" })).toContainText("Help 5");
@@ -142,10 +142,10 @@ test("S48-04: Open in example opens the topic's place in the example window, reu
   await topic(page, "m_infocube").click();
   await page.getByTestId("button-help-open-in-example").click();
   await expect(popup).toHaveURL(new RegExp(`${helpPlace(helpTopic("m_infocube")).href}$`));
-  // the model checks' topic: the Role-playing canvas, where Dim Date's check shows
+  // the model checks' topic: Topic: Unknown member, where Bike.serial_number's feed check shows (slice 53, D-H4)
   await topic(page, "a_show").click();
   await page.getByTestId("button-help-open-in-example").click();
-  await expect(popup).toHaveURL(new RegExp(`${exampleCanvasUrl("Learn: G InfoCube", "Topic: Role-playing dimensions")}$`));
+  await expect(popup).toHaveURL(new RegExp(`${exampleCanvasUrl("Learn: G InfoCube", "Topic: Unknown member")}$`));
   await expect(popup.getByTestId("mark-example")).toBeVisible();
   expect(page.context().pages()).toHaveLength(2);
 

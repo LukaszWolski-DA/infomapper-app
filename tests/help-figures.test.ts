@@ -12,8 +12,8 @@ import { HELP_TOPICS } from "@/domain/help/topics";
 const canvasOfPlace = (href: string) => /\/c\/([^/?]+)/.exec(href)![1]!;
 
 describe("the help's figures", () => {
-  it("are the 31 term topics' (slice 50: chapter B's six; slice 51: chapter C's ten; slice 52: chapter D's five), and no guide's or module's", () => {
-    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(31);
+  it("are the 41 term topics' (slice 50: chapter B's six; slice 51: chapter C's ten; slice 52: chapter D's five; slice 53: chapter G's ten), and no guide's or module's", () => {
+    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(41);
     for (const t of HELP_TOPICS) expect(hasHelpFigure(t.id)).toBe(t.kind === "term");
   });
 
@@ -64,7 +64,7 @@ describe("the help's figures", () => {
   // every canvas of the example, a topic's or not, no line passes through a card, with no exception
   it("draw no line through a card, on any canvas of the example", async () => {
     const snapshot = await exampleSnapshot();
-    expect(snapshot.canvases.length).toBe(33);
+    expect(snapshot.canvases.length).toBe(43);
     for (const canvas of snapshot.canvases) {
       const drawing = exampleCanvasDrawing(snapshot, canvas.id);
       expect(drawing.kind, canvas.name).toBe("drawn");

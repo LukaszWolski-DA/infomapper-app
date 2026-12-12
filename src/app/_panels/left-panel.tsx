@@ -15,6 +15,7 @@ import { newCardHeight } from "@/canvas/geometry";
 import { useCallback, useContext, useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
 import { Chip } from "@/ui/components/chip";
 import { TAB_DIALOGS } from "@/compose/tab-dialogs";
+import { dialogArrival, withoutDialog } from "@/ui/tab-dialog-arrival";
 import { createConceptAction, createEntityAction, renameConceptAction, setConceptDefinitionAction } from "@/app/_actions/model";
 import { RichTextEditDialog } from "@/ui/rich-text/rich-text-edit-dialog";
 import { createRequirementAction } from "@/app/_actions/requirement";
@@ -556,6 +557,26 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
 
   // ---- a module's dialog from its tab (slice 15d, D11, D13): the inspector's go-to rule, not the tree's place ----
   const [tabDialog, setTabDialog] = useState<string | null>(null);
+  // slice 53 (D-H7, D-T6): `?dialog={key}` opens a dialog a tab of this page offers, once, when the page opens (the help's
+  // "Open in example" on The bus matrix); the parameter leaves the address, so a reload does not open it again. A key no
+  // tab offers opens nothing.
+  const offeredDialogs = tree.tabs.flatMap((t) => t.actions.map((a) => a.key)).filter((k) => TAB_DIALOGS[k]).join(" ");
+  // the key read once: React's development mode runs the effect twice, and the first run takes the parameter away
+  const dialogArrived = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (dialogArrived.current === undefined) {
+      dialogArrived.current = dialogArrival(window.location.search, offeredDialogs ? offeredDialogs.split(" ") : []);
+      const rest = withoutDialog(window.location.href);
+      if (rest !== null) window.history.replaceState(window.history.state, "", rest);
+    }
+    const key = dialogArrived.current;
+    if (!key) return;
+    // a frame later, as the canvas's arrivals act (never a state set in the effect's own run)
+    const frame = requestAnimationFrame(() => setTabDialog(key));
+    return () => cancelAnimationFrame(frame);
+    // once per page: the address is read when the panel mounts
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const closeTabDialog = useCallback(() => setTabDialog(null), []);
   const cardOfEntity = (entityId: string): string | null => {
     for (const c of tree.concepts) for (const e of c.entities) if (e.id === entityId) return e.cardId;

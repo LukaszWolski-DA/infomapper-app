@@ -23,12 +23,17 @@ const shownTerms = (page: Page) =>
 const PLACES: readonly [topic: string, terms: readonly HelpTermKey[]][] = [
   ["direct", ["carried"]],
   ["transform", ["carried"]],
-  ["inputs", ["readsFrom", "carried"]],
+  // slice 53 (D-H10): InfoCube's panel draws its own key
+  ["inputs", ["readsFrom", "cubeCarried"]],
   ["calc", ["flags", "calculatedFrom"]],
   ["keys", ["copiedFrom", "flags"]],
-  ["fact", ["factType", "grain"]],
+  // slice 53 (D-H10): InfoCube's dimensional mapping panel's own "How the value is carried", in D-G1's order
+  ["g_lookups", ["readsFrom", "cubeCarried"]],
+  // slice 53 (D-G7): a fact's Factless fact and Aggregate of
+  ["fact", ["factType", "factless", "aggregateOf", "grain"]],
   ["measures", ["flags", "measure", "additivity"]],
-  ["scd", ["history", "unknownMember"]],
+  // slice 53 (D-G7): a dimension's Kind
+  ["scd", ["dimKind", "history", "unknownMember"]],
   ["roles", ["roleOf", "roleOf"]],
   // slice 51 (D-C6): a relationship to itself's ends
   ["c_self", ["roleAtEnd", "roleAtEnd"]],
@@ -51,7 +56,9 @@ for (const person of ["Łukasz", "Kasia Zielińska", "Marek Lis"] as const) {
       for (const t of terms) expect(shown, topic).toContain(t);
       expect(shown.filter((t) => t === "roleOf").length, topic).toBe(terms.filter((t) => t === "roleOf").length);
     }
-    // the last place's "?": its topics' titles, definitions and See example →
+    // Unknown member's place, found by its topic (slice 53: the places' order does not matter): its "?" opens its topic's
+    // title, definition and See example →
+    await page.goto(helpPlace(helpTopic("unknown")).href);
     await term(page, "unknownMember").click();
     const topics = popover(page).getByTestId("help-term-topic");
     await expect(topics).toHaveCount(1);
