@@ -9,7 +9,8 @@ import { SOURCES } from "../slice-50/helpers";
 test("S51-04: Compare still shows nine changes; four concepts with ten entities; DAILY_WEATHER feeds Weather", async ({ page }) => {
   await signInAs(page, "Łukasz");
   await page.goto(`/w/${EXAMPLE.workspace}?tab=baselines`);
-  await page.getByRole("button", { name: "Compare…" }).click();
+  // slice 55: two baselines since the hand-over; Stage 1 sign-off's row
+  await page.getByTestId("baseline-row").filter({ hasText: "Stage 1 sign-off" }).getByRole("button", { name: "Compare…" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByTestId("text-compare-line")).toContainText("9 changes from");
   await expect(dialog).toContainText("Added (3)");

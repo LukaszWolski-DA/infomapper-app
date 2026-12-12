@@ -161,7 +161,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The project home of Learn: A Getting started." },
       { do: "Look at Canvases.", see: "One canvas, Overview: logical model." },
-      { do: "Switch project with the path's project menu.", see: "Five projects, one per help chapter: Learn: A Getting started, Learn: B Sources, Learn: C The logical model, Learn: D Mappings, Learn: G InfoCube." },
+      { do: "Switch project with the path's project menu.", see: "Six projects, one per help chapter with canvases: Learn: A Getting started, Learn: B Sources, Learn: C The logical model, Learn: D Mappings, Learn: E Requirements, Learn: G InfoCube." },
       { do: "Open Learn: D Mappings.", see: "Three canvases, one per topic: Topic: Direct copy, Topic: Transformation, Topic: Several inputs. The entity Customer stands on the overview and on Topic: Direct copy: it is the same Customer." },
     ],
     notes: [
