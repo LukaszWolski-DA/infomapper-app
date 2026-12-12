@@ -4,6 +4,7 @@
 // an item open. And the words under the button ("on the canvas …, with … selected", "on its Baselines tab", …). Read from the committed seed on the server; a key the
 // seed lacks throws (the help test reads every topic's).
 
+import { compareDialogKey } from "@/domain/baseline/names";
 import { EXAMPLE_OVERVIEW_PLACE, HELP_TOPICS, type HelpTarget, type HelpTopic } from "@/domain/help/topics";
 import seed from "./example-db.json";
 import { EXAMPLE_IDS, exampleId } from "./ids";
@@ -63,6 +64,11 @@ function target(select: HelpTarget): { query: string; words: string } {
       const t = must(seed.source_table.find((r) => r.id === c.source_table_id), `table of ${select.key}`);
       return { query: `row=${id}`, words: `the column ${t.name}.${c.name}` };
     }
+    // slice 55: a requirement, selected and its card shown (slice 47's arrival)
+    case "req": {
+      const r = must(seed.requirement.find((x) => x.id === id), `requirement ${select.key}`);
+      return { query: `req=${id}`, words: r.key };
+    }
   }
 }
 
@@ -87,6 +93,11 @@ function canvasPlace(key: string): { path: string; name: string } {
 /** A topic's place: a canvas (with its object, if it names one), the workspace home on a tab, a project's home, the catalog. */
 export function helpPlace(topic: HelpTopic): HelpPlace {
   const open = topic.open;
+  if ("home" in open && "compare" in open) {
+    const id = exampleId(open.compare);
+    const b = must(seed.baseline.find((x) => x.id === id), `baseline ${open.compare}`);
+    return { href: `/w/${WS}${HOME_TABS.baselines.query}&dialog=${compareDialogKey(id)}`, where: `on its Baselines tab, with Compare “${b.name}” open` };
+  }
   if ("home" in open) {
     const tab = HOME_TABS[open.home];
     return { href: `/w/${WS}${tab.query}`, where: tab.words };

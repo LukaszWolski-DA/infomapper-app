@@ -34,3 +34,9 @@ export const storedNote = (note: string | null | undefined): string | null => {
 /** Newest first (the list, "Compared with"): by the time taken, then by id. */
 export const newestBaselineFirst = (a: Pick<Baseline, "created_at" | "id">, b: Pick<Baseline, "created_at" | "id">): number =>
   b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id);
+
+/**
+ * The `?dialog=` key that opens a baseline's Compare on the Baselines tab (slice 55, D-S5): the help's "Open in example"
+ * on Compare with now. Slice 53's parameter and rules (`src/ui/tab-dialog-arrival.ts`), read by the tab itself.
+ */
+export const compareDialogKey = (baselineId: string): string => `compare:${baselineId}`;

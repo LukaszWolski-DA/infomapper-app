@@ -139,7 +139,7 @@ export function RequirementsSection({ target }: { target: TraceTarget }) {
   );
 
   return (
-    <Fold title="Requirements" count={direct.length + indirect.length} testId="section-requirements">
+    <Fold title="Requirements" count={direct.length + indirect.length} testId="section-requirements" help="requirements">
       {direct.length + indirect.length ? (
         <List testId="list-requirements">
           {direct.map((r) => row(r, null))}

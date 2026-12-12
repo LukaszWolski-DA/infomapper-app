@@ -21,6 +21,7 @@ import { useToast } from "@/ui/components/toast";
 import { RichTextField } from "@/ui/rich-text/rich-text-field";
 import { Actions, Field, Hint, Kind, List, Note, Section, Seg, TextArea, TextField, fieldKey, useChoice } from "./fields";
 import { ShowOnCanvas } from "./show-on-canvas";
+import { HelpTerm } from "@/ui/help-term";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { attributeLabel, columnLabel, inputsLabel } from "./model-index";
@@ -119,7 +120,7 @@ export function RequirementPanel({ requirement: r }: { requirement: Requirement 
         <Field label="ID" htmlFor="f-rqk">
           <TextField key={fieldKey(rid, "key")} version={r.version} id="f-rqk" value={r.key} mono readOnly={!p.editable} onSave={(key) => save("key", key)} testId="input-req-key" keep={{ key: fieldKey(rid, "key"), field: "ID", object: r.key }} />
         </Field>
-        <Field label="Kind" htmlFor="f-rqkind">
+        <Field label="Kind" htmlFor="f-rqkind" help="requirementKind">
           <Select key={fieldKey(rid, "kind")} id="f-rqkind" value={kind.value} disabled={!p.editable} onValueChange={(v) => kind.choose(v as Requirement["kind"])} data-testid="select-req-kind" options={REQUIREMENT_KINDS.map((k) => ({ value: k, label: KIND_NAMES[k] }))} />
         </Field>
       </div>
@@ -180,7 +181,7 @@ export function RequirementPanel({ requirement: r }: { requirement: Requirement 
           <TextField key={fieldKey(rid, "ref")} version={r.version} id="f-rqr" value={r.external_ref ?? ""} readOnly={!p.editable} placeholder="e.g. JIRA-481" onSave={(ref) => save("external_ref", ref || null)} testId="input-req-ref" />
         </Field>
       </div>
-      <Field label="Part of" htmlFor="f-rqp">
+      <Field label="Part of" htmlFor="f-rqp" help="partOf">
         <Select
           key={fieldKey(rid, "parent")}
           id="f-rqp"
@@ -206,7 +207,13 @@ export function RequirementPanel({ requirement: r }: { requirement: Requirement 
         </p>
       )}
 
-      <Section>Coverage</Section>
+      {/* slice 55 (D-T7): a Section has no help of its own; the "?" stands beside the heading's text */}
+      <Section>
+        <span className="flex items-center gap-0.5">
+          Coverage
+          <HelpTerm term="coverage" label="Coverage" />
+        </span>
+      </Section>
       {/* slice 4b-1 (PRD items 10–11): coverage counts items, entities and attributes; the tooltip names the parts */}
       <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-im-ink-2" data-testid="grid-req-coverage">
         <span>In scope</span>

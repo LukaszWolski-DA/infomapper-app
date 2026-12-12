@@ -382,3 +382,81 @@ links in step 3, with the topics they name. **Found in passing, older than this 
 «Open Learn: D Mappings. → Three canvases, one per topic: Topic: Direct copy, Topic: Transformation, Topic: Several
 inputs.»; Learn: D has had eight canvases since slice 52. Not changed here (the additions did not cause it); proposed for
 step 3.
+
+## 12. Step 2 accepted; step 3 (12 December 2026): the topics, the places, the "?", the portfolio
+
+Step 2 accepted by Claude for Łukasz. Łukasz's answers, quoted: «Yes, fix "Projects and canvases", walk 4: Learn: D Mappings
+has eight canvases, not three. Then sweep the whole help (all active topics, chapters A to E, G and I) for any other count or
+list of names that the example no longer matches (projects, canvases, baselines, requirements, mappings, topics), and fix
+each; list every change with its old and new text.» «The Compare place: approved as you propose, a second small reader in
+the Baselines tab with the same `?dialog=` name and rules (read once while in the address, dropped on close), e.g.
+`?tab=baselines&dialog=compare:{baselineId}`. Record it as a D-T proposal for the closing.»
+
+**D-T6 as built (for the closing):** the Baselines tab reads `?dialog=compare:{baselineId}` once when it mounts, with slice
+53's `dialogArrival` and `withoutDialog` (`src/ui/tab-dialog-arrival.ts`): the key is offered only for a baseline the tab
+lists, the parameter leaves the address at once (`?tab=baselines` stays), a frame later that baseline's Compare opens with
+Now; an id the tab does not list opens nothing; a reload does not open it again. The key is `compareDialogKey`
+(`src/domain/baseline/names.ts`), shared by the tab and the help's places. `HelpOpen` gains `{ home: "baselines", compare:
+"{seed key}" }`, its words «on its Baselines tab, with Compare “{name}” open». **D-T5 as built:** `HelpTarget`'s `req`
+(`?req=`), its words the requirement's key («with BR-4 selected»).
+
+**The topics** (`src/domain/help/topics.ts`): E1 to E6 after chapter D, I1 and I2 after the module Baselines; the accepted
+texts with these changes (each with its reason; §2's rows unless said):
+
+| Topic | Change | Reason |
+| --- | --- | --- |
+| E1 how 1 | «`New requirement` at the foot of the tab (for those who edit the model; …)» | §2 row 4, D-S2 |
+| E1 how 2 | «an `ID` (it starts as REQ-{n}; type your own, e.g. BR-4)» | §2 row 4 |
+| E1 walk 6 | «Eight, by kind: `Business need` 2, `Data requirement` 3, `Business rule` 1, `Data quality rule` 1, `Non-functional` 1.» | row 6 |
+| E1 rules, the kind | «… the text is kept and comes back with the kind; a new data quality rule starts at `Warn`» | row 7 |
+| E2 short | «with Part of» without the label mark | the lead is plain text (the help test) |
+| E2 walk 5 | «Open BR-2 from the Requirements tab.» | BR-2 has no card on that canvas |
+| E2 rules, cycle | «Not offered in `Part of`; sent anyway: «BR-7 is already part of BR-6, so BR-6 cannot be part of it.»» | row 10 |
+| E2 mistakes | «its card says «nothing traced yet»» | row 12 |
+| E3 how 1–3 | `Link to requirements…`, «type to filter, tick, `Link`», and D-S2's note on each | rows 13, 14 |
+| E3 walk 4 | «BR-4 «via mapping»: … BR-2, linked to attributes, does not reach the table.» | row 16, F3 |
+| E4 how 1 | «`Coverage`: `In scope` «{m} of {n} covered» …» | row 17 |
+| E4 walk 4–5 | BR-8 under `Mapped, not approved yet` 1; «the bar is all orange: mapped, covering nothing» | row 18, F7 |
+| E4 rules, no items | «the card says «nothing traced yet», the panel «0 of 0 covered»» | row 19 |
+| E5 how 1–2 | the row's card icon (`Place {key}'s card`: its title) and D-S2's note | row 20 |
+| E5 how 4 | «show with `All` (Everything) and hide with `Maps` and `Rels`, in the canvas toolbar» | row 21 |
+| E5 walk 5 | «Look at Rental's header. → The requirements' diamond with 3: BR-1, BR-2 (through an attribute) and BR-4 (through a mapping); its tooltip names them.» | row 23, F4 |
+| E6 short, problem, how 3 | without «the star» and «up to the facts»; how 3 says what a requirement on a fact lights and that one on the logical model does not reach the star | D-S1, F1 |
+| E6 how 2 | «Turn on `Focus` in the canvas toolbar. (A card's or a row's right-click menu has «Focus on this»; a requirement card's has not.)» | row 24 |
+| E6 how 5 | «Press `Focus` again to see everything.» | the toolbar's button (`Turn Focus off` is the menus' item) |
+| E6 walk 2–3, 5 | row 25's text; walk 3 «Faded: … Focus does not follow the feeds up to the star. …»; walk 5 «Everything is drawn again.» | rows 25, 26, D-S1 |
+| E6 rules 3 | «Selecting a requirement: colours its scope (covered blue, gap orange), with or without Focus» | Other differences |
+| I1 walk 2–3 | both rows by Alex Modeller; the counts and «not attributes» | rows 29, 30, F11 |
+| I1 good to know | «… projects, canvases and frames … Not: labels, notes, imports and changes to resolve, change events, people and access.» | row 28 |
+| I2 how 5 | «`Make a document` («Changes since …»), not for a reader» | row 32 |
+| I2 walk 1–5 | the dialog over the tab; «Nine changes from Stage 1 sign-off to now»; `Kind` `Mapping` «…; 3 shown by the filter.»; the same nine to the hand-over; «No changes from “Hand-over to developers” ({time}) to now.» | rows 33, 34; the time is the browser's format (§10) |
+| Related topics | by id: `m_foureyes`, `d_statuses`, `b_states`, `d_typecheck`, `c_informative`, `d_sentback`, `b_changes`, `m_baselines`; «Focus and the layers» and «Documents from a baseline» stay `soon` | Other differences |
+
+**`HELP_SOON`:** E and I out; F «Help 4b», H «Help 4c», J, K and L «Help 5»: 32 still to come, the first chapter F's
+«Frames». **Links:** Baselines' «Compare with now» → `i_create` and `i_compare`; A calculated attribute's «Coverage and its
+reasons» → `e_coverage`.
+
+**The places:** E1, E2, E4, E5, E6 their canvases with their requirement selected (`?req=`), E3 Topic: Linking with
+Rental.price; I1 the Baselines tab; I2 Stage 1 sign-off's Compare. **One shared place:** Creating a baseline opens the
+Baselines tab (the PRD, D-R3), which the module Baselines has opened since Help 1; the test «no two topics share a place»
+(fix/help-1-content) names it as its one exception. Options for Łukasz: keep it (proposed), or give one of the two another
+place.
+
+**The "?":** `requirementKind`, `partOf`, `coverage` (a `HelpTerm` inside the `Section`, beside «Coverage»), `requirements`
+(the element panels' `Fold`). **The portfolio** (`portfolio.ts`): «Help, chapters A to E, G and I, with a live example»;
+«Help for the canvas, documents, InfoCatalog, people and Data Vault (chapters F, H, J, K and L)», Designed; `asOf` stays «12
+December 2026» (today; set again at the merge if the day differs).
+
+**The sweep of the active topics** (chapters A to E, G and I and the other modules): every count and list of names checked
+against the built example. Changed:
+
+| Topic | Before | After |
+| --- | --- | --- |
+| Projects and canvases (A), walk 4 | «Three canvases, one per topic: Topic: Direct copy, Topic: Transformation, Topic: Several inputs. …» | «Eight canvases, one per topic: Topic: Direct copy, Topic: Transformation, Topic: Combined mapping, Topic: Several inputs, Topic: Statuses, Topic: Type check, Topic: Sent back to review, Topic: Mapping notes. …» |
+
+(With step 2's five: Organizations and workspaces walk 3, Projects and canvases walk 3, Baselines walk 1 and 2, InfoCatalog
+walk 4, §11.) Checked and still true: Getting around's ten entities and four systems with their tables; Source systems and
+tables' tables per system and BOOKING's «4 tables, 29 columns, 27 mapped, 1 missing from source», `Changes to resolve` (2),
+`Imports` (2); DAILY_WEATHER's 6 and 1 mappings; Statuses' «Mappings 60, drafts 2»; Four-eyes' «Four mappings wait for Sam,
+and two of Alex's drafts»; The type check's «Type problems 2»; InfoCube's «fifteen canvases» and «Five facts, five
+dimensions»; InfoDocumenter's `Documentation (1)` and eight sections; People (2); the project home of Learn: A's one canvas.

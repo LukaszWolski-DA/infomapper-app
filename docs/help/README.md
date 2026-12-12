@@ -23,8 +23,9 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     everything; the help test fails a mark that is not closed, empty or inside another. Every walk-through is clicked
     through in the example before it is accepted: the app wins.
   - `HELP_SOON`: the topics still to come, by chapter, each chapter with its help slice. The page shows them greyed,
-    not clickable, with "Help 4" or "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b, slice 51:
-    chapter C's 11; Help 2c, slice 52: chapter D's 5; Help 3, slice 53: chapter G's 11).
+    not clickable, with "Help 4b", "Help 4c" or "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b,
+    slice 51: chapter C's 11; Help 2c, slice 52: chapter D's 5; Help 3, slice 53: chapter G's 11; Help 4a, slice 55:
+    chapter E's 6 and I's 2).
 - **The "?"** is one registry, `src/domain/help/terms.ts`: `HELP_TERMS` (a "?" next to a panel's label) and
   `HELP_MODULES` (next to a module's or a feature's heading, a check box or a tab), joined in `HELP_LABELS`. Each key has
   its label as the app shows it (`prefix` when only its start is fixed: "Role of …", "Baselines (…)"), the topics its
@@ -153,8 +154,9 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
   every key is drawn; every topic a key names exists; this file lists every topic still to come.
-- `tests/help-topics.test.ts`: the 57 topics with their sections by kind, their marks, their related topics, the
-  chapters, the 40 still to come with their help slice; every topic's place built from the seed, no two the same, its
+- `tests/help-topics.test.ts`: the 65 topics with their sections by kind, their marks, their related topics, the
+  chapters, the 32 still to come with their help slice; every topic's place built from the seed, no two the same (one
+  named exception since slice 55: Creating a baseline opens the Baselines tab, as the module Baselines does), its
   words, its object on its canvas.
 - `tests/help-labels-in-topics.test.ts`: every `label` a topic names is in `src/` (an allow-list for labels built at
   run time).
@@ -169,7 +171,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (57: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11)
+## The active topics (65: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -230,21 +232,20 @@ and its topics too, or put the label back.
 | G. InfoCube | Factless fact | term | `g_factless` |
 | G. InfoCube | Aggregate fact | term | `g_aggregate` |
 | G. InfoCube | The bus matrix | guide | `g_busmatrix` |
+| E. Requirements | Kinds of requirements | term | `e_kinds` |
+| E. Requirements | Breaking a need down | term | `e_breakdown` |
+| E. Requirements | Linking to elements | term | `e_linking` |
+| E. Requirements | Coverage and its reasons | term | `e_coverage` |
+| E. Requirements | Requirement cards and traces | term | `e_cards` |
+| E. Requirements | Focus on a requirement | term | `e_focus` |
+| I. Baselines | Creating a baseline | guide | `i_create` |
+| I. Baselines | Compare with now | guide | `i_compare` |
 
 ## The help backlog
 
-### The topics still to come (40)
+### The topics still to come (32)
 
-### E. Requirements (Help 4, 6)
-
-- Kinds of requirements
-- Breaking a need down
-- Linking to elements
-- Coverage and its reasons
-- Requirement cards and traces
-- Focus on a requirement
-
-### F. The canvas and the working layer (Help 4, 9)
+### F. The canvas and the working layer (Help 4b, 9)
 
 - Frames
 - Notes
@@ -256,7 +257,7 @@ and its topics too, or put the label back.
 - IE and UML notation
 - The page outline and a canvas in a new window
 
-### H. InfoDocumenter (Help 4, 7)
+### H. InfoDocumenter (Help 4c, 7)
 
 - Documents and presets
 - Sections
@@ -265,11 +266,6 @@ and its topics too, or put the label back.
 - Print and PDF
 - Markdown export
 - Documents from a baseline
-
-### I. Baselines (Help 4, 2)
-
-- Creating a baseline
-- Compare with now
 
 ### J. InfoCatalog (Help 5, 8)
 
@@ -298,6 +294,14 @@ and its topics too, or put the label back.
 
 ### Notes for later help slices
 
+- **Done in Help 4a (slice 55):** chapter E's six terms (Kinds of requirements, Breaking a need down, Linking to elements,
+  Coverage and its reasons, Requirement cards and traces, Focus on a requirement), each on a canvas of its own in Learn: E
+  Requirements (three in two rows: a requirement card's trace is a line too), and chapter I's two guides: Creating a
+  baseline opens the Baselines tab (the module Baselines' place too, the one shared place), Compare with now opens Stage 1
+  sign-off's Compare by `?tab=baselines&dialog=compare:{baselineId}` (slice 53's `?dialog=` rules, read by the Baselines
+  tab). The example's requirements BR-4 to BR-8 and the baseline Hand-over to developers. The "?" of a requirement's
+  `Kind`, `Part of` and `Coverage` (a `HelpTerm` inside the `Section`) and of an element's `Requirements` section. A
+  requirement is a place's object (`?req=`). Focus on a requirement about the logical model does not reach the star.
 - **Done in Help 3 (slice 53):** chapter G's 11 topics in D-G1's order (InfoCube, Create a dimension, Dimensional mappings
   and "fed", Lookups, Fact type and grain, Measures, A calculated measure, History, Role-playing dimensions, Unknown
   member, Outriggers, Junk dimension, the three other fact types, Aggregate fact, The bus matrix), each term on a canvas

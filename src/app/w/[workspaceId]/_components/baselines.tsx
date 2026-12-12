@@ -6,6 +6,8 @@
 // comparison runs on the server; the filter and the kind narrow it here. Baselines are outside undo: no Undo in a toast.
 // Slice 36 (F1): the modules' parts come as `extensions` from the composition root (`src/compose/baselines-ui.ts`):
 // InfoDocumenter's "New document from it" in each row, "Make a document" in Compare, the delete dialog's documents' line.
+// Slice 55 (D-S5, D-R3): `?dialog=compare:{baselineId}` opens that baseline's Compare with Now when the tab opens, by slice
+// 53's rules (read once while it is in the address, then dropped from it; an id the tab does not list opens nothing).
 
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useRouter } from "next/navigation";
@@ -14,10 +16,11 @@ import { compareBaselineAction, createBaselineAction, deleteBaselineAction, rena
 import { useAction } from "@/app/_components/use-action";
 import { useToast } from "@/ui/components/toast";
 import { CHANGE_KINDS, filterChanges, ITEM_KINDS, type ItemKind } from "@/domain/baseline/compare";
-import { BASELINE_NAME_MAX, BASELINE_NOTE_MAX, BASELINE_GONE_MESSAGE, NAME_REQUIRED_MESSAGE } from "@/domain/baseline/names";
+import { BASELINE_NAME_MAX, BASELINE_NOTE_MAX, BASELINE_GONE_MESSAGE, compareDialogKey, NAME_REQUIRED_MESSAGE } from "@/domain/baseline/names";
 import { COMPARE_WORDS, whatChanged } from "@/domain/baseline/words";
 import { NO_BASELINE_EXTENSIONS, type BaselineExtensions } from "@/compose/baselines-ui";
 import { cn } from "@/ui/lib/utils";
+import { dialogArrival, withoutDialog } from "@/ui/tab-dialog-arrival";
 import { FIELD_LABEL } from "@/ui/components/field";
 import { Select } from "@/ui/components/select";
 import { inputVariants, textareaVariants } from "@/ui/components/input";
@@ -115,6 +118,23 @@ export function BaselinesTab({
   const [renaming, setRenaming] = useState<BaselineItem | null>(null);
   const [deleting, setDeleting] = useState<BaselineItem | null>(null);
   const [comparing, setComparing] = useState<BaselineItem | null>(null);
+  // slice 55 (D-S5): the help's "Open in example" on Compare with now; read once (React's development mode runs the effect
+  // twice, and the first run takes the parameter away), acted on a frame later, as the bus matrix's arrival
+  const compareArrived = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (compareArrived.current === undefined) {
+      compareArrived.current = dialogArrival(window.location.search, baselines.map((b) => compareDialogKey(b.id)));
+      const rest = withoutDialog(window.location.href);
+      if (rest !== null) window.history.replaceState(window.history.state, "", rest);
+    }
+    const key = compareArrived.current;
+    const b = key ? baselines.find((x) => compareDialogKey(x.id) === key) : undefined;
+    if (!b) return;
+    const frame = requestAnimationFrame(() => setComparing(b));
+    return () => cancelAnimationFrame(frame);
+    // once per page: the address is read when the tab mounts
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <div data-testid="tab-body-baselines">
       <p className="mt-3.5 text-im-ink-2" data-testid="text-baselines-intro">

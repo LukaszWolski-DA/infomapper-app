@@ -31,6 +31,8 @@ const BUILT: readonly { shown: RegExp; source: string; where: string }[] = [
   // slice 52 (D-T5): the mapping panel's other sources of the attribute, and the drop choice's "add to" with the inputs
   { shown: /^Other sources for \w+$/, source: "`Other sources for ${attribute.name}`", where: "src/app/_panels/mapping-panel.tsx" },
   { shown: /^Add to mapping (\{inputs\}|…)$/, source: "`Add to mapping ${inputsLabel(", where: "src/app/_panels/map-column.tsx" },
+  // slice 55: a requirement row's card icon in an element's panel, its name with the requirement's key
+  { shown: /^Place \{key\}'s card$/, source: "`Place ${r.key}'s card`", where: "src/app/_panels/requirements-section.tsx" },
 ];
 
 function sourceText(): string {

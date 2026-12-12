@@ -13,8 +13,8 @@ test("S53-01: chapter G's eleven topics in D-G1's order, each with its kind's se
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(57);
-  await expect(page.getByTestId("help-soon")).toHaveCount(40);
+  await expect(page.getByTestId("help-topic")).toHaveCount(65); // slice 55: + chapters E and I
+  await expect(page.getByTestId("help-soon")).toHaveCount(32);
   await expect(page.getByTestId("help-soon").first()).toContainText("Help 4");
   const chapterG = HELP_TOPICS.filter((t) => t.chapter === "G").map((t) => t.title);
   expect(chapterG).toEqual([
