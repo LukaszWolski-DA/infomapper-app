@@ -1377,7 +1377,7 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   write never lands in the next test's data. A page that does not answer is asked for the wait's time left only, then
   skipped with a warning and the annotation "page not answering: save check skipped after {n} s"; the fixture records
   the pages' crashes, page errors and console errors (`page-events`, attached to a failed test) and, in the pause trap
-  (`e2e/pause-trap.ts`: InfoCatalog's folders `slice-39` to `slice-45` and the self-check by default, every test with
+  (`e2e/pause-trap.ts`: InfoCatalog's folders `slice-39` to `slice-45`, the help's `slice-48` and the self-check by default, every test with
   `E2E_PAUSE_TRAP=all`, none under `MEASURE=1`), with the Debugger enabled on each page from its start, pauses a skipped
   page for its stack (`page-stack`) or annotates "no pause: script not running" (fix/e2e-s41-05-popup,
   fix/e2e-freeze-stack; `docs/known-limitations.md`, "Rare page freeze in CI"). One file per acceptance criterion, named after its id (`S0-04.spec.ts`, `S1A-07.spec.ts`). Slice 1a's

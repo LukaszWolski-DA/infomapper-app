@@ -2,11 +2,12 @@ import path from "node:path";
 
 // Which tests the pause trap watches (fix/e2e-freeze-stack, e2e/settle.ts): both page freezes in CI came in InfoCatalog's
 // specs (S41-05 in run 47695684224, S41-01 in run 47707442713), so by default the Debugger is enabled only there and in
-// the trap's own self-check. E2E_PAUSE_TRAP=all turns it on for every test; MEASURE (any value) turns it off, so no timing
+// the trap's own self-check; since chore/pause-trap-slice-48 also the help's (slice-48: S48-03-figures' example window
+// waited 60 s for its help twice in local runs, its trace lost). E2E_PAUSE_TRAP=all turns it on for every test; MEASURE (any value) turns it off, so no timing
 // runs with the Debugger on.
 
-/** The spec folders the trap watches by default: InfoCatalog's (slices 39 to 45). */
-export const TRAP_FOLDERS = ["slice-39", "slice-40", "slice-41", "slice-42", "slice-43", "slice-44", "slice-45"] as const;
+/** The spec folders the trap watches by default: the help's (slice 48) and InfoCatalog's (slices 39 to 45). */
+export const TRAP_FOLDERS = ["slice-48", "slice-39", "slice-40", "slice-41", "slice-42", "slice-43", "slice-44", "slice-45"] as const;
 /** Single files the trap watches by default, relative to `e2e/`. */
 export const TRAP_FILES = ["fixes/settle-page-not-answering.spec.ts"] as const;
 

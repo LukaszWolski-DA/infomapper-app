@@ -10,6 +10,8 @@ describe("pauseTrapOn", () => {
     expect(pauseTrapOn("/repo/e2e/slice-41/S41-05.spec.ts", none)).toBe(true);
     expect(pauseTrapOn("/repo/e2e/slice-45/S45-01.spec.ts", none)).toBe(true);
     expect(pauseTrapOn("/repo/e2e/fixes/settle-page-not-answering.spec.ts", none)).toBe(true);
+    // chore/pause-trap-slice-48: the help's specs too (S48-03-figures' example window)
+    expect(pauseTrapOn("/repo/e2e/slice-48/S48-03-figures.spec.ts", none)).toBe(true);
   });
   it("leaves the other folders and fixes alone by default", () => {
     expect(pauseTrapOn("/repo/e2e/slice-38/S38-01.spec.ts", none)).toBe(false);
