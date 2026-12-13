@@ -427,3 +427,68 @@ F13 (the 50-figure limit):
 - Apply all of this on the slice branch as the first commit of step 3, not now.
 
 D-S1 (F1): fixed before step 3 on its own branch `fix/documentation-row-settings` from `dev`, merged into `dev`, then `dev` merged into this branch.
+
+## 13. Step 3 (13 December 2026): the topics, the places, the "?", the portfolio
+
+**First commit** (`c6d4be7`, §12): the example's dictionary's Diagrams hold Learn: A's canvases (one figure, *Overview:
+logical model*); `docs/known-limitations.md` («New document does not build past 50 canvases») and `docs/ideas.md` (the line
+as quoted). H1's and H3's notes on the limit could not go into that commit: the topics did not exist yet; they came with
+the topics' commit.
+
+**What changed:**
+
+- `src/domain/help/topics.ts`: chapter H's seven guides after the module topic (H1–H6), the seventh after Compare with
+  now with `also: "I"` (D-T4); `HelpOpen`'s `{ document, view, section? }` (D-T3); chapter H out of `HELP_SOON`; the five
+  related topics that waited for chapter H are links (InfoDocumenter → Documents and presets; Creating a baseline and
+  Compare with now → Documents from a baseline and changes since it; IE and UML notation and The page outline → Figures).
+- `src/data/example/places.ts`: a document's pages (`/view`), its editor, its editor with `?section={type}`; the words
+  «on the pages of “{name}”», «in the editor of “{name}”[, with {section} selected]».
+- `src/modules/infodocumenter/ui/section-arrival.ts` (pure, with its test) and the editor: `?section=` read once, taken
+  out of the address (`history.replaceState`), the section selected a frame later and the preview scrolled to it once its
+  pages are shown (slice 53's and 55's arrival rule, so a reload or Back does not select it again).
+- `src/app/_components/help-page.tsx`: a chapter lists its topics and those with `also` naming it.
+- The "?" (D-T5): `modelState` (a `HelpTerm` beside the `Model state` heading, `editor.tsx`), `mappingsIncluded` (`Field`'s
+  `help`, `editor.tsx`), `docLanguage` (`Field`'s `help`, `style-panel.tsx`, the label read from `STYLE_TEXTS.language`
+  so the help test can follow it); InfoDocumenter's `Field` gained `help`. The help test's rule «each key led by a term
+  topic» now lets these three be led by a guide (chapter H has no terms, D-V1).
+- `src/domain/portfolio/portfolio.ts`: «Help, chapters A to I, with a live example»; «Help for InfoCatalog, people and
+  Data Vault (chapters J, K and L)»; `asOf` stays «13 December 2026» (today; set again on the merge day if it differs).
+- `docs/help/README.md`: 81 active, 16 still to come, chapter H's rows, the shared places.
+- Tests: `tests/help-topics.test.ts` (81: 19 guides, 56 terms, 6 modules; chapters H and I listed; places, the two shared
+  ones, 79 distinct; the soon list J, K, L; the app's words), `tests/help.test.ts` (three keys); specs S48-01 (the
+  editor's keys counted as S57-03's), S48-03, S50-01 to S53-01, S55-01, S56-01 (82 buttons, 16 still to come, the first
+  «The catalog entry», «Help 5»), S54-02, S55-04, S56-04 (the portfolio); `e2e/slice-57` S57-01 to S57-05.
+
+**The texts, as changed from the accepted ones** (`help-4c-topics.md`; the reason is §2's row, a decision, or the
+click-through):
+
+| Topic | Accepted | As built | Why |
+| --- | --- | --- | --- |
+| All seven | «Rules the app applies» and «Common mistakes» | «Good to know» notes, each rule's `when` as the note's title | D-T7: a guide has no rules table (`tests/help-topics.test.ts`); the page shows a guide's notes as «Good to know» |
+| All seven | how-steps a reader cannot do | «(for those who edit the model; the example's readers see the result only)» | D-S7 |
+| H1 how 1 | `New document`: pick a preset and a `Document name` | New document's own sentence «Start from a preset; everything can be changed afterwards. A new document is private until you share it.»; the document takes the preset's name, changed in the editor's bar | the dialog has no name field (`tab-actions.tsx`) |
+| H1 how 2–3 | `Options` → `Document`; «Private» / «Shared with the workspace» | `Document` («Model state, scope, style, cover»), `Scope` (`Projects`, `Concepts`, `Model levels`, `Mappings included`); `Private` or `Shared with the workspace` | the app's labels |
+| H1 walk 2 | the order and «[CC: the row's words]» | Dictionary, Sign-off package, Specification, each with its reader, model state, sections, language and paper; the sign-off package in Polski | §2 row 3 (by name); F1 fixed on `dev` |
+| H1 walk 3–4 | the spec's `Scope`; the Drafts marked | «`Model state` «Live model (changes as people work)»; under `Scope`, `Mappings included` `All` …»; «Read the pages at «Source-to-target mapping».» → «STATION_STATUS.LAT and LON into Station.geo_point, «Draft», with their type check.» | §2 rows 4–5 |
+| H1 notes | – | «More than 50 canvases.» with §12's sentence word for word | §12 |
+| H1 related | InfoDocumenter · Sections · Documents from a baseline… | the three as links | – |
+| H2 walk 1–3 | the place; the preset's order | «The specification's editor, with Source-to-target mapping selected.»; `Grouping` `By target entity` and the eight `Columns`; «Conventions and notation, Diagrams, Source-to-target mapping, Source tables, Dimensional model (InfoCube's), Data quality rules.» | §2 rows 6–7, D-S6 |
+| H2 rules | «A 51st is refused» | «Up to 50.» «A document holds at most 50 sections.» | §2 row 9 |
+| H2 related | Model checks | Show on canvas and model checks (`a_show`) | its id |
+| H3 how 2–4 | Size with «Landscape, turned» | `Rows`' four, the four line kinds; `Size`'s six; `Orientation`'s three | §2 row 11 |
+| H3 walk 2 | Topic: Direct copy [CC] | Topic: Statuses | D-S3 |
+| H3 walk 4 | «Open the dictionary's Diagrams» → the same canvases | «Go back to `Documentation`, open Data dictionary for the business and select Diagrams.» → «Overview: logical model with «Keys only» and no mapping lines» | §12: the dictionary holds Learn: A's one canvas |
+| H3 rules | «Split into parts or warned [CC]»; «A canvas is deleted [CC]» | the editor's line «… smaller than {n} pt: try one figure per frame, A3 paper, or the page outline on the canvas»; «(canvas no longer exists)» or «(frame no longer exists)»; «{c}: label canvases are not drawn from a baseline.» | §2 rows 12–14 |
+| H3 notes | – | «More than 50 canvases.» in one sentence, after «A whole overview canvas on one A4.» | §12 (a guide has no «Common mistakes»: it stands among the notes) |
+| H4 how 1 | «Language of the document»: English, Polski, Deutsch | with its hint «Headings and labels only. Names and definitions come from the model as written.» | §2 row 18 |
+| H4 walk 2–4 | «Spis treści», «Słownik danych», «Zmiany od …» [CC]; Customer; «Open the dictionary» | «Spis treści», «Wprowadzenie», «Słownik danych», «Zmiany od “Stage 1 sign-off”»; «Read Customer in «Słownik danych».» → its definition and the introduction as written; «Go back to `Documentation` and open …» | §2 rows 16–17; the pages have «← Documentation» |
+| H4 related | Metadata conventions | `c_conventions` | its id |
+| H5 short | `Print / PDF` prints … | the same without marks | the lead is plain text (the help test) |
+| H5 how 2–3 | the watermark [CC] | `Print / PDF` lays out the real pages first; a document's own pages have `Print`; the «“Draft” mark» as §2 row 19 | §2 rows 19, 23; F7 |
+| H5 walk 2–3 | «DRAFT · live model»; «Press `Print / PDF`» | «… and its «“Draft” mark» is ticked»; «Press `Print`.» (the pages' button) | D-S2; the place is the pages, whose button is `Print` (`paged-view.tsx`) |
+| H5 mistake | Printing from `Quick preview` [CC] | «Printing the live model as the agreed version.» «Print from a baseline.»; «The pages.» says `Print / PDF` lays out real pages from any mode | §2 row 23 |
+| H6 walk 2–3 | the front matter names Stage 1 sign-off; Mermaid blocks, one per figure | ⟦source: "baseline"⟧ and ⟦baseline: "Stage 1 sign-off"⟧; «One Mermaid block for its one figure, Overview: logical model.» | §2 row 25; §12 |
+| H6 rules | Mermaid 9.4, 10.9, 12.3 | 9.4.3, 10.9.5 and 12.3.0 | §2 row 27 |
+| H7 short | «Changes since a baseline» in guillemets | without marks | the lead is plain text |
+| H7 walk 1–4 | the sign-off package; the cover [CC]; «Changes since Stage 1 sign-off» [CC]; `New document from it` | its editor with Changes since a baseline selected; «Stan modelu: Baseline „Hand-over to developers” z dnia 2026-12-09 13:00»; «Zmiany od “Stage 1 sign-off”» → «Dodane (3)» and «Zmienione (6)»; the Baselines tab: «`New document from it` is for those who edit the model …» | D-S6; §2 rows 28–29 (the groups corrected in step 2); D-S7 |
+| H7 rules | «Nothing to compare with yet.» | also «The baseline this section compared with no longer exists.» | §2 row 31 |

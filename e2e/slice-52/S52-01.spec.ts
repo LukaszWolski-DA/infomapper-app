@@ -15,7 +15,7 @@ test("S52-01: chapter D's five topics, each with a term's sections, the app's wo
   await expect(help(page)).toBeVisible();
   await expect(page.getByTestId("help-topic")).toHaveCount(82); // slice 55: + chapters E and I; slice 57: + chapter H, its seventh listed in I too
   await expect(page.getByTestId("help-soon")).toHaveCount(16);
-  await expect(page.getByTestId("help-soon").first()).toContainText("Help 4");
+  await expect(page.getByTestId("help-soon").first()).toContainText("Help 5"); // slice 57: chapter J's first
   const chapterD = HELP_TOPICS.filter((t) => t.chapter === "D").map((t) => t.title);
   expect(chapterD).toEqual(["Direct copy", "Transformation", "A combined mapping at the logical level", "Several inputs", "Statuses", "The type check", "An approved mapping sent back to review", "Notes on a mapping", "Four-eyes approval"]);
   // a title is followed by its mark (Several inputs: "InfoCube")

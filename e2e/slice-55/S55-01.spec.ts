@@ -23,7 +23,9 @@ test("S55-01: chapters E and I in their order, each with its kind's sections, th
   const titles = (c: string) => HELP_TOPICS.filter((t) => t.chapter === c).map((t) => t.title);
   expect(titles("E")).toEqual(["Kinds of requirements", "Breaking a need down", "Linking to elements", "Coverage and its reasons", "Requirement cards and traces", "Focus on a requirement"]);
   expect(titles("I")).toEqual(["Baselines", "Creating a baseline", "Compare with now"]);
-  for (const c of ["E", "I"]) await expect(page.locator(`[data-testid=help-chapter][data-chapter=${c}] [data-testid=help-topic]`)).toHaveText(titles(c).map((t) => new RegExp(`^${re(t)}`)));
+  // slice 57 (D-V4): chapter I also lists chapter H's Documents from a baseline and changes since it, last
+  const listed = (c: string) => [...titles(c), ...(c === "I" ? ["Documents from a baseline and changes since it"] : [])];
+  for (const c of ["E", "I"]) await expect(page.locator(`[data-testid=help-chapter][data-chapter=${c}] [data-testid=help-topic]`)).toHaveText(listed(c).map((t) => new RegExp(`^${re(t)}`)));
 
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();
   for (const id of [...E_TOPICS, ...I_TOPICS]) {
