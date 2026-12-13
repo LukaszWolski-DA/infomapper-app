@@ -8,13 +8,16 @@
 // which the editor's CSS reads) and its margin.
 
 import type { ReactNode } from "react";
+import type { HelpTermKey } from "@/domain/help/terms";
 import { Field as UiField, type FieldIds } from "@/ui/components/field";
+import { HelpTerm } from "@/ui/help-term";
 
 export type { FieldIds };
 
-export function Field({ label, hint, children, testId }: { label?: string; hint?: string; testId?: string; children: ReactNode | ((ids: FieldIds) => ReactNode) }) {
+/** Slice 57 (D-T5): `help`, the help's "?" after the label, as InfoMapper's own `Field` draws it. */
+export function Field({ label, hint, children, testId, help }: { label?: string; hint?: string; testId?: string; help?: HelpTermKey; children: ReactNode | ((ids: FieldIds) => ReactNode) }) {
   return (
-    <UiField label={label} hint={hint} testId={testId} className="de-wrap mt-3">
+    <UiField label={label} hint={hint} testId={testId} className="de-wrap mt-3" aside={help && label ? <HelpTerm term={help} label={label} /> : undefined}>
       {children}
     </UiField>
   );

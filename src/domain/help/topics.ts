@@ -5,7 +5,8 @@
 // Help 2c; `docs/prd/help-2c-topics.md`, the changes in `slice-52-acceptance.md`), chapter G's 11 (slice 53, Help 3;
 // `docs/prd/help-3-topics.md`, the changes in `slice-53-acceptance.md`), chapter E's 6 and I's 2 (slice 55, Help 4a;
 // `docs/prd/help-4a-topics.md`, the changes in `slice-55-acceptance.md`), chapter F's 9 (slice 56, Help 4b;
-// `docs/prd/help-4b-topics.md`, the changes in `slice-56-acceptance.md`), and the 23 topics still to
+// `docs/prd/help-4b-topics.md`, the changes in `slice-56-acceptance.md`), chapter H's 7 (slice 57, Help 4c;
+// `docs/prd/help-4c-topics.md`, the changes in `slice-57-acceptance.md`), and the 16 topics still to
 // come with the help slice that brings them. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
 // escaped, as every text of the app. Pure.
 //
@@ -75,6 +76,8 @@ export interface HelpTopic {
   title: string;
   /** An InfoCube topic: its mark in the navigation and the popover. */
   cube?: true;
+  /** Slice 57 (D-V4, D-T4): a second chapter that lists the topic too (counted once; its kicker names `chapter`). */
+  also?: HelpChapter;
   /** The lead: one or two sentences, plain text without marks (also the "?" popover's text). */
   short: string;
   /** "Why it matters" (a guide), "The problem" (a term), "What it is for" (a module). */
@@ -108,7 +111,10 @@ export type HelpOpen =
   // slice 55 (D-S5): a baseline's Compare opened on the Baselines tab (`?dialog=compare:{id}`), by the baseline's seed key
   | { readonly home: "baselines"; readonly compare: string }
   | { readonly project: string }
-  | { readonly catalog: { readonly kind: "entity"; readonly key: string } };
+  | { readonly catalog: { readonly kind: "entity"; readonly key: string } }
+  // slice 57 (D-S6, D-T3): a document of the example by its seed key, its pages (`/view`) or its editor, the editor with a
+  // section selected by its type (`?section=`); the section's name as the editor shows it, for the words under the button
+  | { readonly document: string; readonly view: "pages" | "editor"; readonly section?: { readonly type: string; readonly name: string } };
 
 export const HELP_TOPICS: readonly HelpTopic[] = [
   // ---- A. Getting started ----
@@ -2191,7 +2197,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "c_rels", why: "the cardinality it draws" },
       { topic: "c_roles", why: "the names on a relationship's ends" },
-      { soon: "Figures", why: "a document's own notation (chapter H)" },
+      { topic: "h_figures", why: "a document's own notation" },
     ],
     open: { canvas: "notation", select: { t: "rel", key: "relationship:cust-rental" } },
   },
@@ -2226,7 +2232,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { title: "The outline as a frame.", text: "It holds nothing; frames still group." },
     ],
     related: [
-      { soon: "Figures", why: "the document's figure (chapter H)" },
+      { topic: "h_figures", why: "the document's figure" },
       { topic: "f_frames", why: "what still groups" },
       { topic: "a_projects", why: "the canvases a document draws" },
     ],
@@ -3008,9 +3014,218 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "m_baselines", why: "the frozen model a document is made from" },
       { topic: "calc", why: "printed in the dictionary" },
       { topic: "transform", why: "printed in the source-to-target" },
-      { soon: "Documents and presets", why: "documents in full" },
+      { topic: "h_documents", why: "documents in full" },
     ],
     open: { home: "docs" },
+  },
+  // ---- H. InfoDocumenter (slice 57, Help 4c): the module's guides (D-V1), in the chapter's order; H7 after chapter I's ----
+  {
+    id: "h_documents",
+    chapter: "H",
+    kind: "guide",
+    title: "Documents and presets",
+    short: "A document is a recipe over the model: which sections, which part of the model, which style. A preset starts it for a kind of reader.",
+    problem:
+      "The business, the ETL developers and the client need different things from the same model. One document for all is too technical for some and too thin for others; three hand-made ones drift apart. Three recipes over one model never do.",
+    callout: { label: "Rule of thumb.", text: "One document per audience, shared with the workspace; private ones for drafts." },
+    how: [
+      "In the `Documentation` tab, `New document`: «Start from a preset; everything can be changed afterwards. A new document is private until you share it.» Pick Data dictionary for the business, Source-to-target specification for ETL, Sign-off package for the client or Blank document; the document takes the preset's name, which you change in the editor's bar (for those who edit the model; the example's readers see the result only).",
+      "In the editor's `Options`, `Document` («Model state, scope, style, cover»): `Model state`, then `Scope` (`Projects`, `Concepts`, `Model levels`, `Mappings included`), `Style` and `Cover` (for those who edit the model; the example's readers see the result only).",
+      "`Sharing`: `Private` or `Shared with the workspace`. A private document only its author changes (for those who edit the model; the example's readers see the result only).",
+      "`Duplicate as my document` makes your own copy of a shared one (for those who edit the model; the example's readers see the result only).",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The `Documentation` tab: three shared documents." },
+      { do: "Read the list.", see: "Data dictionary for the business, Sign-off package for the client, Source-to-target specification for ETL, each with its reader, its model state, its sections, its language and paper, and «by Alex Modeller»; the sign-off package is in Polski." },
+      { do: "Open Source-to-target specification for ETL.", see: "`Model state` «Live model (changes as people work)»; under `Scope`, `Mappings included` `All`: «All mappings; drafts are marked.»" },
+      { do: "Read the pages at «Source-to-target mapping».", see: "STATION_STATUS.LAT and LON into Station.geo_point, «Draft», with their type check." },
+    ],
+    notes: [
+      { title: "Built each time.", text: "A document is built again from the model state it names whenever it is opened." },
+      { title: "Who changes it.", text: "Only its author changes a private document, and only its author makes a shared one private; «Only modelers, admins and owners share documents.»" },
+      { title: "Archived or off.", text: "In an archived workspace documents are read-only; with InfoDocumenter off the tab is hidden and the documents are kept." },
+      { title: "More than 50 canvases.", text: "New document adds one figure per canvas in its scope, and a Diagrams section holds at most 50. In a workspace with more than 50 canvases, choose the projects under Scope first." },
+      { title: "Editing the document to fix a definition.", text: "Fix it in the model; every document has it then." },
+      { title: "`All` mappings for the business.", text: "Drafts are proposals; give the business approved ones." },
+    ],
+    related: [
+      { topic: "m_infodoc", why: "the module" },
+      { topic: "h_sections", why: "what a document is made of" },
+      { topic: "h_baseline_docs", why: "a document as it was signed" },
+    ],
+    open: { home: "docs" },
+  },
+  {
+    id: "h_sections",
+    chapter: "H",
+    kind: "guide",
+    title: "Sections",
+    short: "A document is a list of sections: each one a part of the model presented one way, with its own options.",
+    problem:
+      "A dictionary, a mapping table and a list of open requirements answer different questions. Sections let one document hold exactly those its reader needs, in the order they read them.",
+    callout: { label: "Rule of thumb.", text: "Start from a preset, then remove sections rather than add them." },
+    how: [
+      "`Sections` on the left: `+ Add section`, `Move up` and `Move down`, the switch to leave one out, `Remove` (for those who edit the model; the example's readers see the result only).",
+      "A double-click on a section shows its options on the right and focuses the first.",
+      "Each section's `Heading` («Empty: the default heading in the document's language.») and `Start on a new page`.",
+      "Its own options: the data dictionary's columns and layout, the source-to-target's `Grouping` (`By target entity` or `By source system`), Model readiness's checks, where long texts go.",
+      "A hint under an option says when it is ticked but nothing in the document uses it.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The specification's editor, with Source-to-target mapping selected." },
+      { do: "Read its options.", see: "`Grouping` `By target entity`; the `Columns` Target, Target type, System, Source column, Source type, Rule, Status, Type check." },
+      { do: "Read `Sections`.", see: "Conventions and notation, Diagrams, Source-to-target mapping, Source tables, Dimensional model (InfoCube's), Data quality rules." },
+      { do: "Read the preview.", see: "Each section starts on a new page." },
+    ],
+    notes: [
+      { title: "Up to 50.", text: "«A document holds at most 50 sections.»" },
+      { title: "A section's module is off.", text: "The section is kept, skipped and named in a note: «Skipped while {module} is off: {section}.»" },
+      { title: "The Compact template.", text: "«The Compact template runs sections on.»" },
+      { title: "Turning sections off instead of removing them.", text: "A switched-off section still sits in the recipe; fine for \"maybe later\"." },
+      { title: "One huge dictionary.", text: "Use `Scope` → `Concepts` to split by concept." },
+    ],
+    related: [
+      { topic: "h_documents", why: "the recipe the sections are in" },
+      { topic: "h_figures", why: "the sections that draw canvases" },
+      { topic: "a_show", why: "what Model readiness checks" },
+    ],
+    open: { document: "infodoc:document:s2t", view: "editor", section: { type: "s2t", name: "Source-to-target mapping" } },
+  },
+  {
+    id: "h_figures",
+    chapter: "H",
+    kind: "guide",
+    title: "Figures",
+    short: "A figure is a canvas, or one frame of it, drawn into the document by the canvas's own rules, whole or in parts.",
+    problem:
+      "A screenshot of a canvas is out of date the day after and unreadable on A4. A figure is drawn from the model when the document is made, at a size that keeps attribute names readable.",
+    callout: { label: "Rule of thumb.", text: "Lay out the canvas with the page outline on (chapter F), then add it as a figure." },
+    how: [
+      "In Diagrams (or Model overview), `Add figure`: «Canvas or frame to add» (for those who edit the model; the example's readers see the result only).",
+      "`View`: «As on the canvas» or «Adjusted», with its `Rows` («Rows as on canvas», «Keys only», «All rows», «Headers only»), the lines `Relationships`, `Mappings`, `Source FKs` and `Dimensional`, and «Status marks».",
+      "`Size`: «Whole, as large as fits», «Whole, upright», «Page width, in parts», «100 %, in parts», «75 %, in parts» or «50 %, in parts».",
+      "`Orientation`: «As the document», «Portrait» or «Landscape, turned».",
+      "A `Caption`; the document's `Style` sets «Smallest attribute names in diagrams» and the «List of figures».",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The specification's editor, with Diagrams selected." },
+      { do: "Read the figure.", see: "Topic: Statuses, «Adjusted», «All rows», `Relationships` and `Mappings`, «Status marks», `Orientation` «Landscape, turned»." },
+      { do: "Read the page.", see: "The figure turned on its page, mapping lines with their status." },
+      { do: "Go back to `Documentation`, open Data dictionary for the business and select Diagrams.", see: "Overview: logical model with «Keys only» and no mapping lines: the business's view." },
+    ],
+    notes: [
+      { title: "Names too small.", text: "When a figure's names come out smaller than the smallest size, the editor's line under it ends «smaller than {n} pt: try one figure per frame, A3 paper, or the page outline on the canvas»; the document is not changed." },
+      { title: "A deleted canvas or frame.", text: "«(canvas no longer exists)» or «(frame no longer exists)» stands in its place." },
+      { title: "From a baseline.", text: "The canvases as they were; «{c}: label canvases are not drawn from a baseline.»" },
+      { title: "Notes.", text: "Never drawn." },
+      { title: "A whole overview canvas on one A4.", text: "Use «Page width, in parts», or frames." },
+      { title: "More than 50 canvases.", text: "New document adds one figure per canvas in its scope and a Diagrams section holds at most 50, so in a workspace with more than 50 canvases choose the projects under Scope first." },
+      { title: "Mapping lines for the business.", text: "They read as wiring; keys only." },
+    ],
+    related: [
+      { topic: "f_outline", why: "a canvas laid out for the page" },
+      { topic: "f_frames", why: "a frame as a figure" },
+      { topic: "h_sections", why: "the sections that hold figures" },
+    ],
+    open: { document: "infodoc:document:s2t", view: "editor", section: { type: "diagrams", name: "Diagrams" } },
+  },
+  {
+    id: "h_language",
+    chapter: "H",
+    kind: "guide",
+    title: "The document's language",
+    short: "A document is printed in English, Polish or German: headings, column labels and fixed texts. The model's own words stay as written.",
+    problem:
+      "A Swiss client reads German, a Polish team Polish, the model is in English. The document's frame can speak the reader's language without translating the model.",
+    callout: { label: "Rule of thumb.", text: "The workspace's documentation language for working documents; the client's for sign-offs." },
+    how: [
+      "`Options` → `Style` → «Language of the document»: `English`, `Polski` or `Deutsch`; «Headings and labels only. Names and definitions come from the model as written.» (for those who edit the model; the example's readers see the result only)",
+      "New documents take the workspace's documentation language, chosen when it was created.",
+      "Section headings left empty follow the language; a typed heading stays as typed.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The sign-off package's pages, in Polish." },
+      { do: "Read the headings.", see: "«Spis treści», «Wprowadzenie», «Słownik danych», «Zmiany od “Stage 1 sign-off”»." },
+      { do: "Read Customer in «Słownik danych».", see: "Customer, «A person with an account in the booking app.»: the model's words as written; the introduction's text too." },
+      { do: "Go back to `Documentation` and open Data dictionary for the business.", see: "The same model in English." },
+    ],
+    notes: [
+      { title: "As written.", text: "Model names, definitions, rules and notes are printed as the model holds them." },
+      { title: "In the document's language.", text: "Headings, labels, statuses and the cover's field names." },
+      { title: "A heading typed by hand.", text: "Kept as typed." },
+      { title: "Expecting definitions translated.", text: "Write the definition in the reader's language, or keep two workspaces' conventions." },
+    ],
+    related: [
+      { topic: "h_documents", why: "where the style is set" },
+      { topic: "h_print", why: "the pages in that language" },
+      { topic: "c_conventions", why: "the workspace's documentation language" },
+    ],
+    open: { document: "infodoc:document:signoff", view: "pages" },
+  },
+  {
+    id: "h_print",
+    chapter: "H",
+    kind: "guide",
+    title: "Print and PDF",
+    short: "Print / PDF prints the document's A4 or A3 pages with the browser; save them as PDF there.",
+    problem:
+      "Most hand-overs end as a PDF attached to an e-mail or a ticket. It must look the same for everyone and say which state of the model it shows.",
+    callout: { label: "Rule of thumb.", text: "A PDF someone signs comes from a baseline." },
+    how: [
+      "In the editor, `Preview pages`: `Auto`, `Exact pages` («Real pages after every change.») or `Quick preview` («One sheet per page break, at once.»); after a slow layout «Pages out of date: …» and `Update pages`.",
+      "`Print / PDF` lays out the real pages and opens the browser's print; choose «Save as PDF» there. A document's own pages have `Print`.",
+      "The style's «“Draft” mark» prints «DRAFT · live model» or «DRAFT · baseline {name}» at the top of every page but the title page; the ETL and sign-off presets and every document from a baseline start without it.",
+      "The cover, the contents with page numbers, the running header and the footer come from `Style`.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The specification's pages." },
+      { do: "Read the watermark.", see: "«DRAFT · live model»: it reads the live model, and its «“Draft” mark» is ticked." },
+      { do: "Press `Print`.", see: "The browser's print dialog with the pages." },
+      { do: "Go back to `Documentation` and open Data dictionary for the business.", see: "Its cover: «Baseline “Stage 1 sign-off” of 2026-12-08 13:00»." },
+    ],
+    notes: [
+      { title: "Paper and orientation.", text: "From the document's style." },
+      { title: "The pages.", text: "Laid out by Paged.js in the browser; `Print / PDF` lays out the real pages first, from any preview mode." },
+      { title: "Printing the live model as the agreed version.", text: "Print from a baseline." },
+    ],
+    related: [
+      { topic: "h_baseline_docs", why: "a PDF as it was signed" },
+      { topic: "h_markdown", why: "the same document as text" },
+      { topic: "f_outline", why: "figures that fit the page" },
+    ],
+    open: { document: "infodoc:document:s2t", view: "pages" },
+  },
+  {
+    id: "h_markdown",
+    chapter: "H",
+    kind: "guide",
+    title: "Markdown export",
+    short: "Markdown gives the whole document as one Markdown file, with figures as Mermaid diagrams, to paste or download.",
+    problem:
+      "A wiki, a pull request or a ticket wants text, not a PDF. The same document as Markdown goes there and stays readable as text.",
+    callout: { label: "Rule of thumb.", text: "PDF for people who sign; Markdown for tools people edit in." },
+    how: [
+      "In the editor, `Markdown`: «Preparing Markdown…», then the text.",
+      "`Copy` («Markdown copied.») or `Download .md`.",
+      "Figures become Mermaid `erDiagram` blocks; a document from a baseline names it in the front matter.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The dictionary's editor." },
+      { do: "Press `Markdown`.", see: "«Preparing Markdown…», then the text; its front matter says ⟦source: \"baseline\"⟧ and ⟦baseline: \"Stage 1 sign-off\"⟧." },
+      { do: "Scroll to Diagrams.", see: "One Mermaid block for its one figure, Overview: logical model." },
+      { do: "Press `Copy`.", see: "«Markdown copied.»" },
+    ],
+    notes: [
+      { title: "Built at the click.", text: "From the editor's state." },
+      { title: "Figures.", text: "Mermaid `erDiagram`, read by Mermaid 9.4.3, 10.9.5 and 12.3.0." },
+      { title: "The PDF.", text: "Unchanged." },
+      { title: "Expecting GitHub's or Azure DevOps' own layout.", text: "The file is plain Markdown for any tool." },
+    ],
+    related: [
+      { topic: "h_print", why: "the same document as pages" },
+      { topic: "h_figures", why: "what becomes a Mermaid block" },
+    ],
+    open: { document: "infodoc:document:dictionary", view: "editor" },
   },
   {
     id: "m_baselines",
@@ -3084,7 +3299,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "i_compare", why: "what changed since" },
       { topic: "m_baselines", why: "the module" },
-      { soon: "Documents from a baseline", why: "a document as it was signed (chapter H)" },
+      { topic: "h_baseline_docs", why: "a document as it was signed" },
     ],
     open: { home: "baselines" },
   },
@@ -3120,9 +3335,48 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "i_create", why: "the baselines compared" },
       { topic: "d_sentback", why: "a change Compare lists" },
       { topic: "b_changes", why: "the re-imports' changes" },
-      { soon: "Documents from a baseline", why: "a document of the changes (chapter H)" },
+      { topic: "h_baseline_docs", why: "a document of the changes" },
     ],
     open: { home: "baselines", compare: "baseline:stage-1" },
+  },
+  // slice 57 (Help 4c, D-V4, D-T4): chapter H's seventh, listed in chapter I too, after Compare with now
+  {
+    id: "h_baseline_docs",
+    chapter: "H",
+    also: "I",
+    kind: "guide",
+    title: "Documents from a baseline and changes since it",
+    short: "A document can read a baseline instead of the live model, and its section Changes since a baseline lists what changed between two states.",
+    problem:
+      "The client signs a document; months later they ask what has changed since. A document from a baseline stays as it was signed, and the next one lists the differences without anyone comparing by hand.",
+    callout: { label: "Rule of thumb.", text: "Every sign-off: a baseline, then a document from it with its changes since the last one." },
+    how: [
+      "`Options` → `Document` → `Model state`: the live model, or a baseline (for those who edit the model; the example's readers see the result only).",
+      "Add the section «Changes since a baseline»; `Compared with` is the previous baseline by default (for those who edit the model; the example's readers see the result only).",
+      "Or from the `Baselines` tab: `New document from it`, or `Make a document` from a comparison (for those who edit the model; the example's readers see the result only).",
+      "The cover names the baseline; label canvases are not drawn from it.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The sign-off package's editor, made from Hand-over to developers, with Changes since a baseline selected." },
+      { do: "Read the cover.", see: "«Stan modelu: Baseline „Hand-over to developers” z dnia 2026-12-09 13:00»." },
+      { do: "Read «Zmiany od “Stage 1 sign-off”».", see: "«Dodane (3)» and «Zmienione (6)»: the nine changes, the older state first." },
+      { do: "Open the `Baselines` tab.", see: "Hand-over to developers and Stage 1 sign-off; `New document from it` is for those who edit the model, the example's readers see the result only." },
+    ],
+    notes: [
+      { title: "Built from the baseline.", text: "From its content alone, with today's workspace name and people." },
+      { title: "`Compared with`.", text: "The previous baseline by default; the older state first; the document's scope on either side." },
+      { title: "Nothing to compare.", text: "«Nothing to compare with yet.»; a compared baseline gone: «The baseline this section compared with no longer exists.»" },
+      { title: "The baseline deleted.", text: "«This document points to a baseline that no longer exists.»" },
+      { title: "A sign-off document from the live model.", text: "It changes as people work." },
+      { title: "Comparing with Now in a signed document.", text: "Compare two baselines; Now moves." },
+    ],
+    related: [
+      { topic: "m_baselines", why: "the module" },
+      { topic: "i_compare", why: "the same changes in a dialog" },
+      { topic: "i_create", why: "the baseline a document reads" },
+      { topic: "h_print", why: "the signed PDF" },
+    ],
+    open: { document: "infodoc:document:signoff", view: "editor", section: { type: "changes", name: "Changes since a baseline" } },
   },
   {
     id: "m_infocatalog",
@@ -3206,19 +3460,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
 
 /** The topics still to come, greyed out with the help slice that brings them, by chapter (the prototype's `SOON`). */
 export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; titles: readonly string[] }>>> = {
-  // slice 55: chapters E and I done (Help 4a); slice 56: chapter F (Help 4b); H is Help 4c
-  H: {
-    slice: "Help 4c",
-    titles: [
-      "Documents and presets",
-      "Sections",
-      "Figures",
-      "The document's language",
-      "Print and PDF",
-      "Markdown export",
-      "Documents from a baseline",
-    ],
-  },
+  // slice 55: chapters E and I done (Help 4a); slice 56: chapter F (Help 4b); slice 57: chapter H (Help 4c)
   J: {
     slice: "Help 5",
     titles: [

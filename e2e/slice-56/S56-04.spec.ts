@@ -21,6 +21,6 @@ test("S56-04: nine changes still, none since the hand-over; seven projects; the 
 
   await page.goto("/infolabs");
   const platform = page.getByTestId("column-portfolio-platform");
-  await expect(platform).toContainText("Help, chapters A to G and I, with a live example");
-  await expect(platform).toContainText("Help for documents, InfoCatalog, people and Data Vault (chapters H, J, K and L)");
+  await expect(platform).toContainText("Help, chapters A to I, with a live example");
+  await expect(platform).toContainText("Help for InfoCatalog, people and Data Vault (chapters J, K and L)");
 });

@@ -118,6 +118,15 @@ export function helpPlace(topic: HelpTopic): HelpPlace {
     const project = must(seed.project.find((p) => p.id === id), `project ${open.project}`);
     return { href: `/w/${WS}/p/${id}`, where: `on the project home of ${project.name}` };
   }
+  // slice 57 (D-S6, D-T3): a document's pages or its editor, a section selected by `?section=`
+  if ("document" in open) {
+    const id = exampleId(open.document);
+    const doc = must(seed.document_definition.find((d) => d.id === id && d.deleted_at === null), `document ${open.document}`);
+    if (open.section && !doc.sections.some((s) => s.type === open.section!.type)) throw new Error(`The example's document ${open.document} has no section ${open.section.type}.`);
+    if (open.view === "pages") return { href: `/w/${WS}/d/${id}/view`, where: `on the pages of “${doc.name}”` };
+    if (!open.section) return { href: `/w/${WS}/d/${id}`, where: `in the editor of “${doc.name}”` };
+    return { href: `/w/${WS}/d/${id}?section=${open.section.type}`, where: `in the editor of “${doc.name}”, with ${open.section.name} selected` };
+  }
   if ("catalog" in open) {
     const id = exampleId(open.catalog.key);
     const name = entityName(id);

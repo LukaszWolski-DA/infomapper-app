@@ -15,8 +15,8 @@ test("S51-01: chapter C's eleven topics, each with its kind's sections, the app'
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
   // slice 52: chapter D is active too
-  await expect(page.getByTestId("help-topic")).toHaveCount(74); // slice 55: + chapters E and I
-  await expect(page.getByTestId("help-soon")).toHaveCount(23);
+  await expect(page.getByTestId("help-topic")).toHaveCount(82); // slice 55: + chapters E and I; slice 57: + chapter H, its seventh listed in I too
+  await expect(page.getByTestId("help-soon")).toHaveCount(16);
   await expect(page.getByTestId("help-soon").filter({ hasText: "Statuses" })).toHaveCount(0);
   // chapter C in its order, Help 1's Keys and Calculated slotted in (D-C8)
   const chapterC = HELP_TOPICS.filter((t) => t.chapter === "C").map((t) => t.title);

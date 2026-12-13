@@ -62,6 +62,8 @@ import { StylePanel } from "./style-panel";
 import { MarkdownControl, type MarkdownJob } from "./markdown-dialog";
 import { localTimestamp } from "@/domain/markdown/markdown";
 import { documentMarkdown, markdownFileName } from "../domain/markdown";
+import { sectionArrival, withoutSection } from "../ui/section-arrival";
+import { HelpTerm } from "@/ui/help-term";
 import { DocumentPreview, LAYOUT_THRESHOLD_MS, PREVIEW_TEXTS, type PreviewHandle, type PreviewMode, type PreviewZoom } from "./preview";
 import { cn } from "@/ui/lib/utils";
 import { Select } from "@/ui/components/select";
@@ -378,6 +380,31 @@ export function DocumentEditor(props: EditorProps) {
     // a removed section's selection goes back to "Document"
     if (removed) setSelected("doc");
   }, [doc.sections, selected]);
+  // slice 57 (D-S6, D-T3): the help's "Open in example" on a section (`?section={type}`): read once (React's development
+  // mode runs the effect twice, and the first run takes the parameter away), selected a frame later; the preview scrolls
+  // to it once its pages are shown
+  const arrivedSection = useRef<string | null | undefined>(undefined);
+  const scrollArrived = useRef(false);
+  useEffect(() => {
+    if (arrivedSection.current === undefined) {
+      arrivedSection.current = sectionArrival(window.location.search, doc.sections);
+      scrollArrived.current = arrivedSection.current !== null;
+      const rest = withoutSection(window.location.href);
+      if (rest !== null) window.history.replaceState(window.history.state, "", rest);
+    }
+    const sec = arrivedSection.current;
+    if (!sec) return;
+    const frame = requestAnimationFrame(() => setSelected(sec));
+    return () => cancelAnimationFrame(frame);
+    // once per page: the address is read when the editor mounts
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    const sec = arrivedSection.current;
+    if (!scrollArrived.current || !sec || !/^\d+ pages?$/.test(status)) return;
+    scrollArrived.current = false;
+    preview.current?.scrollTo(sec);
+  }, [status]);
   const focusOption = useRef(false);
   const [focusTick, setFocusTick] = useState(0);
   const choose = (sec: string, scroll: boolean) => {
@@ -647,7 +674,13 @@ export function DocumentEditor(props: EditorProps) {
             // slice 28 (findings 5, 12): Scope, Style, Header and footer, Cover and Sharing fold as the canvas's details
             // panel's sections (remembered per title, D-35); Header and footer and Cover start shut; Sharing last
             <div data-testid="panel-document">
-              <H>Model state</H>
+              {/* slice 57 (D-T5): the heading's "?" beside its text */}
+              <H>
+                <span className="flex items-center gap-0.5">
+                  Model state
+                  <HelpTerm term="modelState" label="Model state" />
+                </span>
+              </H>
               <ModelState
                 version={doc.version}
                 stored={doc.source_kind === "baseline" && doc.baseline_id ? doc.baseline_id : "live"}
@@ -678,7 +711,7 @@ export function DocumentEditor(props: EditorProps) {
                 )}
                 <Choice version={doc.version} stored={doc.scope.mappings} save={(m) => save({ scope: { mappings: m } })}>
                   {(value, pick) => (
-                    <Field label="Mappings included" hint={MAPPINGS_HINTS[value]}>
+                    <Field label="Mappings included" hint={MAPPINGS_HINTS[value]} help="mappingsIncluded">
                       {(f) => <Seg testId="seg-mappings" labelledBy={f.labelId} describedBy={f.hintId} value={value} options={MAPPINGS} disabled={ro} onChange={pick} />}
                     </Field>
                   )}

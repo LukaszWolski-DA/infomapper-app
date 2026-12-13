@@ -141,6 +141,8 @@ test('S48-01: "Copied from" on a foreign key\'s copy and the Unknown member togg
 
 test("S48-01: the registry's labels as the panels draw them", async () => {
   // a sanity check of the spec's places against the registry: every key is shown at some place
-  const keys = new Set(PLACES.flatMap(([, t]) => t));
+  // slice 57 (D-T5): InfoDocumenter's editor's three are shown by S57-03, in the editor, not in the canvas's details panel
+  const EDITOR_TERMS: readonly HelpTermKey[] = ["modelState", "mappingsIncluded", "docLanguage"];
+  const keys = new Set([...PLACES.flatMap(([, t]) => t), ...EDITOR_TERMS]);
   expect([...keys].sort()).toEqual((Object.keys(HELP_TERMS) as HelpTermKey[]).sort());
 });

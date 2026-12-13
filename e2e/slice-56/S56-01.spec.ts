@@ -1,6 +1,6 @@
 // S56-01: chapter F's 9 new topics are active on the help page with the accepted texts and form (the app's words where
 // they differ, slice-56-acceptance.md), in the chapter's order, topic 9 «The page outline» (D-F2); the related topics that
-// pointed to them are links; the first topic still to come is chapter H's, "Help 4c".
+// pointed to them are links; the first topic still to come is chapter H's, "Help 4c" (since slice 57 chapter J's, "Help 5").
 
 import { signInAs } from "../slice-00/helpers";
 import { canvasUrl } from "../slice-01a/helpers";
@@ -14,9 +14,10 @@ test("S56-01: chapter F in its order, each with a term's sections, the app's wor
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(74);
-  await expect(page.getByTestId("help-soon")).toHaveCount(23);
-  await expect(page.getByTestId("help-soon").first()).toContainText("Help 4c");
+  // slice 57: chapter H active (82 buttons for 81 topics)
+  await expect(page.getByTestId("help-topic")).toHaveCount(82);
+  await expect(page.getByTestId("help-soon")).toHaveCount(16);
+  await expect(page.getByTestId("help-soon").first()).toContainText("Help 5");
   await expect(page.getByTestId("help-soon").filter({ hasText: "new window" })).toHaveCount(0);
 
   const titles = HELP_TOPICS.filter((t) => t.chapter === "F").map((t) => t.title);
