@@ -1,10 +1,12 @@
 import "server-only";
 // The links of invitations and password resets (slice 33, PT2, Q5): 32 random bytes as base64url (43 characters) in the
 // link; only their SHA-256 goes to the domain and the database. The token is in the action's answer once, never in a
-// log, a change event or a stored row. The link's address is the request's own (Vercel's forwarded host and protocol).
+// log, a change event or a stored row. The link's address is `sentLinkOrigin()` (link-origin.ts: a preview's branch address,
+// else the request's own).
 
 import { createHash, randomBytes } from "node:crypto";
 import { headers } from "next/headers";
+import { linkOrigin } from "./link-origin";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
@@ -20,10 +22,19 @@ export function newLinkToken(): { token: string; tokenHash: string } {
   return { token, tokenHash: hashOfToken(token)! };
 }
 
-/** The link on this server's address: `/invite/{token}` or `/reset/{token}`. */
-export async function linkFor(kind: "invite" | "reset", token: string): Promise<string> {
+/** The origin of a link a person sends to someone else (fix/links-branch-address). */
+export async function sentLinkOrigin(): Promise<string> {
   const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? "http" : "https");
-  return `${proto}://${host}/${kind}/${token}`;
+  return linkOrigin({
+    vercelEnv: process.env.VERCEL_ENV,
+    branchUrl: process.env.VERCEL_BRANCH_URL,
+    forwardedHost: h.get("x-forwarded-host"),
+    host: h.get("host"),
+    forwardedProto: h.get("x-forwarded-proto"),
+  });
+}
+
+/** The link to send: `/invite/{token}` or `/reset/{token}`. */
+export async function linkFor(kind: "invite" | "reset", token: string): Promise<string> {
+  return `${await sentLinkOrigin()}/${kind}/${token}`;
 }

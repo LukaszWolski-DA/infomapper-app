@@ -4,7 +4,7 @@ import { HelpTerm } from "@/ui/help-term";
 import { dataVaultUses, indexOf } from "@/domain/model/classifications";
 import { stereotypeUses } from "@/domain/model/stereotypes";
 import Link from "next/link";
-import { headers } from "next/headers";
+import { sentLinkOrigin } from "@/app/_lib/link-tokens";
 import type { ReactNode } from "react";
 import { AppShell } from "@/app/_components/app-shell";
 import { GoneNotice } from "@/app/_components/gone-notice";
@@ -493,10 +493,9 @@ function classificationUses(model: Parameters<typeof indexOf>[0]): Record<string
   }));
 }
 
-/** The organization's sign-in link (item 13), on the host this page was asked for. */
+/** The organization's sign-in link (item 13), on the address links to others use (fix/links-branch-address). */
 async function organizationLink(organizationId: string) {
-  const h = await headers();
-  return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}/sign-in?org=${organizationId}`;
+  return `${await sentLinkOrigin()}/sign-in?org=${organizationId}`;
 }
 
 /** The prototype's column widths for both people tables (P-a): the person, 140 px for the role, 236 px for the buttons. */
