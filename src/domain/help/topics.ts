@@ -3109,12 +3109,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     walk: [
       { do: "Open the example on this topic.", see: "The specification's editor, with Diagrams selected." },
-      { do: "Read the figure.", see: "Topic: Statuses, «Adjusted», «All rows», `Relationships` and `Mappings`, «Status marks», `Orientation` «Landscape, turned»." },
+      { do: "Read the figure.", see: "Topic: Statuses, «Adjusted», «All rows», `Relationships` and `Mappings`, «Status marks», `Orientation` «Landscape, turned»; the line under it: «1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas»: its names come out under the document's 6 pt." },
       { do: "Read the page.", see: "The figure turned on its page, mapping lines with their status." },
-      { do: "Go back to `Documentation`, open Data dictionary for the business and select Diagrams.", see: "Overview: logical model with «Keys only» and no mapping lines: the business's view." },
+      { do: "Go back to `Documentation`, open Data dictionary for the business and select Diagrams.", see: "Overview: logical model with «Keys only» and no mapping lines: the business's view; its line says «smaller than 6 pt» too." },
     ],
     notes: [
       { title: "Names too small.", text: "When a figure's names come out smaller than the smallest size, the editor's line under it ends «smaller than {n} pt: try one figure per frame, A3 paper, or the page outline on the canvas»; the document is not changed." },
+      { title: "Larger names.", text: "A `Size` «100 %, in parts» or «75 %, in parts» cuts the figure into parts with larger names; A3 paper or a document in landscape gives them more room. On a canvas too wide for the page «Page width, in parts», «Whole, upright» and fewer `Rows` leave them as they are." },
       { title: "A deleted canvas or frame.", text: "«(canvas no longer exists)» or «(frame no longer exists)» stands in its place." },
       { title: "From a baseline.", text: "The canvases as they were; «{c}: label canvases are not drawn from a baseline.»" },
       { title: "Notes.", text: "Never drawn." },

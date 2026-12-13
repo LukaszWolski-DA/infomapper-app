@@ -126,9 +126,13 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     BR-7 «3 of 4 covered», City Mobility Report.rainy_days In review (Breaking a need down, Coverage and its reasons), and
     BR-8 «0 of 1 covered», Bike.purchase_date «column left the source» (Coverage and its reasons); since slice 56: Learn: F
     Canvas's Model consistency lines (it shows Bike and Station), BIKE inside the BOOKING frame on Topic: Frames, listed
-    under `Doesn't belong here` (Frames, D-F3), and Alex's open note on Rental (Notes)); every other gap the app finds is
-    fixed in the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these (chapter F's two under
-    `exampleGaps`' `canvas`, read by the frames' own rule, `isMisplaced`, and the notes' status).
+    under `Doesn't belong here` (Frames, D-F3), and Alex's open note on Rental (Notes); since slice 57: the
+    specification's figure Topic: Statuses and the dictionary's Overview: logical model, whose names come out at 5.5 pt,
+    under the documents' 6 pt (Figures, walks 2 and 4), and the sign-off package's two Overview figures, the same, on
+    Łukasz's decision at slice 57's closing); every other gap the app finds is fixed in the seed.
+    `tests/example-seed.test.ts` checks that the gaps are exactly these (chapter F's two under `exampleGaps`' `canvas`,
+    read by the frames' own rule, `isMisplaced`, and the notes' status; chapter H's under `documents`, each document built
+    as its page builds it and read from the editor's line under each figure, `figureSummary`).
 - **The figures:** a term topic shows its canvas under "In the example", drawn by InfoDocumenter's figure engine (D-82)
   from the example's seed (`src/compose/help-figures.ts`), served by `/help/figure/{topic}`, prerendered once per build,
   and drawn by the page with IBM Plex embedded (`src/app/_components/help-figure.tsx`). A guide and a module have none.

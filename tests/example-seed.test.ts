@@ -254,7 +254,7 @@ describe("the example's seed", () => {
     const serial = "Mappings back in review after a source change: BIKE.SERIAL_NO → Bike.serial_number (business key column changed type, varchar(16) → varchar(20))";
     const purchase = "Attributes without an active source: Bike.purchase_date (historical source only)";
     const draft = (c: string) => `Type conflicts: STATION_STATUS.${c} → Station.geo_point (Draft: numeric(9,6) into geography)`;
-    expect(exampleGaps(db)).toEqual({
+    expect(exampleGaps(db, baselines)).toEqual({
       // G1: Unknown member; "Show on canvas and model checks"; slice 50 (D-B1): FLEET's re-import sent Bike.serial_number's mapping back
       // slice 53 (D-G4): Dim Date has its unknown member; (D-H2) Dim Rental Flags.status and Fact Rental.rental_flags_key read
       // Rental.status, back in review since Alex's rule of 9 December (Junk dimension)
@@ -297,6 +297,14 @@ describe("the example's seed", () => {
       coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1", "BR-4: 1 of 1", "BR-5: 1 of 1", "BR-6: 1 of 1", "BR-7: 3 of 4", "BR-8: 0 of 1"],
       // slice 56 (D-F3): BIKE from FLEET in BOOKING's frame (Frames); Alex's question on Rental, still open (Notes)
       canvas: ["Topic: Frames: BIKE in the frame BOOKING", "Topic: Canvas notes: open note «Ask Finance: does a cancelled rental still count in revenue?»"],
+      // slice 57 (Help 4c): the specification's Topic: Statuses (H3 walk 2) and the dictionary's Overview (H3 walk 4) under
+      // the document's 6 pt; the sign-off package's two Overview figures the same, for Łukasz's decision at the closing
+      documents: [
+        "Data dictionary for the business: Overview: logical model — 1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas",
+        "Sign-off package for the client: Overview: logical model — 1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas",
+        "Sign-off package for the client: Overview: logical model — 1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas",
+        "Source-to-target specification for ETL: Topic: Statuses — 1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas",
+      ],
     });
   });
 });
