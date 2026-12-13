@@ -100,10 +100,15 @@ describe("the example's seed", () => {
   });
 
   // fix/help-1-content, decision (a) 3
-  it("holds one shared document, Data dictionary for the business, by Alex, on the baseline", () => {
-    expect(db.document_definition.map((d) => [d.name, d.author_id, d.shared, d.preset, d.source_kind, d.baseline_id])).toEqual([
-      ["Data dictionary for the business", alex.id, true, "dictionary", "baseline", db.baseline[0]!.id],
+  // slice 57 (Help 4c, D-V3, D-T1): the specification from the live model and the sign-off package from the hand-over,
+  // both after the hand-over (12:00 UTC)
+  it("holds three shared documents by Alex: the dictionary on Stage 1 sign-off, the specification on the live model, the sign-off package on the hand-over", () => {
+    expect(db.document_definition.map((d) => [d.name, d.author_id, d.shared, d.preset, d.source_kind, d.baseline_id, d.created_at])).toEqual([
+      ["Data dictionary for the business", alex.id, true, "dictionary", "baseline", db.baseline[0]!.id, EXAMPLE_BASELINE.documentAt],
+      ["Sign-off package for the client", alex.id, true, "signoff", "baseline", db.baseline[1]!.id, "2026-12-09T12:10:00.000Z"],
+      ["Source-to-target specification for ETL", alex.id, true, "s2t", "live", null, "2026-12-09T12:30:00.000Z"],
     ]);
+    for (const d of db.document_definition.slice(1)) expect(d.created_at > EXAMPLE_HANDOVER.at).toBe(true);
   });
 
   it("has the two made-up people on example.com: Alex Modeller a Modeler, Sam Reviewer a Reviewer; no viewer", () => {

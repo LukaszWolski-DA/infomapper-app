@@ -3,7 +3,7 @@
 // (`addExampleModel`, the rows as they stood at the sign-off), InfoCube's (`addExampleStar`), the baseline "Stage 1
 // sign-off" (`addExampleBaseline`), what came after it (`addExampleLaterChanges`, slice 50), the baseline "Hand-over to
 // developers" after that (slice 55),
-// InfoDocumenter's document on it (`addExampleDocument`) and InfoCatalog's entries (`addExampleCatalog`) into the rows of one data file and checks them by the local
+// InfoDocumenter's documents (`addExampleDocument`: on Stage 1, on the live model and on the hand-over, slice 57) and InfoCatalog's entries (`addExampleCatalog`) into the rows of one data file and checks them by the local
 // adapter's rules; `npm run example:build` writes the rows to `src/data/example/example-db.json` and the baseline's content
 // to `src/data/example/example-baselines.json`, which the app reads (step 2b; fix/help-1-content, Q4), and
 // `tests/example-seed.test.ts` fails when either file is not what the builder makes now.
@@ -94,7 +94,8 @@ export function buildExample(): ExampleBuild {
   addExampleLiveCanvas(db);
   // slice 55 (Help 4a, D-R2): the hand-over, after everything of 9 December
   const handover = addExampleBaseline(db, EXAMPLE_HANDOVER);
-  addExampleDocument(db, DOCUMENT_SECTION_KINDS.values());
+  // slice 57 (Help 4c, D-T1, D-T2): three documents, their canvases read from the baselines they are made from
+  addExampleDocument(db, DOCUMENT_SECTION_KINDS.values(), { stage1: baseline.content, handover: handover.content });
   // after the baseline: catalog entries are no baseline content (flag "out")
   addExampleCatalog(db);
   const violation = findViolation(db, undefined, STORE_SCHEMA);

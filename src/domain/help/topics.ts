@@ -132,7 +132,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The example's workspace home: Example – Bike rental, in the organization Example, with the line «Client: Example. The help's example: one bike rental model, the same for everyone and read-only. It grows with the app.»" },
       { do: "Read the banner.", see: "«You are a reader here: read-only.»" },
-      { do: "Look at the tabs.", see: "`Overview`, `Documentation (1)`, `Baselines (2)`, `People (2)`, `Metadata conventions`, `Settings`: InfoDocumenter is on in the example, and two baselines were taken: the sign-off and the hand-over to developers." },
+      { do: "Look at the tabs.", see: "`Overview`, `Documentation (3)`, `Baselines (2)`, `People (2)`, `Metadata conventions`, `Settings`: InfoDocumenter is on in the example, and two baselines were taken: the sign-off and the hand-over to developers." },
       { do: "Open People.", see: "Alex Modeller (Modeler) writes the model, Sam Reviewer (Reviewer) approves it." },
     ],
     notes: [
@@ -1407,7 +1407,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { when: "An approved mapping's inputs, kind or rule change", what: "Back to `In review` (An approved mapping sent back to review)" },
       { when: "`Approved` is left", what: "Who and when are cleared; a stored reason too" },
       { when: "A requirement's coverage is counted", what: "Only `Approved` mappings whose type check passes and whose columns are still in the source count" },
-      { when: "A document is made", what: "The section's `Mappings included`: `All` (drafts marked), `Not drafts` or `Approved`" },
+      { when: "A document is made", what: "The document's `Mappings included` (under `Scope`): `All` (drafts marked), `Not drafts` or `Approved`" },
       { when: "A Reader opens the panel", what: "The `Status` segments are read-only" },
     ],
     notes: [
@@ -2989,13 +2989,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "`Preview pages` shows the pages; `Print / PDF` and `Markdown` make the document.",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The example's `Documentation` tab with one shared document." },
-      { do: "Open it.", see: "Data dictionary for the business, eight sections: Text, Model overview, Conventions and notation, Diagrams, Data dictionary, Requirements and coverage, Data quality rules, Classification register. The example is read-only, so every option is greyed." },
+      { do: "Open the example on this topic.", see: "The example's `Documentation` tab with three shared documents." },
+      { do: "Open Data dictionary for the business.", see: "Eight sections: Text, Model overview, Conventions and notation, Diagrams, Data dictionary, Requirements and coverage, Data quality rules, Classification register. The example is read-only, so every option is greyed." },
       { do: "Read Model state.", see: "The baseline Stage 1 sign-off: the document shows the model as it was signed off." },
       { do: "Look at the pages.", see: "The cover says «Baseline \"Stage 1 sign-off\" of 2026-12-08 13:00»; the dictionary lists each entity with its attributes, types, personal data and definitions, in business words." },
     ],
     rules: [
-      { when: "The document reads the live model", what: "Its pages carry «DRAFT · live model»" },
+      { when: "The document reads the live model", what: "Its pages carry «DRAFT · live model» while its «“Draft” mark» is on" },
       { when: "It reads a baseline", what: "«Baseline \"…\" of {date}» on the cover; the content is frozen" },
       { when: "Its baseline is deleted", what: "«This document points to a baseline that no longer exists.»" },
       { when: "InfoDocumenter is off", what: "The Documentation tab is hidden; the box says «InfoDocumenter is off. Its {n} documents are kept for when it is on again.»" },
@@ -3032,7 +3032,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The `Baselines (2)` tab, newest first: Hand-over to developers, «Handed to the build team.», and Stage 1 sign-off, «Signed off with the operations team on 8 December 2026.», both by Alex Modeller." },
       { do: "Compare Stage 1 sign-off with Now.", see: "Nine changes since the sign-off. Alex's two in the model: Added, the attribute Customer.phone and the mapping CUSTOMER.PHONE → Customer.phone; Changed, the mapping into Rental.status: «status: Approved → In review, source columns: RENTAL.STATUS_CD → RENTAL.STATUS_CD, CODE.CATEGORY, CODE.CODE, CODE.LABEL, rule (changed)». And what the re-imports of 9 December brought: the mapping BIKE.SERIAL_NO → Bike.serial_number back In review, the new column STATION.CAPACITY, STATION_NAME renamed STATION_NM, CREATED_BY and PURCHASED missing from the source, and SERIAL_NO's new type." },
       { do: "Filter by \"status\".", see: "Only Rental.status's change: after the sign-off Alex added CODE's columns as inputs and rewrote the rule, so it went back to review." },
-      { do: "Look at the example's document.", see: "It was made from this baseline, so it shows none of these changes." },
+      { do: "Look at Data dictionary for the business.", see: "It was made from this baseline, so it shows none of these changes." },
     ],
     rules: [
       { when: "A baseline is made", what: "«Created the baseline {name}.»; it freezes the model at that moment" },

@@ -320,3 +320,18 @@ its own `chore/` branch.
 
 **The portfolio (D-V6):** `src/domain/portfolio/portfolio.ts:156` «Help, chapters A to I, with a live example»; `:161`
 «Help for InfoCatalog, people and Data Vault (chapters J, K and L)»; `asOf` the merge day.
+
+## 10. Łukasz's decisions (13 December 2026)
+
+Step 1 accepted. Quoted word for word:
+
+- D-S1: the Documentation tab's row (F1) is fixed on its own `fix/` branch before step 3, not in this slice. Do not start it now; I will give its prompt after this step.
+- D-S2: the specification's “Draft” mark is ticked in the seed, so its pages carry «DRAFT · live model».
+- D-S3: the specification's Diagrams hold one figure, Topic: Statuses.
+- D-S4: the sign-off package's Diagrams hold Learn: A's canvases only (a client signs the core model, not the lesson canvases), not the 57 figures New document would make. The dictionary stays as it is, apart from F2's fix.
+- D-S5: H7 is listed in chapters H and I and counted once (the also field).
+- D-S6: the places as you list them, with ?section= for H2, H3 and H7; no place opens the Markdown dialog («Press Markdown»).
+- D-S7: the reader's note «(for those who edit the model; the example's readers see the result only)» on steps a reader cannot do.
+- D-S8: the corrected texts in §2 and §3 as written.
+
+D-T1 to D-T9 stay proposals, quoted for Łukasz's approval at the closing.

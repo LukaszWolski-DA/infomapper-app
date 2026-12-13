@@ -37,7 +37,7 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
 - **The example** is a seed in the repository, never stored per organization and never written (AD-46):
   - built by `src/compose/example-seed.ts` from InfoMapper's part (`src/data/example/seed.ts`), InfoCube's
     (`src/modules/infocube/data/example.ts`), the baseline "Stage 1 sign-off" (`addExampleBaseline`), InfoDocumenter's
-    document (`src/modules/infodocumenter/data/example.ts`) and InfoCatalog's entries
+    documents (`src/modules/infodocumenter/data/example.ts`: the dictionary, the specification, the sign-off package) and InfoCatalog's entries
     (`src/modules/infocatalog/data/example.ts`), with fixed ids and times (`src/data/example/ids.ts`: `exampleId(key)`);
   - committed as `src/data/example/example-db.json` and, for the baseline's content, `example-baselines.json` by
     `npm run example:build` (run it in the same commit as a change of the seed; the help test fails otherwise); `npx tsx scripts/example-gaps.ts` prints every gap the app's own rules
@@ -45,7 +45,7 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   - served read-only in every mode, the local adapter and Postgres alike, by `src/data/example/store.ts` through the
     router in front of the adapter (`src/data/example/router.ts`): every signed-in person is its Reader, every write is
     refused, its undo history is empty, and it is on nobody's workspace list. Every deployment shows the version it was
-    built with. InfoCube is on in it for everyone, licence or not; so are InfoDocumenter (its one shared document, read
+    built with. InfoCube is on in it for everyone, licence or not; so are InfoDocumenter (its three shared documents, read
     only), Data Vault 2.0 mode and InfoCatalog: the example's catalog opens by its address (`/catalog?org=…`) in the
     example's window for everyone signed in, read-only, and is on nobody's list of catalogs.
   - Since fix/help-1-content its story: Alex took the baseline "Stage 1 sign-off" after Sam's approvals, then added
@@ -339,5 +339,5 @@ and its topics too, or put the label back.
   The Baselines tab's "?" is a 16 px icon 4 px after its label; its registry entry is unchanged.
 - **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
   (Help 2b, done: Weather and the City Mobility Report; Help 3, done: the four new facts; Help 4a, done: BR-4 to BR-8
-  and the baseline Hand-over to developers; Help 4b, done: labels, a live canvas, notes, frames, names and the page outline; Help 4c: documents, the second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
+  and the baseline Hand-over to developers; Help 4b, done: labels, a live canvas, notes, frames, names and the page outline; Help 4c, step 2 of slice 57: the specification from the live model and the sign-off package in Polish from the hand-over (the second import file not in it); Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
   Data Vault 2.0 mode, the baseline and its two later changes, one document, three catalog entries.
