@@ -642,3 +642,12 @@ figures are set to «75 %, in parts» (7 pt; D-S9 (b)), which Figures' walk 4 re
 **D-T1 to D-T10 and the notes under D-100 and AD-46 are approved** (Łukasz, 13 December 2026). This seed change comes
 after the last full run (`8029d89`): on Łukasz's instruction its touched tests and specs run before the merge instead of a
 second full run.
+
+## 16. Accepted and tagged (13 December 2026)
+
+**Accepted:** Łukasz checked the manual review steps on `dev` and accepted slice 57 on 13 December 2026. The PR
+[#164](https://github.com/LukaszWolski-DA/infomapper-app/pull/164) was merged into `dev` with the merge commit `454840b`
+(its `check`, `migrations` and `smoke` passed on `474439b`; on the merge commit Schema passed and CI's `check` passed on its
+second attempt, the first having stopped on `tests/help-labels-in-topics.test.ts` at 5.6 s against Vitest's 5 s limit,
+3.6 s on the rerun; Vercel's preview of `dev` ready at 16:59 UTC). On his command the annotated tag `slice-57` («Slice 57 –
+Help 4c: chapter H, InfoDocumenter (7 topics, 81 active)», tag object `9e2f283`) points to `454840b`.
