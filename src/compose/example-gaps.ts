@@ -13,6 +13,7 @@ import { buildRequirementIndex } from "@/domain/model/requirement-index";
 import { lookupModel, requirementCoverage } from "@/domain/model/requirements";
 import { workspaceModelOf, type StoredRows } from "@/domain/model/workspace-model";
 import { modelConsistency } from "@/domain/source-changes/consistency";
+import { isMisplaced } from "@/domain/model/frames";
 import { cubeIndex } from "@/modules/infocube/domain/keys";
 import { cubeRequirementFeeds, mappingIndex } from "@/modules/infocube/domain/mappings";
 import { cubePageRows } from "@/modules/infocube/domain/view";
@@ -34,6 +35,11 @@ export interface ExampleGaps {
   unreadColumns: string[];
   /** Each requirement's coverage, for the report: "{key}: {covered} of {total}". */
   coverage: string[];
+  /**
+   * Slice 56: the working layer's (Frames, Notes): a card in a frame it does not belong to, "{canvas}: {card} in the frame
+   * {frame}" (the frame panel's `Doesn't belong here`), and an open note, "{canvas}: open note «{text}»".
+   */
+  canvas: string[];
 }
 
 export function exampleGaps(db: ComposedDb): ExampleGaps {
@@ -91,5 +97,18 @@ export function exampleGaps(db: ComposedDb): ExampleGaps {
   const read = new Set(model.mappingInputs.map((i) => i.source_column_id));
   const unreadColumns = model.sourceColumns.filter((c) => !read.has(c.id) && !c.not_needed).map((c) => columnLabel(c.id)).sort();
 
-  return { checks, consistency, requirements, notApproved, notFed, unreadColumns, coverage };
+  const canvasName = new Map(live(db.canvas).map((c) => [c.id, c.name]));
+  const entityConcept = new Map(model.entities.map((e) => [e.id, e.concept_id]));
+  const tableSystem = new Map(model.sourceTables.map((t) => [t.id, t.source_system_id]));
+  const canvas = [
+    ...live(db.frame).flatMap((f) =>
+      live(db.canvas_item)
+        .filter((i) => i.frame_id === f.id && (i.entity_id || i.source_table_id))
+        .filter((i) => isMisplaced(f, i.entity_id ? { entityConceptId: entityConcept.get(i.entity_id)! } : { sourceSystemId: tableSystem.get(i.source_table_id!)! }))
+        .map((i) => `${canvasName.get(f.canvas_id)}: ${i.entity_id ? entityName.get(i.entity_id) : tableName.get(i.source_table_id!)} in the frame ${f.name}`),
+    ),
+    ...live(db.note).filter((n) => n.status === "open").map((n) => `${canvasName.get(n.canvas_id)}: open note «${n.body_text}»`),
+  ];
+
+  return { checks, consistency, requirements, notApproved, notFed, unreadColumns, coverage, canvas };
 }

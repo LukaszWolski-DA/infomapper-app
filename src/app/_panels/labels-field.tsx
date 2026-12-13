@@ -104,7 +104,7 @@ export function LabelsField({ workspaceId, target, labels, links, editable, onOp
   }
 
   return (
-    <Field label="Labels" htmlFor={editable ? "f-labels" : undefined}>
+    <Field label="Labels" htmlFor={editable ? "f-labels" : undefined} help="labels">
       <div
         className={cn("flex min-h-[34px] flex-wrap items-center gap-1.5 rounded-md border border-im-line-control bg-im-surface px-1.5 py-1", editable && "cursor-text focus-within:border-im-logical focus-within:ring-3 focus-within:ring-im-logical-soft")}
         data-testid="field-labels"

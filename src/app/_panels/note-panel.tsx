@@ -16,6 +16,7 @@ import { Actions, Field, fieldKey, Kind, Li, List, Section, Seg, TextArea } from
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { Select } from "@/ui/components/select";
+import { HelpTerm } from "@/ui/help-term";
 
 const COLOR_LABEL = { yellow: "Yellow", blue: "Blue", green: "Green", pink: "Pink", grey: "Grey" } as const;
 
@@ -86,7 +87,13 @@ export function NotePanel({ noteId }: { noteId: Uuid }) {
         </div>
       </Field>
 
-      <Section>Attached to</Section>
+      {/* slice 56 (D-T8): a Section has no help of its own; the "?" stands beside the heading's text, as Coverage's */}
+      <Section>
+        <span className="flex items-center gap-0.5">
+          Attached to
+          <HelpTerm term="attachedTo" label="Attached to" />
+        </span>
+      </Section>
       {view.pinnedTo ? (
         <>
           <List>

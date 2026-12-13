@@ -8,12 +8,13 @@ import { helpPlace } from "@/data/example/places";
 import { EXAMPLE_IDS } from "@/data/example/ids";
 import { EXAMPLE_TWO_ROW_CANVASES } from "@/data/example/seed";
 import { HELP_TOPICS } from "@/domain/help/topics";
+import { cardShownNames } from "@/domain/model/aliases";
 
 const canvasOfPlace = (href: string) => /\/c\/([^/?]+)/.exec(href)![1]!;
 
 describe("the help's figures", () => {
-  it("are the 47 term topics' (slice 50: chapter B's six; slice 51: chapter C's ten; slice 52: chapter D's five; slice 53: chapter G's ten; slice 55: chapter E's six), and no guide's or module's", () => {
-    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(47);
+  it("are the 56 term topics' (slice 50: chapter B's six; slice 51: chapter C's ten; slice 52: chapter D's five; slice 53: chapter G's ten; slice 55: chapter E's six; slice 56: chapter F's nine), and no guide's or module's", () => {
+    expect(FIGURE_TOPICS.map((t) => t.id)).toHaveLength(56);
     for (const t of HELP_TOPICS) expect(hasHelpFigure(t.id)).toBe(t.kind === "term");
   });
 
@@ -33,14 +34,19 @@ describe("the help's figures", () => {
       expect(drawing.content.requirements.map((r) => r.key).sort(), topic.id).toEqual(items.filter((i) => i.requirement_id).map((i) => keyOf.get(i.requirement_id!)).sort());
       // each card under its object's name, on the canvas's own row: one row, left to right (H3.1), so a landscape figure;
       // Topic: Source systems in two rows of four, the one exception (Łukasz, 11 December 2026: `EXAMPLE_TWO_ROW_CANVASES`)
-      // Topic: Aliases shows the entities' aliases (slice 51, C5), as the canvas does
-      const aliases = canvasId === EXAMPLE_IDS.canvas("aliases");
-      const names = new Map([...snapshot.model.entities.map((e) => [e.id, (aliases && e.alias) || e.name] as const), ...snapshot.model.sourceTables.map((t) => [t.id, t.name] as const)]);
+      // Topic: Aliases shows the entities' aliases (slice 51, C5), as the canvas does; slice 56 (D-T6): every card shows its
+      // header by its canvas's mode and its own exception (Topic: Names on a canvas: Customer's card shows its name)
+      const canvas = snapshot.canvases.find((c) => c.id === canvasId)!;
+      const entityHeader = (i: (typeof items)[number]) => {
+        const e = snapshot.model.entities.find((x) => x.id === i.entity_id)!;
+        return cardShownNames(i, canvas, e, []).header;
+      };
+      const tableName = new Map(snapshot.model.sourceTables.map((t) => [t.id, t.name] as const));
       // the two-row exceptions (Łukasz, 11 December 2026): Topic: Source systems (no term's) and Topic: Informative entity
       const twoRows = Object.keys(EXAMPLE_TWO_ROW_CANVASES).some((k) => canvasId === EXAMPLE_IDS.canvas(k as keyof typeof EXAMPLE_TWO_ROW_CANVASES));
       const readingOrder = [...modelItems].sort((a, b) => (twoRows ? a.y - b.y : 0) || a.x - b.x);
       const drawnNames = drawing.content.cards.map((c) => c.name);
-      const expected = readingOrder.map((i) => names.get((i.entity_id ?? i.source_table_id)!));
+      const expected = readingOrder.map((i) => (i.entity_id ? entityHeader(i) : tableName.get(i.source_table_id!)));
       // the engine lists source tables before entities (`buildCards`): since slice 52 a table may stand right of an entity
       // in one row (Topic: Statuses, Type check, Sent back to review: no line through a card), so the names are compared as
       // a set; the row is the next line's check
@@ -68,13 +74,18 @@ describe("the help's figures", () => {
   // every canvas of the example, a topic's or not, no line passes through a card, with no exception
   it("draw no line through a card, on any canvas of the example", async () => {
     const snapshot = await exampleSnapshot();
-    expect(snapshot.canvases.length).toBe(49);
+    expect(snapshot.canvases.length).toBe(58);
     for (const canvas of snapshot.canvases) {
       const drawing = exampleCanvasDrawing(snapshot, canvas.id);
       expect(drawing.kind, canvas.name).toBe("drawn");
       if (drawing.kind !== "drawn") continue;
-      // the reader finds every card (the requirement cards included), so a box it missed cannot hide a line
-      expect(figureBoxes(drawing.svg).length, canvas.name).toBe(snapshot.canvasItems.filter((i) => i.canvas_id === canvas.id && i.deleted_at === null).length);
+      // the reader finds every card (the requirement cards included), so a box it missed cannot hide a line; slice 56
+      // (D-T6): a collapsed frame's cards are its one block (Topic: Frames' Later)
+      const items = snapshot.canvasItems.filter((i) => i.canvas_id === canvas.id && i.deleted_at === null);
+      const collapsed = new Set(snapshot.frames.filter((f) => f.canvas_id === canvas.id && f.deleted_at === null && f.collapsed).map((f) => f.id));
+      const inBlocks = items.filter((i) => i.frame_id && collapsed.has(i.frame_id));
+      const blocks = new Set(inBlocks.map((i) => i.frame_id)).size;
+      expect(figureBoxes(drawing.svg).length, canvas.name).toBe(items.length - inBlocks.length + blocks);
       expect(linesThroughCards(drawing.svg), canvas.name).toEqual([]);
     }
   });

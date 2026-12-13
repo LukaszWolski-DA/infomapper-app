@@ -33,6 +33,9 @@ const BUILT: readonly { shown: RegExp; source: string; where: string }[] = [
   { shown: /^Add to mapping (\{inputs\}|…)$/, source: "`Add to mapping ${inputsLabel(", where: "src/app/_panels/map-column.tsx" },
   // slice 55: a requirement row's card icon in an element's panel, its name with the requirement's key
   { shown: /^Place \{key\}'s card$/, source: "`Place ${r.key}'s card`", where: "src/app/_panels/requirements-section.tsx" },
+  // slice 56: the concept frame's question, its two answers with the concepts' names
+  { shown: /^Move to \{concept\}$/, source: "`Move to ${to}`", where: "src/domain/canvas/frame-data.ts (conceptAsk)" },
+  { shown: /^Keep in \{concept\}$/, source: "`Keep in ${from}`", where: "src/domain/canvas/frame-data.ts (conceptAsk)" },
 ];
 
 function sourceText(): string {

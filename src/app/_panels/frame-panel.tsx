@@ -111,7 +111,7 @@ export function FramePanel({ frameId }: { frameId: Uuid }) {
           keep={{ key: fieldKey(f.id, "name"), field: "Name", object: f.name }}
         />
       </Field>
-      <Field label="Stands for">
+      <Field label="Stands for" help="standsFor">
         <Seg value={f.kind} options={KINDS} onChange={switchTo} disabled={!p.editable} testId="seg-frame-kind" />
       </Field>
       {f.kind === "concept" && (

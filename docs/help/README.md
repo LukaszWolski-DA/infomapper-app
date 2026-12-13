@@ -23,9 +23,9 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     everything; the help test fails a mark that is not closed, empty or inside another. Every walk-through is clicked
     through in the example before it is accepted: the app wins.
   - `HELP_SOON`: the topics still to come, by chapter, each chapter with its help slice. The page shows them greyed,
-    not clickable, with "Help 4b", "Help 4c" or "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b,
+    not clickable, with "Help 4c" or "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b,
     slice 51: chapter C's 11; Help 2c, slice 52: chapter D's 5; Help 3, slice 53: chapter G's 11; Help 4a, slice 55:
-    chapter E's 6 and I's 2).
+    chapter E's 6 and I's 2; Help 4b, slice 56: chapter F's 9).
 - **The "?"** is one registry, `src/domain/help/terms.ts`: `HELP_TERMS` (a "?" next to a panel's label) and
   `HELP_MODULES` (next to a module's or a feature's heading, a check box or a tab), joined in `HELP_LABELS`. Each key has
   its label as the app shows it (`prefix` when only its start is fixed: "Role of …", "Baselines (…)"), the topics its
@@ -123,8 +123,11 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     `STATION_STATUS.LAT → Station.geo_point` and `STATION_STATUS.LON → Station.geo_point`, also listed under Model
     consistency's «Type conflicts» in every project that shows Station or STATION_STATUS (The type check); since slice 55:
     BR-7 «3 of 4 covered», City Mobility Report.rainy_days In review (Breaking a need down, Coverage and its reasons), and
-    BR-8 «0 of 1 covered», Bike.purchase_date «column left the source» (Coverage and its reasons)); every other gap the app finds is fixed in
-    the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these.
+    BR-8 «0 of 1 covered», Bike.purchase_date «column left the source» (Coverage and its reasons); since slice 56: Learn: F
+    Canvas's Model consistency lines (it shows Bike and Station), BIKE inside the BOOKING frame on Topic: Frames, listed
+    under `Doesn't belong here` (Frames, D-F3), and Alex's open note on Rental (Notes)); every other gap the app finds is
+    fixed in the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these (chapter F's two under
+    `exampleGaps`' `canvas`, read by the frames' own rule, `isMisplaced`, and the notes' status).
 - **The figures:** a term topic shows its canvas under "In the example", drawn by InfoDocumenter's figure engine (D-82)
   from the example's seed (`src/compose/help-figures.ts`), served by `/help/figure/{topic}`, prerendered once per build,
   and drawn by the page with IBM Plex embedded (`src/app/_components/help-figure.tsx`). A guide and a module have none.
@@ -154,8 +157,8 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
   every key is drawn; every topic a key names exists; this file lists every topic still to come.
-- `tests/help-topics.test.ts`: the 65 topics with their sections by kind, their marks, their related topics, the
-  chapters, the 32 still to come with their help slice; every topic's place built from the seed, no two the same (one
+- `tests/help-topics.test.ts`: the 74 topics with their sections by kind, their marks, their related topics, the
+  chapters, the 23 still to come with their help slice; every topic's place built from the seed, no two the same (one
   named exception since slice 55: Creating a baseline opens the Baselines tab, as the module Baselines does), its
   words, its object on its canvas.
 - `tests/help-labels-in-topics.test.ts`: every `label` a topic names is in `src/` (an allow-list for labels built at
@@ -171,7 +174,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (65: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8)
+## The active topics (74: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -240,22 +243,19 @@ and its topics too, or put the label back.
 | E. Requirements | Focus on a requirement | term | `e_focus` |
 | I. Baselines | Creating a baseline | guide | `i_create` |
 | I. Baselines | Compare with now | guide | `i_compare` |
+| F. The canvas and the working layer | Frames | term | `f_frames` |
+| F. The canvas and the working layer | Notes | term | `f_notes` |
+| F. The canvas and the working layer | Labels and pins | term | `f_labels` |
+| F. The canvas and the working layer | Live canvases and the working context | term | `f_live` |
+| F. The canvas and the working layer | Focus and the layers | term | `f_focus` |
+| F. The canvas and the working layer | The Changes view | term | `f_changes` |
+| F. The canvas and the working layer | Names or aliases on a canvas | term | `f_names` |
+| F. The canvas and the working layer | IE and UML notation | term | `f_notation` |
+| F. The canvas and the working layer | The page outline | term | `f_outline` |
 
 ## The help backlog
 
-### The topics still to come (32)
-
-### F. The canvas and the working layer (Help 4b, 9)
-
-- Frames
-- Notes
-- Labels and pins
-- Live canvases and the working context
-- Focus and the layers
-- The Changes view
-- Names or aliases on a canvas
-- IE and UML notation
-- The page outline and a canvas in a new window
+### The topics still to come (23)
 
 ### H. InfoDocumenter (Help 4c, 7)
 
@@ -294,6 +294,14 @@ and its topics too, or put the label back.
 
 ### Notes for later help slices
 
+- **Done in Help 4b (slice 56):** chapter F's nine terms (Frames, Notes, Labels and pins, Live canvases and the working
+  context, Focus and the layers, The Changes view, Names or aliases on a canvas, IE and UML notation, The page outline),
+  each on a canvas of its own in Learn: F Canvas (Topic: Focus and the layers in two rows), F4's the live canvas GDPR-3
+  made by the app's own `openLiveCanvas`. The example's frames (BIKE in BOOKING on purpose, Later collapsed), notes,
+  labels BIKE-12 and GDPR-3 (pinned), aliases with Customer's card an exception, and the page outline. A frame and a
+  note are a place's object (`?frame=`, `?note=`). The "?" of a frame's `Stands for`, a note's `Attached to` (a
+  `HelpTerm` inside the `Section`) and an element's `Labels`. «The page outline and a canvas in a new window» became
+  «The page outline» (D-F2): a canvas in a new window is not built; its topic comes with the slice that builds it.
 - **Done in Help 4a (slice 55):** chapter E's six terms (Kinds of requirements, Breaking a need down, Linking to elements,
   Coverage and its reasons, Requirement cards and traces, Focus on a requirement), each on a canvas of its own in Learn: E
   Requirements (three in two rows: a requirement card's trace is a line too), and chapter I's two guides: Creating a
@@ -331,5 +339,5 @@ and its topics too, or put the label back.
   The Baselines tab's "?" is a 16 px icon 4 px after its label; its registry entry is unchanged.
 - **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
   (Help 2b, done: Weather and the City Mobility Report; Help 3, done: the four new facts; Help 4a, done: BR-4 to BR-8
-  and the baseline Hand-over to developers; Help 4b and 4c: labels, notes, documents, the second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
+  and the baseline Hand-over to developers; Help 4b, done: labels, a live canvas, notes, frames, names and the page outline; Help 4c: documents, the second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
   Data Vault 2.0 mode, the baseline and its two later changes, one document, three catalog entries.

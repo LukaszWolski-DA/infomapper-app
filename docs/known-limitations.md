@@ -2349,6 +2349,14 @@ The example's catalog opens for everyone signed in, from "Open in example" on th
 the example's organization); it is never in a person's list of catalogs, the landing zone or "All apps", and its page has
 no way back to the person's own catalogs (the window is the example's).
 
+### S48-03-figures «the figure in the example window too» times out after the long figure tests (recurring)
+In `e2e/slice-48/S48-03-figures.spec.ts`, the test that opens the example's window from the workspace menu, then its
+help, then the topic Role-playing dimensions waits for that topic's entry (`help-topic` with `data-topic="roles"`) and
+times out after 60 s when it runs right after the file's three long tests (the figures as three people); run alone it
+passes. **Twice so far, both locally in part 23:** slice 55's closing (12 December 2026, on `48d1a0a`; three rounds of the
+single-file check in CI passed after it) and slice 56's step 3 (13 December 2026, on `c65b282`'s parent; alone it passed).
+Not fixed in slice 56 (Łukasz, 13 December 2026): it gets its own `fix/` branch after the tag `slice-56`.
+
 ## Navigation to the canvas (slice 47, D-98)
 
 ### A reader's opened card closes again on a fresh page

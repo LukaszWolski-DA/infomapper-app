@@ -69,6 +69,17 @@ function target(select: HelpTarget): { query: string; words: string } {
       const r = must(seed.requirement.find((x) => x.id === id), `requirement ${select.key}`);
       return { query: `req=${id}`, words: r.key };
     }
+    // slice 56 (D-T5): a frame and a note of the canvas, by the canvas page's own arrivals
+    case "frame": {
+      const f = must(seed.frame.find((x) => x.id === id), `frame ${select.key}`);
+      return { query: `frame=${id}`, words: `the frame ${f.name}` };
+    }
+    case "note": {
+      const n = must(seed.note.find((x) => x.id === id), `note ${select.key}`);
+      const card = n.pin_canvas_item_id ? seed.canvas_item.find((i) => i.id === n.pin_canvas_item_id) : undefined;
+      const on = card?.entity_id ? entityName(card.entity_id) : card?.source_table_id ? must(seed.source_table.find((t) => t.id === card.source_table_id), "pinned table").name : null;
+      return { query: `note=${id}`, words: on ? `the note on ${on}` : "the note" };
+    }
   }
 }
 

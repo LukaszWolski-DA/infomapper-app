@@ -143,7 +143,7 @@ describe("the example's seed", () => {
     ]);
   });
 
-  it("has the six Learn projects with their canvases in tab order", () => {
+  it("has the seven Learn projects with their canvases in tab order", () => {
     const canvasName = new Map(db.canvas.map((c) => [c.id, c.name]));
     const projects = db.project.map((p) => [p.name, db.project_canvas.filter((l) => l.project_id === p.id).sort((a, b) => a.sort_order - b.sort_order).map((l) => canvasName.get(l.canvas_id))]);
     expect(projects).toEqual([
@@ -161,6 +161,11 @@ describe("the example's seed", () => {
       ],
       // slice 55 (D-R4): chapter E's six, in the chapter's order
       ["Learn: E Requirements", ["Topic: Requirement kinds", "Topic: Breaking a need down", "Topic: Linking", "Topic: Coverage", "Topic: Requirement cards", "Topic: Focus on a requirement"]],
+      // slice 56 (D-F4): chapter F's nine, in the chapter's order; GDPR-3 is the label's live canvas (F4)
+      [
+        "Learn: F Canvas",
+        ["Topic: Frames", "Topic: Canvas notes", "Topic: Labels", "GDPR-3", "Topic: Focus and the layers", "Topic: Changes view", "Topic: Names on a canvas", "Topic: Notation", "Topic: Page outline"],
+      ],
       // slice 53 (D-G1): chapter G's order, Help 1's five slotted in
       [
         "Learn: G InfoCube",
@@ -177,7 +182,7 @@ describe("the example's seed", () => {
 
   // slice 52 (D-E5, Łukasz, 11 December 2026): one row, unless a line would pass through a card; then two rows
   it("lays every canvas out in one row (H3.1), but in two rows where a line would pass through a card, and Topic: Source systems", () => {
-    expect(Object.keys(EXAMPLE_TWO_ROW_CANVASES)).toEqual(["sources", "informative", "overview", "relationships", "concepts", "transform", "fact", "unknown", "lookups", "periodic", "accumulating", "factless", "aggregate", "reqkinds", "linking", "reqfocus"]);
+    expect(Object.keys(EXAMPLE_TWO_ROW_CANVASES)).toEqual(["sources", "informative", "overview", "relationships", "concepts", "transform", "fact", "unknown", "lookups", "periodic", "accumulating", "factless", "aggregate", "reqkinds", "linking", "reqfocus", "layers"]);
     const rows = Object.fromEntries(
       (
         [
@@ -200,6 +205,8 @@ describe("the example's seed", () => {
           ["reqkinds", [2, 5]],
           ["linking", [3, 1]],
           ["reqfocus", [3, 1]],
+          // slice 56 (D-T4): Customer under Rental, Bike under Station
+          ["layers", [3, 2]],
         ] as const
       ).map(([k, r]) => [EXAMPLE_IDS.canvas(k), r]),
     ) as Record<string, readonly number[]>;
@@ -254,9 +261,10 @@ describe("the example's seed", () => {
       // slice 50 (D-B1, D-B2): in every project that shows Bike
       // slice 52 (D-E2): Alex's two Drafts in every project that shows Station or STATION_STATUS (The type check); Learn: D
       // shows Bike since Topic: Sent back to review
-      consistency: ["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: D Mappings", "Learn: E Requirements", "Learn: G InfoCube"].flatMap((p) =>
+      consistency: ["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: D Mappings", "Learn: E Requirements", "Learn: F Canvas", "Learn: G InfoCube"].flatMap((p) =>
         // slice 53: Learn: G shows Station since Topic: Create a dimension, so the Drafts' lines too; slice 55: Learn: E
-        // shows Bike (Topic: Coverage) but neither Station nor STATION_STATUS, so no Draft's line
+        // shows Bike (Topic: Coverage) but neither Station nor STATION_STATUS, so no Draft's line; slice 56: Learn: F shows
+        // Bike and Station (Topic: Frames, and others)
         p === "Learn: E Requirements" ? [`${p}: ${purchase}`, `${p}: ${serial}`] : [`${p}: ${purchase}`, ...["LAT", "LON"].map((c) => `${p}: ${draft(c)}`), `${p}: ${serial}`],
       ),
       // slice 55 (D-R1): BR-7's rainy_days In review (Breaking a need down, Coverage and its reasons); BR-8's
@@ -282,6 +290,8 @@ describe("the example's seed", () => {
       // slice 52: LAT and LON read by Alex's two Drafts; slice 53: DOCKS_FREE read by Station Status
       unreadColumns: ["STATION.CAPACITY"],
       coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1", "BR-4: 1 of 1", "BR-5: 1 of 1", "BR-6: 1 of 1", "BR-7: 3 of 4", "BR-8: 0 of 1"],
+      // slice 56 (D-F3): BIKE from FLEET in BOOKING's frame (Frames); Alex's question on Rental, still open (Notes)
+      canvas: ["Topic: Frames: BIKE in the frame BOOKING", "Topic: Canvas notes: open note «Ask Finance: does a cancelled rental still count in revenue?»"],
     });
   });
 });

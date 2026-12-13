@@ -44,12 +44,12 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   await expect(page.getByTestId("help-where")).toHaveText("A. Getting started · Organizations and workspaces");
   await expect(page.getByTestId("help-chapter")).toHaveCount(12);
   // slice 50: Help 1's 22 and chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5, and the first greyed
-  // topic is chapter E's, "Help 4"; slice 55: chapters E and I, and the first greyed is chapter F's, "Help 4b"
-  await expect(page.getByTestId("help-topic")).toHaveCount(65);
+  // topic is chapter E's, "Help 4"; slice 55: chapters E and I, and the first greyed is chapter F's, "Help 4b"; slice 56: chapter F, and the first greyed is chapter H's, "Help 4c"
+  await expect(page.getByTestId("help-topic")).toHaveCount(74);
   const soon = page.getByTestId("help-soon");
-  await expect(soon).toHaveCount(32);
+  await expect(soon).toHaveCount(23);
   await expect(soon.first()).toBeDisabled();
-  await expect(soon.first()).toContainText("Help 4b");
+  await expect(soon.first()).toContainText("Help 4c");
   await expect(soon.filter({ hasText: "Proposals from InfoCatalog to InfoMapper" })).toContainText("Help 5");
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();
   // fix/help-1-content: a guide's sections in the richer form (no rules)

@@ -78,6 +78,24 @@ export const EXAMPLE_MODEL_AT = {
   cityRequirementsAgreed: "2026-12-08T11:56:00.000Z",
 } as const;
 
+/**
+ * Chapter F's story (slice 56, Help 4b; D-F1, D-T1): the canvas's working layer. Before the sign-off (8 December): the
+ * project Learn: F Canvas with its canvases, the frames on Topic: Frames, the two notes, the label BIKE-12. After Alex added
+ * Customer.phone (9 December, `EXAMPLE_CHANGED_AT`) and before the hand-over: the label GDPR-3 on Customer's email and
+ * phone, their mappings and columns, pinned to Learn: F Canvas, and its live canvas. Labels and notes are no baseline
+ * content; canvases, cards and frames are, but Compare compares none of them, so Compare's lines do not change.
+ */
+export const EXAMPLE_CANVAS_AT = {
+  frames: "2026-12-08T10:15:00.000Z",
+  notes: "2026-12-08T10:10:00.000Z",
+  resolved: "2026-12-08T10:40:00.000Z",
+  bikeLabel: "2026-12-08T10:20:00.000Z",
+  gdprLabel: "2026-12-09T11:30:00.000Z",
+  live: "2026-12-09T11:35:00.000Z",
+} as const;
+/** The live canvas of the label GDPR-3 (slice 56, D-T2): made by the app's own `openLiveCanvas`, so its id is its key's. */
+export const EXAMPLE_LIVE_CANVAS = { key: "gdpr3", label: "GDPR-3", after: "labels" } as const;
+
 /** The example's two made-up people (round H5.10; Łukasz's answer 5): Alex writes the model, Sam approves it. */
 export const EXAMPLE_PEOPLE = {
   alex: { id: exampleId("user:alex"), email: "alex.modeller@example.com", display_name: "Alex Modeller" },
@@ -85,9 +103,9 @@ export const EXAMPLE_PEOPLE = {
 } as const;
 
 /** The example's projects (H5.7: one "Learn: …" project per chapter) and canvases, by key. */
-export const EXAMPLE_PROJECTS = ["a", "b", "c", "d", "e", "g"] as const;
+export const EXAMPLE_PROJECTS = ["a", "b", "c", "d", "e", "f", "g"] as const;
 export type ExampleProject = (typeof EXAMPLE_PROJECTS)[number];
-export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown", "concepts", "entities", "attributes", "copy", "aliases", "lrels", "lroles", "self", "context", "informative", "combined", "statuses", "typecheck", "sentback", "mapnotes", "createdim", "dimmaps", "lookups", "calcmeasure", "outriggers", "junk", "periodic", "accumulating", "factless", "aggregate", "reqkinds", "breakdown", "linking", "coverage", "reqcards", "reqfocus"] as const;
+export const EXAMPLE_CANVASES = ["overview", "sources", "reimport", "states", "relationships", "classifications", "notes", "dvreading", "direct", "transform", "inputs", "calc", "keys", "fact", "measures", "scd", "roles", "unknown", "concepts", "entities", "attributes", "copy", "aliases", "lrels", "lroles", "self", "context", "informative", "combined", "statuses", "typecheck", "sentback", "mapnotes", "createdim", "dimmaps", "lookups", "calcmeasure", "outriggers", "junk", "periodic", "accumulating", "factless", "aggregate", "reqkinds", "breakdown", "linking", "coverage", "reqcards", "reqfocus", "frames", "canvasnotes", "labels", "layers", "changes", "names", "notation", "outline"] as const;
 export type ExampleCanvas = (typeof EXAMPLE_CANVASES)[number];
 
 export const EXAMPLE_IDS = {

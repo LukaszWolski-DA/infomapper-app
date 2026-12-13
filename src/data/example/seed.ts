@@ -493,6 +493,9 @@ const PROJECTS: [key: ExampleProject, name: string, description: string, canvase
   ["d", "Learn: D Mappings", "Direct copies, transformations, combined mappings, statuses, the type check, approvals and notes.", ["direct", "transform", "combined", "inputs", "statuses", "typecheck", "sentback", "mapnotes"]],
   // slice 55 (Help 4a, D-R4, D-T4): chapter E's six term topics, in the chapter's order; chapter I has no project
   ["e", "Learn: E Requirements", "Kinds of requirements, breaking a need down, links, coverage and its reasons, requirement cards and Focus.", ["reqkinds", "breakdown", "linking", "coverage", "reqcards", "reqfocus"]],
+  // slice 56 (Help 4b, D-F4, D-T4): chapter F's term topics, in the chapter's order; the live canvas GDPR-3 (F4) is made
+  // by the app's own command after the label (`addExampleLiveCanvas`) and takes its place after Topic: Labels
+  ["f", "Learn: F Canvas", "Frames, notes, labels and live canvases, Focus and the layers, the Changes view, names or aliases, notation and the page outline.", ["frames", "canvasnotes", "labels", "layers", "changes", "names", "notation", "outline"]],
   // slice 53 (D-G1): in the chapter's order, Help 1's five slotted in
   ["g", "Learn: G InfoCube", "Five facts on the logical model: dimensions made and fed from it, lookups, the fact types, measures, history, roles, outriggers, a junk dimension, the unknown member and the bus matrix.", ["createdim", "dimmaps", "lookups", "fact", "measures", "calcmeasure", "scd", "roles", "unknown", "outriggers", "junk", "periodic", "accumulating", "factless", "aggregate"]],
 ];
@@ -571,10 +574,33 @@ export const EXAMPLE_CANVAS_LAYOUT: Record<ExampleCanvas, { name: string; entiti
   coverage: { name: "Topic: Coverage", entities: { report: [420, 40], bike: [800, 40] }, requirements: { "BR-7": [40, 40], "BR-8": [1180, 40] } },
   reqcards: { name: "Topic: Requirement cards", entities: { rental: [420, 40] }, requirements: { "BR-1": [40, 40], "BR-2": [800, 40] } },
   reqfocus: { name: "Topic: Focus on a requirement", tables: { rental: [40, 40] }, entities: { rental: [420, 40] }, requirements: { "BR-2": [420, 480] } },
+  // slice 56: chapter F's term topics (Help 4b, D-T4), each a canvas of its own; the frames are `EXAMPLE_FRAMES`, the notes
+  // `EXAMPLE_NOTES` (`src/data/example/working-layer.ts`). Topic: Frames (D-F3, D-S6): Fleet around Bike Model and Bike,
+  // BOOKING around BIKE (from FLEET, on purpose), CUSTOMER and RENTAL, Station free, Later collapsed around Station Status
+  // and STATION_STATUS, so its block bundles their lines to Station
+  frames: {
+    name: "Topic: Frames",
+    entities: { bikemodel: [40, 40], bike: [420, 40], station: [1940, 40], stationstatus: [2360, 40] },
+    tables: { bike: [800, 40], customer: [1180, 40], rental: [1560, 40], station_status: [2740, 40] },
+  },
+  canvasnotes: { name: "Topic: Canvas notes", entities: { rental: [40, 40], station: [420, 40] } },
+  labels: { name: "Topic: Labels", tables: { customer: [40, 40] }, entities: { customer: [420, 40], bike: [800, 40] } },
+  layers: { name: "Topic: Focus and the layers", tables: { rental: [40, 40] }, entities: { rental: [420, 40], station: [800, 40], customer: [420, 480], bike: [800, 480] } },
+  changes: { name: "Topic: Changes view", tables: { customer: [40, 40], station: [800, 40], bike: [1560, 40] }, entities: { customer: [420, 40], station: [1180, 40], bike: [1940, 40] } },
+  // D-S3: aliases in both dimensions, Customer's card an exception showing its name (`EXAMPLE_NAME_EXCEPTIONS`)
+  names: { name: "Topic: Names on a canvas", entities: { customer: [40, 40], rental: [420, 40], station: [800, 40] } },
+  notation: { name: "Topic: Notation", entities: { customer: [40, 40], rental: [420, 40] } },
+  outline: { name: "Topic: Page outline", entities: { bikemodel: [40, 40], bike: [420, 40] } },
 };
 
 /** The canvas that shows aliases (slice 51, C5): its entity and attribute names in that mode (D-64). */
 export const EXAMPLE_ALIAS_CANVAS: ExampleCanvas = "aliases";
+/** The canvases that show aliases in both dimensions (slice 51's, slice 56's Topic: Names on a canvas). */
+export const EXAMPLE_ALIAS_CANVASES: readonly ExampleCanvas[] = [EXAMPLE_ALIAS_CANVAS, "names"];
+/** A card that is an exception to its canvas's mode (slice 56, D-S3): Customer shows its name on Topic: Names on a canvas. */
+export const EXAMPLE_NAME_EXCEPTIONS: readonly { canvas: ExampleCanvas; entity: string; entity_names: "name" }[] = [{ canvas: "names", entity: "customer", entity_names: "name" }];
+/** The canvas with the page outline (slice 56, F9): A4, landscape, 7 pt (D-82), its cards inside page 1. */
+export const EXAMPLE_OUTLINE: { canvas: ExampleCanvas; outline: { paper: "A4"; orientation: "landscape"; pt: 7 } } = { canvas: "outline", outline: { paper: "A4", orientation: "landscape", pt: 7 } };
 
 /** The workspace's naming conventions (slice 51, C11, D-C9), in the example's own names. */
 export const EXAMPLE_NAMING_CONVENTIONS = "- Entities: singular, Title Case (Bike Model)\n- Attributes: snake_case; units as a suffix (_km, _kmh, _min, _c, _mm)\n- Keys: _id; business keys: _number or _code";
@@ -682,6 +708,8 @@ export const EXAMPLE_TWO_ROW_CANVASES: Readonly<Partial<Record<ExampleCanvas, st
   reqkinds: "five requirement cards trace to Rental and Customer, which one row cannot give without traces through cards: Rental and Customer in the first row, the five cards under them",
   linking: "BR-4's trace ends at the line of RENTAL.PRICE → Rental.price, between RENTAL and Rental: RENTAL, Rental and BR-2 in the first row, BR-4 under RENTAL",
   reqfocus: "Rental has three neighbours (RENTAL, Fact Rental and BR-2's card): RENTAL, Rental and Fact Rental in the first row, BR-2 under Rental",
+  // slice 56 (Help 4b, D-T4)
+  layers: "Rental has four neighbours (RENTAL, Station, Customer and Bike), which one row cannot give: in one row the figure engine draws at least 2 lines through cards (all 120 orders tried, slice 56 step 3); RENTAL, Rental and Station in the first row, Customer under Rental and Bike under Station",
 };
 
 /** A card on a canvas (an entity, a source table or a requirement), its id from the canvas and the object's key. */
@@ -901,8 +929,9 @@ export function addExampleModel(db: DevDb): void {
     db.project.push({ ...std(`project:${key}`), id: EXAMPLE_IDS.project(key), name, description });
     canvases.forEach((canvas, i) => {
       if (!db.canvas.some((c) => c.id === EXAMPLE_IDS.canvas(canvas))) {
-        const names = canvas === EXAMPLE_ALIAS_CANVAS ? "alias" : null;
-        db.canvas.push({ ...std(`canvas:${canvas}`), id: EXAMPLE_IDS.canvas(canvas), name: EXAMPLE_CANVAS_LAYOUT[canvas].name, live_label_id: null, look: { ...DEFAULT_CANVAS_LOOK }, entity_names: names, attribute_names: names });
+        const names = EXAMPLE_ALIAS_CANVASES.includes(canvas) ? "alias" : null;
+        const look = canvas === EXAMPLE_OUTLINE.canvas ? { ...DEFAULT_CANVAS_LOOK, pageOutline: EXAMPLE_OUTLINE.outline } : { ...DEFAULT_CANVAS_LOOK };
+        db.canvas.push({ ...std(`canvas:${canvas}`), id: EXAMPLE_IDS.canvas(canvas), name: EXAMPLE_CANVAS_LAYOUT[canvas].name, live_label_id: null, look, entity_names: names, attribute_names: names });
       }
       db.project_canvas.push({ project_id: EXAMPLE_IDS.project(key), canvas_id: EXAMPLE_IDS.canvas(canvas), workspace_id: WS, sort_order: i, added_at: AT, added_by: ALEX });
     });
@@ -911,5 +940,11 @@ export function addExampleModel(db: DevDb): void {
     for (const [key, xy] of Object.entries(layout.entities ?? {})) db.canvas_item.push(exampleCard(canvas, `entity:${key}`, { entity_id: id(`entity:${key}`), source_table_id: null, requirement_id: null }, xy));
     for (const [key, xy] of Object.entries(layout.tables ?? {})) db.canvas_item.push(exampleCard(canvas, `table:${key}`, { entity_id: null, source_table_id: id(`table:${key}`), requirement_id: null }, xy));
     for (const [key, xy] of Object.entries(layout.requirements ?? {})) db.canvas_item.push(exampleCard(canvas, `requirement:${key}`, { entity_id: null, source_table_id: null, requirement_id: id(`requirement:${key}`) }, xy));
+  }
+  // slice 56 (D-S3): a card's exception to its canvas's names
+  for (const x of EXAMPLE_NAME_EXCEPTIONS) {
+    const card = db.canvas_item.find((i) => i.id === id(`card:${x.canvas}:entity:${x.entity}`));
+    if (!card) throw new Error(`Example: no card ${x.entity} on ${x.canvas}`);
+    card.entity_names = x.entity_names;
   }
 }
