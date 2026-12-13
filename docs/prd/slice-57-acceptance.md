@@ -59,7 +59,7 @@ Each is made by `presetSections` as New document makes it (`domain/commands.ts:1
 audience, the mappings, the watermark rule), then the story's choices on top (the spec's `All` and mark, the sign-off's
 `language: "pl"`); section ids `{key}:section:{n}` as today. The sign-off's «Changes since a baseline» compares with the
 previous baseline by default, *Stage 1 sign-off* (`againstOf`, `sections-changes.ts:20-21`, `:45`): the nine changes in three groups,
-«Dodane (2)», «Zmienione (7)» (`src/domain/baseline/words.ts:106`), the older state first.
+«Dodane (3)», «Zmienione (6)» (corrected in step 2: Customer.phone, its mapping and STATION.CAPACITY are added) (`src/domain/baseline/words.ts:106`), the older state first.
 
 **The story test** (`tests/example-story.test.ts`) gains chapter H, by the app's own rules: each document equal to what
 `presetSections` makes from its preset plus the listed choices (so a later preset change shows here); every time after the
@@ -103,7 +103,7 @@ GDPR-3. **The seed test** (`tests/example-seed.test.ts:103-107`) lists three doc
 | 26 | H6 open [CC: a place opens the dialog?] | – | No (F10); D-S6. | «Open in example: the dictionary's editor»; walk 2 «Press `Markdown`». |
 | 27 | H6 rules | Mermaid 9.4, 10.9, 12.3 | 9.4.3, 10.9.5, 12.3.0 (CLAUDE.md, slice 34). | The full versions. |
 | 28 | H7 walk 2 [CC: the cover's words] | – | The cover's row «Stan modelu»: «Baseline „Hand-over to developers” z dnia 2026-12-09 13:00» (`labels.ts:245`, `:251`); the footer's left «{workspace} · {state}». | «→ «Stan modelu: Baseline „Hand-over to developers” z dnia 2026-12-09 13:00».» |
-| 29 | H7 walk 3 [CC: the Polish heading] | «Changes since Stage 1 sign-off» | «Zmiany od “Stage 1 sign-off”», groups «Dodane (2)», «Zmienione (7)», columns «Rodzaj», «Element», «Co się zmieniło» (`labels.ts:393`, `:255-256`; groups `words.ts:106`). | Walk title «**Read «Zmiany od “Stage 1 sign-off”».**» |
+| 29 | H7 walk 3 [CC: the Polish heading] | «Changes since Stage 1 sign-off» | «Zmiany od “Stage 1 sign-off”», groups «Dodane (3)», «Zmienione (6)» (corrected in step 2: Customer.phone, its mapping and STATION.CAPACITY are added), columns «Rodzaj», «Element», «Co się zmieniło» (`labels.ts:393`, `:255-256`; groups `words.ts:106`). | Walk title «**Read «Zmiany od “Stage 1 sign-off”».**» |
 | 30 | H7 how 2 | `Compared with` | The changes section's option (`sections-changes.ts`; its label read in step 3 from `section-options.tsx`). | Checked in step 3. |
 | 31 | H7 rules | «Nothing to compare with yet.» | True (`labels.ts:27`; Polish `:258`), also «The baseline this section compared with no longer exists.» (`:28`). | Add the second line. |
 | 32 | D-V4 [CC: a shared topic] | – | F9; Q7. | D-S5. |
