@@ -3,12 +3,16 @@
 // label fails here before a topic tells the reader to press a button that is gone. A label the app builds at run time
 // (a count, a name in it) is matched by its pattern in `BUILT`, each with where it is built. Messages («…») and code
 // (⟦…⟧) are not checked here: messages are checked by hand in each slice's click-through, code is the example's data.
+// chore/help-labels-test-speed: every label is looked up in one pass over the source (`presentIn`, the same answer as
+// `includes` for each), not one scan of the whole of `src` per label, which grew with each topic and passed Vitest's 5 s
+// limit once on a busy CI runner (5.6 s).
 
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { helpRuns } from "@/domain/help/inline";
 import { HELP_TOPICS, type HelpTopic } from "@/domain/help/topics";
+import { presentIn } from "./lib/substring-index";
 
 /** Labels the app builds at run time: the shown label, the fixed text the source holds, and where it is built. */
 const BUILT: readonly { shown: RegExp; source: string; where: string }[] = [
@@ -60,18 +64,17 @@ describe("the labels the help's topics name", () => {
   const source = sourceText();
 
   it("are each in the app's source, or built at run time by a known pattern", () => {
-    const missing: string[] = [];
-    for (const t of HELP_TOPICS) {
-      for (const label of new Set(labelsOf(t))) {
-        const built = BUILT.find((b) => b.shown.test(label));
-        if (built ? !source.includes(built.source) : !source.includes(label)) missing.push(`${t.id}: ${label}`);
-      }
-    }
+    // each label, or the fixed text of a label built at run time, is a needle looked for in the source
+    const asked = HELP_TOPICS.flatMap((t) => [...new Set(labelsOf(t))].map((label) => ({ topic: t.id, label, needle: BUILT.find((b) => b.shown.test(label))?.source ?? label })));
+    const present = presentIn(source, asked.map((a) => a.needle));
+    const missing = asked.filter((a) => !present.has(a.needle)).map((a) => `${a.topic}: ${a.label}`);
     expect(missing).toEqual([]);
   });
 
   it("reads a label that is gone as missing", () => {
     expect(source.includes("A button nobody has")).toBe(false);
     expect(source.includes("Search names and fields")).toBe(true);
+    // the one pass answers the same
+    expect(presentIn(source, ["A button nobody has", "Search names and fields"])).toEqual(new Set(["Search names and fields"]));
   });
 });
