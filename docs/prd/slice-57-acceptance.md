@@ -490,5 +490,27 @@ click-through):
 | H6 walk 2–3 | the front matter names Stage 1 sign-off; Mermaid blocks, one per figure | ⟦source: "baseline"⟧ and ⟦baseline: "Stage 1 sign-off"⟧; «One Mermaid block for its one figure, Overview: logical model.» | §2 row 25; §12 |
 | H6 rules | Mermaid 9.4, 10.9, 12.3 | 9.4.3, 10.9.5 and 12.3.0 | §2 row 27 |
 | H7 short | «Changes since a baseline» in guillemets | without marks | the lead is plain text |
-| H7 walk 1–4 | the sign-off package; the cover [CC]; «Changes since Stage 1 sign-off» [CC]; `New document from it` | its editor with Changes since a baseline selected; «Stan modelu: Baseline „Hand-over to developers” z dnia 2026-12-09 13:00»; «Zmiany od “Stage 1 sign-off”» → «Dodane (3)» and «Zmienione (6)»; the Baselines tab: «`New document from it` is for those who edit the model …» | D-S6; §2 rows 28–29 (the groups corrected in step 2); D-S7 |
+| H7 walk 1–4 | the sign-off package; «Read the cover» [CC]; «Read «Changes since Stage 1 sign-off»» [CC]; `New document from it` | its editor with Changes since a baseline selected; «Scroll the preview up to the cover.» → «Stan modelu: Baseline „Hand-over to developers” z dnia 2026-12-09 13:00»; «Scroll back to «Zmiany od “Stage 1 sign-off”».» → «Dodane (3)» and «Zmienione (6)» …, its `Compared with` «Previous baseline: Stage 1 sign-off (2026-12-08 13:00)»; the Baselines tab: «`New document from it` is for those who edit the model …» | D-S6; §2 rows 28–29 (the groups corrected in step 2); D-S7; the click-through: the place opens the preview scrolled to the section, at the document's end |
 | H7 rules | «Nothing to compare with yet.» | also «The baseline this section compared with no longer exists.» | §2 row 31 |
+
+**The click-through** (the demo server `npm run demo` on `.data/demo-db.json`, Anna Nowak as the example's reader, the
+browser pane; the help page at 1,440 × 900, since its topic list hides below 761 px): every walk-through of the seven,
+step by step, H7 opened from chapter I's list.
+
+| Topic | Result |
+| --- | --- |
+| H1 | As written: the tab's three rows in that order, the sign-off package «Polski» (F1's fix); the specification's `Model state` and `Mappings included` `All` with its hint; in «Source-to-target mapping» STATION_STATUS.LAT and LON into geo_point, «Draft», «numeric(9,6) does not fit geography. …». |
+| H2 | As written: Source-to-target mapping selected, the address without `?section=`, the preview scrolled to it; `By target entity`; the eight columns ticked; the six sections; «Start on a new page» ticked. |
+| H3 | As written: Diagrams selected; Topic: Statuses, `Adjusted`, `Orientation` «Landscape, turned», `Rows` «All rows», Relationships, Mappings, Status marks; the figure turned on its page; the dictionary's Diagrams: Overview: logical model, «Keys only», Relationships only. Its line also reads «1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas»: the example shows the note «Names too small» too (not in the walk). |
+| H4 | As written: «Spis treści», «Wprowadzenie», «Słownik danych», «Zmiany od “Stage 1 sign-off”»; Customer's definition in English; the introduction's «Scope of this stage: …» as written; «← Documentation» on the pages. |
+| H5 | As written: «DRAFT · live model» on every page but the title page; `Print` enabled (not pressed: the browser's own dialog would hold the pane); the dictionary's cover «Baseline “Stage 1 sign-off” of 2026-12-08 13:00». |
+| H6 | As written: the front matter ⟦source: "baseline"⟧, ⟦baseline: "Stage 1 sign-off"⟧; one Mermaid block. `Copy` answered «The browser did not allow copying. Select the text and copy it.» in the pane (its browser refuses the clipboard to a script's click); `Copy` itself is slice 34's spec. |
+| H7 | **Walks 2 and 3 changed:** the place opens the preview scrolled to the changes section, at the document's end, so the cover needs a scroll up: «Scroll the preview up to the cover.», «Scroll back to «Zmiany od “Stage 1 sign-off”».». Otherwise as written; from chapter I's list the same topic, both buttons marked; Back and Forward return to the editor with nothing selected and no `?section=`; the Baselines tab shows a reader `Compare…` only. |
+
+**The three documents' pages after F13:** the dictionary **19** (59 before, its Diagrams now one figure), the sign-off
+package **42**, the specification **27** (both unchanged).
+
+**Checks:** `npm run typecheck`, `npm run lint`, `npm test` (3,179 passed, 18 skipped) pass. Locally (e2e): `e2e/slice-57`
+(6 tests), S48-01, S48-03, FH-02, S50-01 to S53-01, S54-02, S55-01, S55-04, S56-01, S56-04, S25-02: 37 passed after
+S52-01, S53-01 and S55-01 were updated (they read the first greyed topic and chapter I's list); no single-file check was
+needed. No full run in this step.

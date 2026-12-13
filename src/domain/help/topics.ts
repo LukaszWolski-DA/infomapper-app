@@ -3358,8 +3358,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     walk: [
       { do: "Open the example on this topic.", see: "The sign-off package's editor, made from Hand-over to developers, with Changes since a baseline selected." },
-      { do: "Read the cover.", see: "«Stan modelu: Baseline „Hand-over to developers” z dnia 2026-12-09 13:00»." },
-      { do: "Read «Zmiany od “Stage 1 sign-off”».", see: "«Dodane (3)» and «Zmienione (6)»: the nine changes, the older state first." },
+      { do: "Scroll the preview up to the cover.", see: "«Stan modelu: Baseline „Hand-over to developers” z dnia 2026-12-09 13:00»." },
+      { do: "Scroll back to «Zmiany od “Stage 1 sign-off”».", see: "«Dodane (3)» and «Zmienione (6)»: the nine changes, the older state first; its `Compared with` reads «Previous baseline: Stage 1 sign-off (2026-12-08 13:00)»." },
       { do: "Open the `Baselines` tab.", see: "Hand-over to developers and Stage 1 sign-off; `New document from it` is for those who edit the model, the example's readers see the result only." },
     ],
     notes: [
