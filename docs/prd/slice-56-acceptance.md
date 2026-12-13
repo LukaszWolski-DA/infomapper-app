@@ -528,3 +528,11 @@ server heap peak in MB): 1 14:06 1,499 · 2 8:12 1,656 · 3 6:01 1,190 · 4 6:15
 Łukasz approves D-T1 to D-T10 and the notes under D-100 and AD-46 as written (13 December 2026), and gives the command to
 merge. It is still 13 December in Europe/Warsaw (06:55), so the portfolio's `asOf` («13 December 2026») stays as it is. The
 merge into `dev` is a merge commit; the tag `slice-56` waits for Łukasz's review on `dev`.
+
+## 15. Accepted and tagged (13 December 2026)
+
+**Accepted:** Łukasz checked the manual review steps on `dev` and accepted slice 56 on 13 December 2026. The PR
+[#161](https://github.com/LukaszWolski-DA/infomapper-app/pull/161) was merged into `dev` with the merge commit `4424ae5`
+(its `check`, `migrations` and `smoke` passed; CI and Schema passed on the merge commit; Vercel's preview of `dev` ready at
+06:02 UTC). On his command the annotated tag `slice-56` («Slice 56 – Help 4b: chapter F, the canvas and the working layer
+(9 topics, 74 active)», tag object `70fa0a7`) points to `4424ae5`.
