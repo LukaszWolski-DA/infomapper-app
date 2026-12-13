@@ -514,3 +514,108 @@ package **42**, the specification **27** (both unchanged).
 (6 tests), S48-01, S48-03, FH-02, S50-01 to S53-01, S54-02, S55-01, S55-04, S56-01, S56-04, S25-02: 37 passed after
 S52-01, S53-01 and S55-01 were updated (they read the first greyed topic and chapter I's list); no single-file check was
 needed. No full run in this step.
+
+## 14. Step 3 accepted; step 4, the closing (13 December 2026)
+
+**Łukasz's instruction with the acceptance** (Claude for Łukasz, 13 December 2026), quoted: «H3: quote the figure's real
+warning in walk 2 (the names at 5.5 pt, under the document's 6 pt), and add a Good to know note on what fixes it in the
+app's words (a Size such as «Page width, in parts», or fewer rows). It is a deliberate gap, named on H3's page; add it to
+the example's gaps (report, test, docs/help/README.md) if the gaps report can name a document's figure, otherwise say
+so.»
+
+**As built** (`014ab45`):
+
+- H3 walk 2 quotes the line: «1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame,
+  A3 paper, or the page outline on the canvas»: its names come out under the document's 6 pt.
+- **The fix, measured on the specification's figure** (its document built with each choice): «Page width, in parts»,
+  «Whole, upright», `Rows` «Keys only» and «Headers only» leave it at **5.5 pt** (the canvas is too wide; they do not change
+  its width); «100 %, in parts» gives **9.4 pt** in 2 parts, «75 %, in parts» **7 pt**, A3 paper **8.5 pt**, the document in
+  landscape **6.4 pt** upright. So H3's note «Larger names.» says what works: «A `Size` «100 %, in parts» or «75 %, in
+  parts» cuts the figure into parts with larger names; A3 paper or a document in landscape gives them more room. On a
+  canvas too wide for the page «Page width, in parts», «Whole, upright» and fewer `Rows` leave them as they are.»
+- **The gaps report can name a document's figure:** `exampleGaps` has a section `documents` (each document built as its
+  page builds it, its baseline's content when given, read from the editor's line under each figure); the script prints
+  it; `tests/example-seed.test.ts` lists it; `docs/help/README.md` names it. **It finds four, not one:** the
+  specification's Topic: Statuses (H3 walk 2), **the dictionary's Overview: logical model** (named now in H3 walk 4: «its
+  line says «smaller than 6 pt» too») and **the sign-off package's two Overview figures** (Model overview's and Diagrams',
+  the same canvas, the same 5.5 pt). The sign-off package's two are named on no topic's page: listed in the test for
+  Łukasz's decision (D-S9 below).
+
+**D-S9 (for Łukasz):** the sign-off package's two Overview figures under 6 pt. (a) Keep them as New document makes them
+and name them on The document's language (walk 3) or Documents from a baseline; (b) the seed gives both «75 %, in parts»
+(7 pt, two parts each), as a person would before a client signs (recommended: a sign-off package should not print names
+below its own smallest size); (c) the sign-off package's style on A3 (8.5 pt, one figure each).
+
+**ui:check** (`npm run ui:check -- --label s57-closing --only help-h-,example-h- --widths 1280,1440,1920 --themes
+light,dark`; `.data/ui-check/s57-closing-20261213-1707/`): the seven topics on the help page, the Documentation tab, the
+specification's editor with Source-to-target mapping and with Diagrams selected, the dictionary's editor, the sign-off
+package's editor with Changes since a baseline selected, the sign-off package's, the specification's and the dictionary's
+pages: **84 views, 0 overlaps, 0 text out of its control, 0 words run together, 0 controls past the edge, 0 cut text, 0
+texts under 12 px**; targets under 24 px all spaced (0 not spaced), all existing controls: the editor's native check boxes
+(13 px: the sections' switches, Scope's projects and concepts, the options' columns), the pages' links «← Documentation»
+and «Open the recipe».
+
+### The technical decisions for Łukasz's approval (D-T1 to D-T10, as built)
+
+- **D-T1** The example's two new documents in `addExampleDocument` (`src/modules/infodocumenter/data/example.ts`; keys
+  `infodoc:document:s2t`, `infodoc:document:signoff`), made by `presetSections` as New document makes them, then with the
+  choices a person makes in the editor: the specification's `Mappings included` `All`, its “Draft” mark ticked (D-S2), its
+  Diagrams one figure of Topic: Statuses («Adjusted», «All rows», relationships and mappings, status marks, «Landscape,
+  turned», D-S3); the sign-off package's language Polski (D-V2); times 9 December 12:10 and 12:30 UTC
+  (`EXAMPLE_DOCUMENTS_AT`), after the hand-over; `buildExample` passes both baselines' contents.
+- **D-T2** A baseline document's canvases read from its baseline by the app's own rule (`documentCanvases`: Diagrams'
+  order, label canvases left out; the seed's `baselineCanvases`), so the dictionary no longer holds GDPR-3 (F2); the
+  dictionary's and the sign-off package's Diagrams Learn: A's canvases (D-S4, F13). The story test builds the three
+  documents by the page's own path (`documentModel` over the example's store) and fails a figure that is gone or a label
+  canvas, and a section over 50 figures.
+- **D-T3** `HelpOpen`'s `{ document, view: "pages" | "editor", section?: { type, name } }` and its words («on the pages of
+  “{name}”», «in the editor of “{name}”[, with {section} selected]»); the editor's `?section={type}` arrival
+  (`src/modules/infodocumenter/ui/section-arrival.ts`), read once, taken out of the address, selected a frame later, the
+  preview scrolled to it once its pages are shown.
+- **D-T4** `HelpTopic.also` (a second chapter that lists the topic, counted once, its kicker the first chapter's); the
+  navigation's filter; Documents from a baseline and changes since it after Compare with now in the record.
+- **D-T5** The "?" keys `modelState` (a `HelpTerm` beside the `Model state` heading, `editor.tsx`), `mappingsIncluded`
+  (`editor.tsx`) and `docLanguage` (`style-panel.tsx`, its label read from `STYLE_TEXTS.language`); InfoDocumenter's `Field`
+  gains `help` (drawn in `src/ui`'s `Field`'s `aside`); the help test lets these three be led by a guide (chapter H has no
+  terms, D-V1).
+- **D-T6** The help test: 81 topics (19 guides, 56 terms, 6 modules), 82 navigation buttons, 56 figures and 58 canvases
+  unchanged, 16 still to come (J, K, L «Help 5»); `SHARED` `{ i_create: "m_baselines", h_documents: "m_infodoc" }`, 79
+  distinct places; chapter H's and chapter I's lists.
+- **D-T7** The guides' «Rules the app applies» and «Common mistakes» as «Good to know» notes (a guide has neither table
+  nor section of mistakes).
+- **D-T8** The topic ids `h_documents`, `h_sections`, `h_figures`, `h_language`, `h_print`, `h_markdown`,
+  `h_baseline_docs`; no new project or canvas (D-V1).
+- **D-T9** Full runs after step 2 and at the closing; step 3's touched specs locally (no single-file check was needed).
+- **D-T10** The gaps report's section `documents` (`exampleGaps(db, baselines)`): a document's figure whose names come out
+  smaller than its smallest size, each document built as its page builds it and read from the editor's line under the
+  figure (`figureSummary`); `scripts/example-gaps.ts` prints it.
+
+### The notes for `docs/decisions.md` (as written)
+
+Under D-100 and under AD-46, each a «Note (slice 57…)» after slice 56's (quoted in the report to Łukasz).
+
+### The closing's checks
+
+`npm run typecheck` (the whole project), `npm run lint` and `npm test` (3,179 passed, 18 skipped) pass on `8029d89`.
+
+**The full run** on `8029d89` (contains `dev`'s head `bf8c513`;
+[run 49131947258](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49131947258)), 16:08–16:25 UTC (17 min):
+**1,259 passed, 0 failed, 0 flaky, 17 skipped, no expected failures; all 23 parts ran.** Its parts (minutes:seconds,
+server heap peak in MB): 1 14:29 1,425 · 2 10:07 1,447 · 3 6:32 1,090 · 4 5:36 1,351 · 5 4:38 949 · 6 5:25 1,462 · 7 5:38
+1,446 · 8 2:29 1,058 · 9 5:45 1,503 · 10 2:54 1,008 · 11 5:31 1,502 · 12 6:30 1,201 · 13 5:10 1,400 · 14 4:03 1,169 · 15
+3:55 1,221 · 16 6:28 1,321 · 17 7:51 1,476 · 18 2:38 848 · 19 8:13 1,275 · 20 7:09 1,281 · 21 2:44 975 · 22 2:21 909 · 23
+15:27 **1,806**. **Part 23 is above 1,700 MB for the first time** (1,648 in step 2, 1,312 in the F1 fix's run; under
+1,900): no cut now; a second full run in a row above 1,700 MB cuts it in two (the heap rule), on its own `chore/` branch.
+Part 7, at 1,692 and 1,696 MB in the last two runs, is at 1,446 here. Part 23 is also the longest (15:27 against part 1's
+14:29): the recut rule's median of three is read after the next run. The commits after this run touch only Markdown in
+`docs/` (`git diff --stat 8029d89..HEAD`), so the run stays valid.
+
+**The acceptance criteria:**
+
+| ID | Shown by |
+| --- | --- |
+| S57-01 | `S57-01` (the 7 topics as guides in their order, H7 in H and I, the app's words, the links); `tests/help-topics.test.ts`; §13's and §14's lists of changes |
+| S57-02 | `S57-02` (each place, a section selected once, a reload selecting nothing); the click-through of §13 |
+| S57-03 | `S57-03` (the three rows, the specification's watermark and Drafts, the sign-off package's Polish and its changes, the three "?", nothing written); `tests/example-story.test.ts`, `tests/example-seed.test.ts` |
+| S57-04 | `S57-04`, `S50-04`, `S55-04`, `S56-04`, `S54-02` (nine changes, none since the hand-over; three documents; the portfolio) |
+| S57-05 | `S57-05` (read-only editors, the Markdown); the help test, `npm run typecheck`, the full run above; KB not opened, read, written or measured |
