@@ -522,3 +522,9 @@ server heap peak in MB): 1 14:06 1,499 · 2 8:12 1,656 · 3 6:01 1,190 · 4 6:15
 | S56-03 | `S56-03` (frames, notes, labels, the live canvas, names, the outline, the three "?", nothing written); `tests/example-story.test.ts`, `tests/example-seed.test.ts` |
 | S56-04 | `S56-04`, `S50-04`, `S55-04`, `S54-02` (nine changes, none since the hand-over; seven projects; the portfolio) |
 | S56-05 | the help test, `npm run typecheck`, the full run above; KB not opened, read, written or measured |
+
+## 14. The approval (13 December 2026)
+
+Łukasz approves D-T1 to D-T10 and the notes under D-100 and AD-46 as written (13 December 2026), and gives the command to
+merge. It is still 13 December in Europe/Warsaw (06:55), so the portfolio's `asOf` («13 December 2026») stays as it is. The
+merge into `dev` is a merge commit; the tag `slice-56` waits for Łukasz's review on `dev`.
