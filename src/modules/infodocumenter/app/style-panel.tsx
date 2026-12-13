@@ -113,7 +113,7 @@ export function StylePanel({
   return (
     <div data-testid="panel-style">
       <Fold title={T.style} storeKey={foldKey} testId="fold-document-style">
-      <Field label={T.language} hint={T.languageHint}>
+      <Field label={STYLE_TEXTS.language} hint={T.languageHint} help="docLanguage">
         {(f) => (
         <Choice version={version} stored={style.language ?? workspaceLanguage} save={(v) => save({ language: v })}>
           {(value, pick) => (

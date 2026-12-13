@@ -34,6 +34,12 @@ import { namesControl } from "@/domain/model/aliases";
 import { cardHeightFor } from "@/domain/model/card-size";
 import { outlinePages } from "@/domain/document/page";
 import { figureBoxOf } from "@/domain/document/figure";
+import { STORE_SCHEMA } from "@/compose/tables";
+import { documentModel } from "@/compose/document-model";
+import { DOCUMENT_SECTION_TYPES, documentStateFor } from "@/compose/documents";
+import { exampleStore } from "@/data/example/store";
+import { buildDocument } from "@/modules/infodocumenter/domain/document";
+import { EXAMPLE_DOCUMENTS } from "@/modules/infodocumenter/data/example";
 
 const { db } = buildExample();
 const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
@@ -728,5 +734,69 @@ describe("the example's canvas and working layer for chapter F (slice 56)", () =
   it("lights Rental and RENTAL only under Focus on Rental.start_station_id: Focus follows the mappings, not the relationships (F5)", () => {
     const lit = targetLit(m, { t: "attribute", id: exampleId("attribute:rental.start_station_id") });
     expect([[...lit.entities].map((id) => m.entities.find((e) => e.id === id)!.name), [...lit.tables].map((id) => m.sourceTables.find((t) => t.id === id)!.name)]).toEqual([["Rental"], ["RENTAL"]]);
+  });
+});
+
+// slice 57 (Help 4c, chapter H; D-V3, D-S2 to D-S4, D-T1, D-T2): the three documents, built by the document page's own
+// path (`documentModel` over the example's store, `documentStateFor`, `buildDocument`)
+describe("chapter H: the example's three documents", () => {
+  const store = exampleStore(STORE_SCHEMA);
+  const workspace = db.workspace.find((w) => w.id === EXAMPLE_IDS.workspace)!;
+  const docOf = (key: string) => db.document_definition.find((d) => d.id === exampleId(key))!;
+  const built = async (key: string) => {
+    const doc = docOf(key);
+    const model = (await documentModel(store, workspace, doc))!;
+    const state = documentStateFor(model.snapshot, { source: model.source, changes: (a) => model.changes[a ?? ""] ?? { kind: "pending" } });
+    const tree = buildDocument({ definition: doc, state, types: DOCUMENT_SECTION_TYPES, date: "2026-12-13", time: (iso) => iso });
+    return { doc, tree, text: JSON.stringify(tree) };
+  };
+  const canvasName = (id: string) => db.canvas.find((c) => c.id === id)!.name;
+  const figuresOf = (key: string, type = "diagrams") => (docOf(key).sections.find((s) => s.type === type)!.options.figures as { canvasId: string }[]).map((f) => canvasName(f.canvasId));
+
+  it("draws no figure that is gone or a label canvas in any of them (F2: the live canvas GDPR-3 left out of the dictionary)", async () => {
+    for (const key of Object.values(EXAMPLE_DOCUMENTS).map((d) => d.key)) {
+      const { text } = await built(key);
+      expect(text, key).not.toContain("(canvas no longer exists)");
+      expect(text, key).not.toContain("label canvases are not drawn");
+    }
+    expect(figuresOf(EXAMPLE_DOCUMENTS.dictionary.key)).not.toContain("GDPR-3");
+    // F13 (Łukasz, after step 2): a section holds at most 50 figures; the dictionary's Diagrams Learn: A's canvases only
+    expect(figuresOf(EXAMPLE_DOCUMENTS.dictionary.key)).toEqual(["Overview: logical model"]);
+    // D-S9 (b): the dictionary's and the sign-off package's Overview figures in parts at 75 %; the specification's as made
+    const sizes = (key: string) => docOf(key).sections.flatMap((s) => ((s.options.figures as { size: string }[] | undefined) ?? []).map((f) => f.size));
+    expect([sizes(EXAMPLE_DOCUMENTS.dictionary.key), sizes(EXAMPLE_DOCUMENTS.signoff.key), sizes(EXAMPLE_DOCUMENTS.s2t.key)]).toEqual([["75"], ["75", "75"], ["auto"]]);
+    for (const d of db.document_definition) for (const s of d.sections) expect(((s.options.figures as unknown[] | undefined) ?? []).length, `${d.name} ${s.type}`).toBeLessThanOrEqual(50);
+  });
+
+  it("makes the specification from the live model: all mappings, the Draft mark, one figure of Topic: Statuses adjusted and turned (D-S2, D-S3)", async () => {
+    const { doc, tree, text } = await built(EXAMPLE_DOCUMENTS.s2t.key);
+    expect([doc.source_kind, doc.scope.mappings, doc.style.watermark, doc.style.language]).toEqual(["live", "all", true, null]);
+    expect(tree.sections.map((s) => s.heading)).toEqual(["Conventions and notation", "Diagrams", "Source-to-target mapping", "Source tables", "Dimensional model", "Data quality rules"]);
+    expect(tree.frame.watermark).toBe("DRAFT · live model");
+    expect(docOf(EXAMPLE_DOCUMENTS.s2t.key).sections.find((s) => s.type === "diagrams")!.options.figures).toEqual([
+      expect.objectContaining({ canvasId: exampleId("canvas:statuses"), view: "custom", rows: "all", lines: { rel: true, map: true, src: false, cube: false }, status: true, orientation: "landscape" }),
+    ]);
+    // the two Drafts into Station.geo_point are in, marked Draft
+    const s2t = JSON.stringify(tree.sections.find((s) => s.type === "s2t")!.nodes);
+    expect(s2t).toContain("LAT");
+    expect(s2t).toContain("LON");
+    expect(s2t).toContain("Draft");
+    expect(text).not.toContain("WERSJA ROBOCZA");
+  });
+
+  it("makes the sign-off package from the hand-over, in Polish, Learn: A's canvases only, its changes since Stage 1 sign-off the nine (D-V2, D-S4)", async () => {
+    const { doc, tree } = await built(EXAMPLE_DOCUMENTS.signoff.key);
+    expect([doc.source_kind, doc.baseline_id, doc.style.language, doc.style.watermark, doc.scope.mappings]).toEqual(["baseline", exampleId(EXAMPLE_HANDOVER.key), "pl", false, "all"]);
+    expect(figuresOf(EXAMPLE_DOCUMENTS.signoff.key, "diagrams")).toEqual(["Overview: logical model"]);
+    expect(tree.contents.heading).toBe("Spis treści");
+    expect(tree.cover.rows.find((r) => r.key === "state")!.value).toBe(`Baseline „${EXAMPLE_HANDOVER.name}” z dnia ${EXAMPLE_HANDOVER.at}`);
+    expect(tree.sections.map((s) => s.heading)).toContain("Słownik danych");
+    const changes = tree.sections.find((s) => s.type === "changes")!;
+    expect(changes.heading).toBe(`Zmiany od “${EXAMPLE_BASELINE.name}”`);
+    const groups = JSON.stringify(changes.nodes);
+    expect(groups).toContain("Dodane (3)");
+    expect(groups).toContain("Zmienione (6)");
+    expect(groups).not.toContain("Usunięte");
+    expect(tree.frame.watermark).toBe("");
   });
 });

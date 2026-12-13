@@ -1683,3 +1683,4 @@ the DWH or the reporting tool).
   BOOKING's STATION in one mapping). The help says nothing about it until it is built.
 - Focus on a requirement follows lineage into InfoCube facts (a requirement on Rental lights Fact Rental); found in slice 55, D-S1.
 - A working label's description (e.g. the ticket's title beside GDPR-3); found in slice 56, D-S4.
+- New document picks at most 50 canvases and says which it left out, and a stored section over the limit builds its first 50 with a note instead of failing the document; found in slice 57, F13.

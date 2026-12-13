@@ -58,9 +58,9 @@
     {
       "id": "01a0f9e9-3965-7a66-9ad3-688db79acbd1",
       "version": 1,
-      "created_at": "2026-12-08T09:00:00.000Z",
+      "created_at": "2026-12-08T13:00:00.000Z",
       "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
-      "updated_at": "2026-12-08T09:00:00.000Z",
+      "updated_at": "2026-12-08T13:00:00.000Z",
       "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
       "deleted_at": null,
       "organization_id": "01a0f9e9-4199-7aa1-bc09-0f8849e901a2",
@@ -18649,1033 +18649,7 @@
                   "cube": false
                 },
                 "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-4d57-7f74-bfdd-d7d7a97e9bb1",
-                "on": true,
-                "canvasId": "01a0f9e9-297b-78b4-b5d9-cc66d00b8059",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-3cd7-7a44-bb5b-8057799ff899",
-                "on": true,
-                "canvasId": "01a0f9e9-92e7-7cf8-8515-0a238e0d7abd",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-d8a3-7522-9734-076ee29998b2",
-                "on": true,
-                "canvasId": "01a0f9e9-02d0-786b-9703-e5bfff6458c4",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-8cb3-7b3f-bc27-71d9403f33e0",
-                "on": true,
-                "canvasId": "01a0f9e9-4f19-73fb-95d2-8d7ba751e294",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-a8d6-7a2d-b8ee-14e32297e2bc",
-                "on": true,
-                "canvasId": "01a0f9e9-37e7-79f2-bd90-0a6f24c6c151",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-3572-7066-87d2-18a467539fbf",
-                "on": true,
-                "canvasId": "01a0f9e9-0bbc-7373-a4ac-0a62090470bf",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-b433-7a3d-8702-a06b7fd85a57",
-                "on": true,
-                "canvasId": "01a0f9e9-a469-7a1b-a13a-50e9e2ed96db",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-3b52-759e-803c-b8b8923164a2",
-                "on": true,
-                "canvasId": "01a0f9e9-0d55-7fac-b362-38c4f8d3a356",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-a50d-7090-8bb6-892e69fff893",
-                "on": true,
-                "canvasId": "01a0f9e9-0886-781a-88ca-e7dd5e0d0bf3",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-a858-7b8a-92dd-72e3cfa762c2",
-                "on": true,
-                "canvasId": "01a0f9e9-5c26-70df-945a-f104f11c040b",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-db95-7c48-a2d6-c7acbcf70414",
-                "on": true,
-                "canvasId": "01a0f9e9-b624-787c-9f74-1ce698f300c9",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-d489-712e-bb9b-b7bc8587607f",
-                "on": true,
-                "canvasId": "01a0f9e9-2dac-7fdb-bfbc-021c0a64b089",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-6821-7ac7-b23d-7e383bba928c",
-                "on": true,
-                "canvasId": "01a0f9e9-7bb4-704a-81fe-fd39765260a8",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-0a64-7bc5-9c70-88a9ba65aaf9",
-                "on": true,
-                "canvasId": "01a0f9e9-b0ba-7628-ab67-6b27403287e3",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-f954-71bb-a9d6-f70f28d4fb17",
-                "on": true,
-                "canvasId": "01a0f9e9-ca63-704c-a78e-29826d6eb9af",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-da44-7df0-b362-c7dbdcb2087a",
-                "on": true,
-                "canvasId": "01a0f9e9-9c7c-7a1f-aac5-6313a857dddc",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-93c3-7a1b-b68b-aed66a977aa7",
-                "on": true,
-                "canvasId": "01a0f9e9-cc64-7ee9-80be-acb6114a150f",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-88f8-7dbe-8e03-d0428db8ec4c",
-                "on": true,
-                "canvasId": "01a0f9e9-745d-776b-b3c9-2dd6907104eb",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-5571-78a4-aa4c-0cbf90997d69",
-                "on": true,
-                "canvasId": "01a0f9e9-a075-74ac-ba81-09b594be73d0",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-90d5-73d9-a478-e8791cd6451e",
-                "on": true,
-                "canvasId": "01a0f9e9-bf00-7a73-9dfe-9b31ad99ab6a",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-5b23-7a9d-9c4f-9b04f8b1689d",
-                "on": true,
-                "canvasId": "01a0f9e9-ba0a-7a04-8c85-42cb551bdf40",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-5bca-7db7-b5a7-310a95dd3c2a",
-                "on": true,
-                "canvasId": "01a0f9e9-6aed-7a1a-a1b0-e3795faa6736",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-b6b1-7acb-9db1-2411073f4455",
-                "on": true,
-                "canvasId": "01a0f9e9-9721-70ba-aa14-ce59f8a09a31",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-c269-7d8f-bdf7-bc4cb276b151",
-                "on": true,
-                "canvasId": "01a0f9e9-7e62-7297-800a-dd318833dcc0",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-3685-7a4e-9b48-fd3a17345b19",
-                "on": true,
-                "canvasId": "01a0f9e9-f2a6-7358-b60d-3e005f02817b",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-8619-7721-b3c3-a2ce0265221c",
-                "on": true,
-                "canvasId": "01a0f9e9-c79f-7f91-b1a1-1d0e6ebe03b8",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-263b-7ec2-abc8-ea17605026f5",
-                "on": true,
-                "canvasId": "01a0f9e9-2af1-7899-8f58-256be119c2aa",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-1b95-7381-90f7-42f39962216e",
-                "on": true,
-                "canvasId": "01a0f9e9-65c4-7672-abf3-9abd9d2fc7ee",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-f41b-791a-880c-443c14a4a068",
-                "on": true,
-                "canvasId": "01a0f9e9-aebf-70e0-87a9-b1bee43bff0f",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-745f-7f9b-9436-b4cb78b58445",
-                "on": true,
-                "canvasId": "01a0f9e9-166d-70e2-9631-445870579dfe",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-4879-7c2e-bb66-708dd653edfd",
-                "on": true,
-                "canvasId": "01a0f9e9-a589-7824-bff0-ff27e87ba11b",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-aad3-7ebc-b848-2c25198d99ce",
-                "on": true,
-                "canvasId": "01a0f9e9-a5ee-7c78-b6a0-e8debfdff2a1",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-3092-7dff-b1b8-0a215f38ce80",
-                "on": true,
-                "canvasId": "01a0f9e9-3ff4-7830-9418-ce314a7a541e",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-5df2-7fd2-a231-b11c15638339",
-                "on": true,
-                "canvasId": "01a0f9e9-e7e8-7f10-aafc-4b056dbaf202",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-5ec1-729f-a82d-fb6c94d658eb",
-                "on": true,
-                "canvasId": "01a0f9e9-84c8-72a5-8c86-11863c5f02b4",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-bc67-75c2-afdf-bd3843651f0f",
-                "on": true,
-                "canvasId": "01a0f9e9-fb18-7cfa-9e37-c1cb048e90e8",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-8dd8-73d2-907e-e981fafdf188",
-                "on": true,
-                "canvasId": "01a0f9e9-9e9b-71d6-bf0b-329cce8d1f9f",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-760d-758e-a479-9cac6db52c4c",
-                "on": true,
-                "canvasId": "01a0f9e9-a0b5-7c33-9034-b017a823b256",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-5609-7522-bab7-343e0ea629d9",
-                "on": true,
-                "canvasId": "01a0f9e9-e347-7684-9fe5-6e759b4ef599",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-64ab-721d-80d1-a6fad9a6c483",
-                "on": true,
-                "canvasId": "01a0f9e9-fdaa-70a5-b3da-6bd3fa6f8663",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-f220-7d16-af5f-0f3338c0afaa",
-                "on": true,
-                "canvasId": "01a0f9e9-9d4b-7ef5-99e4-bff9c95d4f71",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-69be-74e4-9632-84d1c5de3741",
-                "on": true,
-                "canvasId": "01a0f9e9-497f-73e2-b211-668ef0a36181",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-6522-7556-948b-851dc241255d",
-                "on": true,
-                "canvasId": "01a0f9e9-12e7-79c9-bd29-90ea8172a4e5",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-4079-77fa-a0cf-8cb68ffb2be4",
-                "on": true,
-                "canvasId": "01a0f9e9-2470-7ef4-81b8-f75a3df581aa",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-d952-7f90-a117-68ee7bef8923",
-                "on": true,
-                "canvasId": "01a0f9e9-173d-77e1-bc4e-3cad9de23f67",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-bdee-7a36-92ec-b8d340c80e38",
-                "on": true,
-                "canvasId": "01a0f9e9-c95e-7b2e-8369-c0597ccebfb4",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-6828-7474-b118-295b9fbfb38a",
-                "on": true,
-                "canvasId": "01a0f9e9-8abe-72e8-9f46-412bee56a7ea",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-f93e-7633-9a9a-0b1c49cddb6d",
-                "on": true,
-                "canvasId": "01a0f9e9-1526-765c-8689-d4a18e7618f5",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-f8cd-74b4-8583-4f5ca8fd9007",
-                "on": true,
-                "canvasId": "01a0f9e9-31d4-7291-833a-11a639fc4ea9",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-904a-79ce-a5ed-98756ca37ed8",
-                "on": true,
-                "canvasId": "01a0f9e9-dc46-7042-b37a-78aed790362c",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-088d-78e5-be35-d7ce5ff4eebb",
-                "on": true,
-                "canvasId": "01a0f9e9-9ad2-74ec-883c-1761a77e095d",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-ca82-7d36-aae0-02cbde4c3ac7",
-                "on": true,
-                "canvasId": "01a0f9e9-0fce-74d0-b7bf-665b31bb48ec",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-b9dc-7100-8e96-d5c2827a5b34",
-                "on": true,
-                "canvasId": "01a0f9e9-ec27-750b-a751-046fa30c2225",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-9530-734a-84be-07a29219b537",
-                "on": true,
-                "canvasId": "01a0f9e9-326a-7af9-82a8-c5ed2949f744",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-acd3-7265-bcf3-0d198abbd085",
-                "on": true,
-                "canvasId": "01a0f9e9-1e78-7f91-b4ac-00065294a6f2",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-cc54-7e94-aa3d-6cc477be78ac",
-                "on": true,
-                "canvasId": "01a0f9e9-4681-7411-9928-f5cf0d0077e1",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
-                "orientation": "doc",
-                "caption": ""
-              },
-              {
-                "id": "01a0f9e9-34c4-72ba-988d-4085970e5981",
-                "on": true,
-                "canvasId": "01a0f9e9-4c4e-7f24-a794-a3f90b35a332",
-                "frameId": null,
-                "view": "custom",
-                "rows": "keys",
-                "lines": {
-                  "rel": true,
-                  "map": false,
-                  "src": false,
-                  "cube": false
-                },
-                "status": false,
-                "size": "auto",
+                "size": "75",
                 "orientation": "doc",
                 "caption": ""
               }
@@ -19686,7 +18660,7 @@
           }
         },
         {
-          "id": "01a0f9e9-5e71-703a-a00c-f757ea8352dd",
+          "id": "01a0f9e9-4d57-7f74-bfdd-d7d7a97e9bb1",
           "type": "dict",
           "on": true,
           "heading": null,
@@ -19712,7 +18686,7 @@
           }
         },
         {
-          "id": "01a0f9e9-da83-7d02-9d3f-04a191b01c94",
+          "id": "01a0f9e9-3cd7-7a44-bb5b-8057799ff899",
           "type": "reqs",
           "on": true,
           "heading": null,
@@ -19730,7 +18704,7 @@
           }
         },
         {
-          "id": "01a0f9e9-866f-7a15-8e8d-481c8f33099a",
+          "id": "01a0f9e9-d8a3-7522-9734-076ee29998b2",
           "type": "dq",
           "on": true,
           "heading": null,
@@ -19747,7 +18721,7 @@
           }
         },
         {
-          "id": "01a0f9e9-44d2-769c-a4b4-25b4e8aa95db",
+          "id": "01a0f9e9-8cb3-7b3f-bc27-71d9403f33e0",
           "type": "classreg",
           "on": true,
           "heading": null,
@@ -19757,6 +18731,522 @@
               "PII"
             ],
             "attributes": true,
+            "longTexts": "row"
+          }
+        }
+      ]
+    },
+    {
+      "id": "01a0f9e9-11c2-7e89-bd46-0b3f22ea86f6",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "version": 1,
+      "created_at": "2026-12-09T12:10:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-09T12:10:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null,
+      "name": "Sign-off package for the client",
+      "author_id": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "shared": true,
+      "audience": "Client",
+      "preset": "signoff",
+      "source_kind": "baseline",
+      "baseline_id": "01a0f9e9-50be-71ed-b2f7-27cb06f147ff",
+      "scope": {
+        "projects": [],
+        "concepts": [],
+        "logical": true,
+        "dimensional": true,
+        "mappings": "all"
+      },
+      "cover": {
+        "title": null,
+        "subtitle": null,
+        "version": null,
+        "status": null,
+        "preparedBy": null
+      },
+      "style": {
+        "language": "pl",
+        "template": "standard",
+        "accent": "indigo",
+        "colours": "colour",
+        "paper": "A4",
+        "orientation": "portrait",
+        "notation": "ie",
+        "keepRows": 15,
+        "smallestPt": 6,
+        "cover": true,
+        "contents": true,
+        "listOfFigures": false,
+        "numbers": true,
+        "banded": false,
+        "runningHeader": true,
+        "watermark": false,
+        "header": {
+          "left": null,
+          "right": null
+        },
+        "footer": {
+          "left": null,
+          "right": null
+        }
+      },
+      "sections": [
+        {
+          "id": "01a0f9e9-41b4-7406-a035-a1c54f7a4e05",
+          "type": "text",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "body": "Scope of this stage: …\n\nAssumptions: …\n\nOpen points: …"
+          }
+        },
+        {
+          "id": "01a0f9e9-8dc9-7d91-8a57-c23250d57664",
+          "type": "conv",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "notation": true,
+            "statuses": true,
+            "marks": true,
+            "stereotypes": true,
+            "classifications": true,
+            "types": true,
+            "naming": ""
+          }
+        },
+        {
+          "id": "01a0f9e9-5272-7b52-a802-c2478efe5368",
+          "type": "overview",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "stats": true,
+            "concepts": true,
+            "figures": [
+              {
+                "id": "01a0f9e9-883f-79f8-9e21-fc856064b4ba",
+                "on": true,
+                "canvasId": "01a0f9e9-b534-7b97-a291-a8e09af2ed9f",
+                "frameId": null,
+                "view": "canvas",
+                "rows": "canvas",
+                "lines": {
+                  "rel": true,
+                  "map": true,
+                  "src": true,
+                  "cube": true
+                },
+                "status": true,
+                "size": "75",
+                "orientation": "doc",
+                "caption": "Logiczny model danych"
+              }
+            ],
+            "figuresAt": "end"
+          }
+        },
+        {
+          "id": "01a0f9e9-5eea-75e2-b72a-1fe998ae1f29",
+          "type": "ready",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "checks": [
+              "conceptDefinitions",
+              "entityDefinitions",
+              "attributeDefinitions",
+              "weakDefinitions",
+              "notFed",
+              "typeProblems",
+              "notApproved",
+              "requirements",
+              "modelChecks"
+            ],
+            "list": true,
+            "max": 10,
+            "checksVersion": 2
+          }
+        },
+        {
+          "id": "01a0f9e9-d39e-7436-8a13-5d571d136dbd",
+          "type": "diagrams",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "figures": [
+              {
+                "id": "01a0f9e9-ac2d-71fb-a7e4-80e991ba98d9",
+                "on": true,
+                "canvasId": "01a0f9e9-b534-7b97-a291-a8e09af2ed9f",
+                "frameId": null,
+                "view": "canvas",
+                "rows": "canvas",
+                "lines": {
+                  "rel": true,
+                  "map": true,
+                  "src": true,
+                  "cube": true
+                },
+                "status": true,
+                "size": "75",
+                "orientation": "doc",
+                "caption": ""
+              }
+            ],
+            "legend": true,
+            "notation": "doc",
+            "warnPt": 0
+          }
+        },
+        {
+          "id": "01a0f9e9-dc95-781d-9390-c510306d199b",
+          "type": "dict",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "entity": [
+              "stereotype",
+              "definition",
+              "coverage",
+              "relationships"
+            ],
+            "columns": [
+              "attribute",
+              "type",
+              "keys",
+              "pii",
+              "definition",
+              "mappedFrom"
+            ],
+            "layout": "below",
+            "definitionWidth": 40,
+            "longDefinitions": 0,
+            "byConcept": true,
+            "conceptPage": false,
+            "conceptFigures": false
+          }
+        },
+        {
+          "id": "01a0f9e9-f3db-7e88-9c93-8e8f7b81ed15",
+          "type": "s2t",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "columns": [
+              "target",
+              "targetType",
+              "system",
+              "sourceColumn",
+              "sourceType",
+              "rule",
+              "status"
+            ],
+            "group": "entity",
+            "unmapped": false,
+            "longTexts": "row"
+          }
+        },
+        {
+          "id": "01a0f9e9-3dca-7978-8ddf-0dfdd8a5c9e3",
+          "type": "reqs",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "layout": "list",
+            "columns": [
+              "key",
+              "name",
+              "kind",
+              "status",
+              "priority",
+              "coverage",
+              "description"
+            ],
+            "onlyScope": true,
+            "longTexts": "row"
+          }
+        },
+        {
+          "id": "01a0f9e9-1c7f-75a0-a71b-4f674900b4ea",
+          "type": "trace",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "columns": [
+              "mappedFrom",
+              "feeds",
+              "covered"
+            ],
+            "descriptions": true,
+            "layout": "byRequirement",
+            "onlyScope": true
+          }
+        },
+        {
+          "id": "01a0f9e9-2c55-7ce0-8030-ac7868a9214a",
+          "type": "dq",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "columns": [
+              "key",
+              "name",
+              "rule",
+              "onFailure",
+              "owner",
+              "appliesTo",
+              "description"
+            ],
+            "onlyScope": true,
+            "longTexts": "row"
+          }
+        },
+        {
+          "id": "01a0f9e9-52dd-7052-ab7d-b0654f76cecb",
+          "type": "sources",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "columns": [
+              "column",
+              "type",
+              "keys",
+              "classifications",
+              "usedBy",
+              "note"
+            ],
+            "tableClassifications": true,
+            "tableNote": true,
+            "dataVault": true,
+            "longTexts": "row"
+          }
+        },
+        {
+          "id": "01a0f9e9-445e-7819-bb90-9c37e6242740",
+          "type": "classreg",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "classifications": [
+              "PII"
+            ],
+            "attributes": true,
+            "longTexts": "row"
+          }
+        },
+        {
+          "id": "01a0f9e9-b635-7b2b-a4fe-32445ffac735",
+          "type": "changes",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "against": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "01a0f9e9-23e3-7d8d-b79c-e6e2f11e9278",
+      "workspace_id": "01a0f9e9-ffd9-794d-82e9-a49c604ccb43",
+      "version": 1,
+      "created_at": "2026-12-09T12:30:00.000Z",
+      "created_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "updated_at": "2026-12-09T12:30:00.000Z",
+      "updated_by": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "deleted_at": null,
+      "name": "Source-to-target specification for ETL",
+      "author_id": "01a0f9e9-6aec-776d-8a29-636e6628b228",
+      "shared": true,
+      "audience": "ETL developers",
+      "preset": "s2t",
+      "source_kind": "live",
+      "baseline_id": null,
+      "scope": {
+        "projects": [],
+        "concepts": [],
+        "logical": true,
+        "dimensional": true,
+        "mappings": "all"
+      },
+      "cover": {
+        "title": null,
+        "subtitle": null,
+        "version": null,
+        "status": null,
+        "preparedBy": null
+      },
+      "style": {
+        "language": null,
+        "template": "standard",
+        "accent": "indigo",
+        "colours": "colour",
+        "paper": "A4",
+        "orientation": "portrait",
+        "notation": "ie",
+        "keepRows": 15,
+        "smallestPt": 6,
+        "cover": true,
+        "contents": true,
+        "listOfFigures": false,
+        "numbers": true,
+        "banded": false,
+        "runningHeader": true,
+        "watermark": true,
+        "header": {
+          "left": null,
+          "right": null
+        },
+        "footer": {
+          "left": null,
+          "right": null
+        }
+      },
+      "sections": [
+        {
+          "id": "01a0f9e9-7aa9-7997-82db-ef85dc4e9343",
+          "type": "conv",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "notation": true,
+            "statuses": true,
+            "marks": true,
+            "stereotypes": false,
+            "classifications": true,
+            "types": true,
+            "naming": ""
+          }
+        },
+        {
+          "id": "01a0f9e9-e275-7ac9-ab2e-823cb883343f",
+          "type": "diagrams",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "figures": [
+              {
+                "id": "01a0f9e9-858e-7c2c-bfc0-660382c06970",
+                "on": true,
+                "canvasId": "01a0f9e9-7e62-7297-800a-dd318833dcc0",
+                "frameId": null,
+                "view": "custom",
+                "rows": "all",
+                "lines": {
+                  "rel": true,
+                  "map": true,
+                  "src": false,
+                  "cube": false
+                },
+                "status": true,
+                "size": "auto",
+                "orientation": "landscape",
+                "caption": ""
+              }
+            ],
+            "legend": true,
+            "notation": "doc",
+            "warnPt": 0
+          }
+        },
+        {
+          "id": "01a0f9e9-025d-7de3-ad1b-a4430b6e01b6",
+          "type": "s2t",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "columns": [
+              "target",
+              "targetType",
+              "system",
+              "sourceColumn",
+              "sourceType",
+              "rule",
+              "status",
+              "typeCheck"
+            ],
+            "group": "entity",
+            "unmapped": true,
+            "longTexts": "row"
+          }
+        },
+        {
+          "id": "01a0f9e9-101a-7abb-aa6b-89730ecc6428",
+          "type": "sources",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "columns": [
+              "column",
+              "type",
+              "keys",
+              "classifications",
+              "usedBy",
+              "note"
+            ],
+            "tableClassifications": true,
+            "tableNote": true,
+            "dataVault": true,
+            "longTexts": "row"
+          }
+        },
+        {
+          "id": "01a0f9e9-d505-71db-a51a-2c9f620b3e52",
+          "type": "cube.dim",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "facts": true,
+            "dimensions": true,
+            "dimensionDefinitions": true,
+            "measures": true,
+            "relationships": true,
+            "feeds": true,
+            "star": true,
+            "starRows": "keys",
+            "starSize": "auto",
+            "starOrientation": "doc",
+            "starMax": 12,
+            "figures": []
+          }
+        },
+        {
+          "id": "01a0f9e9-660e-7951-b079-df8df50deaac",
+          "type": "dq",
+          "on": true,
+          "heading": null,
+          "newPage": true,
+          "options": {
+            "columns": [
+              "key",
+              "name",
+              "rule",
+              "onFailure",
+              "owner",
+              "appliesTo",
+              "description"
+            ],
+            "onlyScope": true,
             "longTexts": "row"
           }
         }

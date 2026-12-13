@@ -50,6 +50,11 @@ export const HELP_TERMS = {
   standsFor: { label: "Stands for", topics: ["f_frames"], where: ["src/app/_panels/frame-panel.tsx"] },
   attachedTo: { label: "Attached to", topics: ["f_notes"], where: ["src/app/_panels/note-panel.tsx"] },
   labels: { label: "Labels", topics: ["f_labels"], where: ["src/app/_panels/labels-field.tsx"] },
+  // slice 57 (Help 4c, D-V5, D-T5): InfoDocumenter's editor: the Document panel's Model state heading and Mappings
+  // included, the Style's Language of the document
+  modelState: { label: "Model state", topics: ["h_baseline_docs"], where: ["src/modules/infodocumenter/app/editor.tsx"] },
+  mappingsIncluded: { label: "Mappings included", topics: ["h_documents"], where: ["src/modules/infodocumenter/app/editor.tsx"] },
+  docLanguage: { label: "Language of the document", topics: ["h_language"], where: ["src/modules/infodocumenter/app/style-panel.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 
 /**

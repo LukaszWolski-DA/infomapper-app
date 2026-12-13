@@ -18,6 +18,12 @@ import { cubeIndex } from "@/modules/infocube/domain/keys";
 import { cubeRequirementFeeds, mappingIndex } from "@/modules/infocube/domain/mappings";
 import { cubePageRows } from "@/modules/infocube/domain/view";
 import { cubeModuleChecks } from "./checks";
+import { DOCUMENT_SECTION_TYPES, DOCUMENT_TABLES, documentStateFor } from "./documents";
+import { snapshotOfContent, type BaselineContent } from "@/domain/baseline/content";
+import { workspaceSnapshotOf, type ModuleRowsOf } from "@/domain/model/workspace-model";
+import type { ModuleTable } from "@/domain/types";
+import { buildDocument } from "@/modules/infodocumenter/domain/document";
+import type { DocumentDefinition } from "@/modules/infodocumenter/domain/types";
 import type { ComposedDb } from "./tables";
 
 export interface ExampleGaps {
@@ -40,9 +46,15 @@ export interface ExampleGaps {
    * {frame}" (the frame panel's `Doesn't belong here`), and an open note, "{canvas}: open note «{text}»".
    */
   canvas: string[];
+  /**
+   * Slice 57 (Help 4c): a document's figure whose names come out smaller than the document's smallest size, as the
+   * editor's line under it says: "{document}: {canvas} — {the line}". Each document built as its page builds it, from its
+   * model state (the live model, or its baseline's content when `baselines` holds it).
+   */
+  documents: string[];
 }
 
-export function exampleGaps(db: ComposedDb): ExampleGaps {
+export function exampleGaps(db: ComposedDb, baselines: Readonly<Record<string, BaselineContent>> = {}): ExampleGaps {
   const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
   const model = workspaceModelOf(db as unknown as StoredRows, EXAMPLE_IDS.workspace);
   const rows = cubePageRows(live(db.cube_entity), live(db.cube_measure), live(db.cube_key), live(db.cube_mapping), live(db.cube_mapping_input), live(db.cube_attribute));
@@ -110,5 +122,25 @@ export function exampleGaps(db: ComposedDb): ExampleGaps {
     ...live(db.note).filter((n) => n.status === "open").map((n) => `${canvasName.get(n.canvas_id)}: open note «${n.body_text}»`),
   ];
 
-  return { checks, consistency, requirements, notApproved, notFed, unreadColumns, coverage, canvas };
+  return { checks, consistency, requirements, notApproved, notFed, unreadColumns, coverage, canvas, documents: documentGaps(db, baselines) };
+}
+
+/** Slice 57: the figures of the example's documents whose names are smaller than the document's smallest size. */
+function documentGaps(db: ComposedDb, baselines: Readonly<Record<string, BaselineContent>>): string[] {
+  const rows = db as unknown as StoredRows & Readonly<Record<string, readonly unknown[]>>;
+  const modules = Object.fromEntries(DOCUMENT_TABLES.map((t) => [t, rows[t] ?? []])) as ModuleRowsOf<ModuleTable>;
+  const live = workspaceSnapshotOf(rows, EXAMPLE_IDS.workspace, modules);
+  if (!live) return [];
+  const docs = (db as unknown as { document_definition: DocumentDefinition[] }).document_definition.filter((d) => d.deleted_at === null);
+  const canvasName = new Map(db.canvas.map((c) => [c.id, c.name]));
+  return docs.flatMap((doc) => {
+    const content = doc.source_kind === "baseline" && doc.baseline_id ? baselines[doc.baseline_id] : undefined;
+    if (doc.source_kind === "baseline" && !content) return [];
+    const snapshot = content ? snapshotOfContent(content, live, DOCUMENT_TABLES) : live;
+    const tree = buildDocument({ definition: doc, state: documentStateFor(snapshot), types: DOCUMENT_SECTION_TYPES, date: "", time: () => "" });
+    const figures = doc.sections.flatMap((s) => (s.options.figures as { id: string; canvasId: string }[] | undefined) ?? []);
+    return tree.figures
+      .filter((f) => f.summary.includes(" · smaller than "))
+      .map((f) => `${doc.name}: ${canvasName.get(figures.find((x) => x.id === f.entryId)?.canvasId ?? "") ?? f.caption} — ${f.summary}`);
+  });
 }

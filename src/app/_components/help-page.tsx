@@ -115,7 +115,8 @@ function HelpOverlay({ topic, places, example }: { topic: HelpTopic; places: Rea
           {CHAPTERS.map((c) => (
             <div key={c} data-testid="help-chapter" data-chapter={c}>
               <div className="mx-2 mb-1 mt-3 text-label uppercase tracking-wide text-im-ink-3">{chapterName(c)}</div>
-              {HELP_TOPICS.filter((t) => t.chapter === c).map((t) => (
+              {/* slice 57 (D-V4, D-T4): a topic listed in a second chapter too (`also`) */}
+              {HELP_TOPICS.filter((t) => t.chapter === c || t.also === c).map((t) => (
                 <button
                   key={t.id}
                   type="button"

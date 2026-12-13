@@ -28,6 +28,6 @@ test("S55-04: nine changes still; seven projects (slice 56) and Learn: D's eight
   // the start page's portfolio
   await page.goto("/infolabs");
   const platform = page.getByTestId("column-portfolio-platform");
-  await expect(platform).toContainText("Help, chapters A to G and I, with a live example");
-  await expect(platform).toContainText("Help for documents, InfoCatalog, people and Data Vault (chapters H, J, K and L)");
+  await expect(platform).toContainText("Help, chapters A to I, with a live example");
+  await expect(platform).toContainText("Help for InfoCatalog, people and Data Vault (chapters J, K and L)");
 });

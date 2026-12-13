@@ -12,11 +12,17 @@ import { helpMarkError, helpPlain } from "@/domain/help/inline";
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
 describe("the help's topics", () => {
-  it("are 74, with unique ids: 12 guides, 56 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2; slice 56: chapter F's 9)", () => {
-    expect(HELP_TOPICS).toHaveLength(74);
-    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(74);
+  it("are 81, with unique ids: 19 guides, 56 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2; slice 56: chapter F's 9; slice 57: chapter H's 7)", () => {
+    expect(HELP_TOPICS).toHaveLength(81);
+    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(81);
     const count = (k: string) => HELP_TOPICS.filter((t) => t.kind === k).length;
-    expect([count("guide"), count("term"), count("module")]).toEqual([12, 56, 6]);
+    expect([count("guide"), count("term"), count("module")]).toEqual([19, 56, 6]);
+    // slice 57 (Help 4c, D-V1, D-V4, D-T4): chapter H, the module first, its guides in order; the seventh listed in I too
+    const listed = (c: string) => HELP_TOPICS.filter((t) => t.chapter === c || t.also === c).map((t) => t.id);
+    expect(listed("H")).toEqual(["m_infodoc", "h_documents", "h_sections", "h_figures", "h_language", "h_print", "h_markdown", "h_baseline_docs"]);
+    expect(listed("I")).toEqual(["m_baselines", "i_create", "i_compare", "h_baseline_docs"]);
+    expect(HELP_TOPICS.filter((t) => t.also).map((t) => [t.id, t.chapter, t.also])).toEqual([["h_baseline_docs", "H", "I"]]);
+    for (const t of HELP_TOPICS.filter((x) => x.chapter === "H")) expect(t.kind === "module" || t.kind === "guide", t.id).toBe(true);
     // slice 56 (Help 4b, D-F2): chapter F's order, topic 9 «The page outline»
     expect(HELP_TOPICS.filter((t) => t.chapter === "F").map((t) => t.title)).toEqual([
       "Frames", "Notes", "Labels and pins", "Live canvases and the working context", "Focus and the layers", "The Changes view", "Names or aliases on a canvas", "IE and UML notation", "The page outline",
@@ -71,12 +77,12 @@ describe("the help's topics", () => {
     }
   });
 
-  it("sit in the 12 chapters A–L; the 23 still to come carry Help 4c and Help 5 (slice 52: chapter D done; slice 53: chapter G; slice 55: E and I; slice 56: F)", () => {
+  it("sit in the 12 chapters A–L; the 16 still to come carry Help 5 (slice 52: chapter D done; slice 53: chapter G; slice 55: E and I; slice 56: F; slice 57: H)", () => {
     expect(Object.keys(HELP_CHAPTERS)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]);
     for (const t of HELP_TOPICS) expect(Object.keys(HELP_CHAPTERS)).toContain(t.chapter);
     const soon = Object.values(HELP_SOON);
-    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(23);
-    expect(Object.entries(HELP_SOON).map(([c, s]) => `${c} ${s!.slice}`)).toEqual(["H Help 4c", "J Help 5", "K Help 5", "L Help 5"]);
+    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(16);
+    expect(Object.entries(HELP_SOON).map(([c, s]) => `${c} ${s!.slice}`)).toEqual(["J Help 5", "K Help 5", "L Help 5"]);
     // slice 56 (D-F2): a canvas in a new window is not built, and nothing promises it
     expect(JSON.stringify(HELP_SOON)).not.toContain("new window");
   });
@@ -144,6 +150,18 @@ describe("the help's topics", () => {
     expect(all("i_create")).toContain("projects, canvases and frames");
     expect(all("i_create")).toContain("not attributes");
     expect(all("a_projects")).toContain("Eight canvases, one per topic");
+    // slice 57: the app's words where they differ from help-4c-topics.md (slice-57-acceptance.md, §2, §12, D-S2 to D-S7)
+    expect(all("h_documents")).toContain("Sign-off package for the client, Source-to-target specification for ETL");
+    expect(all("h_documents")).toContain("choose the projects under Scope first");
+    expect(all("h_sections")).toContain("Source-to-target mapping, Source tables, Dimensional model (InfoCube's), Data quality rules");
+    expect(all("h_sections")).toContain("«A document holds at most 50 sections.»");
+    expect(all("h_figures")).toContain("Topic: Statuses");
+    expect(all("h_figures")).toContain("`Orientation`: «As the document», «Portrait» or «Landscape, turned».");
+    expect(all("h_language")).toContain("«Zmiany od “Stage 1 sign-off”»");
+    expect(all("h_print")).toContain("«“Draft” mark»");
+    expect(all("h_print")).toContain("Press `Print`.");
+    expect(all("h_baseline_docs")).toContain("«Dodane (3)» and «Zmienione (6)»");
+    expect(all("m_infodoc")).toContain("three shared documents");
     for (const t of HELP_TOPICS) expect(all(t.id), t.id).not.toMatch(/\[CC:|\[seed:|Copy of|If not found|send a proposal|An organization's owner or admin/);
   });
 });
@@ -158,14 +176,16 @@ describe("Open in example", () => {
   // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(74);
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(81);
     // slice 55 (the PRD, D-R3; Łukasz, 12 December 2026): Creating a baseline opens the Baselines tab, as the module
     // Baselines has since Help 1: the one place two topics share, as a guide whose reader cannot create a baseline in the
     // read-only example has nothing else to open
-    const SHARED: Record<string, string> = { i_create: "m_baselines" };
+    // slice 57 (D-S6): Documents and presets opens the Documentation tab, as the module InfoDocumenter has since Help 1
+    const SHARED: Record<string, string> = { i_create: "m_baselines", h_documents: "m_infodoc" };
+    expect(places.h_documents!.href).toBe(places[SHARED.h_documents!]!.href);
     expect(places.i_create!.href).toBe(places[SHARED.i_create!]!.href);
     const hrefs = HELP_TOPICS.filter((t) => !SHARED[t.id]).map((t) => places[t.id]!.href);
-    expect(new Set(hrefs).size, "no two topics share a place").toBe(73);
+    expect(new Set(hrefs).size, "no two topics share a place").toBe(79);
     expect(Object.fromEntries(HELP_TOPICS.map((t) => [t.id, places[t.id]!.where]))).toEqual(PLACE_WORDS);
     expect(places[EXAMPLE_OVERVIEW_PLACE]).toEqual({ href: expect.stringContaining(exampleId("canvas:overview")), where: "on its overview" });
   });
@@ -192,6 +212,14 @@ describe("Open in example", () => {
     expect(places.e_kinds!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:e")}/c/${exampleId("canvas:reqkinds")}?req=${exampleId("requirement:BR-4")}`);
     expect(places.i_create!.href).toBe(`/w/${EXAMPLE_IDS.workspace}?tab=baselines`);
     expect(places.i_compare!.href).toBe(`/w/${EXAMPLE_IDS.workspace}?tab=baselines&dialog=compare:${exampleId("baseline:stage-1")}`);
+    // slice 57 (D-S6, D-T3): a document's pages, its editor, its editor with a section selected
+    const doc = (key: string) => `/w/${EXAMPLE_IDS.workspace}/d/${exampleId(`infodoc:document:${key}`)}`;
+    expect(places.h_sections!.href).toBe(`${doc("s2t")}?section=s2t`);
+    expect(places.h_figures!.href).toBe(`${doc("s2t")}?section=diagrams`);
+    expect(places.h_language!.href).toBe(`${doc("signoff")}/view`);
+    expect(places.h_print!.href).toBe(`${doc("s2t")}/view`);
+    expect(places.h_markdown!.href).toBe(doc("dictionary"));
+    expect(places.h_baseline_docs!.href).toBe(`${doc("signoff")}?section=changes`);
     // slice 56 (D-T5): a frame's and a note's arrivals
     expect(places.f_frames!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:f")}/c/${exampleId("canvas:frames")}?frame=${exampleId("frame:frames:booking")}`);
     expect(places.f_notes!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:f")}/c/${exampleId("canvas:canvasnotes")}?note=${exampleId("note:rental")}`);
@@ -306,6 +334,14 @@ const PLACE_WORDS: Record<string, string> = {
   e_focus: "on the canvas Topic: Focus on a requirement, with BR-2 selected",
   i_create: "on its Baselines tab",
   i_compare: "on its Baselines tab, with Compare “Stage 1 sign-off” open",
+  // slice 57 (D-S6, D-T3): the example's documents
+  h_documents: "on its Documentation tab",
+  h_sections: "in the editor of “Source-to-target specification for ETL”, with Source-to-target mapping selected",
+  h_figures: "in the editor of “Source-to-target specification for ETL”, with Diagrams selected",
+  h_language: "on the pages of “Sign-off package for the client”",
+  h_print: "on the pages of “Source-to-target specification for ETL”",
+  h_markdown: "in the editor of “Data dictionary for the business”",
+  h_baseline_docs: "in the editor of “Sign-off package for the client”, with Changes since a baseline selected",
   m_dv2: "on the canvas Topic: Direct copy, with the table CUSTOMER selected",
   // slice 56 (Help 4b): chapter F
   f_frames: "on the canvas Topic: Frames, with the frame BOOKING selected",

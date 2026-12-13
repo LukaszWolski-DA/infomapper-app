@@ -100,10 +100,15 @@ describe("the example's seed", () => {
   });
 
   // fix/help-1-content, decision (a) 3
-  it("holds one shared document, Data dictionary for the business, by Alex, on the baseline", () => {
-    expect(db.document_definition.map((d) => [d.name, d.author_id, d.shared, d.preset, d.source_kind, d.baseline_id])).toEqual([
-      ["Data dictionary for the business", alex.id, true, "dictionary", "baseline", db.baseline[0]!.id],
+  // slice 57 (Help 4c, D-V3, D-T1): the specification from the live model and the sign-off package from the hand-over,
+  // both after the hand-over (12:00 UTC)
+  it("holds three shared documents by Alex: the dictionary on Stage 1 sign-off, the specification on the live model, the sign-off package on the hand-over", () => {
+    expect(db.document_definition.map((d) => [d.name, d.author_id, d.shared, d.preset, d.source_kind, d.baseline_id, d.created_at])).toEqual([
+      ["Data dictionary for the business", alex.id, true, "dictionary", "baseline", db.baseline[0]!.id, EXAMPLE_BASELINE.documentAt],
+      ["Sign-off package for the client", alex.id, true, "signoff", "baseline", db.baseline[1]!.id, "2026-12-09T12:10:00.000Z"],
+      ["Source-to-target specification for ETL", alex.id, true, "s2t", "live", null, "2026-12-09T12:30:00.000Z"],
     ]);
+    for (const d of db.document_definition.slice(1)) expect(d.created_at > EXAMPLE_HANDOVER.at).toBe(true);
   });
 
   it("has the two made-up people on example.com: Alex Modeller a Modeler, Sam Reviewer a Reviewer; no viewer", () => {
@@ -249,7 +254,7 @@ describe("the example's seed", () => {
     const serial = "Mappings back in review after a source change: BIKE.SERIAL_NO → Bike.serial_number (business key column changed type, varchar(16) → varchar(20))";
     const purchase = "Attributes without an active source: Bike.purchase_date (historical source only)";
     const draft = (c: string) => `Type conflicts: STATION_STATUS.${c} → Station.geo_point (Draft: numeric(9,6) into geography)`;
-    expect(exampleGaps(db)).toEqual({
+    expect(exampleGaps(db, baselines)).toEqual({
       // G1: Unknown member; "Show on canvas and model checks"; slice 50 (D-B1): FLEET's re-import sent Bike.serial_number's mapping back
       // slice 53 (D-G4): Dim Date has its unknown member; (D-H2) Dim Rental Flags.status and Fact Rental.rental_flags_key read
       // Rental.status, back in review since Alex's rule of 9 December (Junk dimension)
@@ -292,6 +297,9 @@ describe("the example's seed", () => {
       coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1", "BR-4: 1 of 1", "BR-5: 1 of 1", "BR-6: 1 of 1", "BR-7: 3 of 4", "BR-8: 0 of 1"],
       // slice 56 (D-F3): BIKE from FLEET in BOOKING's frame (Frames); Alex's question on Rental, still open (Notes)
       canvas: ["Topic: Frames: BIKE in the frame BOOKING", "Topic: Canvas notes: open note «Ask Finance: does a cancelled rental still count in revenue?»"],
+      // slice 57 (Help 4c, D-S9 (b)): the specification's Topic: Statuses under the document's 6 pt, the one deliberate gap
+      // of its kind (Figures, walk 2); the dictionary's and the sign-off package's Overview figures «75 %, in parts»
+      documents: ["Source-to-target specification for ETL: Topic: Statuses — 1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas"],
     });
   });
 });

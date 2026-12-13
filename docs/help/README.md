@@ -23,9 +23,10 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     everything; the help test fails a mark that is not closed, empty or inside another. Every walk-through is clicked
     through in the example before it is accepted: the app wins.
   - `HELP_SOON`: the topics still to come, by chapter, each chapter with its help slice. The page shows them greyed,
-    not clickable, with "Help 4c" or "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b,
+    not clickable, with "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b,
     slice 51: chapter C's 11; Help 2c, slice 52: chapter D's 5; Help 3, slice 53: chapter G's 11; Help 4a, slice 55:
-    chapter E's 6 and I's 2; Help 4b, slice 56: chapter F's 9).
+    chapter E's 6 and I's 2; Help 4b, slice 56: chapter F's 9; Help 4c, slice 57: chapter H's 7, guides whose places are
+    the example's documents, `?section=` selecting a section in the editor).
 - **The "?"** is one registry, `src/domain/help/terms.ts`: `HELP_TERMS` (a "?" next to a panel's label) and
   `HELP_MODULES` (next to a module's or a feature's heading, a check box or a tab), joined in `HELP_LABELS`. Each key has
   its label as the app shows it (`prefix` when only its start is fixed: "Role of …", "Baselines (…)"), the topics its
@@ -37,7 +38,7 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
 - **The example** is a seed in the repository, never stored per organization and never written (AD-46):
   - built by `src/compose/example-seed.ts` from InfoMapper's part (`src/data/example/seed.ts`), InfoCube's
     (`src/modules/infocube/data/example.ts`), the baseline "Stage 1 sign-off" (`addExampleBaseline`), InfoDocumenter's
-    document (`src/modules/infodocumenter/data/example.ts`) and InfoCatalog's entries
+    documents (`src/modules/infodocumenter/data/example.ts`: the dictionary, the specification, the sign-off package) and InfoCatalog's entries
     (`src/modules/infocatalog/data/example.ts`), with fixed ids and times (`src/data/example/ids.ts`: `exampleId(key)`);
   - committed as `src/data/example/example-db.json` and, for the baseline's content, `example-baselines.json` by
     `npm run example:build` (run it in the same commit as a change of the seed; the help test fails otherwise); `npx tsx scripts/example-gaps.ts` prints every gap the app's own rules
@@ -45,7 +46,7 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   - served read-only in every mode, the local adapter and Postgres alike, by `src/data/example/store.ts` through the
     router in front of the adapter (`src/data/example/router.ts`): every signed-in person is its Reader, every write is
     refused, its undo history is empty, and it is on nobody's workspace list. Every deployment shows the version it was
-    built with. InfoCube is on in it for everyone, licence or not; so are InfoDocumenter (its one shared document, read
+    built with. InfoCube is on in it for everyone, licence or not; so are InfoDocumenter (its three shared documents, read
     only), Data Vault 2.0 mode and InfoCatalog: the example's catalog opens by its address (`/catalog?org=…`) in the
     example's window for everyone signed in, read-only, and is on nobody's list of catalogs.
   - Since fix/help-1-content its story: Alex took the baseline "Stage 1 sign-off" after Sam's approvals, then added
@@ -125,9 +126,13 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     BR-7 «3 of 4 covered», City Mobility Report.rainy_days In review (Breaking a need down, Coverage and its reasons), and
     BR-8 «0 of 1 covered», Bike.purchase_date «column left the source» (Coverage and its reasons); since slice 56: Learn: F
     Canvas's Model consistency lines (it shows Bike and Station), BIKE inside the BOOKING frame on Topic: Frames, listed
-    under `Doesn't belong here` (Frames, D-F3), and Alex's open note on Rental (Notes)); every other gap the app finds is
-    fixed in the seed. `tests/example-seed.test.ts` checks that the gaps are exactly these (chapter F's two under
-    `exampleGaps`' `canvas`, read by the frames' own rule, `isMisplaced`, and the notes' status).
+    under `Doesn't belong here` (Frames, D-F3), and Alex's open note on Rental (Notes); since slice 57: the
+    specification's figure Topic: Statuses, whose names come out at 5.5 pt, under the document's 6 pt (Figures, walk 2;
+    the dictionary's and the sign-off package's Overview figures are set to «75 %, in parts», D-S9 (b))); every other gap
+    the app finds is fixed in the seed.
+    `tests/example-seed.test.ts` checks that the gaps are exactly these (chapter F's two under `exampleGaps`' `canvas`,
+    read by the frames' own rule, `isMisplaced`, and the notes' status; chapter H's under `documents`, each document built
+    as its page builds it and read from the editor's line under each figure, `figureSummary`).
 - **The figures:** a term topic shows its canvas under "In the example", drawn by InfoDocumenter's figure engine (D-82)
   from the example's seed (`src/compose/help-figures.ts`), served by `/help/figure/{topic}`, prerendered once per build,
   and drawn by the page with IBM Plex embedded (`src/app/_components/help-figure.tsx`). A guide and a module have none.
@@ -157,9 +162,11 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
   every key is drawn; every topic a key names exists; this file lists every topic still to come.
-- `tests/help-topics.test.ts`: the 74 topics with their sections by kind, their marks, their related topics, the
-  chapters, the 23 still to come with their help slice; every topic's place built from the seed, no two the same (one
-  named exception since slice 55: Creating a baseline opens the Baselines tab, as the module Baselines does), its
+- `tests/help-topics.test.ts`: the 81 topics with their sections by kind, their marks, their related topics, the
+  chapters (since slice 57 a topic may be listed in a second chapter too, `also`: Documents from a baseline and changes
+  since it, in H and I), the 16 still to come with their help slice; every topic's place built from the seed, no two the same (one
+  named exceptions: Creating a baseline opens the Baselines tab, as the module Baselines does, since slice 55; Documents and
+  presets the Documentation tab, as the module InfoDocumenter does, since slice 57), its
   words, its object on its canvas.
 - `tests/help-labels-in-topics.test.ts`: every `label` a topic names is in `src/` (an allow-list for labels built at
   run time).
@@ -174,7 +181,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (74: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9)
+## The active topics (81: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -252,20 +259,17 @@ and its topics too, or put the label back.
 | F. The canvas and the working layer | Names or aliases on a canvas | term | `f_names` |
 | F. The canvas and the working layer | IE and UML notation | term | `f_notation` |
 | F. The canvas and the working layer | The page outline | term | `f_outline` |
+| H. InfoDocumenter | Documents and presets | guide | `h_documents` |
+| H. InfoDocumenter | Sections | guide | `h_sections` |
+| H. InfoDocumenter | Figures | guide | `h_figures` |
+| H. InfoDocumenter | The document's language | guide | `h_language` |
+| H. InfoDocumenter | Print and PDF | guide | `h_print` |
+| H. InfoDocumenter | Markdown export | guide | `h_markdown` |
+| H. InfoDocumenter | Documents from a baseline and changes since it | guide | `h_baseline_docs` |
 
 ## The help backlog
 
-### The topics still to come (23)
-
-### H. InfoDocumenter (Help 4c, 7)
-
-- Documents and presets
-- Sections
-- Figures
-- The document's language
-- Print and PDF
-- Markdown export
-- Documents from a baseline
+### The topics still to come (16)
 
 ### J. InfoCatalog (Help 5, 8)
 
@@ -339,5 +343,5 @@ and its topics too, or put the label back.
   The Baselines tab's "?" is a 16 px icon 4 px after its label; its registry entry is unchanged.
 - **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
   (Help 2b, done: Weather and the City Mobility Report; Help 3, done: the four new facts; Help 4a, done: BR-4 to BR-8
-  and the baseline Hand-over to developers; Help 4b, done: labels, a live canvas, notes, frames, names and the page outline; Help 4c: documents, the second import file; Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
+  and the baseline Hand-over to developers; Help 4b, done: labels, a live canvas, notes, frames, names and the page outline; Help 4c, done: the specification from the live model and the sign-off package in Polish from the hand-over (the second import file not in it); Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
   Data Vault 2.0 mode, the baseline and its two later changes, one document, three catalog entries.

@@ -44,12 +44,13 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   await expect(page.getByTestId("help-where")).toHaveText("A. Getting started · Organizations and workspaces");
   await expect(page.getByTestId("help-chapter")).toHaveCount(12);
   // slice 50: Help 1's 22 and chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5, and the first greyed
-  // topic is chapter E's, "Help 4"; slice 55: chapters E and I, and the first greyed is chapter F's, "Help 4b"; slice 56: chapter F, and the first greyed is chapter H's, "Help 4c"
-  await expect(page.getByTestId("help-topic")).toHaveCount(74);
+  // topic is chapter E's, "Help 4"; slice 55: chapters E and I, and the first greyed is chapter F's, "Help 4b"; slice 56: chapter F, and the first greyed is chapter H's, "Help 4c"; slice 57: chapter H (81 topics, 82 buttons: Documents
+  // from a baseline and changes since it in chapters H and I), and the first greyed is chapter J's, "Help 5"
+  await expect(page.getByTestId("help-topic")).toHaveCount(82);
   const soon = page.getByTestId("help-soon");
-  await expect(soon).toHaveCount(23);
+  await expect(soon).toHaveCount(16);
   await expect(soon.first()).toBeDisabled();
-  await expect(soon.first()).toContainText("Help 4c");
+  await expect(soon.first()).toContainText("Help 5");
   await expect(soon.filter({ hasText: "Proposals from InfoCatalog to InfoMapper" })).toContainText("Help 5");
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();
   // fix/help-1-content: a guide's sections in the richer form (no rules)
