@@ -426,6 +426,18 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.locator('[data-testid="help-figure"][data-state="drawn"]').waitFor();
       },
     })),
+    // slice 57: chapter H's seven topics, guides without a figure (the seventh is listed in chapter I too: chapter H's button)
+    ...["h_documents", "h_sections", "h_figures", "h_language", "h_print", "h_markdown", "h_baseline_docs"].map((topic) => ({
+      id: `help-${topic.replace("_", "-")}`,
+      path: canvas,
+      ready: NODE,
+      minWidth: 762,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help"]');
+        await page.locator(`[data-testid="help-chapter"][data-chapter="H"] [data-testid="help-topic"][data-topic="${topic}"]`).click();
+        await page.locator(`[data-testid="help-page"][data-topic="${topic}"]`).waitFor();
+      },
+    })),
     // slice 52: chapter D's five topics, each a term with its figure drawn
     ...["d_combined", "d_statuses", "d_typecheck", "d_sentback", "d_notes"].map((topic) => ({
       id: `help-${topic.replace("_", "-")}`,
@@ -523,6 +535,22 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       path: EXAMPLE_PLACES[topic]!.href,
       ready: NODE,
     })),
+    // slice 57: chapter H's places: the Documentation tab, the documents' editors (a section selected by `?section=`) and
+    // pages, each laid out; and the dictionary's pages, which no place opens
+    { id: "example-h-documents", path: EXAMPLE_PLACES.h_documents!.href, ready: '[data-testid="row-document"]' },
+    ...(["h_sections", "h_figures", "h_markdown", "h_baseline_docs"] as const).map((topic) => ({
+      id: `example-${topic.replace("_", "-")}`,
+      path: EXAMPLE_PLACES[topic]!.href,
+      ready: '[data-testid="page-document-editor"]',
+      then: async (page: Page) => {
+        await page.getByTestId("text-pages").filter({ hasText: /^\d+ pages?$/ }).waitFor({ timeout: 60_000 });
+      },
+    })),
+    ...([
+      ["example-h-language", EXAMPLE_PLACES.h_language!.href],
+      ["example-h-print", EXAMPLE_PLACES.h_print!.href],
+      ["example-h-dictionary-pages", `${EXAMPLE_PLACES.h_markdown!.href}/view`],
+    ] as const).map(([id, path]) => ({ id, path, ready: '[data-testid="document-pages"][data-state="done"]' })),
     ...(ids.nowhereColumn ? [{ id: "canvas-column-nowhere", path: `${canvas}?row=${ids.nowhereColumn}`, ready: NODE }] : []),
     ...(ids.note ? [{ id: "canvas-note", path: `${canvas}?note=${ids.note}`, ready: NODE }] : []),
     // slice 46 (B4): an attribute's armed delete, its text wrapping in the details panel
