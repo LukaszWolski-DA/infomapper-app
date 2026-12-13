@@ -412,3 +412,18 @@ server heap peak in MB): 1 9:43 1,385 · 2 8:05 1,600 · 3 4:31 1,421 · 4 5:28 
 
 **The single-file check** of S48-01 ([run 49114406173](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49114406173)):
 three rounds, each with a fresh server, all passed. The local timeout was the laptop's speed, not a bug.
+
+## 12. Łukasz's decisions after step 2 (13 December 2026)
+
+Quoted word for word:
+
+F13 (the 50-figure limit):
+- The example's dictionary's Diagrams hold Learn: A's canvases only, as the sign-off package's (D-S4), not the first 50 canvases.
+- No change to InfoDocumenter. Drop the separate task card for New document's limit. Instead:
+  - docs/known-limitations.md: New document adds one figure per canvas in its scope and a Diagrams section holds at most 50, so in a workspace with more than 50 canvases the new document does not build; the way round is to choose the projects under Scope first.
+  - docs/ideas.md: "New document picks at most 50 canvases and says which it left out, and a stored section over the limit builds its first 50 with a note instead of failing the document; found in slice 57, F13."
+  - H1 Documents and presets, a Good to know note: «New document adds one figure per canvas in its scope, and a Diagrams section holds at most 50. In a workspace with more than 50 canvases, choose the projects under Scope first.»
+  - H3 Figures, Common mistakes: the same rule in one sentence, beside "A whole overview canvas on one A4".
+- Apply all of this on the slice branch as the first commit of step 3, not now.
+
+D-S1 (F1): fixed before step 3 on its own branch `fix/documentation-row-settings` from `dev`, merged into `dev`, then `dev` merged into this branch.
