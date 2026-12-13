@@ -492,3 +492,33 @@ example»: «S48-03-figures «the figure in the example window too» times out a
 
 Under **D-100**, «Note (slice 56, Help 4b; …)»; under **AD-46**, «Note (slice 56): …»; both quoted in full in the report and
 in the file. `docs/ideas.md`: «A working label's description (e.g. the ticket's title beside GDPR-3); found in slice 56, D-S4.»
+
+### The closing's checks
+
+**ui:check** (`npm run ui:check -- --label s56-closing --only help-f-,example-f- --widths 1280,1440,1920 --themes
+light,dark`; `scripts/ui-check.ts` gains chapter F's nine topics on the help page and their nine places in the example):
+108 views, **0 overlaps, 0 text out of its control, 0 words run together, 0 controls past the edge, 0 cut text, 0 texts under
+12 px**; targets under 24 px, **all spaced** (0 not spaced), all existing controls: the left panel's «Only what this project
+uses» and «Only on this canvas» (13 px), a frame's collapse button (22 × 20 px), the label chip's name (43 × 16 px), the
+note's five colour swatches (26 × 20 px), and the links «Edit the list…», «Sheets.BIKE.SERIAL_NO», «Station.station_id».
+Learn: F's nine canvas tabs scroll at 1,280 px without a fade, as Learn: G's fifteen do (no new finding).
+
+`npm run typecheck`, lint and `npm test` (3,174 passed, 18 skipped) pass.
+
+**The full run** on `5299f84` (contains `dev`'s head `5d64449`;
+[run 49072357140](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49072357140)), 05:35–05:52 UTC (17
+min): **1,251 passed, 0 failed, 0 flaky, 17 skipped, no expected failures; all 23 parts ran.** Its parts (minutes:seconds,
+server heap peak in MB): 1 14:06 1,499 · 2 8:12 1,656 · 3 6:01 1,190 · 4 6:15 1,361 · 5 3:11 1,063 · 6 6:16 1,433 · 7 7:01
+1,418 · 8 3:38 908 · 9 8:15 1,230 · 10 3:26 1,082 · 11 7:24 1,502 · 12 5:33 1,231 · 13 5:18 1,400 · 14 5:23 999 · 15 3:15
+1,171 · 16 4:13 1,493 · 17 6:12 1,429 · 18 2:26 817 · 19 8:10 1,195 · 20 6:07 1,405 · 21 2:13 835 · 22 3:31 890 · 23 8:50
+1,662. No part above 1,700 MB: no cut. A later commit that touches only Markdown in `docs/` keeps this run valid.
+
+**The acceptance criteria:**
+
+| ID | Shown by |
+| --- | --- |
+| S56-01 | `S56-01` (the 9 topics in their order, their sections, the app's words, the links); `tests/help-topics.test.ts`; §12's list of changes |
+| S56-02 | `S56-02` (each place, the frame's and the note's arrivals); `tests/help-figures.test.ts` (56 figures, no line through a card on 58 canvases); the click-through of §12 |
+| S56-03 | `S56-03` (frames, notes, labels, the live canvas, names, the outline, the three "?", nothing written); `tests/example-story.test.ts`, `tests/example-seed.test.ts` |
+| S56-04 | `S56-04`, `S50-04`, `S55-04`, `S54-02` (nine changes, none since the hand-over; seven projects; the portfolio) |
+| S56-05 | the help test, `npm run typecheck`, the full run above; KB not opened, read, written or measured |
