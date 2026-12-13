@@ -1888,7 +1888,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Read `Stands for`.", see: "`Source system`, BOOKING: «Mirrors a source system. Tables from other systems are flagged.»" },
       { do: "Read `Doesn't belong here`.", see: "BIKE, «system FLEET»: it was dropped in the wrong frame." },
       { do: "Click the frame Fleet's name.", see: "`Concept` Fleet: Bike Model and Bike, «6 of 6 attributes mapped.»" },
-      { do: "Click the block Later.", see: "A collapsed free area: one block listing Station Status and STATION_STATUS, «4 of 4 attributes mapped. 6 of 6 columns used. 2 type problems. 2 draft mappings.» Its lines to Station are bundled: Station Status's relationship («1 relationship») and STATION_STATUS's two Draft mappings into Station.geo_point, with the count 2. `Expand frame` opens it in your window only." },
+      { do: "Click the block Later (zoom in if it is small).", see: "A collapsed free area: one block listing Station Status and STATION_STATUS, «4 of 4 attributes mapped. 6 of 6 columns used. 2 type problems. 2 draft mappings.» Its lines to Station are bundled: Station Status's relationship («1 relationship») and STATION_STATUS's two Draft mappings into Station.geo_point, with the count 2. `Expand frame` opens it in your window only." },
     ],
     rules: [
       { when: "An entity of another concept is dropped into a concept frame", what: "Asks «… Move it to {concept} in the model?»: `Move to {concept}` or `Keep in {concept}`; kept, the frame lists it under `Doesn't belong here`" },

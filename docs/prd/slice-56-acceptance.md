@@ -440,3 +440,55 @@ title (its name is the label's). The third was **S48-03-figures «the figure in 
 example window's help after the three long figure tests, as once in slice 55's closing; alone it passed. Then
 `e2e/slice-56` and S48-03-figures together: 9 passed, 1 skipped, S56-03 failed on my outline check (the label is the page's
 `::before`, so it reads `data-label` now); S56-03 alone: passed. No full run in this step.
+
+## 13. Step 3 accepted; step 4, the closing (13 December 2026)
+
+Step 3 accepted by Claude for Łukasz (13 December 2026). Łukasz's answers, quoted word for word:
+
+- F1, walk step 5: change it to «Click the block Later (zoom in if it is small).» Record it in the acceptance file, quoted word for word.
+- S48-03-figures «the figure in the example window too» has now failed twice when run after the long figure tests (slice 55's closing, this slice's step 3). Do not fix it in this slice. Record it in docs/known-limitations.md as recurring, with both occurrences; it gets its own `fix/` branch after this slice's tag.
+
+**As written:** F1 walk 5 «Click the block Later (zoom in if it is small).»; `docs/known-limitations.md`, «Help and the
+example»: «S48-03-figures «the figure in the example window too» times out after the long figure tests (recurring)».
+
+### The technical decisions for Łukasz's approval (D-T1 to D-T10, as built)
+
+- **D-T1** The additions as rows of the example's seed with times of their own (`EXAMPLE_CANVAS_AT`), by
+  `src/data/example/working-layer.ts`: on 8 December, before the sign-off, the frames (10:15), the notes (Alex's at 10:10;
+  Sam's written at 10:10 and resolved by him at 10:40, version 2) and BIKE-12 (10:20), `addExampleWorkingLayer`, called after
+  `addExampleStar`; on 9 December, after Customer.phone (09:00) and before the hand-over (12:00), GDPR-3 and its six links
+  (11:30), its pin to Learn: F Canvas and its live canvas (11:35), `addExampleLiveCanvas`, called after
+  `addExampleLaterChanges`. Labels by key (`label:GDPR-3`, `label:BIKE-12`), a label is its name only (D-S4); links by their
+  targets' keys.
+- **D-T2** The live canvas made by `openLiveCanvas` (`src/domain/commands/live.ts`) with a fixed context: Alex, 11:35, its
+  first id `exampleId("canvas:gdpr3")` (checked), the others `live:gdpr3:{n}`, its inserts put into the file as
+  `addLiveCanvas` in `seed-large.ts` does; its cards, levels, row filters and its two frames (Customer, BOOKING) are the
+  live rules' own; its tab moved after Topic: Labels (the project's links numbered again).
+- **D-T3** Frames written by hand (`EXAMPLE_FRAMES`: Fleet, BOOKING with BIKE, Later collapsed and grey,
+  `FREE_FRAME_COLORS[0]`), each box `frameAround` its cards with their heights by `cardHeightFor`; the outline as the canvas's
+  `look.pageOutline` (`EXAMPLE_OUTLINE`: A4, landscape, 7 pt); the names as the canvas's modes (`EXAMPLE_ALIAS_CANVASES`) and
+  a card's exception (`EXAMPLE_NAME_EXCEPTIONS`: Customer «name»). The example's document leaves the live canvas out of its
+  Diagrams (`src/modules/infodocumenter/data/example.ts`; it is drawn from Stage 1 sign-off, which holds neither the label nor
+  the canvas).
+- **D-T4** The project key `f` (between E and G); the canvas keys `frames`, `canvasnotes`, `labels`, `layers`, `changes`,
+  `names`, `notation`, `outline` and the live canvas's `gdpr3` (`EXAMPLE_LIVE_CANVAS`); the topic ids `f_frames`, `f_notes`,
+  `f_labels`, `f_live`, `f_focus`, `f_changes`, `f_names`, `f_notation`, `f_outline`; `layers` in `EXAMPLE_TWO_ROW_CANVASES`
+  (at least 2 lines through cards in one row, all 120 orders tried).
+- **D-T5** `HelpTarget`'s `frame` (`?frame=`, «with the frame {name} selected») and `note` (`?note=`, «with the note on
+  {card} selected»), the canvas page's existing arrivals; every term topic selects an object (F4 Customer.email, F6 the table
+  BIKE, F9 Bike), so the help test's rule stays.
+- **D-T6** The figure test: a collapsed frame's cards count as its one block in the box count; each entity card's shown name
+  is read by its canvas's names and its own exception (`cardShownNames`), not only on Topic: Aliases.
+- **D-T7** The example's gaps report (`exampleGaps`) gains `canvas`: a card in a frame it does not belong to (`isMisplaced`)
+  and an open note; `scripts/example-gaps.ts` prints it, `tests/example-seed.test.ts` checks it.
+- **D-T8** The "?" keys `standsFor` (`Field`'s `help` in `frame-panel.tsx`), `attachedTo` (a `HelpTerm` beside the text
+  inside the `Section` in `note-panel.tsx`) and `labels` (`Field`'s `help` in `labels-field.tsx`); `Move to {concept}` and
+  `Keep in {concept}` in the topics' labels test's `BUILT`.
+- **D-T9** The help test's counts: 74 topics (12 guides, 56 terms, 6 modules), 56 figures, 58 canvases, 23 still to come;
+  `HELP_SOON` H «Help 4c», J, K and L «Help 5»; 74 places, 73 different (the one shared place of slice 55).
+- **D-T10** Full runs after step 2 and at the closing; none after step 3 (its specs locally, part 23).
+
+### The notes for `docs/decisions.md` (as written)
+
+Under **D-100**, «Note (slice 56, Help 4b; …)»; under **AD-46**, «Note (slice 56): …»; both quoted in full in the report and
+in the file. `docs/ideas.md`: «A working label's description (e.g. the ticket's title beside GDPR-3); found in slice 56, D-S4.»
