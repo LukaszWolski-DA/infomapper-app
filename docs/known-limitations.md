@@ -921,6 +921,7 @@ top bar does not scroll" (`e2e/slice-06a/S6A-10.spec.ts`), an expected failure o
 ### Rare page freeze in CI (e2e only; fix/e2e-freeze-stack)
 Twice a test page stopped answering in GitHub's runners as InfoCatalog's item drawer opened (S41-05 in run 47695684224; S41-01 after a reload with item= in run 47707442713): no crash, no console or page errors. Not reproduced in about 15 loaded passes since. Cause unknown; not seen in use. The settle wait bounds such a test to about 10 s more, and in the InfoCatalog specs a pause trap attaches the page's stack, or 'no pause: script not running', if it recurs.
 A third time in slice 54's first full run (run 48987082403, 12 December 2026, part 19): S39-05's catalog drawer for REQ-104 never filled its Context ("Customer & orders" not shown), the test timed out after 60 s, and the fixture annotated «page not answering: save check skipped after 10 s» and «no pause: script not running» (so no stack). It passed 3 of 3 alone (check 48988748253) and in the next full run (48989114144). Three occurrences so far, all as InfoCatalog's item drawer opens: S41-05, S41-01, S39-05. No fix in slice 54.
+Since chore/pause-trap-slice-48 (13 December 2026) the trap covers `e2e/slice-48` too, so the next occurrence there (the help's example window, «S48-03-figures … times out», below) leaves a frozen page's stack, popups included. This entry stays open until then.
 
 ### S7B-01's re-import toast, once in CI (e2e only; fix/settle-page-not-answering)
 In full run 48887446838 (11 December 2026, part 6) S7B-01's re-import toast read «Imported into CRM: 7 missing from source,
@@ -2356,6 +2357,11 @@ times out after 60 s when it runs right after the file's three long tests (the f
 passes. **Twice so far, both locally in part 23:** slice 55's closing (12 December 2026, on `48d1a0a`; three rounds of the
 single-file check in CI passed after it) and slice 56's step 3 (13 December 2026, on `c65b282`'s parent; alone it passed).
 Not fixed in slice 56 (Łukasz, 13 December 2026): it gets its own `fix/` branch after the tag `slice-56`.
+**Not reproduced since** (fix/s48-03-figures-timeout, 13 December 2026, on `df86a8b`): the single-file check with three
+rounds (run 49078961937), the file alone three times and the folder `e2e/slice-48` twice locally, and part 23 in full
+locally with `E2E_PAUSE_TRAP=all` all passed; a probe ruled out a click lost before hydration (React replays it). Since
+chore/pause-trap-slice-48 the pause trap covers `e2e/slice-48`, so the next occurrence leaves a frozen page's stack, popups
+included («Rare page freeze in CI», above). This entry stays open until then.
 
 ## Navigation to the canvas (slice 47, D-98)
 

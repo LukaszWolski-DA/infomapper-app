@@ -23,7 +23,8 @@
 // `PAUSE_TIMEOUT_MS`. A page whose script runs pauses at once: its stack (function, file, line, column per frame) is
 // attached as "page-stack". A page that does not pause is not running script: it is stuck outside it (style or layout of
 // the page, or the browser), annotated "no pause: script not running". The trap is scoped (e2e/pause-trap.ts): by default
-// only InfoCatalog's spec folders (slice-39 to slice-45), where both freezes happened, and the self-check; E2E_PAUSE_TRAP=all
+// only InfoCatalog's spec folders (slice-39 to slice-45), where both freezes happened, the help's (slice-48, since
+// chore/pause-trap-slice-48) and the self-check; E2E_PAUSE_TRAP=all
 // turns it on for every test, and MEASURE=1 off, so no timing runs with the Debugger on. A skipped page outside the trap
 // gets only the "not answering" annotation.
 
