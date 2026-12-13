@@ -1861,6 +1861,13 @@ size, and turned on again it starts at A4 portrait, 7 pt. It follows a card when
 dragged; a frame's drag moves the frame and its cards without React Flow's drag flag, so the outline follows a frame
 while it moves. Its labels scale with the zoom (13 px on the canvas, as the prototype's).
 
+### New document does not build past 50 canvases
+
+New document adds one figure per canvas in its scope (`presetSections`, `diagramFigures`) and a Diagrams section holds at
+most 50 (`FIGURES_MAX`), so in a workspace with more than 50 canvases the new document does not build: its Diagrams are
+refused when the document is laid out. The way round is to choose the projects under Scope first. Found in slice 57 (F13),
+where the help's example's dictionary had 58 figures; InfoDocumenter is unchanged (`docs/ideas.md`).
+
 ### Change events hold the whole recipe
 
 Every save of a document writes its whole row, recipe included, before and after (AD-13), private documents too. No page

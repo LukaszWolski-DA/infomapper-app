@@ -13,7 +13,7 @@ import { EXAMPLE_BASELINE, EXAMPLE_HANDOVER, EXAMPLE_IDS, EXAMPLE_PEOPLE, exampl
 import type { DevDb } from "@/data/local/schema";
 import type { BaselineContent } from "@/domain/baseline/content";
 import type { DocumentSectionKind } from "@/domain/document/sections";
-import { FIGURES_MAX, type FigureEntry } from "@/domain/document/figure-entry";
+import type { FigureEntry } from "@/domain/document/figure-entry";
 import type { Uuid } from "@/domain/ids";
 import type { Canvas, DocLanguage, Project, ProjectCanvas } from "@/domain/types";
 import { diagramCanvases } from "../domain/figures";
@@ -98,10 +98,11 @@ export function addExampleDocument(
     };
   };
 
-  // the dictionary (Help 1): from Stage 1 sign-off, with its draft mark as it was made then; slice 57 (F13): its Diagrams
-  // hold the first 50 canvases in Diagrams' order, as many as a section holds (`FIGURES_MAX`): since slice 56 the example
-  // has 57 canvases drawn from Stage 1 sign-off, and a section with more figures is refused when it is built
-  const dictionary = make(EXAMPLE_DOCUMENTS.dictionary, "dictionary", EXAMPLE_BASELINE.documentAt, { baselineKey: EXAMPLE_BASELINE.key }, baselineCanvases(contents.stage1).slice(0, FIGURES_MAX), { watermark: true });
+  // the dictionary (Help 1): from Stage 1 sign-off, with its draft mark as it was made then; slice 57 (F13, Łukasz's
+  // decision after step 2): its Diagrams hold Learn: A's canvases only, as the sign-off package's: one figure per canvas
+  // of the whole example (57) is more than a section holds (`FIGURES_MAX`, 50), and the lesson canvases are no business
+  // reading
+  const dictionary = make(EXAMPLE_DOCUMENTS.dictionary, "dictionary", EXAMPLE_BASELINE.documentAt, { baselineKey: EXAMPLE_BASELINE.key }, baselineCanvases(contents.stage1, [EXAMPLE_IDS.project("a")]), { watermark: true });
 
   // the specification (D-S2, D-S3): the live model, all mappings, the draft mark ticked, one figure of Topic: Statuses
   const made = make(EXAMPLE_DOCUMENTS.s2t, "s2t", EXAMPLE_DOCUMENTS_AT.s2t, null, [exampleId("canvas:statuses")], { watermark: true, mappings: "all" });
