@@ -28,8 +28,11 @@ export const TAB_TEXTS = {
 
 const languageName = (l: DocLanguage) => DOC_LANGUAGE_OPTIONS.find(([code]) => code === l)?.[1] ?? l;
 
-/** The meta line in the documents' language's name (`domain/document-list.ts`); "created …" is drawn after it. */
-export const metaLine = (d: MetaLineRow, language: DocLanguage): string => metaLineOf(d, languageName(language));
+/**
+ * The meta line (`domain/document-list.ts`) with the document's own language's name, else the workspace's (`workspace`);
+ * "created …" is drawn after it.
+ */
+export const metaLine = (d: MetaLineRow & { language: DocLanguage | null }, workspace: DocLanguage): string => metaLineOf(d, languageName(d.language ?? workspace));
 
 export function DocumentationTab({
   workspaceId,

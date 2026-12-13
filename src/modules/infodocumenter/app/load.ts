@@ -6,7 +6,7 @@ import "server-only";
 import type { DataStore } from "@/data";
 import type { Uuid } from "@/domain/ids";
 import type { WorkspaceAccess } from "@/domain/permissions";
-import type { AppUser } from "@/domain/types";
+import type { AppUser, DocLanguage } from "@/domain/types";
 import { isExampleWorkspace } from "@/data";
 import { canSee, documentRights, openRefusal, READ_ONLY_RIGHTS } from "../domain/rights";
 import type { DocumentDefinition } from "../domain/types";
@@ -29,6 +29,10 @@ export interface DocumentListRow {
   baseline: string | null;
   /** Slice 36 (B5.1 a): when it was made, for "created {time}" and the order of documents of the same name. */
   created_at: string;
+  /** fix/documentation-row-settings: the document's own language (null: it follows the workspace's), paper and orientation. */
+  language: DocLanguage | null;
+  paper: "A4" | "A3";
+  orientation: "portrait" | "landscape";
 }
 
 
@@ -56,6 +60,9 @@ export async function visibleDocuments(store: DataStore, access: WorkspaceAccess
       version: d.version,
       baseline: d.source_kind === "baseline" ? (baselines.find((b) => b.id === d.baseline_id)?.name ?? "") : null,
       created_at: d.created_at,
+      language: d.style.language,
+      paper: d.style.paper,
+      orientation: d.style.orientation,
     }));
 }
 

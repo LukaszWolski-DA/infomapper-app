@@ -4,12 +4,14 @@
 import { describe, expect, it } from "vitest";
 import { createdText, documentOrder, metaLine, sourceText } from "./document-list";
 
-const row = { audience: "Business", sections: 8, shared: true, author: "Łukasz" };
+const row = { audience: "Business", sections: 8, shared: true, author: "Łukasz", paper: "A4", orientation: "portrait" } as const;
 
 describe("the meta line", () => {
   it("names the source as the prototype does, then the sections, the language, the paper and a shared one's author", () => {
-    expect(metaLine({ ...row, baseline: null }, "English")).toBe("Business · live model · 8 sections · English · A4 · by Łukasz");
-    expect(metaLine({ ...row, baseline: "Stage 1 sign-off", shared: false, audience: null, sections: 1 }, "Polski")).toBe("from baseline “Stage 1 sign-off” · 1 section · Polski · A4");
+    expect(metaLine({ ...row, baseline: null }, "English")).toBe("Business · live model · 8 sections · English · A4 portrait · by Łukasz");
+    expect(metaLine({ ...row, baseline: "Stage 1 sign-off", shared: false, audience: null, sections: 1 }, "Polski")).toBe("from baseline “Stage 1 sign-off” · 1 section · Polski · A4 portrait");
+    // fix/documentation-row-settings: the document's own paper and orientation
+    expect(metaLine({ ...row, baseline: null, paper: "A3", orientation: "landscape" }, "Deutsch")).toBe("Business · live model · 8 sections · Deutsch · A3 landscape · by Łukasz");
     expect(sourceText("")).toBe("from baseline (missing)");
   });
 
