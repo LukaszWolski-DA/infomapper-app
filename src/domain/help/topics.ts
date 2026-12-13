@@ -3111,7 +3111,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The specification's editor, with Diagrams selected." },
       { do: "Read the figure.", see: "Topic: Statuses, «Adjusted», «All rows», `Relationships` and `Mappings`, «Status marks», `Orientation` «Landscape, turned»; the line under it: «1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas»: its names come out under the document's 6 pt." },
       { do: "Read the page.", see: "The figure turned on its page, mapping lines with their status." },
-      { do: "Go back to `Documentation`, open Data dictionary for the business and select Diagrams.", see: "Overview: logical model with «Keys only» and no mapping lines: the business's view; its line says «smaller than 6 pt» too." },
+      { do: "Go back to `Documentation`, open Data dictionary for the business and select Diagrams.", see: "Overview: logical model with «Keys only» and no mapping lines: the business's view; its `Size` «75 %, in parts», its line «1 figure in 2 parts · names 7 pt (whole on one page: 4.3 pt) · upright»: the names made readable." },
     ],
     notes: [
       { title: "Names too small.", text: "When a figure's names come out smaller than the smallest size, the editor's line under it ends «smaller than {n} pt: try one figure per frame, A3 paper, or the page outline on the canvas»; the document is not changed." },

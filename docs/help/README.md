@@ -127,9 +127,9 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     BR-8 «0 of 1 covered», Bike.purchase_date «column left the source» (Coverage and its reasons); since slice 56: Learn: F
     Canvas's Model consistency lines (it shows Bike and Station), BIKE inside the BOOKING frame on Topic: Frames, listed
     under `Doesn't belong here` (Frames, D-F3), and Alex's open note on Rental (Notes); since slice 57: the
-    specification's figure Topic: Statuses and the dictionary's Overview: logical model, whose names come out at 5.5 pt,
-    under the documents' 6 pt (Figures, walks 2 and 4), and the sign-off package's two Overview figures, the same, on
-    Łukasz's decision at slice 57's closing); every other gap the app finds is fixed in the seed.
+    specification's figure Topic: Statuses, whose names come out at 5.5 pt, under the document's 6 pt (Figures, walk 2;
+    the dictionary's and the sign-off package's Overview figures are set to «75 %, in parts», D-S9 (b))); every other gap
+    the app finds is fixed in the seed.
     `tests/example-seed.test.ts` checks that the gaps are exactly these (chapter F's two under `exampleGaps`' `canvas`,
     read by the frames' own rule, `isMisplaced`, and the notes' status; chapter H's under `documents`, each document built
     as its page builds it and read from the editor's line under each figure, `figureSummary`).

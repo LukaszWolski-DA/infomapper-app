@@ -18649,7 +18649,7 @@
                   "cube": false
                 },
                 "status": false,
-                "size": "auto",
+                "size": "75",
                 "orientation": "doc",
                 "caption": ""
               }
@@ -18843,7 +18843,7 @@
                   "cube": true
                 },
                 "status": true,
-                "size": "auto",
+                "size": "75",
                 "orientation": "doc",
                 "caption": "Logiczny model danych"
               }
@@ -18896,7 +18896,7 @@
                   "cube": true
                 },
                 "status": true,
-                "size": "auto",
+                "size": "75",
                 "orientation": "doc",
                 "caption": ""
               }

@@ -619,3 +619,26 @@ Part 7, at 1,692 and 1,696 MB in the last two runs, is at 1,446 here. Part 23 is
 | S57-03 | `S57-03` (the three rows, the specification's watermark and Drafts, the sign-off package's Polish and its changes, the three "?", nothing written); `tests/example-story.test.ts`, `tests/example-seed.test.ts` |
 | S57-04 | `S57-04`, `S50-04`, `S55-04`, `S56-04`, `S54-02` (nine changes, none since the hand-over; three documents; the portfolio) |
 | S57-05 | `S57-05` (read-only editors, the Markdown); the help test, `npm run typecheck`, the full run above; KB not opened, read, written or measured |
+
+## 15. Łukasz's decisions at the closing (13 December 2026)
+
+Quoted word for word:
+
+- D-S9 (b): the sign-off package's two Overview figures take «75 %, in parts» (7 pt). The same for the dictionary's Overview: logical model, so the specification's Topic: Statuses is the one deliberate gap of its kind. H3's walk 4 then reads the dictionary's figure as the fixed one (its line with «75 %, in parts» and its size), not as a second gap. Update the gaps report, the seed test and docs/help/README.md to one figure.
+- Fix the D-100 note's wording: no clause splits the bracket; the note names one deliberate figure gap and says the dictionary's and the sign-off package's Overview figures are set to «75 %, in parts».
+- D-T1 to D-T10 and the notes under D-100 (as fixed) and AD-46 are approved as written. Record all of this in the acceptance file, quoted word for word.
+
+**As built:** the seed gives the dictionary's and the sign-off package's figures of Overview: logical model `Size` «75 %,
+in parts»: «1 figure in 2 parts · names 7 pt (whole on one page: 4.3 pt) · upright»; the gaps report's `documents` names
+one figure, «Source-to-target specification for ETL: Topic: Statuses — 1 figure · names 5.5 pt · turned on the page ·
+smaller than 6 pt: …»; H3 walk 4 «… its `Size` «75 %, in parts», its line «1 figure in 2 parts · names 7 pt (whole on one
+page: 4.3 pt) · upright»: the names made readable.»; the seed test, the story test (the three documents' sizes) and
+`docs/help/README.md` follow; the D-100 note reads, in its place of the deliberate gaps: «**One deliberate figure gap:**
+the specification's figure Topic: Statuses comes out at 5.5 pt, under the document's 6 pt, named on Figures (walk 2) with
+what makes names larger (a `Size` «100 %, in parts» or «75 %, in parts», A3 paper, a document in landscape; «Page width, in
+parts» and fewer rows do not help a canvas too wide for the page). The dictionary's and the sign-off package's Overview
+figures are set to «75 %, in parts» (7 pt; D-S9 (b)), which Figures' walk 4 reads on the dictionary.»
+
+**D-T1 to D-T10 and the notes under D-100 and AD-46 are approved** (Łukasz, 13 December 2026). This seed change comes
+after the last full run (`8029d89`): on Łukasz's instruction its touched tests and specs run before the merge instead of a
+second full run.

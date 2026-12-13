@@ -297,14 +297,9 @@ describe("the example's seed", () => {
       coverage: ["BR-1: 1 of 1", "BR-2: 3 of 3", "BR-3: 1 of 1", "BR-4: 1 of 1", "BR-5: 1 of 1", "BR-6: 1 of 1", "BR-7: 3 of 4", "BR-8: 0 of 1"],
       // slice 56 (D-F3): BIKE from FLEET in BOOKING's frame (Frames); Alex's question on Rental, still open (Notes)
       canvas: ["Topic: Frames: BIKE in the frame BOOKING", "Topic: Canvas notes: open note «Ask Finance: does a cancelled rental still count in revenue?»"],
-      // slice 57 (Help 4c): the specification's Topic: Statuses (H3 walk 2) and the dictionary's Overview (H3 walk 4) under
-      // the document's 6 pt; the sign-off package's two Overview figures the same, for Łukasz's decision at the closing
-      documents: [
-        "Data dictionary for the business: Overview: logical model — 1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas",
-        "Sign-off package for the client: Overview: logical model — 1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas",
-        "Sign-off package for the client: Overview: logical model — 1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas",
-        "Source-to-target specification for ETL: Topic: Statuses — 1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas",
-      ],
+      // slice 57 (Help 4c, D-S9 (b)): the specification's Topic: Statuses under the document's 6 pt, the one deliberate gap
+      // of its kind (Figures, walk 2); the dictionary's and the sign-off package's Overview figures «75 %, in parts»
+      documents: ["Source-to-target specification for ETL: Topic: Statuses — 1 figure · names 5.5 pt · turned on the page · smaller than 6 pt: try one figure per frame, A3 paper, or the page outline on the canvas"],
     });
   });
 });

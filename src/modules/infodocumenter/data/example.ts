@@ -115,5 +115,16 @@ export function addExampleDocument(
   // the sign-off package (D-V2, D-S4): from the hand-over, in Polish, Learn: A's canvases
   const signoff = make(EXAMPLE_DOCUMENTS.signoff, "signoff", EXAMPLE_DOCUMENTS_AT.signoff, { baselineKey: EXAMPLE_HANDOVER.key }, baselineCanvases(contents.handover, [EXAMPLE_IDS.project("a")]), { language: "pl" });
 
-  db.document_definition.push(dictionary, signoff, s2t);
+  // slice 57 (D-S9 (b), Łukasz at the closing): the dictionary's and the sign-off package's figures of Overview: logical
+  // model take «75 %, in parts», as a person would before the business or a client reads them: whole on one page their
+  // names come out at 5.5 pt, under the documents' 6 pt; the specification's Topic: Statuses stays the one deliberate gap
+  // (Figures, walk 2)
+  const inParts = (doc: DocumentDefinition): DocumentDefinition => ({
+    ...doc,
+    sections: doc.sections.map((s): DocumentSection => {
+      const figures = s.options.figures as FigureEntry[] | undefined;
+      return figures?.length ? { ...s, options: { ...s.options, figures: figures.map((f) => ({ ...f, size: "75" as const })) } } : s;
+    }),
+  });
+  db.document_definition.push(inParts(dictionary), inParts(signoff), s2t);
 }

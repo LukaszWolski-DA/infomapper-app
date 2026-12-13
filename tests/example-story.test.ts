@@ -762,6 +762,9 @@ describe("chapter H: the example's three documents", () => {
     expect(figuresOf(EXAMPLE_DOCUMENTS.dictionary.key)).not.toContain("GDPR-3");
     // F13 (Łukasz, after step 2): a section holds at most 50 figures; the dictionary's Diagrams Learn: A's canvases only
     expect(figuresOf(EXAMPLE_DOCUMENTS.dictionary.key)).toEqual(["Overview: logical model"]);
+    // D-S9 (b): the dictionary's and the sign-off package's Overview figures in parts at 75 %; the specification's as made
+    const sizes = (key: string) => docOf(key).sections.flatMap((s) => ((s.options.figures as { size: string }[] | undefined) ?? []).map((f) => f.size));
+    expect([sizes(EXAMPLE_DOCUMENTS.dictionary.key), sizes(EXAMPLE_DOCUMENTS.signoff.key), sizes(EXAMPLE_DOCUMENTS.s2t.key)]).toEqual([["75"], ["75", "75"], ["auto"]]);
     for (const d of db.document_definition) for (const s of d.sections) expect(((s.options.figures as unknown[] | undefined) ?? []).length, `${d.name} ${s.type}`).toBeLessThanOrEqual(50);
   });
 
