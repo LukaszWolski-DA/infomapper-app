@@ -1008,7 +1008,7 @@ local adapter no pool is made.
   token or a password; `joinWrites` in `people.ts` is the membership rule); the ports `invitations`, `passwordResets`
   and `users.getAuthUserId` (the one read that hands out an account's link; Postgres reads never return it with the row).
   The server side: `src/app/_lib/supabase-admin.ts` (**the only reader of `SUPABASE_SECRET_KEY` in `src/`**,
-  server-only; `invitationsReady`), `link-tokens.ts` (32 random bytes, base64url; the request's own address),
+  server-only; `invitationsReady`), `link-tokens.ts` (32 random bytes, base64url; the address of a link sent to others is `sentLinkOrigin`: on a Vercel preview `https://$VERCEL_BRANCH_URL`, else the request's own, `link-origin.ts`, fix/links-branch-address; the People tab's organization link too),
   `people-links.ts` (what the commands read), the People tab's actions in `src/app/_actions/people.ts` and the links'
   public ones in `links.ts` (the Auth account first, removed again when the write is refused; the invitation read again
   after any refusal). The pages `/invite/[token]` and `/reset/[token]` are outside the app shell; `src/proxy.ts` lets
