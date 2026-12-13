@@ -335,3 +335,80 @@ Step 1 accepted. Quoted word for word:
 - D-S8: the corrected texts in §2 and §3 as written.
 
 D-T1 to D-T9 stay proposals, quoted for Łukasz's approval at the closing.
+
+## 11. Step 2 (13 December 2026): the example's additions
+
+**What changed** (`7ee9934`, `fb592ba`):
+
+- `src/modules/infodocumenter/data/example.ts`: `EXAMPLE_DOCUMENTS` (the dictionary, `infodoc:document:s2t`,
+  `infodoc:document:signoff`), `EXAMPLE_DOCUMENTS_AT` (9 December 12:10 and 12:30 UTC, after the hand-over at 12:00); each
+  document made by `presetSections` as New document makes it, then the story's choices:
+  - **Source-to-target specification for ETL**: the live model, `Mappings included` `All`, the «“Draft” mark» ticked
+    (D-S2), its Diagrams one figure of *Topic: Statuses*, «Adjusted», «All rows», `Relationships` and `Mappings`, «Status
+    marks», «Landscape, turned» (D-S3); English;
+  - **Sign-off package for the client**: from *Hand-over to developers*, Polish, no mark (as New document makes one from a
+    baseline), its Diagrams and Model overview's figure *Overview: logical model*, Learn: A's one canvas (D-S4);
+  - **Data dictionary for the business**: unchanged but F2 and F13 below.
+- **F2's fix (D-T2):** a document's canvases are read from the baseline it is made from, label canvases left out, by the
+  app's own rule (`documentCanvases`, `src/compose/document-model.ts:180-186`; the seed's `baselineCanvases`): the
+  dictionary no longer holds GDPR-3. **The demo checked too:** its three documents read the live model, the demo has no
+  label canvas, and each Diagrams holds 3 figures: nothing to change.
+- **F13, found in this step: the example's dictionary could not be built on `dev`.** A section holds at most 50 figures
+  (`figureList`, `src/domain/document/figure-entry.ts:44-47`); since slice 56 the dictionary held 58 (one per canvas), so
+  `diagramsOptions.parse` threw when its Diagrams were built (`domain/figures.ts:88`): the editor and the pages of Help 1's
+  document failed on `dev` (committed seed `fd4612c`: 58 figures). The seed now gives it **the first 50 of the 57 canvases**
+  drawn from Stage 1 sign-off in Diagrams' order (Learn: A to F and Learn: G's first eight, up to *Topic: Role-playing
+  dimensions*), as many as a section holds; the story test checks every section of the three documents holds at most 50.
+  **The same defect is in the app:** New document makes one figure per canvas of the scope (`presetSections`,
+  `diagramFigures`, `domain/presets.ts:152`), with no cap, so a workspace with more than 50 canvases gets a document it
+  cannot build. Not fixed here (an InfoDocumenter change, outside this slice); proposed as its own `fix/` branch.
+- `src/compose/example-seed.ts` passes both baselines' contents. `example-baselines.json` is unchanged byte for byte;
+  `example-db.json` 718,725 → 727,776 bytes.
+- **Help 1 to 4b's texts** (§3, as D-S8): Organizations and workspaces, walk 3 «`Documentation (3)`»; Statuses, rule «The
+  document's `Mappings included` (under `Scope`): …»; InfoDocumenter, walk 1 «… with three shared documents.», walk 2 «Open
+  Data dictionary for the business.» → «Eight sections: …», rule «Its pages carry «DRAFT · live model» while its «“Draft”
+  mark» is on»; Baselines, walk 4 «Look at Data dictionary for the business.». The `soon:` links of §3 (IE and UML
+  notation, The page outline, InfoDocumenter, Creating a baseline, Compare with now) become topic links in step 3, when
+  the topics exist. `docs/help/README.md`: the three documents.
+- **The changes section's groups**, corrected from step 1: «Dodane (3)» (Customer.phone, its mapping, STATION.CAPACITY)
+  and «Zmienione (6)».
+- Tests: `tests/example-seed.test.ts` (three documents, after the hand-over), `tests/example-story.test.ts` (chapter H,
+  built by the document page's own path, `documentModel` over the example's store: no figure gone or a label canvas; the
+  specification's sections, watermark, figure and Drafts; the sign-off's Polish contents, cover, heading and groups).
+
+**Compare:** *Stage 1 sign-off* → Now nine changes, *Hand-over to developers* → Now none (`tests/example-seed.test.ts`,
+S50-04, S55-04 in the full run).
+
+**The three documents in the editor** (the demo server `npm run demo`, development build, a reader of the example, the
+pane shown, `Auto`): the first layout's time as the preview records it (`data-layout-ms`) and the pages:
+
+| Document | Pages | First layout | Seen |
+| --- | --- | --- | --- |
+| Data dictionary for the business | 59 | 2.72 s | no «(canvas no longer exists)», no GDPR-3 |
+| Sign-off package for the client | 42 | 3.51 s | «Spis treści», «Słownik danych», «Zmiany od “Stage 1 sign-off”»; «Stan modelu: Baseline „Hand-over to developers” z dnia 2026-12-09 13:00» |
+| Source-to-target specification for ETL | 27 | 2.57 s | «DRAFT · live model» at the top of its pages |
+
+All three are over Auto's 1,000 ms, so after the first layout Auto shows the quick sheet on a change (R1); a reader changes
+nothing. A first try with the pane hidden took 21.9 s (a background page): not counted.
+
+**The server function's size** (`next build`; one script, `.data`-free, before on `fd4612c` and after on `7ee9934`): the
+files each route's `.js.nft.json` traces are **7.27 MB** for the canvas page, 7.23 MB for the workspace home and 6.67 MB
+for the document editor and the pages, **before and after alike**. The example's rows are bundled into server chunks the
+trace does not list: the chunk that holds them went from 2,110,826 to 2,116,100 bytes (+5 KB). (Slice 56 counted 14.15 MB
+for the canvas page by another script; these numbers compare with each other only.)
+
+**Checks:** `npm run lint`, `npm run typecheck`, `npm test` (3,177 passed, 18 skipped) pass. Locally part 23 (`slice-48`
+to `slice-56`, every spec §3 lists): 90 passed, 1 skipped, **1 failed**: S48-01 «as Marek Lis» exceeded the 60 s test
+timeout (its three siblings took 52–55 s on the laptop; it opens no document). It passed in the full run; the single-file
+check (three rounds in CI) is below.
+
+**The full run** on `fb592ba` (contains `dev`'s head `fd4612c`;
+[run 49112518280](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49112518280)), 13:00–13:16 UTC (17 min):
+**1,251 passed, 0 failed, 0 flaky, 17 skipped, no expected failures; all 23 parts ran.** Its parts (minutes:seconds,
+server heap peak in MB): 1 9:43 1,385 · 2 8:05 1,600 · 3 4:31 1,421 · 4 5:28 1,387 · 5 4:06 1,110 · 6 7:06 1,108 · 7 4:36
+1,692 · 8 2:56 952 · 9 8:25 1,337 · 10 3:50 1,127 · 11 6:52 1,208 · 12 4:10 1,380 · 13 4:47 1,321 · 14 3:32 985 · 15 3:20
+1,052 · 16 4:15 1,512 · 17 9:33 1,378 · 18 1:51 966 · 19 6:36 1,479 · 20 6:59 1,252 · 21 2:15 849 · 22 3:25 992 · 23 11:53
+1,648. No part above 1,700 MB: no cut (part 7 at 1,692 and part 23 at 1,648 are the ones to watch).
+
+**The single-file check** of S48-01 ([run 49114406173](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49114406173)):
+three rounds, each with a fresh server, all passed. The local timeout was the laptop's speed, not a bug.
