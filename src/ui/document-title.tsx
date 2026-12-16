@@ -6,12 +6,7 @@
 // keeps the root layout's «InfoMapper» until the page runs.
 
 import { useEffect } from "react";
-
-/** The root layout's title (`src/app/layout.tsx`), shown by every other page. */
-export const APP_TITLE = "InfoMapper";
-
-/** A canvas page's title. */
-export const canvasTitle = (canvas: string): string => `${canvas} · ${APP_TITLE}`;
+import { APP_TITLE } from "./titles";
 
 export function DocumentTitle({ title }: { title: string }) {
   useEffect(() => {

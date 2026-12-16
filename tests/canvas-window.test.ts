@@ -2,6 +2,7 @@
 // loading anything; a blocked window says so; the toast only when a window opened.
 
 import { describe, expect, it, vi } from "vitest";
+import { APP_TITLE, canvasTitle } from "@/ui/titles";
 import { CANVAS_WINDOW_FEATURES, CANVAS_WINDOW_TEXTS, canvasWindowName, isCanvasWindowName, openCanvasWindow, showsCanvas } from "@/ui/canvas-window";
 
 const CANVAS = { id: "c1", name: "Customer & orders" };
@@ -72,5 +73,12 @@ describe("the canvas window", () => {
     expect(showsCanvas("/w/ws/p/pr/c/c1", "c1")).toBe(true);
     expect(showsCanvas("/w/ws/p/pr/c/c10", "c1")).toBe(false);
     expect(showsCanvas("/w/ws/p/pr", "c1")).toBe(false);
+  });
+});
+
+describe("the canvas page's title (D-S5)", () => {
+  it("is «{canvas} · InfoMapper»; every other page keeps the app's", () => {
+    expect(canvasTitle("Customer & orders")).toBe("Customer & orders · InfoMapper");
+    expect(APP_TITLE).toBe("InfoMapper");
   });
 });
