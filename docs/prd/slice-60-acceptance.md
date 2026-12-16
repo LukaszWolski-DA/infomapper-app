@@ -374,3 +374,21 @@ infrastructure in three places: the save state (`onStored`), the leave guard (`t
   AD-43), notes under D-12 (the same canvas in two windows), D-26 (the context follows), D-71 (every role's tab menu),
   D-100 (the item hidden in the example's window) and AD-43. Known limitations: names per tab group (F6), the theme in a
   visible window (R6), and the refresh's cost online (R3). `docs/ideas.md`: «Left by slice 47»'s second window marked done.
+
+## 10. Łukasz's decisions (16 December 2026)
+
+Step 1 accepted. Quoted word for word:
+
+> Slice 60, step 1 accepted. Łukasz's decisions on docs/prd/slice-60-acceptance.md (16 December 2026): D-S1 to D-S10 as
+> you recommend (D-S1 two windows on the same canvas share its look; D-S2 one working context per browser, every window
+> follows a switch at once; D-S3 the item first with a separator and a toast after it opens; D-S4 1,400 × 900; D-S5
+> «{canvas} · InfoMapper» on every canvas page; D-S6 canvas pages and both homes follow, InfoDocumenter's pages don't;
+> D-S7 a window waits while it has unsent text, saves on their way, a mouse button held or is hidden; D-S8 as today; D-S9
+> the same window brought forward without reload, windows opened from another ordinary tab separate, a known limitation;
+> D-S10 the help topic, its place and texts, and the portfolio line as drafted). The risks «Undo while the other window's
+> save is on its way» and «the theme on a visible second screen» go to docs/known-limitations.md at the closing. Record
+> all of this in the acceptance file, quoted word for word.
+
+So: D-S1 (a), D-S2 (a), D-S3 (a) with the toast «{canvas} opened in its own window. Changes show in every window of this
+browser.», D-S4 1,400 × 900, D-S5, D-S6, D-S7, D-S8 (a), D-S9 (a), D-S10 as drafted in §7. R5 and R6 go to
+`docs/known-limitations.md` at the closing, beside F6 (D-S9) and R3 (D-T10). D-T1 to D-T10 stay proposals for the closing.
