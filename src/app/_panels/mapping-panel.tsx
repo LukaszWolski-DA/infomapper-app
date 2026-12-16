@@ -43,6 +43,7 @@ import { columnLabel, columnOptions, inputsLabel, typeCheckOf } from "./model-in
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { textareaVariants } from "@/ui/components/input";
 import { cn } from "@/ui/lib/utils";
+import { CHECK_LABEL } from "@/ui/components/check";
 
 const KINDS = [
   ["direct", "Direct copy"],
@@ -517,7 +518,7 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
           <p className="mb-1.5 text-im-ink-3">Tick the mappings to combine with this one. Their inputs follow this mapping’s, in this order.</p>
           <List testId="list-merge-mappings">
             {others.map((o) => (
-              <label key={o.id} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 hover:bg-im-hover">
+              <label key={o.id} className={cn(CHECK_LABEL, "cursor-pointer rounded-md px-2 py-1 hover:bg-im-hover")}>
                 <input
                   type="checkbox"
                   checked={merging.has(o.id)}

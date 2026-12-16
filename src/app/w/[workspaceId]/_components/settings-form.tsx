@@ -25,6 +25,7 @@ import { DraftLine, useChoice, useDraft } from "@/app/_panels/fields";
 import { NAME_REQUIRED } from "@/domain/validation";
 import { useToast } from "@/ui/components/toast";
 import { cn } from "@/ui/lib/utils";
+import { CHECK_LABEL } from "@/ui/components/check";
 import { inputVariants, textareaVariants } from "@/ui/components/input";
 import { Segmented } from "@/ui/components/segmented";
 import { HelpTerm } from "@/ui/help-term";
@@ -185,7 +186,7 @@ export function SettingsForm({
         </p>
         {/* slice 48 (step 4b): the "?" after the check box's label, outside it */}
         <div className="flex items-center gap-0.5">
-          <label className="flex items-center gap-2">
+          <label className={CHECK_LABEL}>
             <input type="checkbox" data-testid="checkbox-dv2" checked={dv2.value} disabled={dis} onChange={(e) => dv2.choose(e.currentTarget.checked)} /> Data Vault 2.0 mode
           </label>
           <HelpTerm term="dataVault" label="Data Vault 2.0 mode" />
@@ -199,7 +200,7 @@ export function SettingsForm({
           either way (AD-06).
         </p>
         <div className="flex items-center gap-0.5">
-          <label className="flex items-center gap-2">
+          <label className={CHECK_LABEL}>
             <input type="checkbox" data-testid="checkbox-four-eyes" checked={fourEyes.value} disabled={dis} onChange={(e) => fourEyes.choose(e.currentTarget.checked)} />{" "}
             Four-eyes approval
           </label>

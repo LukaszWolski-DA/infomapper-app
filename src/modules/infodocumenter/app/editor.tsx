@@ -852,15 +852,19 @@ function SectionRow({
       onClick={onSelect}
       onDoubleClick={onOpen}
     >
-      <input
-        type="checkbox"
-        aria-label={`Include ${typeName}`}
-        data-testid="check-section-on"
-        checked={choice.value}
-        disabled={readOnly}
-        onClick={(e) => e.stopPropagation()}
-        onChange={(e) => choice.choose(e.currentTarget.checked)}
-      />
+      {/* fix/check-box-targets: the box's own 24 px target, its name still its aria-label; a click on it, as on the box,
+          does not select the row */}
+      <label className={cn(CHECK_LABEL, "min-w-target flex-none justify-center")} onClick={(e) => e.stopPropagation()}>
+        <input
+          type="checkbox"
+          aria-label={`Include ${typeName}`}
+          data-testid="check-section-on"
+          checked={choice.value}
+          disabled={readOnly}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) => choice.choose(e.currentTarget.checked)}
+        />
+      </label>
       <span className="de-name min-w-0 flex-1 truncate text-[12.5px]" title={EDITOR_TEXTS.rowTitle} data-testid="text-section-name">
         {name}
       </span>
