@@ -458,3 +458,21 @@ ten specs and S56-01's chapter F order; S54-02's portfolio line.
 - **D-T10** The docs: D-105, AD-48, the notes under D-12, D-26, D-71, D-100 and AD-43; known limitations: «Undo while the
   other window's save is on its way», «Windows opened from another ordinary tab are separate windows», «The refresh's cost
   online», and the theme entry's slice 60 note; `docs/ideas.md`'s «Left by slice 47» marked done.
+
+**The closing's runs (16 December 2026):**
+
+- `npm run lint`, `npm test` (3,216 passed) and `npm run typecheck` on the laptop, one at a time.
+- `ui:check` alone on the laptop (`--label slice-60 --only tabmenu-editor,window-opened,window-canvas,tabmenu-reader
+  --widths 390,1280,1400,1440,1920 --themes light,dark`; free memory 2,394 MB before, 2,748 MB after;
+  `.data/ui-check/slice-60-20261216-1951/`): 0 overlaps, 0 spill, 0 crowded, 0 past the edge, 0 cut, 0 text under 12 px on
+  every view; the tab menus 0 small targets (the editor's 16 controls, the reader's 1); the canvas page and the opened
+  window's toast only the canvas page's own spaced small targets as before (the two left-panel check boxes, a frame's
+  collapse button, the notes' ✓ and ↺), nothing of the slice.
+- Full run 49876773878 on `b9c5cc6`: 24 parts, 1,283 passed, 0 failed, 0 flaky, 17 skipped; 18 min 11 s.
+- **Full run 49880713813 on `e76a7cc`** (the final code; after it only Markdown in `docs/`): 24 parts, **1,283 passed,
+  0 failed, 0 flaky, 17 skipped**; 15 min 17 s. Parts (time, the server's heap peak): 1 9.7 min 1,505 MB · 2 9.9 1,467 ·
+  3 6.5 1,236 · 4 5.5 1,453 · 5 3.4 951 · 6 7.7 1,305 · 7 7.1 1,457 · 8 2.9 905 · 9 8.3 1,320 · 10 2.6 1,052 · 11 8.3 1,152 ·
+  12 4.5 1,377 · 13 7.5 1,246 · 14 3.7 1,188 · 15 3.5 1,297 · 16 6.0 1,296 · 17 7.9 1,257 · 18 1.9 837 · 19 6.4 1,527 ·
+  20 7.7 1,355 · 21 2.7 883 · 22 2.3 957 · 23 11.8 1,488 · 24 6.1 1,570 (with `e2e/slice-60`). No part above 1,700 MB:
+  part 24's 1,856 MB in the S0-10 fix's run (49870339094, `dev`'s code) was followed by 1,519 and 1,570 MB, so the heap
+  rule's «two in a row» did not hold and no cut was made.
