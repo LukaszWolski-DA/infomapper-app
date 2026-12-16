@@ -8,6 +8,7 @@ import { expect, test } from "./fixtures";
 import {
   BLOCKED,
   canvasUrl,
+  closeMenu,
   EXAMPLE_OVERVIEW,
   expectToast,
   markPage,
@@ -34,9 +35,8 @@ test("S60-01: an editor opens the canvas in its own named window at its view; ag
   expect((await menuItems(menu))[0]).toBe("Open in a new window");
   expect(await menu.locator(":scope > *").nth(1).getAttribute("role")).toBe("separator");
   expect(await menuItems(menu)).toContain("Rename");
-  await page.keyboard.press("Escape");
 
-  const popup = await openWindowFromTab(page, CO);
+  const popup = await openWindowFromTab(page, CO, menu);
   await expectToast(page, OPENED(CO));
   expect(new URL(popup.url()).pathname).toBe(canvasUrl());
   expect(await popup.evaluate(() => window.name)).toBe(`infomapper-canvas-${SEED_IDS.canvasCustomerOrders}`);
@@ -81,8 +81,7 @@ for (const [who, role] of [["Piotr Wiśniewski", "reviewer"], ["Kasia Zielińska
     const menu = await openCanvasMenu(page, CO);
     expect(await menuItems(menu)).toEqual(["Open in a new window"]);
     await expect(menu.getByRole("separator")).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    const popup = await openWindowFromTab(page, CO);
+    const popup = await openWindowFromTab(page, CO, menu);
     await expectToast(page, OPENED(CO));
     expect(new URL(popup.url()).pathname).toBe(canvasUrl());
   });
@@ -93,7 +92,7 @@ test("S60-01: an archived workspace's tab menu is the item alone; the project ho
   // archived (Bank X – Risk DWH): an owner may not edit canvases there
   await openCanvas(page, `/w/${SEED_IDS.wsBankX}/p/${SEED_IDS.projBankFirst}/c/${SEED_IDS.canvasBankFirst}`);
   expect(await menuItems(await openCanvasMenu(page, "First canvas"))).toEqual(["Open in a new window"]);
-  await page.keyboard.press("Escape");
+  await closeMenu(page);
 
   // the project home: a tile's menu is as before (W3), the tab strip's menu has the item
   await page.goto(projectPath());
@@ -102,10 +101,9 @@ test("S60-01: an archived workspace's tab menu is the item alone; the project ho
   await tile.getByTestId("button-canvas-menu").click();
   await expect(page.getByTestId("menu-item-rename")).toBeVisible();
   await expect(page.getByTestId("menu-item-open-window")).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await expect(page.getByTestId("menu-canvas")).toHaveCount(0);
+  await closeMenu(page);
   expect((await menuItems(await openCanvasMenu(page, CO)))[0]).toBe("Open in a new window");
-  await page.keyboard.press("Escape");
+  await closeMenu(page);
 
   // the example: it is a window of its own already (D-100): no menu on its tabs
   await page.goto(EXAMPLE_OVERVIEW());

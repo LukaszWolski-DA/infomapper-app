@@ -14,11 +14,20 @@ export const BLOCKED = "The browser blocked the new window. Allow pop-ups for th
 /** The texts of a tab menu's items, in order. */
 export const menuItems = (menu: ReturnType<Page["getByTestId"]>) => menu.locator('[role^="menuitem"]').allInnerTexts();
 
-/** Opens the canvas's window from its tab's menu and answers it once its canvas is drawn. */
-export async function openWindowFromTab(page: Page, canvasName: string): Promise<Page> {
-  const menu = await openCanvasMenu(page, canvasName);
+/** Closes an open tab menu and waits until it is gone, so the next ⋯ click opens it again. */
+export async function closeMenu(page: Page): Promise<void> {
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("menu-canvas")).toHaveCount(0);
+}
+
+/**
+ * Opens the canvas's window from its tab's menu (`menu`: one already open) and answers it once its canvas is drawn.
+ */
+export async function openWindowFromTab(page: Page, canvasName: string, open?: ReturnType<Page["getByTestId"]>): Promise<Page> {
+  const menu = open ?? (await openCanvasMenu(page, canvasName));
   const [popup] = await Promise.all([page.waitForEvent("popup"), menu.getByTestId("menu-item-open-window").click()]);
   await expect(popup.getByTestId("area-canvas")).toHaveAttribute("data-ready", "true");
+  await expect(page.getByTestId("menu-canvas")).toHaveCount(0);
   return popup;
 }
 
