@@ -11,7 +11,7 @@ test("S0-03: the user indicator shows the role, coloured by what it allows, and 
   await indicator.click();
   await expect(page.getByTestId("menu-user")).toContainText("lukasz@infomate.pl");
   await expect(roleText).toContainText("In Retail Co – DWH you are Owner.");
-  await expect(roleText).toContainText("You can do everything here, including deleting or transferring the workspace.");
+  await expect(roleText).toContainText("You can do everything here, including archiving the workspace and making owners.");
   await page.keyboard.press("Escape");
 
   await page.goto(`/w/${SEED_IDS.wsSales}`);
