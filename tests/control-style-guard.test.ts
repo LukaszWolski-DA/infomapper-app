@@ -10,7 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { offencesIn } from "./lib/control-style";
+import { checkBoxOffencesIn, offencesIn } from "./lib/control-style";
 
 // slice 38 (B8): empty since the canvas tabs are drawn with the shared tab variants (`tabsListVariants` "canvas",
 // `CANVAS_TAB`) and their buttons and rename field with the shared components
@@ -100,5 +100,38 @@ export const P = ({ className }: { className: string }) => (
   </>
 );`;
     expect(probe(code)).toEqual([]);
+  });
+});
+
+// fix/check-box-targets (D-89, WCAG 2.5.8): a native check box is 13 px; outside src/ui it sits in a label row of at least
+// 24 px (CHECK_LABEL or min-h-target), so the box with its label is one target, or it is drawn by Check.
+describe("every native check box has a 24 px label row (fix/check-box-targets)", () => {
+  it("no file outside src/ui has a bare check box or one in a shorter row", () => {
+    expect(files().flatMap((f) => checkBoxOffencesIn(f).map((o) => `${f}:${o.line} ${o.why}`))).toEqual([]);
+  });
+
+  const probe = (code: string) => checkBoxOffencesIn("src/app/__check_probe__.tsx", code).map((o) => o.why);
+  it("refuses a bare box, and one in a label without the 24 px row", () => {
+    expect(probe(`export const P = () => <input type="checkbox" aria-label="On" />;`)).toEqual(["a check box without its label row (use Check, or a <label> with CHECK_LABEL)"]);
+    expect(probe(`export const P = () => <label className="flex items-center gap-2"><input type="checkbox" /> On</label>;`)).toEqual(["a check box in a label row under 24 px (CHECK_LABEL or min-h-target)"]);
+  });
+  it("accepts CHECK_LABEL from src/ui, a min-h-target row, through cn, and every other input", () => {
+    const code = `import { CHECK_LABEL } from "@/ui/components/check";
+import { cn } from "@/ui/lib/utils";
+export const P = () => (
+  <>
+    <label className={CHECK_LABEL}><input type="checkbox" /> a</label>
+    <label className={cn(CHECK_LABEL, "text-xs")}><span><input type="checkbox" /></span> b</label>
+    <label className="flex min-h-target items-center gap-2"><input type="checkbox" /> c</label>
+    <label className="flex min-h-control-sm items-center gap-2"><input type="checkbox" /> d</label>
+    <input type="radio" />
+    <input type="text" />
+  </>
+);`;
+    expect(probe(code)).toEqual([]);
+  });
+  it("does not take a CHECK_LABEL of the file's own for the shared one", () => {
+    expect(probe(`const CHECK_LABEL = "flex";
+export const P = () => <label className={CHECK_LABEL}><input type="checkbox" /> a</label>;`)).toEqual(["a check box in a label row under 24 px (CHECK_LABEL or min-h-target)"]);
   });
 });

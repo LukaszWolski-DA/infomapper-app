@@ -46,6 +46,11 @@ export interface Control {
   readonly coveredBy: number | "other" | null;
   /** In a pop-over that lies over the page (it or an ancestor is `position: fixed`: the toolbox, the picker, a menu). */
   readonly floating?: boolean;
+  /**
+   * What a pointer may use to reach it, where that is more than its own box (fix/check-box-targets): a check box or a
+   * radio with the label that wraps it or names it (`label[for]`), as one target (the box and the label together).
+   */
+  readonly target?: Box | null;
   /** The cover it lies in (fix/ui-check-cover): its index in `covers`' document order, or null for the page itself. */
   readonly cover?: number | null;
   /** The covers lying over its shown part that it is not in (`coversOver`): what it collides with there is not seen. */
@@ -184,6 +189,8 @@ export interface SmallTarget {
 }
 
 const isTarget = (c: Control) => c.kind !== "field" && c.kind !== "select" && !c.inline;
+/** The box a pointer may use: a check box's with its label (fix/check-box-targets), else the control's own. */
+const targetOf = (c: Control): Box => c.target ?? c.rect;
 const centre = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 const distanceTo = (p: { x: number; y: number }, b: Box) => Math.hypot(Math.max(b.x - p.x, 0, p.x - (b.x + b.w)), Math.max(b.y - p.y, 0, p.y - (b.y + b.h)));
 
@@ -191,14 +198,15 @@ const distanceTo = (p: { x: number; y: number }, b: Box) => Math.hypot(Math.max(
 export function smallTargets(controls: readonly Control[]): SmallTarget[] {
   const targets = checked(controls).filter(isTarget);
   // slice 38: a target under a panel or a dialog is not seen, so it is not judged (its neighbours still are, by it)
-  const small = targets.filter((c) => c.coveredBy !== "other" && (c.rect.w < TARGET_PX - 0.5 || c.rect.h < TARGET_PX - 0.5));
+  // fix/check-box-targets: a check box is judged with its label, one target, as WCAG 2.5.8 reads a labelled control
+  const small = targets.filter((c) => c.coveredBy !== "other" && (targetOf(c).w < TARGET_PX - 0.5 || targetOf(c).h < TARGET_PX - 0.5));
   return small.map((control) => {
-    const p = centre(control.rect);
+    const p = centre(targetOf(control));
     const spaced = targets.every((t) => {
       if (t === control || t.inside.includes(control.id) || control.inside.includes(t.id) || apart(control, t)) return true;
-      if (distanceTo(p, t.rect) < TARGET_PX / 2) return false;
+      if (distanceTo(p, targetOf(t)) < TARGET_PX / 2) return false;
       if (small.includes(t)) {
-        const q = centre(t.rect);
+        const q = centre(targetOf(t));
         return Math.hypot(p.x - q.x, p.y - q.y) >= TARGET_PX;
       }
       return true;
