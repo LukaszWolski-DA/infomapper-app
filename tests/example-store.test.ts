@@ -92,7 +92,7 @@ describe("the router", () => {
     const read = await s.catalog.read(SOMEONE, new Set(), { organizationId: ORG, workspaceId: null }, ["catalog_entry"]);
     expect(read?.organization).toMatchObject({ id: ORG, name: "Example", editor: false });
     expect(read?.organization.workspaces).toEqual([expect.objectContaining({ id: WS, writable: false, hasRole: true })]);
-    expect(read?.snapshots[0]?.modules.catalog_entry).toHaveLength(3);
+    expect(read?.snapshots[0]?.modules.catalog_entry).toHaveLength(5); // slice 58: FLEET and Customer.email too
     expect(calls).toEqual([]);
     expect(await s.catalog.read(SOMEONE, new Set(), { organizationId: SOMEONE, workspaceId: null }, [])).toBe("adapter");
     expect(calls).toEqual(["catalog.read"]);

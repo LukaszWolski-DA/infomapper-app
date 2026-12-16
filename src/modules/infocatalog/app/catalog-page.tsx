@@ -64,6 +64,8 @@ import { ExportButtons, useExports } from "./exports";
 import { FacetChips, FiltersLine } from "./filters";
 import { ItemDrawer } from "./item-drawer";
 import { CatalogEditorsButton } from "./editors";
+import { HelpPage } from "@/app/_components/help-page";
+import type { HelpPlace } from "@/data/example/places";
 import type { EntryActions } from "./entry-box";
 import { channelName, MAIN_START, mainReduce, WINDOW_FEATURES, WINDOW_TEXTS, windowAddress, windowMessageOf, windowName, type MainSide, type WindowMessage } from "../domain/window";
 
@@ -103,6 +105,8 @@ export interface CatalogPageProps {
   tableAction: (state: CatalogState) => Promise<{ ok: true; view: CatalogTableView } | { ok: false }>;
   /** Slice 42 (S42-02, S42-04): the entry's save and the organization's tags. */
   entryActions: EntryActions;
+  /** Slice 58 (D-T3): the help's places, for the help page the drawer's "?" opens. */
+  helpPlaces: Readonly<Record<string, HelpPlace>>;
 }
 
 const NOT_IN_CATALOG = "That item is not in InfoCatalog.";
@@ -123,7 +127,7 @@ const tableKey = (tab: CatalogTabKey, t: TableState) => {
   return p.toString();
 };
 
-export function CatalogPage({ user, organization, organizations, example: helpExample = false, view: first, search, item: firstItem, openItem, table: firstTable, tableAction, entryActions }: CatalogPageProps) {
+export function CatalogPage({ user, organization, organizations, example: helpExample = false, view: first, search, item: firstItem, openItem, table: firstTable, tableAction, entryActions, helpPlaces }: CatalogPageProps) {
   const [view, setView] = useState(first);
   const [q, setQ] = useState(first.state.q);
   const asked = useRef(0);
@@ -729,6 +733,8 @@ export function CatalogPage({ user, organization, organizations, example: helpEx
         </Drawer>
       )}
       {exports.dialog}
+      {/* slice 58 (D-T3): the help page the drawer's "?" opens; its Esc and Back come before the drawer's (help-store) */}
+      <HelpPage places={helpPlaces} example={helpExample} />
     </div>
   );
 }

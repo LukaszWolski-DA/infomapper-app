@@ -21,6 +21,8 @@ import { itemRefText, type CatalogItemView } from "../domain/item";
 import { channelName, OPEN_WAIT_MS, pinStep, WINDOW_TEXTS, windowAddress, windowMessageOf, windowReduce, type WindowMessage, type WindowSide } from "../domain/window";
 import { useExports } from "./exports";
 import { ItemDrawer } from "./item-drawer";
+import { HelpPage } from "@/app/_components/help-page";
+import type { HelpPlace } from "@/data/example/places";
 
 const NOT_IN_CATALOG = "That item is not in InfoCatalog.";
 
@@ -30,9 +32,12 @@ export interface WindowPageProps {
   /** The main tab's channel id (`ch=`). */
   channel: string;
   openItem: (org: string, ref: string) => Promise<{ ok: true; item: CatalogItemView } | { ok: false; signedOut?: true }>;
+  /** Slice 58 (D-T3): the help's places, for the help page the drawer's "?" opens, and whether this is the example's. */
+  helpPlaces: Readonly<Record<string, HelpPlace>>;
+  example: boolean;
 }
 
-export function WindowPage({ organizationId, item: first, channel, openItem }: WindowPageProps) {
+export function WindowPage({ organizationId, item: first, channel, openItem, helpPlaces, example }: WindowPageProps) {
   const toast = useToast();
   const [item, setItem] = useState(first);
   const [trail, setTrail] = useState<readonly CatalogItemView[]>([]);
@@ -163,6 +168,7 @@ export function WindowPage({ organizationId, item: first, channel, openItem }: W
         />
       </main>
       {exports.dialog}
+      <HelpPage places={helpPlaces} example={example} />
     </div>
   );
 }

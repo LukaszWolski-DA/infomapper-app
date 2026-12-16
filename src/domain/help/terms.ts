@@ -55,6 +55,10 @@ export const HELP_TERMS = {
   modelState: { label: "Model state", topics: ["h_baseline_docs"], where: ["src/modules/infodocumenter/app/editor.tsx"] },
   mappingsIncluded: { label: "Mappings included", topics: ["h_documents"], where: ["src/modules/infodocumenter/app/editor.tsx"] },
   docLanguage: { label: "Language of the document", topics: ["h_language"], where: ["src/modules/infodocumenter/app/style-panel.tsx"] },
+  // slice 58 (Help 5a, D-J5, D-T3): InfoCatalog's drawer: the Lineage, Responsibility and Completeness headings
+  lineage: { label: "Lineage", topics: ["j_lineage"], where: ["src/modules/infocatalog/app/item-drawer.tsx"] },
+  responsibility: { label: "Responsibility", topics: ["j_people"], where: ["src/modules/infocatalog/app/item-drawer.tsx"] },
+  completeness: { label: "Completeness", topics: ["j_completeness"], where: ["src/modules/infocatalog/app/item-drawer.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 
 /**

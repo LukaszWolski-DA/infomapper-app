@@ -2,7 +2,7 @@
 // `/catalog`, rendered by `src/app` through here, as InfoDocumenter's are (`documents-pages.tsx`). What the person reads
 // comes from the catalog index (`store.catalog`, the rights inside it), never from a filter of its own.
 
-import { helpPlaces, getDataStore } from "@/data";
+import { helpPlaces, getDataStore, isExampleOrganization } from "@/data";
 import type { Uuid } from "@/domain/ids";
 import type { CatalogOrganization } from "@/domain/permissions";
 import type { Workspace } from "@/domain/types";
@@ -66,11 +66,13 @@ export async function LandingPage({ user, unlocked, readable, workspaces, last, 
   );
 }
 
-export function CatalogHome(props: Omit<CatalogPageProps, "organization"> & { organization: CatalogOrganization }) {
-  return <CatalogPage {...props} organization={props.organization} />;
+export function CatalogHome(props: Omit<CatalogPageProps, "organization" | "helpPlaces"> & { organization: CatalogOrganization }) {
+  // slice 58 (D-T3): the help page on the catalog's page, for the drawer's "?"
+  return <CatalogPage {...props} organization={props.organization} helpPlaces={helpPlaces()} />;
 }
 
 /** Slice 41 (S41-05): the details window's page (`/catalog/window`). */
-export function CatalogWindow(props: WindowPageProps) {
-  return <WindowPage {...props} />;
+export function CatalogWindow(props: Omit<WindowPageProps, "helpPlaces" | "example">) {
+  // slice 58 (D-T3): the help page in the details window too, the example's when it shows the example's catalog
+  return <WindowPage {...props} helpPlaces={helpPlaces()} example={isExampleOrganization(props.organizationId)} />;
 }

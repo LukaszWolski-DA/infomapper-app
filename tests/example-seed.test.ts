@@ -43,13 +43,22 @@ describe("the example's seed", () => {
     expect(db.organization_licence.map((l) => l.module)).toEqual(["infocube", "infodoc", "infocatalog"]);
   });
 
-  // fix/help-1-content, decision (a) 4 and B2
-  it("holds catalog entries for Customer, Rental and Station: owner Operations team, steward Sam Reviewer, two examples each", () => {
-    const named = db.catalog_entry.map((e) => [db.entity.find((x) => x.id === e.entity_id)?.name, e.owner_text, e.steward_text, e.examples.length, e.tags, e.created_by]);
+  // fix/help-1-content, decision (a) 4 and B2; slice 58 (D-S3): FLEET's and Customer.email's
+  it("holds catalog entries for Customer, Rental and Station (owner Operations team, steward Sam Reviewer, two examples each), FLEET and Customer.email", () => {
+    const named = db.catalog_entry.map((e) => [
+      db.entity.find((x) => x.id === e.entity_id)?.name ?? db.source_system.find((x) => x.id === e.source_system_id)?.name ?? db.attribute.find((x) => x.id === e.attribute_id)?.name,
+      e.owner_text,
+      e.steward_text,
+      e.examples.length,
+      e.tags,
+      e.created_by,
+    ]);
     expect(named).toEqual([
       ["Customer", "Operations team", "Sam Reviewer", 2, ["customer", "personal-data"], alex.id],
       ["Rental", "Operations team", "Sam Reviewer", 2, ["rental"], alex.id],
       ["Station", "Operations team", "Sam Reviewer", 2, ["station"], alex.id],
+      ["FLEET", "Fleet maintenance team", "Alex Modeller", 0, [], alex.id],
+      ["email", null, null, 0, ["personal-data"], alex.id],
     ]);
     for (const e of db.catalog_entry) expect(e.examples.every((x) => x.made_up)).toBe(true);
   });

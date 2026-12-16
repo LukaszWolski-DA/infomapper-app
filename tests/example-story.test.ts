@@ -3,7 +3,10 @@
 // says what they must leave, and replays the four first imports into an empty workspace to show that the seed's tables
 // and columns of 8 December are exactly what an import of those files makes.
 
-import { describe, expect, it } from "vitest";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildExample } from "@/compose/example-seed";
 import { importSources, importStateOf } from "@/domain/commands/import";
 import { planFingerprint } from "@/domain/import/compare";
@@ -798,5 +801,112 @@ describe("chapter H: the example's three documents", () => {
     expect(groups).toContain("Zmienione (6)");
     expect(groups).not.toContain("Usunięte");
     expect(tree.frame.watermark).toBe("");
+  });
+});
+
+// slice 58 (Help 5a, D-S1 to D-S5, D-T1, D-T7): chapter J's catalog, as the drawer and the search answer a reader of the
+// example. The server's own reads (`catalogSearchView`, `catalogItemView`) over the example; the adapter behind the router
+// is a scratch file, so nothing else is read.
+describe("the example's catalog for chapter J (slice 58)", () => {
+  const READER = "01a0f9e9-2000-7588-bf2c-d0927cb58233";
+  const ORG = EXAMPLE_IDS.organization;
+  const WS = EXAMPLE_IDS.workspace;
+  let before: string | undefined;
+  beforeAll(() => {
+    before = process.env.INFOMAPPER_DEV_DB;
+    process.env.INFOMAPPER_DEV_DB = path.join(mkdtempSync(path.join(tmpdir(), "example-j-")), "db.json");
+  });
+  afterAll(() => {
+    if (before === undefined) delete process.env.INFOMAPPER_DEV_DB;
+    else process.env.INFOMAPPER_DEV_DB = before;
+  });
+  const catalog = async () => {
+    const c = await import("@/compose/catalog");
+    const { exampleCatalogReadable } = await import("@/data/example/store");
+    const { stateOf } = await import("@/modules/infocatalog/domain/address");
+    const readable = await exampleCatalogReadable(READER, STORE_SCHEMA);
+    return {
+      search: async (params: Record<string, string>) => (await c.catalogSearchView(READER, new Set(), readable, stateOf(params, ORG)))!,
+      item: async (kind: string, key: string) => (await c.catalogItemView(READER, new Set(), readable, ORG, `${kind}:${WS}:${exampleId(key)}`))!,
+    };
+  };
+  const checks = (x: { completeness: { met: number; total: number; checks: readonly { label: string; met: boolean }[] } | null }) =>
+    x.completeness && [`${x.completeness.met}/${x.completeness.total}`, x.completeness.checks.filter((k) => !k.met).map((k) => k.label)];
+
+  it("holds the five entries, by Alex before the sign-off, every example made up; no catalog editor (D-S2, D-S3)", () => {
+    const what = (e: (typeof db.catalog_entry)[number]) =>
+      e.entity_id ? db.entity.find((x) => x.id === e.entity_id)!.name : e.source_system_id ? db.source_system.find((x) => x.id === e.source_system_id)!.name : `Customer.${db.attribute.find((x) => x.id === e.attribute_id)!.name}`;
+    expect(live(db.catalog_entry).map((e) => [what(e), e.owner_text, e.steward_text, e.description?.slice(0, 20) ?? null, e.examples.length, e.tags])).toEqual([
+      ["Customer", "Operations team", "Sam Reviewer", "Someone with an acco", 2, ["customer", "personal-data"]],
+      ["Rental", "Operations team", "Sam Reviewer", "One ride: it starts ", 2, ["rental"]],
+      ["Station", "Operations team", "Sam Reviewer", "A docking station wh", 2, ["station"]],
+      ["FLEET", "Fleet maintenance team", "Alex Modeller", null, 0, []],
+      ["Customer.email", null, null, "The address the ride", 0, ["personal-data"]],
+    ]);
+    for (const e of db.catalog_entry) expect([e.created_by, e.created_at < EXAMPLE_BASELINE.at, e.examples.every((x) => x.made_up)]).toEqual([alex.id, true, true]);
+    expect(db.catalog_editor).toEqual([]);
+  });
+
+  it("keeps slice 51's concept definitions (D-S1), shown as the concept's Definition", async () => {
+    const concept = await (await catalog()).item("concept", "concept:cust");
+    expect(concept.details.texts).toEqual([{ title: "Definition", text: "People who hold an account and rent bikes: their account, contact data and who referred them." }]);
+    expect([concept.responsibility, concept.completeness]).toEqual([null, null]);
+  });
+
+  it("gives FLEET its owner and steward, which BIKE and its columns inherit (J5)", async () => {
+    const { item } = await catalog();
+    const fleet = await item("source_system", "system:FLEET");
+    expect([fleet.responsibility!.owner.text, fleet.responsibility!.owner.from, fleet.responsibility!.steward.text, fleet.responsibility!.steward.from]).toEqual(["Fleet maintenance team", "here", "Alex Modeller", "here"]);
+    for (const [kind, key] of [["source_table", "table:bike"], ["source_column", "column:bike.SERIAL_NO"]] as const) {
+      const x = await item(kind, key);
+      const r = x.responsibility!;
+      expect([r.owner.text, r.owner.from, r.steward.text, r.steward.from], key).toEqual(["Fleet maintenance team", "parent", "Alex Modeller", "parent"]);
+    }
+    const bike = await item("source_table", "table:bike");
+    expect(bike.responsibility!.owner.source?.name).toBe("FLEET");
+    expect(checks(bike)).toEqual(["3/4", ["Description"]]);
+  });
+
+  it("shows Customer.email's own entry, its people inherited from Customer, complete without it (J1, J6, F4)", async () => {
+    const { item } = await catalog();
+    const email = await item("attribute", "attribute:customer.email");
+    expect(email.catalog).toMatchObject({ kind: "entry", writable: false, personalData: true, entry: { description: "The address the rider signed up with; also where receipts go.", examples: [], tags: ["personal-data"] } });
+    expect([email.responsibility!.owner.text, email.responsibility!.owner.from, email.responsibility!.steward.text]).toEqual(["Operations team", "parent", "Sam Reviewer"]);
+    expect(checks(email)).toEqual(["5/5", []]);
+    expect(email.completeness!.checks.map((k) => k.label)).toContain("Personal data covered by a rule");
+  });
+
+  it("measures Bike and Customer as J6 says: 2 of 4 without owner and steward, 4 of 4; seven entities missing two or more", async () => {
+    const { item, search } = await catalog();
+    expect(checks(await item("entity", "entity:bike"))).toEqual(["2/4", ["Owner", "Data steward"]]);
+    expect(checks(await item("entity", "entity:customer"))).toEqual(["4/4", []]);
+    const missing = await search({ kind: "entities", f: "comp:missing2" });
+    expect(missing.rows.map((r) => r.name)).toEqual(["Bike", "Bike Model", "Bike Repair", "City Mobility Report", "Maintenance Visit", "Station Status", "Weather"]);
+  });
+
+  it("searches as J2 says: «email» five items in four kinds; the classification keeps the column; Has requirement three (D-S4)", async () => {
+    const { search } = await catalog();
+    const email = await search({ q: "email" });
+    expect(email.rows.map((r) => `${r.kind} ${r.name}`)).toEqual([
+      "attribute email",
+      "source_column EMAIL",
+      "requirement BR-3 Customer email has a valid format",
+      "requirement BR-5 Personal data masked outside production",
+      "mapping CUSTOMER.EMAIL → Customer.email",
+    ]);
+    expect((await search({ q: "email", f: "class:PII" })).rows.map((r) => `${r.kind} ${r.name}`)).toEqual(["source_column EMAIL"]);
+    const has = await search({ q: "email", c: "has.requirement" });
+    expect([has.rows.map((r) => r.kind), has.query]).toEqual([["attribute", "source_column", "mapping"], 'text ~ "email" AND has requirement']);
+    expect((await search({ kind: "columns", c: "no.mapping" })).rows.map((r) => r.name)).toEqual(["WIND_DIR", "CAPACITY", "CREATED_BY"]);
+    expect((await search({ q: "receipts" })).rows.map((r) => `${r.kind} ${r.name}`)).toEqual(["attribute email"]);
+  });
+
+  it("follows RENTAL.PRICE's lineage as J3 says", async () => {
+    const price = await (await catalog()).item("source_column", "column:rental.PRICE");
+    const layer = (side: "lineage" | "impact", key: string) => price[side]!.layers.find((l) => l.key === key)?.chips.map((c) => c.label);
+    expect(layer("lineage", "attributes")).toEqual(["Rental.price", "City Mobility Report.revenue"]);
+    expect(layer("lineage", "dimensional")).toEqual(["Fact Rental.price", "Fact Rental.price_per_km", "Fact Rental Monthly.revenue", "Fact Rental Monthly.avg_price"]);
+    expect(layer("lineage", "requirements")?.map((r) => r.split(" ")[0])).toEqual(["BR-2", "BR-7", "BR-4"]);
+    expect(layer("impact", "requirements")?.map((r) => r.split(" ")[0])).toEqual(["BR-1", "BR-6", "BR-2", "BR-7", "BR-4"]);
   });
 });

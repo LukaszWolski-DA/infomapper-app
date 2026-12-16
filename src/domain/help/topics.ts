@@ -111,10 +111,28 @@ export type HelpOpen =
   // slice 55 (D-S5): a baseline's Compare opened on the Baselines tab (`?dialog=compare:{id}`), by the baseline's seed key
   | { readonly home: "baselines"; readonly compare: string }
   | { readonly project: string }
-  | { readonly catalog: { readonly kind: "entity"; readonly key: string } }
+  // slice 58 (D-S6, D-T2): the example's catalog with an item of a kind the catalog shows open, a search typed, or the
+  // lineage table from an item (`?item=`, `?q=`, `?tab=lineage&start=`: the catalog's own address, D-92, D-93)
+  | { readonly catalog: HelpCatalogPlace }
   // slice 57 (D-S6, D-T3): a document of the example by its seed key, its pages (`/view`) or its editor, the editor with a
   // section selected by its type (`?section=`); the section's name as the editor shows it, for the words under the button
   | { readonly document: string; readonly view: "pages" | "editor"; readonly section?: { readonly type: string; readonly name: string } };
+
+/** Slice 58 (D-T2): the kinds a help place may open in the example's catalog, by the catalog's own names. */
+export type HelpCatalogKind = "entity" | "attribute" | "concept" | "source_system" | "source_table" | "source_column";
+
+/** An item of the example's catalog: its kind and its row's key in the seed (`exampleId(key)` is its id). */
+export interface HelpCatalogItem {
+  readonly kind: HelpCatalogKind;
+  readonly key: string;
+}
+
+/** Slice 58 (D-T2): the example's catalog, with an item open, a query searched, or the lineage table from an item. */
+export interface HelpCatalogPlace {
+  readonly item?: HelpCatalogItem;
+  readonly q?: string;
+  readonly table?: { readonly start: HelpCatalogItem };
+}
 
 export const HELP_TOPICS: readonly HelpTopic[] = [
   // ---- A. Getting started ----
@@ -252,7 +270,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "a_show", why: "bringing what you found into view" },
       { topic: "a_panels", why: "where search and ‹ › stand" },
-      { soon: "Dependencies and lineage", why: "following a value from source to report" },
+      { topic: "j_lineage", why: "following a value from source to report" },
     ],
     open: { canvas: "overview", select: { t: "attr", key: "attribute:customer.email" } },
   },
@@ -707,7 +725,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "c_entities", why: "what a concept groups" },
       { topic: "a_panels", why: "the Model tab of the object browser" },
       { topic: "c_conventions", why: "where the colours are chosen" },
-      { soon: "A concept's definition", why: "how InfoCatalog shows it" },
+      { topic: "j_concept", why: "how InfoCatalog shows it" },
     ],
     open: { canvas: "concepts", select: { t: "entity", key: "entity:customer" } },
   },
@@ -1153,7 +1171,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "c_context", why: "the weather the report reads" },
       { topic: "transform", why: "a rule over source columns" },
       { topic: "calc", why: "what Calculated from can and cannot read" },
-      { soon: "Dependencies and lineage", why: "finding the report from a column" },
+      { topic: "j_lineage", why: "finding the report from a column" },
     ],
     open: { canvas: "informative", select: { t: "entity", key: "entity:report" } },
   },
@@ -3413,10 +3431,249 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "m_infodoc", why: "the model for those who read documents" },
       { topic: "a_nav", why: "finding things in the model itself" },
-      { soon: "Dependencies and lineage", why: "where a value comes from" },
-      { soon: "The catalog entry", why: "InfoCatalog in full" },
+      { topic: "j_lineage", why: "where a value comes from" },
+      { topic: "j_entry", why: "InfoCatalog in full" },
     ],
-    open: { catalog: { kind: "entity", key: "entity:customer" } },
+    open: { catalog: { item: { kind: "entity", key: "entity:customer" } } },
+  },
+  // ---- J. InfoCatalog: slice 58 (Help 5a, D-J1, D-S1 to D-S8, D-T4), seven guides whose places are the example's catalog ----
+  {
+    id: "j_entry",
+    chapter: "J",
+    kind: "guide",
+    title: "The catalog entry",
+    short: "A catalog entry is what InfoCatalog adds to a model item for the people who use the data: a description in practice, examples and tags. The model's own name and definition stay as the modeller keeps them.",
+    problem:
+      "A definition says what a thing is; people also need to know how it is used, what a typical value looks like and what it is called in the business. The modeller should not have to write that, and readers should not have to edit the model to add it.",
+    callout: { label: "Rule of thumb.", text: "The definition says what it is; the catalog entry says how people use it." },
+    how: [
+      "In InfoCatalog, open an item: the drawer shows its Characteristics and the Catalog box («written in InfoCatalog»).",
+      "`Write a catalog entry` (or `Edit catalog entry`): `Description` («What it means in practice, how people use it, known quirks…»), `Examples` (`Value`, `Note`, `Made up`; «+ Add an example», up to 10), `Tags (comma between them)`, up to 20. `Save`: «Catalog entry saved.» (for those who edit the catalog; the example's readers see the result only).",
+      "Who writes: the workspace's Owners, Admins and Modelers, and the organization's catalog editors; never in an archived workspace.",
+      "Personal data: every example must be marked `Made up` («Personal data: made-up values only.»); readers see only the made-up ones.",
+      "The entry is never shown in InfoMapper, a baseline or a document.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The example's catalog, Customer open." },
+      { do: "Read the Catalog box.", see: "«Someone with an account in the booking app, whether they have ridden yet or not.», tags #customer #personal-data." },
+      { do: "Press `Show examples`.", see: "Two made-up customers." },
+      { do: "Open the attribute email (from Customer's attributes).", see: "Its own entry: «The address the rider signed up with; also where receipts go.», #personal-data, no examples." },
+      { do: "Look for `Edit catalog entry`.", see: "Not there for the example's readers (for those who edit the catalog; the example's readers see the result only)." },
+    ],
+    notes: [
+      { title: "The definition in two places.", text: "The model's definition is shown at the drawer's top; the entry comes after Context. Do not copy the definition into the description." },
+      { title: "Tags across workspaces.", text: "One tag list per organization: the dialog suggests tags already used." },
+      { title: "Undo.", text: "An entry follows its model item when it is deleted and comes back with it, but saving an entry is no undo step." },
+    ],
+    related: [
+      { topic: "m_infocatalog", why: "the module" },
+      { topic: "j_people", why: "who answers for an item" },
+      { topic: "j_completeness", why: "what is still missing" },
+      { topic: "j_search", why: "finding items by their entries" },
+    ],
+    open: { catalog: { item: { kind: "entity", key: "entity:customer" } } },
+  },
+  {
+    id: "j_search",
+    chapter: "J",
+    kind: "guide",
+    title: "Search and filters",
+    short: "InfoCatalog searches every word of names, definitions, descriptions and tags across the workspaces you may read, then narrows the results by facets and conditions.",
+    problem:
+      "«Where do we keep the customer's e-mail?» has answers in several workspaces, in entities, attributes and source columns. A search across all of them, narrowed by «personal data» or «has no owner», answers it without knowing where to look.",
+    callout: { label: "Rule of thumb.", text: "Search wide, then filter; copy the query when you want to send someone the same list." },
+    how: [
+      "Type in the search field («Search entities, attributes, sources, mappings, requirements, relationships…»); `Where to search`: the organization or one workspace.",
+      "The `Kinds` tabs with their counts; a word starting with «#» searches tags.",
+      "`Filters · {n} ▾`: Classification, Tag, Status, System, Owner or steward, Completeness, Gaps; «Ticked values: any of them».",
+      "`+ Condition`: `Has` or `Has no`, a `Layer` (Mapping, Requirement or rule, Relationship, Definition, Personal data, Owner or steward, Catalog entry), with `Where` for, e.g., a requirement's priority or status.",
+      "The `Query` line says it in words; `Copy` («Query copied.»). Everything is in the address, so a link brings the same list.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The catalog with «email» searched." },
+      { do: "Read the results.", see: "Five results: the attribute email, the column CUSTOMER.EMAIL, their mapping and the rules BR-3 and BR-5; the `Kinds` tabs count them." },
+      { do: "Open `Filters` → Classification → Personal data (PII).", see: "One result: the column CUSTOMER.EMAIL; the attribute carries the Personal data flag, not the classification." },
+      { do: "Press `Clear`, then `+ Condition`: `Has` → `Requirement or rule`.", see: "The attribute, the column and their mapping: what BR-3 is about." },
+      { do: "Press `Copy` beside the Query.", see: "«Query copied.»" },
+    ],
+    notes: [
+      { title: "Accents and case.", text: "Folded: «Zürich» finds «zurich»." },
+      { title: "Up to 200 results.", text: "Narrow with a kind or a filter when the list is cut." },
+      { title: "Guests.", text: "People from another organization do not search its catalog." },
+      { title: "Finding gaps.", text: "`Has no` → `Mapping` with the `Source columns` tab finds what nothing reads yet: WIND_DIR, CAPACITY and CREATED_BY in the example." },
+    ],
+    related: [
+      { topic: "j_entry", why: "what the search reads besides the model" },
+      { topic: "j_lineage", why: "following a result" },
+      { topic: "j_completeness", why: "the Completeness facet" },
+    ],
+    open: { catalog: { q: "email" } },
+  },
+  {
+    id: "j_lineage",
+    chapter: "J",
+    kind: "guide",
+    title: "Dependencies and lineage",
+    short: "Lineage shows where an item's data comes from and what it serves; Impact shows what depends on it.",
+    problem:
+      "Before a source column changes, someone must know which attributes, facts, requirements, canvases and documents it reaches. Before a report is trusted, someone must know which columns feed it. The model holds the answer; lineage reads it.",
+    callout: { label: "Rule of thumb.", text: "Lineage before you trust a value; Impact before you change one." },
+    how: [
+      "Open an item; its drawer's `Lineage` («source → model → requirement»): from the source column to the attribute and the requirement, both ways, along mappings, calculations and dimensional mappings.",
+      "`Impact` («what depends on this»): what depends on the item, with the canvases and documents that show it.",
+      "Click any chip to move to it; `← Back` returns.",
+      "`Open in InfoMapper` opens the item on a canvas that shows it («← Back to InfoCatalog» returns).",
+      "`Open as a table`: the same paths as rows (The lineage table and its export).",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The catalog, the source column RENTAL.PRICE open." },
+      { do: "Read `Lineage`.", see: "BOOKING · RENTAL → RENTAL.PRICE → Rental.price and City Mobility Report.revenue → Fact Rental's price and price_per_km, Fact Rental Monthly's revenue and avg_price → BR-2, BR-4 and BR-7." },
+      { do: "Read `Impact`.", see: "The same attributes and entities, five requirements (BR-1 and BR-6 too, through what the attributes feed), the canvases and the document that show them." },
+      { do: "Click Rental.price.", see: "The attribute's own lineage: its source column, the facts it feeds and its requirements BR-2 and BR-4." },
+      { do: "Press `Open in InfoMapper`.", see: "The canvas Topic: Transformation, with Rental.price selected." },
+    ],
+    notes: [
+      { title: "A requirement concerns an item", text: "by Focus's rule, and also through a column a mapping reads into its scope." },
+      { title: "Calculated attributes", text: "reach their inputs only within their entity (the calculated attribute's limit, chapter C)." },
+    ],
+    related: [
+      { topic: "j_table", why: "the same paths as rows" },
+      { topic: "e_focus", why: "what a requirement lights" },
+      { topic: "calc", why: "calculations in the lineage" },
+    ],
+    open: { catalog: { item: { kind: "source_column", key: "column:rental.PRICE" } } },
+  },
+  {
+    id: "j_table",
+    chapter: "J",
+    kind: "guide",
+    title: "The lineage table and its export",
+    short: "The lineage table lists every path from a source column to the model and its requirements as rows you can sort, filter and export.",
+    problem:
+      "A drawer answers for one item; an audit or a migration needs every path at once, in a spreadsheet. The table is that list, built from the same lineage.",
+    callout: { label: "Rule of thumb.", text: "Start from one entity, add the columns your reader needs, then export." },
+    how: [
+      "The tab `Lineage table`, or `Open as a table` in a drawer.",
+      "`Start from`: `This item`, the search's results or «Everything in the scope»; `Quick picks`: «Model → requirements», «Source → model», «Full path», «Entities and relationships», «Requirements → sources»; `Related to` keeps an entity and the entities related to it directly.",
+      "`Columns · n ▾` and `Show ▾` («Data types», «Statuses», «Classifications», «Tags», «Owner and steward», «Only rows with a gap»); «Filter the rows»; sort by a column's header.",
+      "Gaps show as breaks between the source and the model.",
+      "`Markdown` or `CSV` above the table, then `Download .md` or `Download .csv` (semicolons) of the table as it stands. Every setting is in the address.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The lineage table from Customer, `Model → requirements`: ten rows, Customer's attributes with BR-3 and BR-5." },
+      { do: "Press `Full path`.", see: "The source table and column and the mapping join each row." },
+      { do: "`Show ▾` → `Owner and steward`.", see: "Owner: Operations team · Steward: Sam Reviewer in the cells of Customer, its attributes and their mappings; BR-5's «Owner: IT security»." },
+      { do: "`Start from` «Everything in the scope», `Related to` Customer.", see: "Customer's and Rental's paths: Customer rents Rental." },
+      { do: "Press `CSV`, then `Download .csv`.", see: "A file with the same rows." },
+    ],
+    notes: [
+      { title: "500 rows drawn.", text: "The export holds all of them." },
+      { title: "The CSV", text: "uses semicolons and a byte order mark, so Excel opens it in columns." },
+    ],
+    related: [
+      { topic: "j_lineage", why: "one item's lineage" },
+      { topic: "j_search", why: "the results as a start" },
+      { topic: "h_markdown", why: "Markdown in InfoDocumenter" },
+    ],
+    open: { catalog: { table: { start: { kind: "entity", key: "entity:customer" } } } },
+  },
+  {
+    id: "j_people",
+    chapter: "J",
+    kind: "guide",
+    title: "Owner, steward and editors",
+    short: "An owner answers for an item, a data steward looks after its quality; catalog editors may write the catalog in every workspace of the organization.",
+    problem:
+      "A reader with a question needs someone to ask. Setting an owner on every column is too much work; setting it once on the system, and letting tables and columns inherit it, is enough.",
+    callout: { label: "Rule of thumb.", text: "Set owners high (a system, an entity) and override low only where someone else answers." },
+    how: [
+      "In an item's drawer, `Responsibility`: Owner and Data steward, each «set here» or «inherited from» a link.",
+      "`Set owner and steward` (free text, a person or a group, up to 80 characters; the organization's names are suggested) (for those who edit the catalog; the example's readers see the result only).",
+      "Inheritance: system → table → column, entity → attribute. A mapping shows its target attribute's («· the target attribute's»); a requirement's owner is kept in InfoMapper («from InfoMapper (the requirement's owner)»).",
+      "Catalog editors: owners and admins grant them in InfoMapper's «Organization settings…»; InfoCatalog lists them read-only («Catalog editors»). The example's organization has none.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The catalog, the table BIKE open." },
+      { do: "Read `Responsibility`.", see: "Owner Fleet maintenance team, Data steward Alex Modeller, both «inherited from FLEET»." },
+      { do: "Click FLEET.", see: "Both «set here»." },
+      { do: "Search «customer» and open the entity Customer.", see: "Operations team and Sam Reviewer, «set here»; its attributes inherit them." },
+    ],
+    notes: [
+      { title: "Free text.", text: "A name is not an account: write a team where people change." },
+      { title: "Facet and condition.", text: "«Owner or steward» filters by name; «has no owner or steward» finds the gaps." },
+      { title: "Editors without a role.", text: "A catalog editor writes the catalog in a workspace where they have no role, never the model." },
+    ],
+    related: [
+      { topic: "j_entry", why: "the entry the names are kept in" },
+      { topic: "j_completeness", why: "owner and steward as checks" },
+      { soon: "Roles", why: "who may do what in a workspace" },
+    ],
+    open: { catalog: { item: { kind: "source_table", key: "table:bike" } } },
+  },
+  {
+    id: "j_completeness",
+    chapter: "J",
+    kind: "guide",
+    title: "Completeness",
+    short: "Completeness counts what an item's metadata has and lacks, by kind, and says where to fill each gap.",
+    problem:
+      "A catalog half filled is worse than none: readers stop trusting it. A meter per item, and a filter for «missing two or more», shows the team what to fill first.",
+    callout: { label: "Rule of thumb.", text: "Fill what readers open most; filter by Completeness to find it." },
+    how: [
+      "A drawer's meter among its marks; its section `Completeness` («of the metadata»): «{met} of {total} filled», each check ✓ or ○ with where to fill it.",
+      "In the results, «{met}/{total} filled» while something is missing.",
+      "The facet Completeness: «Complete», «Missing 1», «Missing 2 or more».",
+      "The checks differ by kind: an entity's definition, owner, steward and «Every attribute fed»; a table's or a column's description, owner and steward with «Used by the model» or «Used, or marked not needed»; an attribute's «Fed (mapped or calculated)» and, with personal data, «Personal data covered by a rule»; a requirement's «Traced to the model».",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The catalog, Bike open." },
+      { do: "Read `Completeness`.", see: "«2 of 4 filled»: Owner and Data steward missing, each «the catalog entry»; Definition and Every attribute fed met." },
+      { do: "Open the table BIKE (from Bike's `Lineage`).", see: "«3 of 4 filled»: only Description missing («the import’s comment, or the catalog entry»); its owner and steward come from FLEET." },
+      { do: "Search «customer» and open the entity Customer.", see: "«4 of 4 filled». Open email: «5 of 5 filled», «Personal data covered by a rule» met by BR-3." },
+      { do: "Open `Filters` → Completeness, tick `Missing 2 or more`, then the `Entities` tab.", see: "Seven entities without owner and steward, Bike among them." },
+    ],
+    notes: [
+      { title: "Computed on read.", text: "Nothing to save: fill the gap and the meter follows." },
+      { title: "The example's gaps.", text: "Bike and the other entities without an entry are the catalog's natural state, not a model error." },
+    ],
+    related: [
+      { topic: "j_entry", why: "what fills a gap" },
+      { topic: "j_people", why: "owner and steward" },
+      { topic: "a_show", why: "the model's own checks" },
+    ],
+    open: { catalog: { item: { kind: "entity", key: "entity:bike" } } },
+  },
+  {
+    id: "j_concept",
+    chapter: "J",
+    kind: "guide",
+    title: "A concept's definition",
+    short: "A concept has its own definition, written in InfoMapper; InfoCatalog and InfoDocumenter show it.",
+    problem:
+      "A concept groups entities under one business idea; without a sentence saying what that idea is, each reader guesses its borders. One definition, kept in the model, is shown wherever the concept appears.",
+    callout: { label: "Rule of thumb.", text: "Define the concept by its borders: what belongs in it and what does not." },
+    how: [
+      "In InfoMapper's Model tab, a concept's ⋯ (`Concept options`): «Write a definition…» (or «Edit definition…»), for those who may rename it (for those who edit the model; the example's readers see the result only).",
+      "Write in the rich text dialog; saving is one undo step.",
+      "The concept's name shows the definition's first line as a tooltip.",
+      "InfoCatalog shows it as the concept's «Definition»; InfoDocumenter prints it in the Model overview and under the dictionary's concept headings; Model readiness's first check counts concepts without one.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The catalog, the concept Customer open." },
+      { do: "Read «Definition».", see: "«People who hold an account and rent bikes: their account, contact data and who referred them.»" },
+      { do: "Press `Open in InfoMapper`.", see: "The canvas Topic: Direct copy, with Customer selected. In the `Model` tab, point at Customer's head: «Customer: People who hold an account and rent bikes: …»." },
+      { do: "Look for the ⋯ on Customer's head.", see: "Not there for readers (for those who edit the model; the example's readers see the result only)." },
+    ],
+    notes: [
+      { title: "The tooltip", text: "shows one line, at most 239 characters." },
+      { title: "Older documents", text: "read the readiness check as ticked where the entity check is, until their next save." },
+    ],
+    related: [
+      { topic: "c_concepts", why: "concepts and their colours" },
+      { topic: "m_infocatalog", why: "the module" },
+      { topic: "h_sections", why: "the Model overview in a document" },
+    ],
+    open: { catalog: { item: { kind: "concept", key: "concept:cust" } } },
   },
   {
     id: "m_dv2",
@@ -3461,22 +3718,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
 
 /** The topics still to come, greyed out with the help slice that brings them, by chapter (the prototype's `SOON`). */
 export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; titles: readonly string[] }>>> = {
-  // slice 55: chapters E and I done (Help 4a); slice 56: chapter F (Help 4b); slice 57: chapter H (Help 4c)
-  J: {
-    slice: "Help 5",
-    titles: [
-      "The catalog entry",
-      "Search and filters",
-      "Dependencies and lineage",
-      "The lineage table and its export",
-      "Owner, steward and editors",
-      "Completeness",
-      "Proposals from InfoCatalog to InfoMapper",
-      "A concept's definition",
-    ],
-  },
+  // slice 55: chapters E and I done (Help 4a); slice 56: chapter F (Help 4b); slice 57: chapter H (Help 4c); slice 58:
+  // chapter J (Help 5a; «Proposals from InfoCatalog to InfoMapper» is not built, D-J2: its topic comes with InfoCatalog 3)
   K: {
-    slice: "Help 5",
+    slice: "Help 5b",
     titles: [
       "Roles",
       "Guests from another organization",
@@ -3487,7 +3732,7 @@ export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; ti
     ],
   },
   L: {
-    slice: "Help 5",
+    slice: "Help 5b",
     titles: [
       "Business keys and hubs from the logical model",
       "Link candidates and satellites by source",

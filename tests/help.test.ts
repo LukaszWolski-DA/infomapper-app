@@ -49,7 +49,7 @@ describe("every \"?\" in the app", () => {
 
 describe("the help's label registry", () => {
   // slice 52 (D-D3): the mapping panel's Status and Inputs; Status lists Statuses, then the module Four-eyes approval
-  it("holds the twelve term labels of Łukasz's list, slice 51's relationship ends (D-C6), slice 52's Status and Inputs, slice 53's four (D-G7), slice 55's four (D-R5), slice 56's three (D-F5) and slice 57's three (D-V5, led by a guide: chapter H has no terms), each led by a term topic, every topic existing", () => {
+  it("holds the twelve term labels of Łukasz's list, slice 51's relationship ends (D-C6), slice 52's Status and Inputs, slice 53's four (D-G7), slice 55's four (D-R5), slice 56's three (D-F5) and slice 57's three (D-V5, led by a guide: chapter H has no terms) and slice 58's three (D-J5, InfoCatalog's drawer, led by guides too), each led by a term topic, every topic existing", () => {
     expect(TERM_KEYS.map((k) => HELP_TERMS[k].label)).toEqual([
       "How the value is carried",
       // slice 53 (D-H10): InfoCube's dimensional mapping panel's own
@@ -85,8 +85,12 @@ describe("the help's label registry", () => {
       "Model state",
       "Mappings included",
       "Language of the document",
+      // slice 58 (D-J5, D-T3): InfoCatalog's drawer; chapter J's topics are guides (D-J1)
+      "Lineage",
+      "Responsibility",
+      "Completeness",
     ]);
-    const GUIDE_LED: readonly string[] = ["modelState", "mappingsIncluded", "docLanguage"];
+    const GUIDE_LED: readonly string[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness"];
     for (const k of TERM_KEYS) {
       expect(HELP_TERMS[k].topics.length, k).toBeGreaterThan(0);
       expect(HELP_TOPICS.find((t) => t.id === HELP_TERMS[k].topics[0])?.kind, k).toBe(GUIDE_LED.includes(k) ? "guide" : "term");

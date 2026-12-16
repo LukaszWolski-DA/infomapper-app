@@ -14,10 +14,10 @@ test("S57-01: chapter H in its order, each a guide's sections, the seventh in ch
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(82);
-  await expect(page.getByTestId("help-soon")).toHaveCount(16);
-  await expect(page.getByTestId("help-soon").first()).toContainText("The catalog entry");
-  await expect(page.getByTestId("help-soon").first()).toContainText("Help 5");
+  await expect(page.getByTestId("help-topic")).toHaveCount(89);
+  await expect(page.getByTestId("help-soon")).toHaveCount(8);
+  await expect(page.getByTestId("help-soon").first()).toContainText("Roles");
+  await expect(page.getByTestId("help-soon").first()).toContainText("Help 5b");
   await expect(page.locator("[data-testid=help-chapter][data-chapter=H] [data-testid=help-soon]")).toHaveCount(0);
 
   const titles = ["InfoDocumenter", ...H_TOPICS.map((id) => HELP_TOPICS.find((t) => t.id === id)!.title)];

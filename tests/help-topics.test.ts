@@ -3,6 +3,10 @@
 // object on its canvas. (Step 5's help test adds the "?" labels.)
 
 import { describe, expect, it } from "vitest";
+import { CATALOG_TABLES, workspaceCatalogItems } from "@/compose/catalog";
+import { STORE_SCHEMA } from "@/compose/tables";
+import { exampleStore } from "@/data/example/store";
+import { stateOf } from "@/modules/infocatalog/domain/address";
 import seed from "@/data/example/example-db.json";
 import { EXAMPLE_IDS, exampleId } from "@/data/example/ids";
 import { EXAMPLE_OVERVIEW_PLACE, helpPlace, helpPlaces } from "@/data/example/places";
@@ -12,11 +16,14 @@ import { helpMarkError, helpPlain } from "@/domain/help/inline";
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
 describe("the help's topics", () => {
-  it("are 81, with unique ids: 19 guides, 56 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2; slice 56: chapter F's 9; slice 57: chapter H's 7)", () => {
-    expect(HELP_TOPICS).toHaveLength(81);
-    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(81);
+  it("are 81, with unique ids: 19 guides, 56 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2; slice 56: chapter F's 9; slice 57: chapter H's 7; slice 58: chapter J's 7)", () => {
+    expect(HELP_TOPICS).toHaveLength(88);
+    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(88);
     const count = (k: string) => HELP_TOPICS.filter((t) => t.kind === k).length;
-    expect([count("guide"), count("term"), count("module")]).toEqual([19, 56, 6]);
+    expect([count("guide"), count("term"), count("module")]).toEqual([26, 56, 6]);
+    // slice 58 (Help 5a, D-J1, D-T4): chapter J, the module first, its seven guides in the chapter's order
+    expect(HELP_TOPICS.filter((t) => t.chapter === "J").map((t) => t.id)).toEqual(["m_infocatalog", "j_entry", "j_search", "j_lineage", "j_table", "j_people", "j_completeness", "j_concept"]);
+    for (const t of HELP_TOPICS.filter((x) => x.chapter === "J" && x.kind !== "module")) expect([t.kind, "catalog" in t.open], t.id).toEqual(["guide", true]);
     // slice 57 (Help 4c, D-V1, D-V4, D-T4): chapter H, the module first, its guides in order; the seventh listed in I too
     const listed = (c: string) => HELP_TOPICS.filter((t) => t.chapter === c || t.also === c).map((t) => t.id);
     expect(listed("H")).toEqual(["m_infodoc", "h_documents", "h_sections", "h_figures", "h_language", "h_print", "h_markdown", "h_baseline_docs"]);
@@ -77,12 +84,14 @@ describe("the help's topics", () => {
     }
   });
 
-  it("sit in the 12 chapters A–L; the 16 still to come carry Help 5 (slice 52: chapter D done; slice 53: chapter G; slice 55: E and I; slice 56: F; slice 57: H)", () => {
+  it("sit in the 12 chapters A–L; the 8 still to come carry Help 5b (slice 52: chapter D done; slice 53: chapter G; slice 55: E and I; slice 56: F; slice 57: H; slice 58: J)", () => {
     expect(Object.keys(HELP_CHAPTERS)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]);
     for (const t of HELP_TOPICS) expect(Object.keys(HELP_CHAPTERS)).toContain(t.chapter);
     const soon = Object.values(HELP_SOON);
-    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(16);
-    expect(Object.entries(HELP_SOON).map(([c, s]) => `${c} ${s!.slice}`)).toEqual(["J Help 5", "K Help 5", "L Help 5"]);
+    expect(soon.reduce((n, s) => n + s!.titles.length, 0)).toBe(8);
+    expect(Object.entries(HELP_SOON).map(([c, s]) => `${c} ${s!.slice}`)).toEqual(["K Help 5b", "L Help 5b"]);
+    // slice 58 (D-J2): proposals are not built, and nothing promises them
+    expect(JSON.stringify(HELP_SOON)).not.toContain("Proposals");
     // slice 56 (D-F2): a canvas in a new window is not built, and nothing promises it
     expect(JSON.stringify(HELP_SOON)).not.toContain("new window");
   });
@@ -162,6 +171,21 @@ describe("the help's topics", () => {
     expect(all("h_print")).toContain("Press `Print`.");
     expect(all("h_baseline_docs")).toContain("«Dodane (3)» and «Zmienione (6)»");
     expect(all("m_infodoc")).toContain("three shared documents");
+    // slice 58: the app's words where they differ from help-5a-topics.md (slice-58-acceptance.md, §2, D-S1 to D-S7)
+    expect(all("j_entry")).toContain("`Write a catalog entry` (or `Edit catalog entry`)");
+    expect(all("j_entry")).toContain("«Personal data: made-up values only.»");
+    expect(all("j_search")).toContain("Five results: the attribute email");
+    expect(all("j_search")).toContain("`+ Condition`: `Has` → `Requirement or rule`");
+    expect(all("j_search")).toContain("WIND_DIR, CAPACITY and CREATED_BY");
+    expect(all("j_lineage")).toContain("BR-2, BR-4 and BR-7");
+    expect(all("j_lineage")).toContain("The canvas Topic: Transformation, with Rental.price selected.");
+    expect(all("j_table")).toContain("`Related to` Customer");
+    expect(all("j_table")).toContain("Owner: Operations team · Steward: Sam Reviewer");
+    expect(all("j_people")).toContain("The example's organization has none.");
+    expect(all("j_completeness")).toContain("«3 of 4 filled»: only Description missing");
+    expect(all("j_completeness")).toContain("«2 of 4 filled»: Owner and Data steward missing");
+    expect(all("j_concept")).toContain("«People who hold an account and rent bikes: their account, contact data and who referred them.»");
+    expect(all("j_concept")).toContain("The canvas Topic: Direct copy");
     for (const t of HELP_TOPICS) expect(all(t.id), t.id).not.toMatch(/\[CC:|\[seed:|Copy of|If not found|send a proposal|An organization's owner or admin/);
   });
 });
@@ -176,16 +200,16 @@ describe("Open in example", () => {
   // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(81);
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(88);
     // slice 55 (the PRD, D-R3; Łukasz, 12 December 2026): Creating a baseline opens the Baselines tab, as the module
     // Baselines has since Help 1: the one place two topics share, as a guide whose reader cannot create a baseline in the
     // read-only example has nothing else to open
     // slice 57 (D-S6): Documents and presets opens the Documentation tab, as the module InfoDocumenter has since Help 1
-    const SHARED: Record<string, string> = { i_create: "m_baselines", h_documents: "m_infodoc" };
-    expect(places.h_documents!.href).toBe(places[SHARED.h_documents!]!.href);
-    expect(places.i_create!.href).toBe(places[SHARED.i_create!]!.href);
+    // slice 58 (D-S6): The catalog entry opens the example's catalog with Customer open, as the module InfoCatalog has
+    const SHARED: Record<string, string> = { i_create: "m_baselines", h_documents: "m_infodoc", j_entry: "m_infocatalog" };
+    for (const [t, other] of Object.entries(SHARED)) expect(places[t]!.href, t).toBe(places[other]!.href);
     const hrefs = HELP_TOPICS.filter((t) => !SHARED[t.id]).map((t) => places[t.id]!.href);
-    expect(new Set(hrefs).size, "no two topics share a place").toBe(79);
+    expect(new Set(hrefs).size, "no two topics share a place").toBe(85);
     expect(Object.fromEntries(HELP_TOPICS.map((t) => [t.id, places[t.id]!.where]))).toEqual(PLACE_WORDS);
     expect(places[EXAMPLE_OVERVIEW_PLACE]).toEqual({ href: expect.stringContaining(exampleId("canvas:overview")), where: "on its overview" });
   });
@@ -202,6 +226,15 @@ describe("Open in example", () => {
     expect(places.m_dv2!.href).toContain(`?card=source:${exampleId("table:customer")}`);
     expect(places.m_infocatalog!.href).toBe(`/catalog?org=${EXAMPLE_IDS.organization}&item=entity:${EXAMPLE_IDS.workspace}:${exampleId("entity:customer")}`);
     expect(places.a_show!.href).not.toContain("?");
+    // slice 58 (D-S6, D-T2): an item of any kind, a query, the lineage table from an item
+    const ref = (kind: string, key: string) => `${kind}:${EXAMPLE_IDS.workspace}:${exampleId(key)}`;
+    const cat = `/catalog?org=${EXAMPLE_IDS.organization}`;
+    expect(places.j_search!.href).toBe(`${cat}&q=email`);
+    expect(places.j_lineage!.href).toBe(`${cat}&item=${ref("source_column", "column:rental.PRICE")}`);
+    expect(places.j_table!.href).toBe(`${cat}&tab=lineage&start=${ref("entity", "entity:customer")}`);
+    expect(places.j_people!.href).toBe(`${cat}&item=${ref("source_table", "table:bike")}`);
+    expect(places.j_completeness!.href).toBe(`${cat}&item=${ref("entity", "entity:bike")}`);
+    expect(places.j_concept!.href).toBe(`${cat}&item=${ref("concept", "concept:cust")}`);
     // slice 50: a source system's panel and a source column's row
     expect(places.b_import!.href).toContain(`?system=${exampleId("system:BOOKING")}`);
     expect(places.b_changes!.href).toContain(`?system=${exampleId("system:FLEET")}`);
@@ -226,12 +259,11 @@ describe("Open in example", () => {
     expect(places.b_dvread!.href).toBe(`/w/${EXAMPLE_IDS.workspace}/p/${exampleId("project:b")}/c/${exampleId("canvas:dvreading")}?card=source:${exampleId("table:rental")}`);
   });
 
-  it("selects an object that exists and is on the topic's canvas; a catalog item has its entry", () => {
+  it("selects an object that exists and is on the topic's canvas", () => {
     const cardsOn = (canvas: string) => seed.canvas_item.filter((i) => i.canvas_id === exampleId(`canvas:${canvas}`));
     const entityOf = (attributeId: string) => seed.attribute.find((a) => a.id === attributeId)!.entity_id;
     for (const t of HELP_TOPICS) {
       const open = t.open;
-      if ("catalog" in open) expect(seed.catalog_entry.some((e) => e.entity_id === exampleId(open.catalog.key)), t.id).toBe(true);
       if (!("canvas" in open) || !open.select) continue;
       const { t: kind, key } = open.select;
       const id = exampleId(key);
@@ -261,7 +293,37 @@ describe("Open in example", () => {
     expect(() => helpPlace({ ...byId.direct!, open: { canvas: "direct", select: { t: "map", key: "mapping:nothing" } } })).toThrow(/no mapping/);
     expect(() => helpPlace({ ...byId.a_orgs!, open: { canvas: "nowhere" } })).toThrow(/no canvas/);
     expect(() => helpPlace({ ...byId.a_orgs!, open: { project: "z" } })).toThrow(/no project/);
-    expect(() => helpPlace({ ...byId.a_orgs!, open: { catalog: { kind: "entity", key: "entity:bike" } } })).toThrow(/no catalog entry/);
+    expect(() => helpPlace({ ...byId.a_orgs!, open: { catalog: { item: { kind: "entity", key: "entity:nothing" } } } })).toThrow(/no entity/);
+    expect(() => helpPlace({ ...byId.a_orgs!, open: { catalog: { table: { start: { kind: "source_column", key: "column:rental.NOTHING" } } } } })).toThrow(/no source column/);
+    expect(() => helpPlace({ ...byId.a_orgs!, open: { catalog: {} } })).toThrow(/names an item, a query or the lineage table/);
+  });
+});
+
+// slice 58 (D-T2): a catalog place reads back through InfoCatalog's own address to what it names, and its item and its
+// table's start are items the example's catalog shows (`places.ts` writes the address itself: the data layer may not
+// import the module)
+describe("Open in example in the catalog (slice 58)", () => {
+  it("reads every catalog place back to its item, query and table, each an item the catalog shows", async () => {
+    const read = await exampleStore(STORE_SCHEMA).catalog.read("01a0f9e9-2000-7588-bf2c-d0927cb58233", new Set(), { organizationId: EXAMPLE_IDS.organization, workspaceId: null }, CATALOG_TABLES);
+    const shown = new Set(workspaceCatalogItems(read!.snapshots[0]!).map((i) => `${i.kind}:${EXAMPLE_IDS.workspace}:${i.id}`));
+    const places = helpPlaces();
+    const catalogTopics = HELP_TOPICS.filter((t) => "catalog" in t.open);
+    expect(catalogTopics.map((t) => t.id)).toEqual(["m_infocatalog", "j_entry", "j_search", "j_lineage", "j_table", "j_people", "j_completeness", "j_concept"]);
+    for (const t of catalogTopics) {
+      const open = (t.open as { catalog: { item?: { kind: string; key: string }; q?: string; table?: { start: { kind: string; key: string } } } }).catalog;
+      const url = new URL(places[t.id]!.href, "http://x");
+      expect(url.pathname, t.id).toBe("/catalog");
+      const state = stateOf(Object.fromEntries(url.searchParams), url.searchParams.get("org")!);
+      const refOf = (x: { kind: string; key: string }) => `${x.kind}:${EXAMPLE_IDS.workspace}:${exampleId(x.key)}`;
+      expect([state.org, state.q, state.item, state.tab, state.tab === "lineage" ? state.table.start : null], t.id).toEqual([
+        EXAMPLE_IDS.organization,
+        open.q ?? "",
+        open.item ? refOf(open.item) : null,
+        open.table ? "lineage" : "search",
+        open.table ? refOf(open.table.start) : null,
+      ]);
+      for (const x of [open.item, open.table?.start]) if (x) expect(shown.has(refOf(x)), `${t.id}: ${x.key}`).toBe(true);
+    }
   });
 });
 
@@ -324,6 +386,14 @@ const PLACE_WORDS: Record<string, string> = {
   m_infodoc: "on its Documentation tab",
   m_baselines: "on its Baselines tab",
   m_infocatalog: "in its catalog, with Customer open",
+  // slice 58 (D-S6, D-T2): the example's catalog
+  j_entry: "in its catalog, with Customer open",
+  j_search: "in its catalog, with «email» searched",
+  j_lineage: "in its catalog, with the column RENTAL.PRICE open",
+  j_table: "in its catalog's lineage table, from Customer",
+  j_people: "in its catalog, with the table BIKE open",
+  j_completeness: "in its catalog, with Bike open",
+  j_concept: "in its catalog, with the concept Customer open",
   m_foureyes: "on the canvas Topic: Direct copy, with CUSTOMER.PHONE → Customer.phone selected",
   // slice 55 (Help 4a): chapters E and I
   e_kinds: "on the canvas Topic: Requirement kinds, with BR-4 selected",

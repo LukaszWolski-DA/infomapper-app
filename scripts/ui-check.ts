@@ -438,6 +438,18 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.locator(`[data-testid="help-page"][data-topic="${topic}"]`).waitFor();
       },
     })),
+    // slice 58: chapter J's seven topics, guides without a figure
+    ...["j_entry", "j_search", "j_lineage", "j_table", "j_people", "j_completeness", "j_concept"].map((topic) => ({
+      id: `help-${topic.replace("_", "-")}`,
+      path: canvas,
+      ready: NODE,
+      minWidth: 762,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help"]');
+        await page.locator(`[data-testid="help-chapter"][data-chapter="J"] [data-testid="help-topic"][data-topic="${topic}"]`).click();
+        await page.locator(`[data-testid="help-page"][data-topic="${topic}"]`).waitFor();
+      },
+    })),
     // slice 52: chapter D's five topics, each a term with its figure drawn
     ...["d_combined", "d_statuses", "d_typecheck", "d_sentback", "d_notes"].map((topic) => ({
       id: `help-${topic.replace("_", "-")}`,
@@ -498,6 +510,39 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     { id: "example-fleet", path: EXAMPLE_PLACES.b_changes!.href, ready: '[data-testid="panel-source-system"]' },
     { id: "example-column", path: EXAMPLE_PLACES.b_class!.href, ready: '[data-testid="panel-source-column"]' },
     { id: "example-catalog", path: EXAMPLE_PLACES.m_infocatalog!.href, ready: '[data-testid="drawer-catalog"]' },
+    // slice 58: chapter J's places in the example's catalog (the drawer's three "?"), the search, the lineage table, a "?"
+    // pop-over and the help page over the catalog, and the details window with its "?"
+    ...(["j_lineage", "j_people", "j_completeness", "j_concept"] as const).map((topic) => ({
+      id: `example-${topic.replace("_", "-")}`,
+      path: EXAMPLE_PLACES[topic]!.href,
+      ready: '[data-testid="details-catalog-item"]:not([aria-busy])',
+    })),
+    { id: "example-j-search", path: EXAMPLE_PLACES.j_search!.href, ready: '[data-testid="row-catalog-result"]' },
+    { id: "example-j-table", path: EXAMPLE_PLACES.j_table!.href, ready: '[data-testid="row-lineage"]' },
+    {
+      id: "example-catalog-help-term",
+      path: EXAMPLE_PLACES.j_people!.href,
+      ready: '[data-testid="details-catalog-item"]:not([aria-busy])',
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="drawer-catalog"] [data-testid="button-help-term"][data-term="responsibility"]');
+        await page.getByTestId("popover-help-term").waitFor();
+      },
+    },
+    {
+      id: "example-catalog-help-page",
+      path: EXAMPLE_PLACES.j_people!.href,
+      ready: '[data-testid="details-catalog-item"]:not([aria-busy])',
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="drawer-catalog"] [data-testid="button-help-term"][data-term="completeness"]');
+        await page.getByTestId("button-help-term-see").click();
+        await page.locator('[data-testid="help-page"][data-topic="j_completeness"]').waitFor();
+      },
+    },
+    {
+      id: "example-catalog-window",
+      path: EXAMPLE_PLACES.j_people!.href.replace("/catalog?", "/catalog/window?") + "&ch=ui-check-window",
+      ready: '[data-testid="page-catalog-window"]',
+    },
     // slice 51: chapter C's places in the example: an entity, an attribute, a relationship (one to itself), the two-row
     // canvas, the Metadata conventions tab
     ...(["c_concepts", "c_entities", "c_attrs", "c_copy", "c_aliases", "c_rels", "c_roles", "c_self", "c_context", "c_informative"] as const).map((topic) => ({
