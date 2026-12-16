@@ -324,3 +324,61 @@ each topic in CI.
 **The portfolio (D-J6, D-104):** `src/domain/portfolio/portfolio.ts:156` «Help, chapters A to I, with a live example» →
 «Help, chapters A to J, with a live example»; `:161` «Help for InfoCatalog, people and Data Vault (chapters J, K and L)» →
 «Help for people, roles and settings and Data Vault (chapters K and L)», still designed; `asOf` (`:77`) the merge day.
+
+## 10. Łukasz's decisions (16 December 2026)
+
+Step 1 accepted. Quoted word for word:
+
+- D-S1: keep slice 51's concept definitions; Claude's drafts are dropped. J7 quotes the existing definitions.
+- D-S2: Sam is not made a catalog editor; J5 describes catalog editors in words, with no walk step reading the list.
+- D-S3: add FLEET's and Customer.email's entries as accepted.
+- D-S4: J2 walk 4 becomes Has → Requirement or rule, with a Good to know note on finding columns nothing reads.
+- D-S5: J4's walk rebuilt as you propose (Full path, Owner and steward, «Everything in the scope» with Related to Customer, CSV).
+- D-S6: the seven places as you list them.
+- D-S7: the reader's note on steps a reader cannot do.
+- D-S8: the corrected texts as written.
+
+D-T1 to D-T8 stay proposals, quoted for Łukasz's approval at the closing.
+
+## 11. Step 2 (16 December 2026): the example's additions
+
+**The seed** (D-T1, D-S3): `EXAMPLE_ENTRIES` (`src/modules/infocatalog/data/example.ts`) names each entry's item by its
+column and seed key; the three entities' entries keep their ids; two more, by Alex at `EXAMPLE_AT`, after the baselines as
+before:
+
+- `infocatalog:entry:system:FLEET`: owner «Fleet maintenance team», steward «Alex Modeller», no description, examples or
+  tags (`EXAMPLE_FLEET_PEOPLE`).
+- `infocatalog:entry:attribute:customer.email`: «The address the rider signed up with; also where receipts go.»,
+  #personal-data, no examples, owner and steward empty (inherited from Customer).
+
+No concept row changes (D-S1) and no `catalog_editor` (D-S2). `npm run example:build` rewrote `example-db.json` (the two
+rows added, nothing else); `example-baselines.json` is unchanged byte for byte, so *Stage 1 sign-off* → Now keeps nine
+changes and *Hand-over to developers* → Now «No changes…» (`tests/example-seed.test.ts`, passing).
+
+**What the example's catalog now shows** (read by `catalogItemView` in the story test):
+
+| Item | Responsibility | Completeness |
+| --- | --- | --- |
+| FLEET (system) | Owner «Fleet maintenance team», Data steward «Alex Modeller», both «set here» | none (a system has none) |
+| BIKE (table) | both «inherited from FLEET» (a link) | 3 of 4: Description missing («the import’s comment, or the catalog entry») |
+| BIKE.SERIAL_NO (column) | both inherited from FLEET | – |
+| Customer.email (attribute) | Operations team, Sam Reviewer, «inherited from Customer» | 5 of 5 (unchanged) |
+
+Customer.email's Catalog box: the description and #personal-data, no examples; a search for «receipts» finds it.
+
+**The tests:** `tests/example-story.test.ts` «the example's catalog for chapter J (slice 58)» (seven cases: the five entries
+and no editor; the concept's Definition; FLEET's inheritance and BIKE's 3 of 4; Customer.email; Bike 2 of 4, Customer 4 of
+4, the seven entities missing two or more; J2's searches; RENTAL.PRICE's lineage), through the server's own reads over
+the example with a scratch file behind the router (as `tests/catalog-export-route.test.ts` does);
+`tests/example-seed.test.ts` (five entries); `tests/example-store.test.ts` (`catalog_entry` 5).
+
+**The deliberate gaps:** unchanged (catalog rows feed none; `tests/example-seed.test.ts`' «exactly the deliberate gaps»
+passes).
+
+**The sweep (Help 1 to 4c):** no text changes in this step. The two entries change nothing a topic of chapters A to I
+says, and the concepts' definitions are unchanged (D-S1). The five related links of §3 (`a_nav`, `c_concepts`,
+`c_informative`, `m_infocatalog` twice) point to chapter J's topics, so they become links in step 3 with those topics (the
+help test refuses a link to a topic that does not exist yet).
+
+**Checks on the laptop, one at a time:** `npm run lint`, `npm test` (275 files, 3,194 tests passed, 18 skipped), `npm run
+typecheck`: all pass.
