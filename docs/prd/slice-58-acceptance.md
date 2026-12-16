@@ -529,3 +529,10 @@ story test), in `docs/decisions.md`, quoted in the pull request's report for Łu
   (`catalogSearchView`, `catalogItemView`) over the example with a scratch data file behind the router.
 - **D-T8** Full runs after step 2 and at the closing; step 3's touched specs and `e2e/slice-58` by the single-file check;
   `ui:check`'s chapter J screens (`help-j-*`, `example-j-*`, `example-catalog-*`).
+
+**The full run on `2e42906`** (contains `dev`'s head `6ecc36d`) [49769390602](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49769390602):
+24 parts, all green; **1,265 passed, 0 failed, 17 skipped, 0 flaky**; 21 min 48 s wall-clock. Parts (time, the server's
+heap peak): 1 14.7 min 1,457 MB · 2 8.2 1,636 · 3 4.5 1,200 · 4 5.5 1,339 · 5 4.1 1,115 · 6 5.4 1,428 · 7 7.3 1,272 · 8 2.5
+1,018 · 9 8.3 1,268 · 10 3.9 933 · 11 5.6 1,648 · 12 6.1 1,301 · 13 4.7 1,341 · 14 3.6 1,292 · 15 3.4 1,196 · 16 4.2 1,588 ·
+17 9.8 1,028 · 18 2.6 719 · 19 5.6 1,649 · 20 5.5 1,403 · 21 2.2 884 · 22 2.4 997 · 23 8.3 1,498 · 24 3.8 1,413 (with
+`e2e/slice-58`). No part above 1,700 MB: no cut. A later commit that touches only Markdown in `docs/` keeps the run valid.
