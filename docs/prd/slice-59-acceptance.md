@@ -290,3 +290,19 @@ Slice 59's specs walk each topic in CI. Locally only lint, `npm test` and `npm r
   Settings tabs as the example's reader).
 
 **The portfolio (D-K6, D-104):** §6.
+
+## 9. Łukasz's decisions (16 December 2026)
+
+Step 1 accepted. Quoted word for word:
+
+- D-S1 (a): no K2; a short «Guests» note in Roles says what exists today.
+- D-S2 (a): no K6 topic; docs/ideas.md gains a chore: "«Organization access» does nothing online (development sign-in only): hide the box online and refuse its action; found in slice 59, F2."
+- D-S3 (b) and D-S4 (b): the role texts are fixed on one `fix/` branch before step 3 (below).
+- D-S5: the places as you list them under Q1.
+- D-S6: the reader's note on steps a reader cannot do, and «in your own workspace: …» where the example cannot show a step.
+- D-S7: the corrected texts as written in the acceptance file.
+
+The fix (D-S3 (b), D-S4 (b)): `fix/role-texts-owner-modeler` from `dev`'s head, merged into `dev` before step 3: the People
+tab's table says the Modeler approves (D-E1); the Owner's role line becomes «Edits and approves; everything, incl.
+archiving the workspace and making owners.»; a test that the table and the role lines agree with the permissions. Then
+`dev` is merged into this branch. D-T1 to D-T6 stay proposals, quoted for Łukasz's approval at the closing.
