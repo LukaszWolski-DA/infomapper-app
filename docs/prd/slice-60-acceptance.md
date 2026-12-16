@@ -487,3 +487,13 @@ Quoted word for word:
 The decision texts in `docs/decisions.md` are the ones quoted at the closing (commit `b9c5cc6`), unchanged. It is still
 16 December 2026 in Europe/Warsaw (20:35), so the portfolio's `asOf` («16 December 2026») stays. The merge into `dev`
 follows on the PR's passing checks; the tag `slice-60` waits for Łukasz's manual review on `dev`.
+
+## 14. Łukasz's acceptance and the tag (16 December 2026)
+
+Quoted word for word:
+
+> Łukasz accepts slice 60 (16 December 2026): the canvas window as built, the full app in the window, «na razie może
+> zostać».
+
+The annotated tag `slice-60` (tag object `4c7315ba2a04443f1a61a363eeb5b04b06f4b8af`) is on the slice's merge commit into
+`dev`, `8f40ba4ceaae01bb6a55779abd99300fb1f8944f`, with the message «Slice 60 – A canvas in a new window (D-105, AD-48)».
