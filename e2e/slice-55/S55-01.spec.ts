@@ -1,6 +1,6 @@
 // S55-01: chapters E's 6 and I's 2 new topics are active on the help page with the accepted texts and form (the app's
 // words where they differ, slice-55-acceptance.md), in the chapters' order; the related topics that pointed to them are
-// links; the first topic still to come is chapter F's, "Help 4b" (since slice 56 chapter H's, "Help 4c"; since slice 57 chapter J's, "Help 5").
+// links; the first topic still to come is chapter F's, "Help 4b" (since slice 56 chapter H's, "Help 4c"; since slice 57 chapter J's, "Help 5"; since slice 58 chapter K's, "Help 5b").
 
 import { signInAs } from "../slice-00/helpers";
 import { canvasUrl } from "../slice-01a/helpers";
@@ -15,10 +15,10 @@ test("S55-01: chapters E and I in their order, each with its kind's sections, th
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
   // slice 57: chapter H active (82 buttons for 81 topics); the first greyed is chapter J's
-  await expect(page.getByTestId("help-topic")).toHaveCount(82);
-  await expect(page.getByTestId("help-soon")).toHaveCount(16);
-  await expect(page.getByTestId("help-soon").first()).toContainText("The catalog entry");
-  await expect(page.getByTestId("help-soon").first()).toContainText("Help 5");
+  await expect(page.getByTestId("help-topic")).toHaveCount(89);
+  await expect(page.getByTestId("help-soon")).toHaveCount(8);
+  await expect(page.getByTestId("help-soon").first()).toContainText("Roles");
+  await expect(page.getByTestId("help-soon").first()).toContainText("Help 5b");
 
   const titles = (c: string) => HELP_TOPICS.filter((t) => t.chapter === c).map((t) => t.title);
   expect(titles("E")).toEqual(["Kinds of requirements", "Breaking a need down", "Linking to elements", "Coverage and its reasons", "Requirement cards and traces", "Focus on a requirement"]);

@@ -23,10 +23,11 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     everything; the help test fails a mark that is not closed, empty or inside another. Every walk-through is clicked
     through in the example before it is accepted: the app wins.
   - `HELP_SOON`: the topics still to come, by chapter, each chapter with its help slice. The page shows them greyed,
-    not clickable, with "Help 5" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b,
+    not clickable, with "Help 5b" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b,
     slice 51: chapter C's 11; Help 2c, slice 52: chapter D's 5; Help 3, slice 53: chapter G's 11; Help 4a, slice 55:
     chapter E's 6 and I's 2; Help 4b, slice 56: chapter F's 9; Help 4c, slice 57: chapter H's 7, guides whose places are
-    the example's documents, `?section=` selecting a section in the editor).
+    the example's documents, `?section=` selecting a section in the editor; Help 5a, slice 58: chapter J's 7, guides whose
+    places are the example's catalog: an item of any kind open, a query, or the lineage table from an item).
 - **The "?"** is one registry, `src/domain/help/terms.ts`: `HELP_TERMS` (a "?" next to a panel's label) and
   `HELP_MODULES` (next to a module's or a feature's heading, a check box or a tab), joined in `HELP_LABELS`. Each key has
   its label as the app shows it (`prefix` when only its start is fixed: "Role of …", "Baselines (…)"), the topics its
@@ -162,11 +163,13 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
   every key is drawn; every topic a key names exists; this file lists every topic still to come.
-- `tests/help-topics.test.ts`: the 81 topics with their sections by kind, their marks, their related topics, the
+- `tests/help-topics.test.ts`: the 88 topics with their sections by kind, their marks, their related topics, the
   chapters (since slice 57 a topic may be listed in a second chapter too, `also`: Documents from a baseline and changes
-  since it, in H and I), the 16 still to come with their help slice; every topic's place built from the seed, no two the same (one
+  since it, in H and I), the 8 still to come with their help slice; every topic's place built from the seed, no two the same (one
   named exceptions: Creating a baseline opens the Baselines tab, as the module Baselines does, since slice 55; Documents and
-  presets the Documentation tab, as the module InfoDocumenter does, since slice 57), its
+  presets the Documentation tab, as the module InfoDocumenter does, since slice 57; The catalog entry the example's
+  catalog with Customer open, as the module InfoCatalog does, since slice 58), a catalog place read back through
+  InfoCatalog's own address (`stateOf`) to its item, query and table, the item one the catalog shows, its
   words, its object on its canvas.
 - `tests/help-labels-in-topics.test.ts`: every `label` a topic names is in `src/` (an allow-list for labels built at
   run time).
@@ -181,7 +184,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (81: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7)
+## The active topics (88: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -209,6 +212,13 @@ and its topics too, or put the label back.
 | G. InfoCube | InfoCube | module | `m_infocube` |
 | H. InfoDocumenter | InfoDocumenter | module | `m_infodoc` |
 | J. InfoCatalog | InfoCatalog | module | `m_infocatalog` |
+| J. InfoCatalog | The catalog entry | guide | `j_entry` |
+| J. InfoCatalog | Search and filters | guide | `j_search` |
+| J. InfoCatalog | Dependencies and lineage | guide | `j_lineage` |
+| J. InfoCatalog | The lineage table and its export | guide | `j_table` |
+| J. InfoCatalog | Owner, steward and editors | guide | `j_people` |
+| J. InfoCatalog | Completeness | guide | `j_completeness` |
+| J. InfoCatalog | A concept's definition | guide | `j_concept` |
 | D. Mappings | Four-eyes approval | module | `m_foureyes` |
 | L. A Data Vault 2.0 reading | Data Vault 2.0 mode | module | `m_dv2` |
 | I. Baselines | Baselines | module | `m_baselines` |
@@ -269,20 +279,9 @@ and its topics too, or put the label back.
 
 ## The help backlog
 
-### The topics still to come (16)
+### The topics still to come (8)
 
-### J. InfoCatalog (Help 5, 8)
-
-- The catalog entry
-- Search and filters
-- Dependencies and lineage
-- The lineage table and its export
-- Owner, steward and editors
-- Completeness
-- Proposals from InfoCatalog to InfoMapper
-- A concept's definition
-
-### K. People, roles and settings (Help 5, 6)
+### K. People, roles and settings (Help 5b, 6)
 
 - Roles
 - Guests from another organization
@@ -291,13 +290,21 @@ and its topics too, or put the label back.
 - Theme
 - Organization access
 
-### L. A Data Vault 2.0 reading (Help 5, 2)
+### L. A Data Vault 2.0 reading (Help 5b, 2)
 
 - Business keys and hubs from the logical model
 - Link candidates and satellites by source
 
 ### Notes for later help slices
 
+- **Done in Help 5a (slice 58):** chapter J's seven guides (The catalog entry, Search and filters, Dependencies and
+  lineage, The lineage table and its export, Owner, steward and editors, Completeness, A concept's definition), each
+  opening the example's catalog: an item of any kind (an entity, a column, a table, a concept), «email» searched, or the
+  lineage table from Customer. The example's catalog gained an entry on FLEET (owner and steward, inherited by its tables
+  and columns) and one on Customer.email; the concepts' definitions are slice 51's; the example has no catalog editor
+  (the example's catalog does not show «Catalog editors»). The "?" of the drawer's `Lineage`, `Responsibility` and
+  `Completeness`, with the help page on the catalog's page and its details window. «Proposals from InfoCatalog to
+  InfoMapper» left the list (D-J2): the feature does not exist yet; its topic comes with InfoCatalog 3.
 - **Done in Help 4b (slice 56):** chapter F's nine terms (Frames, Notes, Labels and pins, Live canvases and the working
   context, Focus and the layers, The Changes view, Names or aliases on a canvas, IE and UML notation, The page outline),
   each on a canvas of its own in Learn: F Canvas (Topic: Focus and the layers in two rows), F4's the live canvas GDPR-3
@@ -332,8 +339,6 @@ and its topics too, or put the label back.
   is no longer Not needed; it still carries no source foreign key flag, as BOOKING declares none. "Role at the right end"
   and "Role at the top end" have their "?" (`roleAtEnd`, A relationship to itself); "Role of …" lists Relationship roles
   first, then Role-playing dimensions.
-- **Help 5, chapter J, "Proposals from InfoCatalog to InfoMapper":** the feature does not exist yet; the topic waits for
-  InfoCatalog 3 (D-99's "Not in this slice"; slice 48, step 1).
 - **"An Informative entity (a report)"** (Help 2b): the example's "City Mobility Report" changes with the idea "A report
   entity reads attributes of several entities" (`docs/ideas.md`), if it is built: its figures would then be calculated
   from Rental and Weather, and the topic's limit goes.
@@ -341,7 +346,7 @@ and its topics too, or put the label back.
   from its tile on the workspace home), "The panels and the object browser" (the tabs' "More ▾", the fold toggle and
   Alt+click, the panel's head) and "Search, Back and Forward" (the details panel's ‹ ›, apart from the browser's Back).
   The Baselines tab's "?" is a 16 px icon 4 px after its label; its registry entry is unchanged.
-- **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5); the example grows with each help slice
+- **Later:** Polish and German texts (H1.1); InfoCatalog over the example (Help 5a, done); the example grows with each help slice
   (Help 2b, done: Weather and the City Mobility Report; Help 3, done: the four new facts; Help 4a, done: BR-4 to BR-8
-  and the baseline Hand-over to developers; Help 4b, done: labels, a live canvas, notes, frames, names and the page outline; Help 4c, done: the specification from the live model and the sign-off package in Polish from the hand-over (the second import file not in it); Help 5: more catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
+  and the baseline Hand-over to developers; Help 4b, done: labels, a live canvas, notes, frames, names and the page outline; Help 4c, done: the specification from the live model and the sign-off package in Polish from the hand-over (the second import file not in it); Help 5a, done: FLEET's and Customer.email's catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
   Data Vault 2.0 mode, the baseline and its two later changes, one document, three catalog entries.

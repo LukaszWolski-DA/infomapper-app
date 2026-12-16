@@ -45,13 +45,15 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   await expect(page.getByTestId("help-chapter")).toHaveCount(12);
   // slice 50: Help 1's 22 and chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5, and the first greyed
   // topic is chapter E's, "Help 4"; slice 55: chapters E and I, and the first greyed is chapter F's, "Help 4b"; slice 56: chapter F, and the first greyed is chapter H's, "Help 4c"; slice 57: chapter H (81 topics, 82 buttons: Documents
-  // from a baseline and changes since it in chapters H and I), and the first greyed is chapter J's, "Help 5"
-  await expect(page.getByTestId("help-topic")).toHaveCount(82);
+  // from a baseline and changes since it in chapters H and I), and the first greyed is chapter J's, "Help 5"; slice 58:
+  // chapter J (88 topics, 89 buttons), the first greyed chapter K's «Roles», "Help 5b"; «Proposals» is no longer promised
+  await expect(page.getByTestId("help-topic")).toHaveCount(89);
   const soon = page.getByTestId("help-soon");
-  await expect(soon).toHaveCount(16);
+  await expect(soon).toHaveCount(8);
   await expect(soon.first()).toBeDisabled();
-  await expect(soon.first()).toContainText("Help 5");
-  await expect(soon.filter({ hasText: "Proposals from InfoCatalog to InfoMapper" })).toContainText("Help 5");
+  await expect(soon.first()).toContainText("Roles");
+  await expect(soon.first()).toContainText("Help 5b");
+  await expect(soon.filter({ hasText: "Proposals from InfoCatalog to InfoMapper" })).toHaveCount(0);
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();
   // fix/help-1-content: a guide's sections in the richer form (no rules)
   expect(await sections()).toEqual(["Why it matters", "How to use it", "In the example", "Good to know", "Related topics"]);
@@ -73,7 +75,7 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   await expect(page.getByTestId("help-example")).toContainText("CUSTOMER.PHONE → Customer.phone selected: In review, waiting for Sam's check.");
   // a related topic opens its page; one still to come is greyed with its help slice
   // slice 52: Statuses is a link now; Roles is still to come
-  await expect(page.getByTestId("help-related-soon").filter({ hasText: "Roles" })).toContainText("Help 5");
+  await expect(page.getByTestId("help-related-soon").filter({ hasText: "Roles" })).toContainText("Help 5b");
   await page.getByTestId("help-related-topic").filter({ hasText: "Transformation" }).click();
   await expect(help(page)).toHaveAttribute("data-topic", "transform");
   await topic(page, "m_foureyes").click();

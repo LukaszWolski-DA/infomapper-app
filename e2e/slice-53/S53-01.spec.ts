@@ -13,9 +13,9 @@ test("S53-01: chapter G's eleven topics in D-G1's order, each with its kind's se
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(82); // slice 55: + chapters E and I; slice 57: + chapter H, its seventh listed in I too
-  await expect(page.getByTestId("help-soon")).toHaveCount(16);
-  await expect(page.getByTestId("help-soon").first()).toContainText("Help 5"); // slice 57: chapter J's first
+  await expect(page.getByTestId("help-topic")).toHaveCount(89); // slice 55: + chapters E and I; slice 57: + chapter H, its seventh listed in I too
+  await expect(page.getByTestId("help-soon")).toHaveCount(8);
+  await expect(page.getByTestId("help-soon").first()).toContainText("Help 5b"); // slice 58: chapter K's first
   const chapterG = HELP_TOPICS.filter((t) => t.chapter === "G").map((t) => t.title);
   expect(chapterG).toEqual([
     "InfoCube", "Create a dimension from an entity", "Dimensional mappings and \"fed\"", "Lookups", "Fact type and grain", "Measures and additivity", "A calculated measure",

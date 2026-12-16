@@ -5,7 +5,7 @@
 // seed lacks throws (the help test reads every topic's).
 
 import { compareDialogKey } from "@/domain/baseline/names";
-import { EXAMPLE_OVERVIEW_PLACE, HELP_TOPICS, type HelpTarget, type HelpTopic } from "@/domain/help/topics";
+import { EXAMPLE_OVERVIEW_PLACE, HELP_TOPICS, type HelpCatalogItem, type HelpCatalogPlace, type HelpTarget, type HelpTopic } from "@/domain/help/topics";
 import seed from "./example-db.json";
 import { EXAMPLE_IDS, exampleId } from "./ids";
 
@@ -93,6 +93,52 @@ const HOME_TABS = {
   conventions: { query: "?tab=conventions", words: "on its Metadata conventions tab" },
 } as const;
 
+/**
+ * Slice 58 (D-T2): an item of the example's catalog, by its kind and seed key: its reference in the catalog's address
+ * (`{kind}:{workspace}:{id}`, InfoCatalog's `itemRefText`) and its words. This layer may not import the module (AD-33), so
+ * the help test reads every place back through the catalog's own `stateOf`.
+ */
+function catalogItem(item: HelpCatalogItem): { ref: string; words: string } {
+  const id = exampleId(item.key);
+  const live = <R extends { id: string; deleted_at: string | null }>(rows: readonly R[], what: string) => must(rows.find((r) => r.id === id && r.deleted_at === null), `${what} ${item.key}`);
+  const words = ((): string => {
+    switch (item.kind) {
+      case "entity":
+        return live(seed.entity, "entity").name;
+      case "attribute":
+        live(seed.attribute, "attribute");
+        return attributeLabel(id);
+      case "concept":
+        return `the concept ${live(seed.concept, "concept").name}`;
+      case "source_system":
+        return `the system ${live(seed.source_system, "source system").name}`;
+      case "source_table":
+        return `the table ${live(seed.source_table, "source table").name}`;
+      case "source_column": {
+        const c = live(seed.source_column, "source column");
+        return `the column ${must(seed.source_table.find((t) => t.id === c.source_table_id), `table of ${item.key}`).name}.${c.name}`;
+      }
+    }
+  })();
+  return { ref: `${item.kind}:${WS}:${id}`, words };
+}
+
+/** Slice 58 (D-T2): the example's catalog: an item open, a query searched, or the lineage table from an item. */
+function catalogPlace(place: HelpCatalogPlace): HelpPlace {
+  // the references as the catalog writes them (`:` unescaped); a query escaped
+  const parts = [`org=${EXAMPLE_IDS.organization}`];
+  if (place.q) parts.push(`q=${encodeURIComponent(place.q)}`);
+  const start = place.table && catalogItem(place.table.start);
+  if (start) parts.push("tab=lineage", `start=${start.ref}`);
+  const item = place.item && catalogItem(place.item);
+  if (item) parts.push(`item=${item.ref}`);
+  const href = `/catalog?${parts.join("&")}`;
+  if (start) return { href, where: `in its catalog's lineage table, from ${start.words}` };
+  if (item) return { href, where: `in its catalog, with ${item.words} open` };
+  if (place.q) return { href, where: `in its catalog, with «${place.q}» searched` };
+  throw new Error("A catalog place names an item, a query or the lineage table.");
+}
+
 /** A canvas's place: its address in its "Learn: …" project, and its name. */
 function canvasPlace(key: string): { path: string; name: string } {
   const canvasId = exampleId(`canvas:${key}`);
@@ -127,12 +173,7 @@ export function helpPlace(topic: HelpTopic): HelpPlace {
     if (!open.section) return { href: `/w/${WS}/d/${id}`, where: `in the editor of “${doc.name}”` };
     return { href: `/w/${WS}/d/${id}?section=${open.section.type}`, where: `in the editor of “${doc.name}”, with ${open.section.name} selected` };
   }
-  if ("catalog" in open) {
-    const id = exampleId(open.catalog.key);
-    const name = entityName(id);
-    const entry = must(seed.catalog_entry.find((e) => e.entity_id === id && e.deleted_at === null), `catalog entry of ${open.catalog.key}`);
-    return { href: `/catalog?org=${EXAMPLE_IDS.organization}&item=${open.catalog.kind}:${entry.workspace_id}:${id}`, where: `in its catalog, with ${name} open` };
-  }
+  if ("catalog" in open) return catalogPlace(open.catalog);
   const { path, name } = canvasPlace(open.canvas);
   // slice 53 (D-H7, D-T6): the bus matrix opened over the canvas, on the whole screen
   if (open.dialog) return { href: `${path}?dialog=${open.dialog}`, where: `on the canvas ${name}, with the Bus matrix open` };

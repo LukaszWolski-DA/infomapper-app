@@ -28,6 +28,6 @@ test("S57-04: nine changes still, none since the hand-over; the module topic's t
 
   await page.goto("/infolabs");
   const platform = page.getByTestId("column-portfolio-platform");
-  await expect(platform).toContainText("Help, chapters A to I, with a live example");
-  await expect(platform).toContainText("Help for InfoCatalog, people and Data Vault (chapters J, K and L)");
+  await expect(platform).toContainText("Help, chapters A to J, with a live example");
+  await expect(platform).toContainText("Help for people, roles and settings and Data Vault (chapters K and L)");
 });

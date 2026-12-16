@@ -23,6 +23,8 @@ import { DRAWER_HEADING, DRAWER_INLINE_LINK, DRAWER_LINK, LINEAGE_ARROW, LINEAGE
 import { IconButton } from "@/ui/components/icon-button";
 import { keepCatalogReturn } from "@/ui/catalog-return";
 import { LocalMinute } from "@/ui/local-minute";
+import { HelpTerm } from "@/ui/help-term";
+import type { HelpTermKey } from "@/domain/help/terms";
 import { cn } from "@/ui/lib/utils";
 import { noRoleText, OFF_CANVAS, type CatalogItemView } from "../domain/item";
 import { IMPACT_NOTE, LINEAGE_NOTE, NO_IMPACT, NO_LINEAGE, type LineageChip, type LineageLayer } from "../domain/lineage-view";
@@ -208,6 +210,7 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
         {item.lineage && (
           <Section
             title="Lineage"
+            help="lineage"
             note={LINEAGE_NOTE}
             testId="section-drawer-lineage"
             action={
@@ -321,14 +324,14 @@ export function ItemDrawer({ item, catalogPath, canGoBack, busy, onBack, onClose
 
         {/* slice 44 (S44-01, S44-02): who answers for it, after the Catalog box */}
         {item.responsibility && (
-          <Section title={RESP_TEXTS.title} note={item.responsibility.kind === "mapping" ? RESP_TEXTS.mappingNote : RESP_TEXTS.note} testId="section-drawer-responsibility">
+          <Section title={RESP_TEXTS.title} help="responsibility" note={item.responsibility.kind === "mapping" ? RESP_TEXTS.mappingNote : RESP_TEXTS.note} testId="section-drawer-responsibility">
             <ResponsibilityBody key={item.ref} view={item.responsibility} onEdit={entry && item.catalog.kind === "entry" ? () => setEditing({ ref: item.ref, people: true }) : undefined} onOpen={onOpen} />
           </Section>
         )}
 
         {/* slice 45 (S45-01): what is filled, last, after Responsibility */}
         {item.completeness && (
-          <Section title={COMPLETENESS_TEXTS.title} note={COMPLETENESS_TEXTS.note} testId="section-drawer-completeness">
+          <Section title={COMPLETENESS_TEXTS.title} help="completeness" note={COMPLETENESS_TEXTS.note} testId="section-drawer-completeness">
             <CompletenessBody c={item.completeness} />
           </Section>
         )}
@@ -435,7 +438,12 @@ function CanvasName({ c }: { c: CatalogCanvas }) {
   );
 }
 
-function Section({ title, note, testId, action, children }: { title: string; note?: string; testId?: string; action?: ReactNode; children: ReactNode }) {
+/**
+ * A drawer's section under its heading. Slice 58 (D-T3): `help`, a "?" after the heading's text (Lineage, Responsibility,
+ * Completeness), drawn while the title reads as registered (`HelpTerm`).
+ */
+function Section({ title, help, note, testId, action, children }: { title: string; help?: HelpTermKey; note?: string; testId?: string; action?: ReactNode; children: ReactNode }) {
+  const term = help && <HelpTerm term={help} label={title} className="mx-0.5 normal-case tracking-normal" />;
   return (
     <section data-testid={testId} className="mt-[18px]">
       {action ? (
@@ -443,6 +451,7 @@ function Section({ title, note, testId, action, children }: { title: string; not
         <div className="mb-1.5 flex items-center gap-2">
           <h4 className={cn(DRAWER_HEADING, "mb-0 min-w-0 flex-1")}>
             {title}
+            {term}
             {note && <span className="font-medium normal-case tracking-normal">{note}</span>}
           </h4>
           {action}
@@ -450,6 +459,7 @@ function Section({ title, note, testId, action, children }: { title: string; not
       ) : (
         <h4 className={DRAWER_HEADING}>
           {title}
+          {term}
           {note && <span className="font-medium normal-case tracking-normal">{note}</span>}
         </h4>
       )}
