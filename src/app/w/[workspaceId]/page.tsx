@@ -10,7 +10,7 @@ import { AppShell } from "@/app/_components/app-shell";
 import { GoneNotice } from "@/app/_components/gone-notice";
 import { UndoButtons, UndoProvider } from "@/app/_components/undo";
 import { projectHref, workspaceHref } from "@/app/_lib/paths";
-import { ROLE_LABEL } from "@/app/_lib/roles";
+import { ROLE_LABEL, ROLE_TABLE, ROLE_TABLE_HEAD } from "@/app/_lib/roles";
 import { loadShell } from "@/app/_lib/shell";
 import { thumbnailHrefs } from "@/app/_lib/thumbnails";
 import { ownFirstCanvases } from "@/domain/model/thumbnail";
@@ -19,6 +19,7 @@ import { workspaceStats } from "@/app/_panels/stats";
 import { getDataStore } from "@/data";
 import { buildRequirementIndex } from "@/domain/model/requirement-index";
 import { can } from "@/domain/permissions";
+import { WORKSPACE_ROLES } from "@/domain/types";
 import { CanvasThumbnail } from "@/ui/canvas-thumbnail";
 import { ArchiveBox, UnarchiveButton } from "./_components/lifecycle";
 import { NewProjectTile } from "./_components/new-project-tile";
@@ -411,19 +412,14 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
               <table className="w-full border-collapse text-[13px]">
                 <thead>
                   <tr>
-                    {["Role", "Model", "Approve", "Canvases and notes", "People and settings"].map((h) => (
+                    {ROLE_TABLE_HEAD.map((h) => (
                       <Th key={h}>{h}</Th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {[
-                    ["Owner", "edit", "yes", "yes", "everything, incl. delete and transfer"],
-                    ["Admin", "edit", "yes", "yes", "invite people, roles (not owners), settings"],
-                    ["Modeler", "edit", "no", "yes", "no"],
-                    ["Reviewer", "read, comment", "yes", "notes", "no"],
-                    ["Reader", "read", "no", "no", "no"],
-                  ].map((row) => (
+                  {/* fix/role-texts-owner-modeler (slice 59): the rows from `ROLE_TABLE`, checked against the permissions */}
+                  {WORKSPACE_ROLES.map((r) => [ROLE_LABEL[r], ...ROLE_TABLE[r]]).map((row) => (
                     <tr key={row[0]}>
                       {row.map((cell, i) => (
                         <Td key={i}>{cell}</Td>

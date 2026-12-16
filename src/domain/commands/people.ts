@@ -28,7 +28,8 @@ export const ROLE_LABEL: Record<WorkspaceRole, string> = {
 
 /** What each role may do, one line under it in the role drop-downs (slice 49, Łukasz's B1, 9 December 2026). */
 export const ROLE_DESCRIPTION: Record<WorkspaceRole, string> = {
-  owner: "Edits and approves; everything, incl. delete and transfer.",
+  // fix/role-texts-owner-modeler (slice 59, D-S4): what an owner alone may do, not the delete and transfer AD-09 has not built
+  owner: "Edits and approves; everything, incl. archiving the workspace and making owners.",
   admin: "Edits and approves; invites people, changes roles and settings.",
   // fix/role-texts-modeler-approves (D-E1): a Modeler approves, as `mapping.set_status` and `requirement.set_status` allow
   modeler: "Edits the model, canvases and notes, and approves.",
