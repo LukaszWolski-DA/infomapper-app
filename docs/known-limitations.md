@@ -928,6 +928,19 @@ In full run 48887446838 (11 December 2026, part 6) S7B-01's re-import toast read
 2 to resolve» where the spec expects «…, 8 to resolve (2 high)». It passed 3 of 3 alone (check 48890033474) and in every
 other full run. Cause not looked into: a one-off. If it recurs, it gets a `fix/` branch that finds its cause.
 
+### S0-10's clean-up `ENOTEMPTY` (e2e only; fixed by fix/s0-10-cleanup-race)
+Twice S0-10 passed all its steps and failed in its clean-up removing its restarted server's build folder: `ENOTEMPTY:
+directory not empty, rmdir '.next-e2e-restart-2/dev'` (full run 47630625740, then slice 60's step 3 full run
+49864500071, part 1; 3 of 3 alone in check 49867884752). The first time, fix/e2e-s0-10-remove-dist (PR #126) added
+Node's retries (15 × 200 ms), which shortened the window but did not close it. **The cause:** on Linux `stopServer`
+sends SIGTERM to the server's process group and returns; the clean-up then waited only until port 3201 stopped
+answering (`waitUntil(false)`), but `next dev` closes its listener before its processes exit, and a process still
+shutting down wrote into `.next-e2e-restart-2/dev` while `rmSync` walked it (`ENOTEMPTY` is a file created during the
+removal). **The fix:** the clean-up and the restart now wait until every process `stopServer` stopped has exited
+(`waitForExit`: `kill(-pgid, 0)` answering ESRCH on Linux, each killed pid on Windows; SIGKILL to a group still alive
+after 60 s; a failure after 120 s), then remove the folders. Node's retries stay on Windows only, where a stopped
+process's file handles are released some time after it exits (the reason S0-10 has two build folders).
+
 ## End-to-end tests (slice 1a, step 6)
 
 ### The full e2e run in GitHub Actions (chore CI e2e, 6 November 2026)
