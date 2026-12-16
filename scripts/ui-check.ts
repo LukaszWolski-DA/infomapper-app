@@ -1345,7 +1345,44 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
       },
     },
+    // slice 60 (D-105): a canvas tab's menu as an editor, «Open in a new window» first; the toast after the window
+    // opened (the window itself closed again); the canvas page as its window shows it (`--widths 1400`)
+    { id: "tabmenu-editor", path: canvas, ready: NODE, then: openTabMenu },
+    {
+      id: "window-opened",
+      path: canvas,
+      ready: NODE,
+      then: async (page: Page) => {
+        await openTabMenu(page);
+        const [popup] = await Promise.all([page.context().waitForEvent("page"), page.getByTestId("menu-item-open-window").click()]);
+        await popup.close();
+        await page.locator('[data-testid="toast"][data-visible="true"]').waitFor();
+      },
+    },
+    { id: "window-canvas", path: canvas, ready: NODE },
+    // slice 60 (W5): a reader's tab menu, the item alone. Last: it signs in as Kasia (Retail Co's reader), so every screen
+    // after it in this view would be hers
+    {
+      id: "tabmenu-reader",
+      path: canvas,
+      ready: NODE,
+      then: async (page: Page) => {
+        await page.goto(new URL("/sign-in", page.url()).href);
+        await page.getByTestId("button-dev-user").filter({ hasText: "Kasia Zielińska" }).click();
+        await page.locator('[data-testid="bar-top"], [data-testid="page-landing"]').first().waitFor({ timeout: 120_000 });
+        await page.goto(new URL(canvas, page.url()).href);
+        await page.locator(NODE).first().waitFor({ timeout: 120_000 });
+        await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+        await openTabMenu(page);
+      },
+    },
   ];
+}
+
+/** Slice 60: opens the open canvas's tab menu (its ⋯ shows on the open tab). */
+async function openTabMenu(page: Page): Promise<void> {
+  await hydratedClick(page, '[data-testid="tab-canvas"][aria-selected="true"] [data-testid="button-canvas-menu"]');
+  await page.getByTestId("menu-canvas").waitFor();
 }
 
 /** Slice 54: scrolls an element to the window's top or bottom before the check. */
@@ -1855,6 +1892,8 @@ async function main() {
   const views = ALL_VIEWS.filter((v) => (!widths || widths.includes(v.width)) && (!themes || themes.includes(v.theme)));
   // slice 54: the phone in dark too, only when both are asked for (`--widths 390,… --themes light,dark`)
   if (widths?.includes(390) && themes?.includes("dark")) views.push({ width: 390, height: 844, theme: "dark" });
+  // slice 60: the canvas window's size (1,400 × 900, D-S4), only when asked for
+  if (widths?.includes(1400)) for (const theme of themes ?? ["light", "dark"]) views.push({ width: 1400, height: 900, theme: theme as Theme });
   const external = arg("url");
 
   if (REFUSED.includes(DATA.toLowerCase())) throw new Error(`${DATA} is not the check's own data file.`);
