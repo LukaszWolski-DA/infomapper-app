@@ -393,3 +393,89 @@ typecheck`: all pass.
   No part above 1,700 MB: no cut.
 - The single-file check [49752119045](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49752119045):
   `e2e/slice-48/FH-02.spec.ts` (the example's catalog, Customer), three rounds, all green.
+
+## 12. Step 3 (16 December 2026): the seven topics, the places, the "?", the portfolio
+
+**What was built:**
+
+- **The topics** (`src/domain/help/topics.ts`, D-T4): `j_entry`, `j_search`, `j_lineage`, `j_table`, `j_people`,
+  `j_completeness`, `j_concept`, guides after `m_infocatalog` (88 topics: 26 guides, 56 terms, 6 modules). `HELP_SOON`
+  holds K and L, «Help 5b»; «Proposals from InfoCatalog to InfoMapper» is gone from it, from `docs/help/README.md` and from
+  `e2e/slice-48/S48-03.spec.ts` (D-J2). The five related links of §3 are links (`a_nav`, `c_concepts`, `c_informative`,
+  `m_infocatalog` twice).
+- **The places** (D-S6, D-T2): `HelpOpen`'s `{ catalog: { item?, q?, table? } }` (`HelpCatalogPlace`, any of six kinds);
+  `helpPlace` writes the catalog's address (`src/data/example/places.ts`, `catalogPlace`); `m_infocatalog`'s address is
+  unchanged. `tests/help-topics.test.ts` reads every catalog place back through InfoCatalog's `stateOf` and checks its item
+  against `workspaceCatalogItems` over the example; 88 places, 85 distinct (`j_entry` shares `m_infocatalog`'s).
+- **The "?"** (D-T3): `lineage`, `responsibility`, `completeness` in `HELP_TERMS`, drawn by the drawer's `Section`'s new
+  `help` (`src/modules/infocatalog/app/item-drawer.tsx`); `HelpPage` on `/catalog` (`CatalogPage`, `CatalogHome` gives the
+  places) and on `/catalog/window` (`WindowPage`, the example's when its organization is). The help store's Esc and Back
+  come first (its window listeners in the capture phase).
+- **The portfolio** (D-J6): «Help, chapters A to J, with a live example»; «Help for people, roles and settings and Data
+  Vault (chapters K and L)», designed; `asOf` «16 December 2026» (set again on the merge day if it is later).
+- **Specs:** `e2e/slice-58/S58-01` to `S58-04` (S58-05 is the full run at the closing); the earlier specs of §3's list
+  (counts 89 and 8, the first greyed «Roles», «Help 5b», the portfolio's two lines, S48-01's keys).
+
+**Every change from the accepted text** (`help-5a-topics.md`), with its reason:
+
+| Topic | Accepted | Now | Reason |
+| --- | --- | --- | --- |
+| J1 how 2 | `Edit catalog entry`; `Examples` (`Value`, `Note`, up to 10) | `Write a catalog entry` (or `Edit catalog entry`); `Examples` (`Value`, `Note`, `Made up`; «+ Add an example», up to 10); the reader's note | §2 row 6; D-S7 |
+| J1 how 3 | who writes | adds «never in an archived workspace» | §2 row 7 |
+| J1 how 4 | [CC: the exact rule] | «every example must be marked `Made up` («Personal data: made-up values only.»); readers see only the made-up ones» | §2 row 8 |
+| J1 walk 3 | «Open `Show examples`.» | «Press `Show examples`.» | it is a button |
+| J1 walk 4 | «Its own entry: the description and #personal-data» | quotes the description | §2 row 11 |
+| J1 walk 5 | «(for those who edit the catalog; …)» | the same, D-S7's words | D-S7 |
+| J1 note 1 | «shown above the entry» | «shown at the drawer's top; the entry comes after Context» | §2 row 12 |
+| J2 problem | "…", "personal data", "has no owner" in straight quotes | «…» | the help's marks |
+| J2 how 1 | «What are you looking for?» | the field's placeholder | §2 row 13 |
+| J2 how 3 | ticked values in one facet mean any of them | «Ticked values: any of them» | the app's words |
+| J2 how 4 | `Add a condition`: `Has` / `Has no` → «has no mapping» | `+ Condition`, the seven layers | §2 row 15 |
+| J2 walk 2 | the attribute and the column [and others] | five results, four kinds | §2 row 17 |
+| J2 walk 3 | «Only the items marked personal data.» | one result, the column; the attribute's flag is no classification | D-S4, F5 |
+| J2 walk 4 | `Has no` → Mapping | `Clear`, `+ Condition`: `Has` → `Requirement or rule` → three, «what BR-3 is about» | D-S4 (checked: each of the three names BR-3 only) |
+| J2 note 4 | – | «Finding gaps.» WIND_DIR, CAPACITY, CREATED_BY | D-S4 |
+| J3 how 1–3 | `Lineage`, `Impact`, «Click any node» | their notes («source → model → requirement», «what depends on this»), «Click any chip» | the app's words |
+| J3 walk 2 | → BR-4 and BR-1 | → BR-2, BR-4 and BR-7 | §2 row 22 |
+| J3 walk 3 | «Everything above, …» | five requirements, BR-1 and BR-6 through what the attributes feed | §2 row 23 |
+| J3 walk 4 | «its mapping, its requirements» | «its source column, the facts it feeds and its requirements BR-2 and BR-4» | click-through: the drawer has no mapping chip |
+| J3 walk 5 | «The example's canvas with Rental.price selected.» | «The canvas Topic: Transformation, with Rental.price selected.» | §2 row 24 |
+| J4 how 2–3, 5 | `Start from` two values; `Show ▾` (Tags, Owner and steward, Personal data, …); `Markdown` and `Download .csv` | three starts, the five quick picks, `Related to`'s words; Show's six; `Markdown` or `CSV`, then the download | Other differences; §2 row 27 (Show has no «Personal data») |
+| J4 walk | five steps of the accepted file | D-S5's five; walk 3 also names the mappings' cells and BR-5's «Owner: IT security» | D-S5; click-through |
+| J5 how 2 | `Set owner and steward` … | adds the reader's note | D-S7 |
+| J5 how 3 | «a requirement's owner is kept in InfoMapper» | with the app's words («· the target attribute's», «from InfoMapper (the requirement's owner)») | §2 row 33 |
+| J5 how 4 | the read-only «Catalog editors» | adds «The example's organization has none.» | D-S2 |
+| J5 walk 3 | «Open FLEET.» | «Click FLEET.» (the link in «inherited from») | click-through |
+| J5 walk 4 | «Open Customer.» | «Search «customer» and open the entity Customer.» | click-through: the drawer has no way there |
+| J5 walk 5 | «Open «Catalog editors».» → Sam | removed | D-S2 |
+| J6 how 1 | «Filled: …», «Missing: …» | «{met} of {total} filled», ✓ or ○ with where to fill it | §2 row 34 |
+| J6 how 3 | complete, one missing, two or more missing | «Complete», «Missing 1», «Missing 2 or more» | §2 row 35 |
+| J6 how 4 | an entity's description | an entity's four; a table's or a column's description; an attribute's | F3, §2 row 36 |
+| J6 walk 2 | Missing: Description, Owner, Data steward | «2 of 4 filled»: Owner and Data steward | F3, §2 row 37 |
+| J6 walk 3 | – | «Open the table BIKE (from Bike's `Lineage`).» → «3 of 4 filled», only Description, owner and steward from FLEET | the prompt of step 3; D-S3 |
+| J6 walk 4 | «Open Customer.» → «Every check is met» | «Search «customer» and open the entity Customer.» → «4 of 4 filled»; email «5 of 5», the rule met by BR-3 | §2 row 38; click-through |
+| J6 walk 5 | «Filter Completeness → two or more missing.» | «Open `Filters` → Completeness, tick `Missing 2 or more`, then the `Entities` tab.» → seven entities | §2 row 39; click-through |
+| J7 how 1 | the ⋯ menu | `Concept options`, with the model's reader note | §2 row 44, D-S7 |
+| J7 walk 2 | Claude's draft | «People who hold an account and rent bikes: their account, contact data and who referred them.» | D-S1 |
+| J7 walk 3 | the Model tab, Customer | «The canvas Topic: Direct copy, with Customer selected.» then the tooltip in the `Model` tab | F9, §2 row 42; click-through |
+| J7 walk 4 | «Open the ⋯ menu.» → no «Edit definition…» | «Look for the ⋯ on Customer's head.» → not there for readers | F9, §2 row 43 |
+| Every topic | Related topics by title | by id; J5's «Roles (chapter K)» `soon`, «Help 5b» | the record's form |
+
+**The click-through** (16 December 2026, `npm run demo -- --reset` on `.data/preview-58.json`, port 3001, as Marek Lis, a
+Reader of the example; never `.data/dev-db.json`; nothing else running; free memory 2,723 MB before, 2,337 MB after the
+server stopped; no node process left). Every place opened its item, query or table; every step of the seven walks did what
+it says, with these exceptions, all fixed in the texts above except the first:
+
+- **J2 walk 5** (`Copy` → «Query copied.»): the browser pane refuses the clipboard, so the app showed its fallback (the
+  query itself in the toast, `catalog-page.tsx:525-528`). Not a defect: `e2e/slice-40/S40-04.spec.ts` checks «Query
+  copied.» with the clipboard allowed.
+- **J4 walk 5** (`Download .csv`): the dialog opened with «28 rows, semicolons …», «lineage-all.csv» and `Download .csv`;
+  the button was not pressed (no file downloaded on the laptop).
+- J3 walk 4, J4 walk 3, J5 walks 3–4, J6 walks 4–5, J7 walk 3: words corrected (the table above).
+
+Also seen: each drawer section's "?" opens its topic's popover, «See example →» opens the help page (J. InfoCatalog · …),
+Esc closes the help and leaves the drawer, a second Esc closes the drawer; the same three "?" and the help page in the
+details window (`/catalog/window`); no «Catalog editors» button in the example's catalog.
+
+**Checks on the laptop, one at a time** (on `0825a01`): `npm run lint`, `npm test` (275 files, 3,195 tests passed, 18
+skipped), `npm run typecheck`: all pass; after the click-through's text corrections `npm test` again (3,195 passed).

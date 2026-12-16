@@ -3529,7 +3529,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The catalog, the source column RENTAL.PRICE open." },
       { do: "Read `Lineage`.", see: "BOOKING · RENTAL → RENTAL.PRICE → Rental.price and City Mobility Report.revenue → Fact Rental's price and price_per_km, Fact Rental Monthly's revenue and avg_price → BR-2, BR-4 and BR-7." },
       { do: "Read `Impact`.", see: "The same attributes and entities, five requirements (BR-1 and BR-6 too, through what the attributes feed), the canvases and the document that show them." },
-      { do: "Click Rental.price.", see: "The attribute's own lineage: its mapping, its requirements." },
+      { do: "Click Rental.price.", see: "The attribute's own lineage: its source column, the facts it feeds and its requirements BR-2 and BR-4." },
       { do: "Press `Open in InfoMapper`.", see: "The canvas Topic: Transformation, with Rental.price selected." },
     ],
     notes: [
@@ -3562,7 +3562,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The lineage table from Customer, `Model → requirements`: ten rows, Customer's attributes with BR-3 and BR-5." },
       { do: "Press `Full path`.", see: "The source table and column and the mapping join each row." },
-      { do: "`Show ▾` → `Owner and steward`.", see: "Owner: Operations team · Steward: Sam Reviewer in Customer's and its attributes' cells." },
+      { do: "`Show ▾` → `Owner and steward`.", see: "Owner: Operations team · Steward: Sam Reviewer in the cells of Customer, its attributes and their mappings; BR-5's «Owner: IT security»." },
       { do: "`Start from` «Everything in the scope», `Related to` Customer.", see: "Customer's and Rental's paths: Customer rents Rental." },
       { do: "Press `CSV`, then `Download .csv`.", see: "A file with the same rows." },
     ],
@@ -3596,7 +3596,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The catalog, the table BIKE open." },
       { do: "Read `Responsibility`.", see: "Owner Fleet maintenance team, Data steward Alex Modeller, both «inherited from FLEET»." },
       { do: "Click FLEET.", see: "Both «set here»." },
-      { do: "Open Customer.", see: "Operations team and Sam Reviewer, «set here»; its attributes inherit them." },
+      { do: "Search «customer» and open the entity Customer.", see: "Operations team and Sam Reviewer, «set here»; its attributes inherit them." },
     ],
     notes: [
       { title: "Free text.", text: "A name is not an account: write a team where people change." },
@@ -3629,8 +3629,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { do: "Open the example on this topic.", see: "The catalog, Bike open." },
       { do: "Read `Completeness`.", see: "«2 of 4 filled»: Owner and Data steward missing, each «the catalog entry»; Definition and Every attribute fed met." },
       { do: "Open the table BIKE (from Bike's `Lineage`).", see: "«3 of 4 filled»: only Description missing («the import’s comment, or the catalog entry»); its owner and steward come from FLEET." },
-      { do: "Open Customer.", see: "«4 of 4 filled». Open email: «5 of 5 filled», «Personal data covered by a rule» met by BR-3." },
-      { do: "Tick `Missing 2 or more`, then the `Entities` tab.", see: "Seven entities without owner and steward, Bike among them." },
+      { do: "Search «customer» and open the entity Customer.", see: "«4 of 4 filled». Open email: «5 of 5 filled», «Personal data covered by a rule» met by BR-3." },
+      { do: "Open `Filters` → Completeness, tick `Missing 2 or more`, then the `Entities` tab.", see: "Seven entities without owner and steward, Bike among them." },
     ],
     notes: [
       { title: "Computed on read.", text: "Nothing to save: fill the gap and the meter follows." },
@@ -3661,7 +3661,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The catalog, the concept Customer open." },
       { do: "Read «Definition».", see: "«People who hold an account and rent bikes: their account, contact data and who referred them.»" },
-      { do: "Press `Open in InfoMapper`.", see: "The canvas Topic: Direct copy with Customer's card. In the `Model` tab, point at Customer's head: «Customer: People who hold an account and rent bikes: …»." },
+      { do: "Press `Open in InfoMapper`.", see: "The canvas Topic: Direct copy, with Customer selected. In the `Model` tab, point at Customer's head: «Customer: People who hold an account and rent bikes: …»." },
       { do: "Look for the ⋯ on Customer's head.", see: "Not there for readers (for those who edit the model; the example's readers see the result only)." },
     ],
     notes: [
