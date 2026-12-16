@@ -306,3 +306,96 @@ The fix (D-S3 (b), D-S4 (b)): `fix/role-texts-owner-modeler` from `dev`'s head, 
 tab's table says the Modeler approves (D-E1); the Owner's role line becomes «Edits and approves; everything, incl.
 archiving the workspace and making owners.»; a test that the table and the role lines agree with the permissions. Then
 `dev` is merged into this branch. D-T1 to D-T6 stay proposals, quoted for Łukasz's approval at the closing.
+
+## 10. The role-text fix and step 3 (16 December 2026)
+
+**The fix** (D-S3 (b), D-S4 (b)): [PR #172](https://github.com/LukaszWolski-DA/infomapper-app/pull/172),
+`fix/role-texts-owner-modeler` (`822f981`), merged into `dev` as `b7e3df4`, then `dev` merged into this branch
+(`a8cced1`): the People tab's table from `ROLE_TABLE` (`src/app/_lib/roles.ts`), the Modeler's «Approve» «yes»; the
+Owner's line (`ROLE_DESCRIPTION.owner`) «Edits and approves; everything, incl. archiving the workspace and making
+owners.», the person's menu (`ROLE_CAN.owner`) «You can do everything here, including archiving the workspace and making
+owners.» and the table's cell the same; `src/app/_lib/roles.test.ts` checks every role text against `ROLE_PERMISSIONS`.
+Its full run [49796490856](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49796490856): 24 parts, 1,265
+passed, 0 failed, 0 flaky, 17 skipped; the single-file check (S0-03, S8-09, S33-05, S49-01, three rounds) green.
+
+**Step 2** had nothing to change (no seed change, D-K4); the draft PR #173 opened at step 3.
+
+**Step 3 built:** chapter K's four guides (`k_roles`, `k_archive`, `k_settings`, `k_theme`), chapter L its module only,
+`HELP_SOON = {}` with its code kept, the related links, the places (`HOME_TABS` `people` and `settings`), the "?"
+`personRole` and `workspaceLanguage`, the portfolio's Help line, `docs/help/README.md` and `docs/ideas.md`, the help test,
+the earlier specs' counts and `e2e/slice-59`.
+
+**Every change from the accepted text** (`help-5b-topics.md`), with its reason:
+
+| Topic | Accepted | Now | Reason |
+| --- | --- | --- | --- |
+| K1 how 2 | «Owners and Admins change a role in its drop-down; each role has its line («Reads only.», …)» | the five lines quoted, the Owner's as fixed; «(an Admin not an Owner's)»; the reader's note | §2 Other differences, the fix, D-S6 |
+| K1 how 3 | the three rules in words | the three messages quoted | §2 Other differences |
+| K1 how 4 | four-eyes | adds «Four-eyes is on: nobody approves their own change.» | the People tab's line |
+| K1 how 5 | – | «Your own role is in your menu …» | §2 Other differences |
+| K1 walk 1–2 | the People tab; Alex and Sam [CC] | the People tab's line quoted; «each with their e-mail» | §2 row 7 |
+| K1 walk 3 | «Look for the drop-downs.» | «Read What each role can do.» first, then the drop-downs | the fixed table; click-through |
+| K1 walk 5 | – | «Open your menu (top right).» → «In Example – Bike rental you are Reader. You can only read this workspace.» | §2 Other differences |
+| K1 notes | Modelers approve (D-E1); readers «in their own browser» | «in their own tab or browser; nothing is saved»; the «Guests.» note | §2, D-S1 |
+| K1 related | Four-eyes · Guests · Organizations and workspaces | Four-eyes · Organizations and workspaces · Archiving a workspace | D-S1 (no K2) |
+| K2 | the topic | removed | D-S1 |
+| K3 how 1 | «In the workspace's settings, `Archive`» [CC] | the Overview's `Workspace lifecycle`, Owner only, the Admin's hint | F4, §2 row 9 |
+| K3 how 2 | the list [CC] | the full list and the refusal «This workspace is archived, so it is read-only.» | §2 row 10 |
+| K3 how 3 | `Unarchive` | also in the banner, for the Owner | §2 row 11 |
+| K3 walk | one step [CC] | two: the reader's banner; no `Workspace lifecycle` («in your own workspace, as its Owner: under the projects») | §2 row 12, D-S6; click-through (as an Owner: under Projects) |
+| K3 notes | «It stays in lists and in InfoCatalog.» [CC] | «archived» and «(archived)», read-only; «Marks.»; «The example is not archived» | §2 rows 13–14 |
+| K3 related | Creating a baseline · Settings · Roles | the same, by id | – |
+| K4 lead | «… its process (four-eyes), its methodology … and its modules» | the app's order: modules, methodology, process | F5 |
+| K4 how 1–5 | [CC: where] etc. | the `Settings` tab and who; `General`'s sentence for the box; `Modules`, `Methodology`, `Process` with their sentences; `Model conventions` quoted | §2 rows 15–19 |
+| K4 how 6 | – | the saves' messages, with the reader's note | D-S6 |
+| K4 walk 1–2 | [CC] | «read-only for you»; adds «Data Vault 2.0 mode on» | §2 row 21, F7 |
+| K4 walk 3 | – | «Click the ? next to Documentation language.» → «Two topics, Settings and The document's language, …» | D-K5; click-through (the popover lists both) |
+| K4 notes | «Turning a module off hides its tabs …; its data is kept.» | InfoDocumenter keeps its documents; InfoCube only without facts or dimensions; the language renames nothing; «Elsewhere:» | §2 rows 20, 23 |
+| K4 related | Four-eyes · Data Vault 2.0 mode · InfoCube · InfoDocumenter · Metadata conventions | the same, by id | – |
+| K5 how 1 | «Your menu (your name, top right)» | «(your initials and role, top right) → `Theme`» | §2 row 24 |
+| K5 how 2 | «remembered in this browser …» | adds «It shows at once …; `System`, the default, follows your computer.» | D-85 |
+| K5 walk 1 | the canvas Overview [CC] | «The example's canvas Overview: logical model.» | §2 row 26 |
+| K5 walk 2 | «your own work too, as it is the same browser» | «your own work too, in its tabs of this browser» | §2 row 27 |
+| K5 walk 3 | «Press `System`.» | adds → «The app follows your computer again.» | a step shows its result |
+| K6 | the topic | removed | D-S2 |
+| Sweep | – | `a_orgs` related and its archive note, `a_help` how 2, `b_dvread` related (`keys`), `c_conventions`, `m_foureyes`, `j_people` related | §6 |
+
+**The click-through** (16 December 2026, `npm run demo -- --reset` on the scratch file `.data/preview-59.json`, port
+3001, as Marek Lis, a reader of the example; never `.data/dev-db.json`; nothing else running; free memory 1,950 MB before,
+2,247 MB after the server's process tree was stopped; the scratch file and its baselines folder deleted). Every place
+opened its tab or canvas; every walk step did what it says, except K4 walk 3 (the "?" lists two topics), corrected in
+`cf5caf3`. K3's «in your own workspace» step checked as an Owner (Łukasz on the demo's Retail Co – DWH): `Workspace
+lifecycle` right under `Projects`, `Archive` enabled (not pressed). The help page: 93 buttons, nothing greyed. The theme
+back to `System` at the end (no `data-theme`, no `im-theme` cookie).
+
+**Checks:** on the laptop, one at a time, `npm run lint`, `npm test` (276 files, 3,200 passed, 18 skipped), `npm run
+typecheck`: all pass. CI on `cf5caf3`: `check`, `migrations`, `smoke` pass; the single-file check
+[49802774532](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49802774532) (the 19 touched files, S59-01 to
+S59-04 among them, three rounds): 30 passed in each round.
+
+## 11. Step 4 (16 December 2026): the closing
+
+**The portfolio** (Łukasz, 16 December 2026, quoted word for word): «The portfolio (D-104): the platform's Today line
+becomes «Five roles per workspace»; guests from other organizations move to the platform's Next column as a roadmap item
+(AD-01 plans them «later»), in the data file's own form and status words. Record it in the acceptance file.» Built:
+`src/domain/portfolio/portfolio.ts`: the platform column's Today «Five roles per workspace», its Next `{ status: "idea",
+text: "Guests from other organizations" }` first (shown «Guests from other organizations · idea»); the start page's
+platform chip «Five roles, guests from other organizations» became «Five roles per workspace» too (the same promise;
+`e2e/slice-54/S54-01.spec.ts`); `asOf` stays «16 December 2026».
+
+**`ui:check`** (`npm run ui:check -- --label slice-59 --only help-k,help-l,example-k,example-home,example-overview,landing-portfolio,landing-next,infolabs --widths 1280,1440,1920 --themes light,dark`, alone on the laptop; free memory 2,223 MB before, 2,395 MB after; its own server on 127.0.0.1:3400 and `.data/ui-check-db.json`, never the development file): **15 screens × 6 views = 90**: 0 overlaps, 0 text out of its control, 0 words run together, 0 past the edge, 0 cut text, 0 pages wider than the screen, **0 text under 12 px**; **small targets: 36, all pre-existing and outside this slice's files**: the native 13 px check boxes `checkbox-infocube` and `checkbox-infodoc` in Settings' `Modules` (`src/modules/infocube/app/infocube-box.tsx:56`, InfoDocumenter's box) and the left panel's `check-project-only` and `check-canvas-only` (`src/app/_panels/left-panel.tsx:736`), two per view on `example-k-settings`, `example-k-settings-help-term` and `example-overview`. The slice's own controls pass: the People table's «Role» "?" and Settings' «Documentation language» "?" (24 px targets), the help page with nothing greyed, the portfolio (report `.data/ui-check/slice-59-20261216-1416/report.md`). New screens in `scripts/ui-check.ts`: `help-k-roles`, `help-k-archive`, `help-k-settings`, `help-k-theme`, `help-l-dv2`, `example-k-people`, `example-k-settings` and their two pop-overs. The four small check boxes are a defect for a `fix/` branch of their own (The slice cycle, 4), not fixed here.
+
+**`npm run typecheck`** on the whole project: passes; `npm run lint` and `npm test` (276 files, 3,200 passed, 18 skipped) too.
+
+**The docs:** a note under D-100 (slice 59: the help complete) in `docs/decisions.md`, quoted in the pull request's report for Łukasz's approval. No note under AD-46: the seed's rules did not change (the example adds nothing, D-K4).
+
+**The technical decisions, for Łukasz's approval** (Claude's proposals D-T1 to D-T8 as built):
+
+- **D-T1** The topic ids `k_roles`, `k_archive`, `k_settings`, `k_theme`, guides (no `rules`; «Good to know» as `HelpNote`s), chapter K in that order; chapter L holds `m_dv2` alone; no new project, canvas or figure (D-K1, D-K2).
+- **D-T2** `HelpOpen`'s `home` gains `"people"` and `"settings"`; `HOME_TABS` in `src/data/example/places.ts` their queries and words («on its People tab», «on its Settings tab»); `k_archive` opens the workspace home, shared with `a_orgs`; `k_theme` the overview canvas with nothing selected («on its overview»).
+- **D-T3** The "?" keys `personRole` («Role», `k_roles`, drawn after the People table's header text in `src/app/w/[workspaceId]/page.tsx`) and `workspaceLanguage` («Documentation language», `k_settings` then `h_language`, `settings-form.tsx`, whose `GroupField` gains `help`), both led by guides.
+- **D-T4** `HELP_SOON = {}` with its code kept (the page's greyed rows and related cards, `soonSlice`, the `soon` form of `HelpRelated`) for a later help slice; «Guests from another organization», «Organization access», «Business keys and hubs from the logical model» and «Link candidates and satellites by source» gone from it and from `docs/help/README.md` (92 active, none to come); `a_help`'s how-step 2 without «topics still to come are greyed …».
+- **D-T5** The help test: 92 topics (30 guides, 56 terms, 6 modules), chapter K's order, chapter L `m_dv2` alone, every chapter with topics, `HELP_SOON` `{}`, no related topic still to come, no text promising «still to come», «Organization access» or «hubs from the logical model»; `SHARED` `{ i_create: "m_baselines", h_documents: "m_infodoc", j_entry: "m_infocatalog", k_archive: "a_orgs" }`, 88 distinct places; eight "?" keys led by guides; figures and canvases unchanged; 93 navigation buttons in the specs.
+- **D-T6** The role texts' one source and test (fix/role-texts-owner-modeler): the People table's rows `ROLE_TABLE` and `ROLE_TABLE_HEAD` beside `ROLE_CAN` in `src/app/_lib/roles.ts`; `src/app/_lib/roles.test.ts` checks the table, `ROLE_DESCRIPTION` and `ROLE_CAN` against `ROLE_PERMISSIONS` and that none promises a workspace's delete or transfer.
+- **D-T7** The portfolio's Next item `{ status: "idea", text: "Guests from other organizations" }`, first in the platform's Next; the platform's Today and its chip «Five roles per workspace».
+- **D-T8** Runs: the fix's full run before step 3; step 3's touched specs and `e2e/slice-59` by the single-file check; the full run at the closing; `ui:check`'s chapter K and L screens (`help-k-*`, `help-l-dv2`, `example-k-*`).
