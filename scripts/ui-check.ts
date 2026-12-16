@@ -742,6 +742,15 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
           await page.getByTestId("radio-channel-ddl").check({ force: true });
           await page.getByTestId("input-ddl-database").waitFor();
         }],
+        // fix/check-box-targets: the scope step's table and column check boxes
+        ["scope", async (page: Page) => {
+          await page.getByText("An existing system", { exact: true }).click();
+          await page.getByTestId("system-choice").filter({ hasText: "CRM" }).getByTestId("radio-system").check({ force: true });
+          await page.getByTestId("input-import-file").setInputFiles({ name: "crm-check.csv", mimeType: "text/plain", buffer: Buffer.from(IMPORT_CHECK_FILE, "utf8") });
+          await page.getByTestId("import-loaded").waitFor();
+          await page.getByTestId("button-wizard-next").click();
+          await page.locator('[data-testid="wizard-step-2"][aria-current="step"]').waitFor();
+        }],
         ["review", async (page: Page) => {
           await page.getByText("An existing system", { exact: true }).click();
           await page.getByTestId("system-choice").filter({ hasText: "CRM" }).getByTestId("radio-system").check({ force: true });
@@ -1343,6 +1352,39 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.goto(new URL("/?to=apps", page.url()).href);
         await page.locator('[data-testid="tile-infocatalog"][data-off]').waitFor();
         await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+      },
+    },
+    // fix/check-box-targets: the native check boxes below the fold or deeper in a panel, each scrolled into view: Settings'
+    // Methodology and Process (as an Owner, active), the canvas overview's «Show resolved notes on the canvas», the import
+    // review's suggested classifications and a Figure section's figure editor (the example's, read-only)
+    { id: "checks-settings-lower", path: `${w}?tab=settings`, ready: '[data-testid="page-workspace-home"]', then: scrollTo('[data-testid="box-process"]', "end") },
+    { id: "checks-overview-notes", path: canvas, ready: NODE, minWidth: 1001, then: scrollTo('[data-testid="checkbox-show-resolved"]', "end") },
+    {
+      id: "checks-import-suggestions",
+      path: canvas,
+      ready: NODE,
+      minWidth: 1001,
+      then: async (page: Page) => {
+        await page.locator('[data-testid="panel-left"] [data-testid="tab-sources"]').click();
+        await page.getByTestId("button-import-sources").click();
+        await page.getByTestId("dialog-import").waitFor();
+        await page.getByText("An existing system", { exact: true }).click();
+        await page.getByTestId("system-choice").filter({ hasText: "CRM" }).getByTestId("radio-system").check({ force: true });
+        await page.getByTestId("input-import-file").setInputFiles({ name: "crm-check.csv", mimeType: "text/plain", buffer: Buffer.from(IMPORT_CHECK_FILE, "utf8") });
+        await page.getByTestId("import-loaded").waitFor();
+        await page.getByTestId("button-wizard-next").click();
+        await page.getByTestId("button-wizard-next").click();
+        await page.locator('[data-testid="wizard-step-3"][aria-current="step"]').waitFor();
+        await scrollTo('[data-testid="review-suggestions"]', "end")(page);
+      },
+    },
+    {
+      id: "checks-figures",
+      path: EXAMPLE_PLACES.h_figures!.href,
+      ready: '[data-testid="page-document-editor"]',
+      then: async (page: Page) => {
+        await page.getByTestId("text-pages").filter({ hasText: /^\d+ pages?$/ }).waitFor({ timeout: 60_000 });
+        await scrollTo('[data-testid="figure-entry"]', "start")(page);
       },
     },
     // slice 60 (D-105): a canvas tab's menu as an editor, «Open in a new window» first; the toast after the window
