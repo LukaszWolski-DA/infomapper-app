@@ -70,7 +70,14 @@ test("S0-06: a reviewer gets no way to create, rename or move canvases, and the 
   await expect(page.getByTestId("tile-canvas").first()).toBeVisible();
   await expect(page.getByTestId("tile-new-canvas")).toHaveCount(0);
   await expect(page.getByTestId("tile-add-canvas")).toHaveCount(0);
-  await expect(page.getByTestId("button-canvas-menu")).toHaveCount(0);
+  await expect(page.getByTestId("tile-canvas").getByTestId("button-canvas-menu")).toHaveCount(0);
+  // slice 60 (W5): a reviewer's tab menu holds «Open in a new window» alone; the tiles keep none (W3)
+  const tab = page.getByTestId("tab-canvas").first();
+  await tab.hover();
+  await tab.getByTestId("button-canvas-menu").click();
+  await expect(page.getByTestId("menu-canvas").getByRole("menuitem")).toHaveText(["Open in a new window"]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("menu-canvas")).toHaveCount(0);
   await expect(page.getByTestId("button-new-canvas")).toHaveCount(0);
   await page.getByTestId("tab-canvas").first().dblclick();
   await expect(page.getByTestId("input-canvas-name")).toHaveCount(0);

@@ -91,7 +91,11 @@ test("S2A-13: as Piotr (reviewer): lasso, Ctrl+A, Hand tool and layer buttons wo
   // Piotr selects with the lasso and Ctrl+A; the panel and the group's toolbox offer only “Clear selection”
   const { page } = await newSession(browser, "Piotr Wiśniewski");
   await openCanvas(page, canvasIn(om, here), WHOLE);
-  await expect(page.getByTestId("button-canvas-menu")).toHaveCount(0); // no tab menu: no duplicate, delete or look
+  // slice 60 (W5): the tab's menu holds «Open in a new window» alone: no duplicate, delete or look
+  const reviewerMenu = await openCanvasMenu(page, "Customer & orders");
+  await expect(reviewerMenu.getByRole("menuitem")).toHaveText(["Open in a new window"]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("menu-canvas")).toHaveCount(0);
   await expect(page.getByTestId("section-canvas-look")).toHaveCount(0);
   const customerItem = (await loadItems()).find((i) => i.entity_id === entity("Customer").id)!;
   await lasso(page, { x: customerItem.x - 16, y: customerItem.y - 24 }, { x: customerItem.x + 600, y: customerItem.y + 1100 });
