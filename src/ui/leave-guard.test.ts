@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { asksToStay, guard, hold, isListening, release, track } from "./leave-guard";
+import { asksToStay, guard, hold, isListening, isTyping, onGuardChange, release, track, typing } from "./leave-guard";
 
 /** A window with only what the guard uses; `leave()` fires `beforeunload` and says whether the page asked. */
 function stubWindow() {
@@ -70,5 +70,34 @@ describe("the warning before the page is left (slice 14b, items 8–9)", () => {
     await Promise.resolve();
     expect(isListening()).toBe(false);
     expect(page.leave()).toBe(false);
+  });
+});
+
+describe("typed text not yet sent, for another window's refresh (slice 60, D-S7, D-T6)", () => {
+  beforeEach(() => stubWindow());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("tells typing apart from a kept draft, and hears its end and a save's answer", async () => {
+    const heard = vi.fn();
+    const stop = onGuardChange(heard);
+    hold("kept-draft");
+    expect(isTyping()).toBe(false);
+    guard("note", true, "typing");
+    expect(isTyping()).toBe(true);
+    typing("field", true);
+    guard("note", false, "typing");
+    expect(isTyping()).toBe(true);
+    release("field");
+    expect(isTyping()).toBe(false);
+    expect(heard).toHaveBeenCalledTimes(4);
+    let answer!: () => void;
+    const save = track("chain", new Promise<void>((r) => (answer = r)));
+    answer();
+    await save;
+    await Promise.resolve();
+    expect(heard).toHaveBeenCalledTimes(5);
+    stop();
+    release("kept-draft");
+    expect(asksToStay()).toBe(false);
   });
 });

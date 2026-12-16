@@ -9,6 +9,8 @@ import { Breadcrumbs, type Trail } from "./breadcrumbs";
 import { SidePanelsGrid, SidePanelsProvider } from "./side-panels";
 import { HelpPage } from "./help-page";
 import { TopBar } from "./top-bar";
+import { WindowSync } from "./window-sync";
+import { areTestHooksOn } from "@/data/local/measure-mode";
 
 interface ProjectFrame {
   view: ProjectView;
@@ -46,6 +48,7 @@ export async function AppShell({
   tools,
   trail,
   savePair = true,
+  follow = false,
   children,
 }: {
   shell: ShellData;
@@ -56,10 +59,21 @@ export async function AppShell({
   trail?: Trail;
   /** The top bar's save indicator and badge (slice 30); off where the page draws them in its own bar (F16). */
   savePair?: boolean;
+  /**
+   * Slice 60 (D-S6): the page reads its data again after another window of this browser stored a change in the
+   * workspace (canvas pages and both homes). Every workspace page tells the others of its own writes.
+   */
+  follow?: boolean;
   children: ReactNode;
 }) {
-  // slice 48 (step 3a): the help over the whole page, opened from the top bar or the workspace menu
-  const help = <HelpPage places={shell.helpPlaces} example={shell.example} />;
+  // slice 48 (step 3a): the help over the whole page, opened from the top bar or the workspace menu; slice 60: the
+  // change signal between windows
+  const help = (
+    <>
+      <HelpPage places={shell.helpPlaces} example={shell.example} />
+      <WindowSync workspaceId={shell.workspace.id} follow={follow} testHooks={areTestHooksOn()} />
+    </>
+  );
   if (!project) {
     return (
       <div className="flex h-dvh min-h-0 flex-col bg-im-surface text-im-ink">

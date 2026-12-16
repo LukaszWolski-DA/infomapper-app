@@ -10,6 +10,10 @@
 // - A refused write (any refusal but a cut save, which a refusal before it already explained), a thrown one, or one
 //   without an answer after 30 s: "Not saved", until a later write succeeds. Its tooltip says why and what to do, by the
 //   kind of write and of failure (L5); the toasts and D-66's marks stay as they are.
+//
+// Slice 60 (D-T4): every write the page sends passes here, so this is where a stored one is known once: `onStored`
+// listeners hear each write answered as stored (not refused, not cut, not thrown; a read never comes here). The page's
+// window signal (`window-sync.tsx`) tells the other windows of the workspace from there.
 
 import { BUSY_MESSAGE } from "@/domain/errors";
 
@@ -38,11 +42,17 @@ class SaveState {
   private failure: SaveFailure | null = null;
   private shown: SaveSnapshot = IDLE;
   private listeners = new Set<() => void>();
+  private storedListeners = new Set<() => void>();
   private timers: ReturnType<typeof setTimeout>[] = [];
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  };
+  /** Hears every write answered as stored (slice 60); answers its removal. */
+  onStored = (listener: () => void): (() => void) => {
+    this.storedListeners.add(listener);
+    return () => this.storedListeners.delete(listener);
   };
   getSnapshot = (): SaveSnapshot => this.shown;
   getServerSnapshot = (): SaveSnapshot => IDLE;
@@ -93,6 +103,7 @@ class SaveState {
         const refusal = refusalOf(value);
         if (refusal === "cut") done(this.failure);
         else done(refusal ? { kind, reason: refusal.message === BUSY_TEXT ? "busy" : "refused", message: refusal.message } : null);
+        if (refusal === null) for (const l of this.storedListeners) l();
         return value;
       },
       (e: unknown) => {

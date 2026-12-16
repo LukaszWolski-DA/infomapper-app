@@ -85,7 +85,7 @@ export default function RichTextEditor({ html, template, saving, onSave, onDisca
     },
     onUpdate: ({ editor: e }) => {
       setArmed(false);
-      guard(start, start.current !== null && e.getHTML() !== start.current);
+      guard(start, start.current !== null && e.getHTML() !== start.current, "typing");
     },
   });
   const active = useEditorState({

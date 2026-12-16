@@ -225,7 +225,7 @@ function NoteEditor({ text, onCommit, onCancel }: { text: string; onCommit: (tex
       onInput={(e) => {
         grow();
         // typed and not yet sent: leaving the page asks first (slice 14b); a sent text is the note's draft
-        guard(ref, e.currentTarget.value !== text);
+        guard(ref, e.currentTarget.value !== text, "typing");
       }}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => {

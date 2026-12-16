@@ -26,8 +26,10 @@ import { extEntities, extGoneText } from "@/compose/checks";
 import { CREATE_ACTIONS } from "@/compose/actions";
 import { NO_MODULES } from "@/ui/modules";
 import { MovedNotice } from "@/app/_components/moved-notice";
-import { DocumentTitle } from "@/ui/document-title";
 import { canvasTitle } from "@/ui/titles";
+import { getSession } from "@/app/_lib/session";
+import { workspaceAccess } from "@/app/_lib/shell";
+import type { Metadata } from "next";
 import { ViewStateBar } from "@/app/_components/view-state-bar";
 import { UndoButtons, UndoProvider } from "@/app/_components/undo";
 import { WorkingContextButton, WorkingContextProvider } from "@/app/_components/working-context";
@@ -86,6 +88,22 @@ import { workspacePeople } from "@/app/_lib/people";
 // and shows it on arrival, `?label=<id>` opens that label's panel, `?note=<id>` selects that note (the project home's open
 // notes); `?map=`, `?row=` and `?system=` select a mapping, a row or a source system (model consistency, slice 7b);
 // `?moved=1` says that the address you opened is no longer in this project.
+/**
+ * «{canvas} · InfoMapper» in the tab or the canvas's own window (slice 60, D-S5): Next.js's metadata, so the server's HTML
+ * has it and a fresh page (a rename, another window's change) brings it. Only for those who may open the canvas, by the
+ * workspace's pages' own access (`workspaceAccess`, as the thumbnails); otherwise the root layout's «InfoMapper», and the
+ * page itself goes where it goes.
+ */
+export async function generateMetadata({ params }: PageProps<"/w/[workspaceId]/p/[projectId]/c/[canvasId]">): Promise<Metadata> {
+  const { workspaceId, canvasId } = await params;
+  const session = await getSession();
+  if (!session) return {};
+  const access = await workspaceAccess(session.user, workspaceId, session.unlocked);
+  if (access === "missing" || "locked" in access) return {};
+  const canvas = await getDataStore().canvases.get(workspaceId, canvasId);
+  return canvas && canvas.deleted_at === null ? { title: canvasTitle(canvas.name) } : {};
+}
+
 export default async function CanvasPage({
   params,
   searchParams,
@@ -252,6 +270,7 @@ export default async function CanvasPage({
           <WorkingContextProvider workspaceId={ws} userId={shell.user.id} labels={countedLabels} initial={contextCookie} canLabel={editable}>
           <AppShell
             shell={shell}
+            follow
             project={{
               view,
               currentCanvasId: canvasId,
@@ -306,8 +325,6 @@ export default async function CanvasPage({
               ),
             }}
           >
-            {/* slice 60 (D-S5): «{canvas} · InfoMapper» in the tab or the canvas's own window */}
-            <DocumentTitle title={canvasTitle(canvas.name)} />
             {query.moved === "1" && <MovedNotice project={view.project.name} canvas={canvas.name} />}
             <RememberLastCanvas projectId={projectId} canvasId={canvasId} />
             {/* selections as places in the browser's history (slice 6b) */}
