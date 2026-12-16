@@ -21,7 +21,7 @@ import { cn } from "@/ui/lib/utils";
 import { useToast } from "@/ui/components/toast";
 import { choiceLanded, choiceSettled, choiceShown, FieldDraft, storedBy, versionBy, type Chosen, type SaveAnswer } from "@/ui/field-draft";
 import { dropDraft, isGone, keepDraft, markGone, takeDraft, unmarkGone, updateDraft } from "@/ui/field-drafts";
-import { guard, release } from "@/ui/leave-guard";
+import { guard, release, typing } from "@/ui/leave-guard";
 import { HelpTerm } from "@/ui/help-term";
 import { Chip } from "@/ui/components/chip";
 import { useDensity, type Density } from "@/ui/components/density";
@@ -201,6 +201,8 @@ export function useDraft<E extends HTMLInputElement | HTMLTextAreaElement>(
     const r = refusalNow.current;
     const typed = !!el && (focused ?? document.activeElement === el) && draft.hasDraft(el.value);
     guard(draft, (!!r && r.kind !== "gone") || typed);
+    // slice 60 (D-S7): another window's changes wait for text typed here and not yet sent
+    typing(draft, typed);
   });
   const [setRefusalNow] = useState(() => (r: Refusal | null) => {
     refusalNow.current = r;

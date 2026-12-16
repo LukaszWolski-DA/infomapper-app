@@ -233,6 +233,14 @@ Slice 55 (D-100's note, AD-46's note) is Help 4a: chapters E's 6 topics (require
 developers" after 9 December's changes; "Learn: E Requirements"; a place may select a requirement (`?req=`) or open a
 baseline's Compare (`?tab=baselines&dialog=compare:{id}`); Creating a baseline shares the Baselines tab with the module, the
 one shared place; the "?" of a requirement's `Kind`, `Part of` and `Coverage` and an element's `Requirements`. No migration.
+Slice 60 (D-105, AD-48) is a canvas in a new window: every canvas tab's menu starts with «Open in a new window» (reviewers,
+readers and an archived workspace get it alone; never the project home's tiles; hidden in the example), one popup per canvas
+(`src/ui/canvas-window.ts`: named `infomapper-canvas-{id}`, 1,400 × 900, found again without loading it), every canvas page
+titled «{canvas} · InfoMapper» (`generateMetadata`); the change signal between windows: a `BroadcastChannel` per workspace
+carrying only «changed», sent after every stored write (`SaveState.onStored`), canvas pages and both homes refreshing 300 ms
+after the last signal and waiting while text is typed and not sent, a save is on its way, a button is held or the page is
+hidden (`WindowSync`, `src/ui/window-signal.ts`, the leave guard's `typing`); the working context followed in every window;
+chapter F's guide «A canvas in a new window». No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -841,6 +849,14 @@ list up to date in each sub-slice):
   `openHelp`, no "?" key). The start page for everyone is `START_PAGE_HREF` (`/?to=apps`, `src/app/_lib/paths.ts`;
   `LandingPage` in `src/compose/catalog-pages.tsx` greys the tile with `CATALOG_TILE.unavailable`); `ShellData.allApps`
   is `!example`. **A later change of what an app does** follows "The portfolio goes with development" above.
+- **Canvas windows and the change signal** (slice 60, D-105, AD-48): the opening is `src/ui/canvas-window.ts`
+  (`openCanvasWindow`: `window.open("", name)` first, so an open window is found without loading it); the signal's rules are
+  `src/ui/window-signal.ts` (`channelName`, `signalOf`, `Refresher`), the page's part `src/app/_components/window-sync.tsx`
+  (`WindowSync` in `AppShell`, `follow` on canvas pages and both homes; `announceChange`, `onWindowSignal`). **A later write
+  the page sends** reports to the save state (D-84) and so tells the other windows; **a later store of typed text not yet
+  sent** marks itself with the leave guard's `typing` (`guard(key, unsaved, "typing")`), or another window's refresh would
+  give its field a newer version and its save would overwrite that change; **a later page that should follow** passes
+  `follow` to `AppShell`.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).

@@ -2258,6 +2258,37 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     open: { canvas: "outline", select: { t: "entity", key: "entity:bike" } },
   },
+  // slice 60 (D-S10, D-T9): a canvas in a window of its own, a guide, last in chapter F; its place the example's overview,
+  // shared with Theme (the example is a window of its own, and its tabs have no menu)
+  {
+    id: "f_window",
+    chapter: "F",
+    kind: "guide",
+    title: "A canvas in a new window",
+    short: "Open a canvas in a window of its own, for a second screen. The windows of this browser show each other's changes.",
+    problem: "Two screens, two canvases: the sources on one, the logical model on the other. A second tab shows the model as it was when it opened.",
+    callout: { label: "Rule of thumb.", text: "One canvas per screen; work in either window, and Undo in either." },
+    how: [
+      "A canvas tab's ⋯ → `Open in a new window`: the canvas opens in a window of its own, at your view of it. Drag it to your second screen.",
+      "Work in either window: a change saved in one shows in the other windows of this browser and workspace within about a second, without a reload. A window where you are typing waits until you leave the field.",
+      "Each window keeps its own canvas, zoom, selection, Focus and Back. Two windows on the same canvas share its look (layer, background, grid).",
+      "`Undo` and `Redo` in any window take back your last step in the workspace, wherever you made it.",
+      "`Open in a new window` again for the same canvas brings its window to the front. If nothing opens: «The browser blocked the new window. Allow pop-ups for this page, then try again.»",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The example's canvas Overview: logical model, in the example's own window. Its tabs have no ⋯: the example already is a window of its own." },
+      { do: "In your own workspace, open a canvas tab's ⋯.", see: "`Open in a new window` first in the menu. As a Reader or Reviewer it is the menu's only item." },
+    ],
+    notes: [
+      { title: "Other computers.", text: "A colleague's changes show when your page next loads; live updates between people come later." },
+      { title: "Closing a window", text: "changes nothing in the others." },
+    ],
+    related: [
+      { topic: "f_focus", why: "per window" },
+      { topic: "k_theme", why: "per browser" },
+    ],
+    open: { canvas: "overview" },
+  },
   // ---- G. InfoCube (slice 53, Help 3: `docs/prd/help-3-topics.md`, the changes in `slice-53-acceptance.md`; D-G1's order) ----
   {
     id: "m_infocube",

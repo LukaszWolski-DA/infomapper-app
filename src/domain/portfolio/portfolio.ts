@@ -181,10 +181,10 @@ export const PORTFOLIO: Portfolio = {
         "Requirements, rules and their coverage",
         "Model checks and Data Vault 2.0 mode",
         "Metadata conventions",
+        "A canvas in its own window, for a second screen",
       ],
       next: [
         { status: "designed", text: "Import a model from YAML or JSON" },
-        { status: "designed", text: "A canvas in its own window" },
         { status: "idea", text: "Export as YAML and import again" },
         { status: "idea", text: "Attributes calculated across entities, for reports" },
         { status: "idea", text: "Foreign keys that follow their original" },

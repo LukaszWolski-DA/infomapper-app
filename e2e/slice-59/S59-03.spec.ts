@@ -15,7 +15,7 @@ test("S59-03: no greyed topic anywhere; the related topics that waited for chapt
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(93);
+  await expect(page.getByTestId("help-topic")).toHaveCount(94);
   await expect(page.getByTestId("help-soon")).toHaveCount(0);
   // every topic's page (Documents from a baseline is listed in H and I: its first button)
   for (const t of HELP_TOPICS) {

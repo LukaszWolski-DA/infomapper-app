@@ -6,6 +6,8 @@
 // "Use this look on all canvases", the delete) go on the save chain keyed on that row (slice 14b, O1).
 // Slice 16 (D-71): the tab's place in this project's order (Move left, right, to the start, to the end; one undo step
 // each, no toast, as the prototype), and the relationship lines by kind. The same menu is a tile's on the project home.
+// Slice 60 (D-S3, W3, W5): a tab's menu starts with "Open in a new window" (`onOpenWindow`; a tile passes none); for
+// reviewers, readers and an archived workspace the tab's menu is that item alone (`CanvasWindowMenu`).
 
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -36,6 +38,7 @@ import {
 } from "@/ui/components/dropdown-menu";
 import { MENU_CONTENT, MENU_ITEM, MENU_LABEL } from "@/ui/components/menu";
 import { cn } from "@/ui/lib/utils";
+import { CANVAS_WINDOW_TEXTS } from "@/ui/canvas-window";
 
 // slice 37 (step 3b): the menus' look is src/ui's (menu.ts); these names stay for their many callers
 export const menuClass = `min-w-[200px] max-w-[300px] ${MENU_CONTENT}`;
@@ -72,12 +75,15 @@ export function CanvasMenu({
   canvas,
   currentCanvasId,
   onRename,
+  onOpenWindow,
   trigger,
 }: {
   view: ProjectView;
   canvas: Canvas;
   currentCanvasId: string | null;
   onRename: () => void;
+  /** A tab's menu (slice 60): opens the canvas in its own window; the project home's tiles pass none (W3). */
+  onOpenWindow?: () => void;
   trigger: ReactNode;
 }) {
   const { run, saveRow, saveRows } = useAction();
@@ -157,6 +163,7 @@ export function CanvasMenu({
         // keep focus where "Rename" puts it (the name field), not back on the ⋯ button
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
+        {onOpenWindow && <OpenWindowItem onSelect={onOpenWindow} />}
         <DropdownMenuItem className={itemClass} onSelect={onRename} data-testid="menu-item-rename">
           Rename
         </DropdownMenuItem>
@@ -246,6 +253,33 @@ export function CanvasMenu({
         >
           {others.length ? "Remove from this project" : "Delete canvas"}
         </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** "Open in a new window", first in a tab's menu with a separator after it (slice 60, D-S3; the prototype's `openMenu`). */
+function OpenWindowItem({ onSelect, last = false }: { onSelect: () => void; last?: boolean }) {
+  return (
+    <>
+      <DropdownMenuItem className={itemClass} onSelect={onSelect} data-testid="menu-item-open-window">
+        {CANVAS_WINDOW_TEXTS.item}
+      </DropdownMenuItem>
+      {!last && <DropdownMenuSeparator className="mx-0.5 my-1 bg-im-line" />}
+    </>
+  );
+}
+
+/**
+ * A tab's menu for those who may not edit canvases (slice 60, W5): reviewers, readers, and every role in an archived
+ * workspace. "Open in a new window" alone; the same trigger and test ids as the editors' menu.
+ */
+export function CanvasWindowMenu({ onOpenWindow, trigger }: { onOpenWindow: () => void; trigger: ReactNode }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className={menuClass} data-testid="menu-canvas">
+        <OpenWindowItem onSelect={onOpenWindow} last />
       </DropdownMenuContent>
     </DropdownMenu>
   );

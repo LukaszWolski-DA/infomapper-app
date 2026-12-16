@@ -8,6 +8,7 @@ import { SaveHook } from "@/ui/save-hook";
 import { parseTheme, themeAttribute, THEME_COOKIE } from "@/ui/theme";
 import { ThemeSync } from "@/ui/theme-sync";
 import { areTestHooksOn } from "@/data/local/measure-mode";
+import { APP_TITLE } from "@/ui/titles";
 import "./globals.css";
 import "@/compose/styles";
 
@@ -31,7 +32,7 @@ const plexMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "InfoMapper",
+  title: APP_TITLE,
   description: "Data modeling for data warehouse work",
 };
 

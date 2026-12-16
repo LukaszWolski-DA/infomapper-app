@@ -1636,7 +1636,8 @@ Numbered after the notes of 3 to 5 December (1 to 12); Łukasz gave them as 12 a
 ## Left by slice 47 (navigation to the canvas, D-98)
 
 - **A keyboard shortcut for "Show on canvas"**, with a shortcuts sheet (PRD section 9).
-- **A canvas in a second window** to jump in while the first stays (PRD section 9).
+- **A canvas in a second window** to jump in while the first stays (PRD section 9). **Done** by slice 60 (D-105, AD-48):
+  «Open in a new window» in a canvas tab's menu, the windows following each other's changes.
 - **Dragging the other end from a panel onto the canvas** (slice 1b's "Feeding sources: drag from the panel onto the
   canvas"), beside the icon's click.
 - **A flash for a line:** a shown mapping or relationship is selected, not flashed; a short pulse along its path could

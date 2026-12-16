@@ -115,7 +115,7 @@ export default async function ProjectHomePage({ params }: PageProps<"/w/[workspa
   return (
     <UndoProvider workspaceId={ws} state={history}>
     {/* slice 38 (S38-03, B4): a page, as the workspace home: no side panels, no panels' toggles, no panels' cookie */}
-    <AppShell shell={shell} project={{ view, currentCanvasId: null, tools: <UndoButtons />, page: true }}>
+    <AppShell shell={shell} project={{ view, currentCanvasId: null, tools: <UndoButtons />, page: true }} follow>
       <div data-testid="page-project-home" className="min-h-full bg-im-surface px-[clamp(16px,4vw,48px)] pb-12 pt-7">
         {/* up to 1,320 px, centred, the prototype's gutters */}
         <div className="mx-auto max-w-[1320px]">

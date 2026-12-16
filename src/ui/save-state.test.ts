@@ -110,3 +110,22 @@ describe("the tooltip of Not saved (L5)", () => {
     );
   });
 });
+
+describe("the stored writes the window signal hears (slice 60, D-T4)", () => {
+  it("hears each write answered as stored, and none refused, cut or thrown", async () => {
+    saveState.reset();
+    const heard = vi.fn();
+    const stop = saveState.onStored(heard);
+    await reportSave(Promise.resolve({ ok: true, value: 1 }), "row");
+    await reportSave(Promise.resolve(undefined), "canvas");
+    expect(heard).toHaveBeenCalledTimes(2);
+    await reportSave(Promise.resolve({ ok: false, code: "stale_version", message: "Someone changed this meanwhile." }), "row");
+    await reportSave(Promise.resolve({ ok: false, code: "cut", message: "" }), "row");
+    await reportSave(Promise.reject(new Error("down")), "change").catch(() => undefined);
+    expect(heard).toHaveBeenCalledTimes(2);
+    stop();
+    await reportSave(Promise.resolve({ ok: true }), "change");
+    expect(heard).toHaveBeenCalledTimes(2);
+    saveState.reset();
+  });
+});

@@ -2,7 +2,8 @@
 
 // Canvas tabs above the canvas, as in the prototype: Home, one tab per canvas of the project (double-click to
 // rename, ⋯ for options) and "New canvas". The rename keeps what was typed until its answer (slice 14b, D-66): after a
-// refusal the field stays with slice 13's line on one row inside the tab (F4).
+// refusal the field stays with slice 13's line on one row inside the tab (F4). Slice 60 (W3, W5, D-S3): every tab's menu
+// opens its canvas in a window of its own, for every role; the example's tabs have no menu (it is a window of its own).
 
 import { Chip } from "@/ui/components/chip";
 import { CANVAS_TAB, CANVAS_TAB_ON, tabsListVariants } from "@/ui/components/tabs";
@@ -11,7 +12,7 @@ import { BUTTON_LAYOUT, buttonVariants } from "@/ui/components/button";
 import { inputVariants } from "@/ui/components/input";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type KeyboardEvent } from "react";
+import { useState, type ComponentPropsWithRef, type KeyboardEvent } from "react";
 import { renameCanvasAction } from "@/app/_actions/canvas";
 import { useAction } from "@/app/_components/use-action";
 import { DraftLine, useDraft } from "@/app/_panels/fields";
@@ -21,7 +22,9 @@ import { canvasHref, projectHref } from "@/app/_lib/paths";
 import type { ProjectView } from "@/app/_lib/project-view";
 import { TagIcon } from "@/app/_panels/labels-field";
 import { cn } from "@/ui/lib/utils";
-import { CanvasMenu, DotsIcon, useNewCanvas } from "./canvas-menu";
+import { openCanvasWindow } from "@/ui/canvas-window";
+import { EXAMPLE_WORKSPACE_ID } from "@/data/example/workspace-id";
+import { CanvasMenu, CanvasWindowMenu, DotsIcon, useNewCanvas } from "./canvas-menu";
 
 const HomeIcon = () => (
   <svg viewBox="0 0 16 16" className="size-3.5 fill-none stroke-current stroke-[1.5]" aria-hidden>
@@ -48,6 +51,11 @@ export function CanvasTabs({
   const [renaming, setRenaming] = useState<string | null>(renameOnOpen && view.canEdit ? currentCanvasId : null);
   const router = useRouter();
   const { create, pending } = useNewCanvas(view);
+  const toast = useToast();
+  /** No "Open in a new window" in the example: it has its one window already (D-100, Łukasz 16 December 2026). */
+  const windows = view.workspaceId !== EXAMPLE_WORKSPACE_ID;
+  const openWindow = (canvas: ProjectView["canvases"][number]) =>
+    void openCanvasWindow(new URL(canvasHref(view.workspaceId, view.project.id, canvas.id), window.location.origin).href, canvas, (text) => toast(text));
 
   function closeRename(canvas: ProjectView["canvases"][number]) {
     setRenaming((r) => (r === canvas.id ? null : r));
@@ -124,22 +132,11 @@ export function CanvasTabs({
                   if (!on) router.push(`${canvasHref(view.workspaceId, view.project.id, canvas.id)}?rename=1`);
                   else setRenaming(canvas.id);
                 }}
-                trigger={
-                  <button
-                    type="button"
-                    title="Canvas options"
-                    aria-label={`Options for ${canvas.name}`}
-                    data-testid="button-canvas-menu"
-                    onClick={(e) => e.stopPropagation()}
-                    className={cn(
-                      iconButtonVariants({ size: "xs" }),
-                      on ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100",
-                    )}
-                  >
-                    <DotsIcon />
-                  </button>
-                }
+                onOpenWindow={windows ? () => openWindow(canvas) : undefined}
+                trigger={<MenuButton canvasName={canvas.name} on={on} />}
               />
+            ) : windows ? (
+              <CanvasWindowMenu onOpenWindow={() => openWindow(canvas)} trigger={<MenuButton canvasName={canvas.name} on={on} />} />
             ) : (
               <span className="w-1" />
             )}
@@ -163,6 +160,32 @@ export function CanvasTabs({
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * A tab's ⋯: always shown on the open tab, on hover or focus on the others. The menu's trigger (`asChild`) hands it its
+ * ref, state and handlers, so they reach the button; a click never reaches the tab (it would open the canvas).
+ */
+function MenuButton({ canvasName, on, onClick, ...trigger }: { canvasName: string; on: boolean } & ComponentPropsWithRef<"button">) {
+  return (
+    <button
+      type="button"
+      title="Canvas options"
+      aria-label={`Options for ${canvasName}`}
+      data-testid="button-canvas-menu"
+      {...trigger}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick?.(e);
+      }}
+      className={cn(
+        iconButtonVariants({ size: "xs" }),
+        on ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100",
+      )}
+    >
+      <DotsIcon />
+    </button>
   );
 }
 

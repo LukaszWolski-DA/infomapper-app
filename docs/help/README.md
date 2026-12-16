@@ -187,7 +187,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (92: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4)
+## The active topics (93: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4, slice 60's 1)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -276,6 +276,7 @@ and its topics too, or put the label back.
 | F. The canvas and the working layer | Names or aliases on a canvas | term | `f_names` |
 | F. The canvas and the working layer | IE and UML notation | term | `f_notation` |
 | F. The canvas and the working layer | The page outline | term | `f_outline` |
+| F. The canvas and the working layer | A canvas in a new window | guide | `f_window` |
 | H. InfoDocumenter | Documents and presets | guide | `h_documents` |
 | H. InfoDocumenter | Sections | guide | `h_sections` |
 | H. InfoDocumenter | Figures | guide | `h_figures` |
@@ -296,6 +297,10 @@ Data Vault reading of a table», D-K2).
 
 ### Notes for later help slices
 
+- **Done in slice 60 (A canvas in a new window, D-S10):** chapter F's guide «A canvas in a new window» (`f_window`), last in
+  the chapter, on the example's overview canvas (shared with Theme): the example is a window of its own, its tabs have no
+  menu, so the walk shows that and sends the reader to their own workspace's tab menu. The item and its toasts are the
+  app's (`src/ui/canvas-window.ts`); no "?" and no seed change.
 - **Done in Help 5b (slice 59):** chapter K's four guides (Roles, Archiving a workspace, Settings, Theme) on the example's
   People tab, its workspace home (shared with Organizations and workspaces), its Settings tab and its overview canvas; the
   example adds no people, owner, guest or archive (D-K4): steps it cannot show say «in your own workspace: …». Chapter L
@@ -316,7 +321,7 @@ Data Vault reading of a table», D-K2).
   labels BIKE-12 and GDPR-3 (pinned), aliases with Customer's card an exception, and the page outline. A frame and a
   note are a place's object (`?frame=`, `?note=`). The "?" of a frame's `Stands for`, a note's `Attached to` (a
   `HelpTerm` inside the `Section`) and an element's `Labels`. «The page outline and a canvas in a new window» became
-  «The page outline» (D-F2): a canvas in a new window is not built; its topic comes with the slice that builds it.
+  «The page outline» (D-F2); a canvas in a new window got its own guide in slice 60 (`f_window`).
 - **Done in Help 4a (slice 55):** chapter E's six terms (Kinds of requirements, Breaking a need down, Linking to elements,
   Coverage and its reasons, Requirement cards and traces, Focus on a requirement), each on a canvas of its own in Learn: E
   Requirements (three in two rows: a requirement card's trace is a line too), and chapter I's two guides: Creating a

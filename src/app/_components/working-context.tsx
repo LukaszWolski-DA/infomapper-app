@@ -4,7 +4,9 @@
 // is on, everything the person creates or changes in the model gets its label, in the same undo step (the server does
 // that, `completeLiveWrites`). It is a preference of one person in one workspace, kept in their browser (a cookie the
 // browser writes, so every write carries it; `working-context-cookie.ts`) until they switch it off. Only owners,
-// admins and modelers get the switch (AD-05). A deleted label switches it off with a toast.
+// admins and modelers get the switch (AD-05). A deleted label switches it off with a toast. Slice 60 (D-S2): it is one per
+// browser, so every window of the workspace follows a switch at once: a switch tells the other windows
+// (`announceChange`), and each window reads the cookie again on every signal (`onWindowSignal`).
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -12,7 +14,8 @@ import { createLabelAction } from "@/app/_actions/label";
 import { contextMenuEntries, type CountedLabel } from "@/domain/model/labels";
 import { useToast } from "@/ui/components/toast";
 import { useWorkingContext, WorkingContextCtx, type WorkingContextApi } from "@/ui/working-context";
-import { CONTEXT_COOKIE_MAX_AGE, contextCookieName, formatContextCookie } from "@/ui/working-context-cookie";
+import { CONTEXT_COOKIE_MAX_AGE, contextCookieName, formatContextCookie, parseContextCookie } from "@/ui/working-context-cookie";
+import { announceChange, onWindowSignal } from "./window-sync";
 import { useAction } from "./use-action";
 import { TagIcon } from "../_panels/labels-field";
 import { cn } from "@/ui/lib/utils";
@@ -22,6 +25,15 @@ import { toolButtonVariants } from "@/ui/components/tool-button";
 
 const writeCookie = (name: string, value: string | null) => {
   document.cookie = value === null ? `${name}=; path=/; max-age=0; samesite=lax` : `${name}=${value}; path=/; max-age=${CONTEXT_COOKIE_MAX_AGE}; samesite=lax`;
+};
+
+/** The cookie's value as this browser holds it now (slice 60: another window may have switched it). */
+const readCookie = (name: string): string | null => {
+  for (const part of document.cookie.split(";")) {
+    const at = part.indexOf("=");
+    if (at > 0 && part.slice(0, at).trim() === name) return part.slice(at + 1).trim() || null;
+  }
+  return null;
 };
 
 export function WorkingContextProvider({
@@ -61,6 +73,29 @@ export function WorkingContextProvider({
     if (!canLabel && initial) writeCookie(cookie, null);
   }, [canLabel, initial, cookie]);
 
+  // slice 60 (D-S2): another window switched it: follow the cookie at once; a label that window made and this page does
+  // not list yet is held as created until the refresh lists it (else it would read as deleted)
+  const activeNow = useRef(activeId);
+  useEffect(() => {
+    activeNow.current = activeId;
+  }, [activeId]);
+  useEffect(
+    () =>
+      onWindowSignal(() => {
+        if (!canLabel) return;
+        const now = parseContextCookie(readCookie(cookie));
+        const id = now?.labelId ?? null;
+        if (id === activeNow.current) return;
+        if (now) {
+          nameRef.current = now.name;
+          if (!labels.some((l) => l.id === now.labelId)) setCreated({ id: now.labelId, name: now.name, items: 0 });
+        }
+        activeNow.current = id;
+        setActiveId(id);
+      }),
+    [canLabel, cookie, labels],
+  );
+
   // a label created here is listed by the fresh page; a label deleted elsewhere switches the context off
   useEffect(() => {
     if (created && labels.some((l) => l.id === created.id)) {
@@ -77,6 +112,7 @@ export function WorkingContextProvider({
   const turnOn = useCallback(
     (label: { id: string; name: string }, silent = false) => {
       writeCookie(cookie, formatContextCookie(label.id, label.name));
+      announceChange();
       nameRef.current = label.name;
       setActiveId(label.id);
       if (!silent) toast(`Working on ${label.name}: everything you create or change in the model gets this label. Layout changes don't.`);
@@ -88,6 +124,7 @@ export function WorkingContextProvider({
     (labelId: string | null, options?: { silent?: boolean }) => {
       if (labelId === null) {
         writeCookie(cookie, null);
+        announceChange();
         setActiveId(null);
         if (!options?.silent) toast("Working context switched off.");
         return;

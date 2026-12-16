@@ -144,7 +144,7 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
   // Undo and Redo, buttons and keys, on the person's history of the workspace (slice 12a, D-65)
   return (
     <UndoProvider workspaceId={workspaceId} state={history}>
-    <AppShell shell={shell} tools={<UndoButtons />}>
+    <AppShell shell={shell} tools={<UndoButtons />} follow>
       {query.gone === "project" && <GoneNotice message="That project no longer exists." />}
       {/* slice 25 (step 4b): a module's page the person can no longer open sent them back here */}
       {typeof query.gone === "string" && HOME_GONE[query.gone] && <GoneNotice message={HOME_GONE[query.gone]!} />}
