@@ -42,18 +42,64 @@ function startServer(n: number): ChildProcess {
 let exited: { code: number | null; log: string } | null = null;
 
 /**
- * Removes the build folders. A server stopped by force may still be finishing a write into its folder for a moment
- * (fix/e2e-s0-10-remove-dist: `ENOTEMPTY` on `.next-e2e-restart-2/dev` in the full run 47630625740): Node's own retries
- * cover it (`ENOTEMPTY`, `EBUSY`, `EPERM`), up to about 3 s.
+ * Removes the build folders, once every process of the stopped servers has exited (`waitForExit`, fix/s0-10-cleanup-race):
+ * a process still alive could write into its folder while it is removed (`ENOTEMPTY` on `.next-e2e-restart-2/dev` in the
+ * full runs 47630625740 and 49864500071). Node's own retries stay for Windows only, which releases a stopped process's
+ * handles on its files some time after the process is gone (the reason for `DISTS`): `EBUSY` and `EPERM` there.
  */
 const removeDists = () => {
-  for (const d of DISTS) rmSync(d, { recursive: true, force: true, maxRetries: 15, retryDelay: 200 });
+  for (const d of DISTS) rmSync(d, { recursive: true, force: true, maxRetries: process.platform === "win32" ? 15 : 0, retryDelay: 200 });
 };
+
+/** Whether a process (`pid`) or, with a negative number, any process of a group (`-pgid`) is still alive. */
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    // ESRCH: no such process (or group left); EPERM: it exists but is not ours, so it is alive
+    return (e as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+/**
+ * The processes `stopServer` stopped: on Linux the server's whole process group (it is started `detached`, so `sh`,
+ * `npx`, `next` and the server it forks share the group of `sh`'s pid), on Windows the pids it killed.
+ */
+let stopping: number[] = [];
+
+/**
+ * Waits until every process `stopServer` stopped has exited: an observable state, by the clock only as a deadline. The
+ * port stops answering when the server closes its listener, before its processes have exited, so `waitUntil(false)` alone
+ * does not say they are gone (fix/s0-10-cleanup-race). Past half the deadline a group still alive gets SIGKILL.
+ */
+async function waitForExit() {
+  const deadline = Date.now() + STOP;
+  let killed = false;
+  while (stopping.some(alive)) {
+    if (Date.now() > deadline) throw new Error(`The stopped server's processes did not exit within ${STOP / 1000} s: ${stopping.filter(alive).join(", ")}`);
+    if (!killed && process.platform !== "win32" && Date.now() > deadline - STOP / 2) {
+      killed = true;
+      for (const id of stopping) {
+        try {
+          process.kill(id, "SIGKILL");
+        } catch {
+          // gone meanwhile
+        }
+      }
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  stopping = [];
+}
 
 /** Stops the server: its process tree, and whatever still listens on the port (npx can leave next running). */
 function stopServer(server?: ChildProcess) {
   if (process.platform === "win32") {
-    if (server?.pid) spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"]);
+    if (server?.pid) {
+      spawnSync("taskkill", ["/pid", String(server.pid), "/T", "/F"]);
+      stopping.push(server.pid);
+    }
     const netstat = spawnSync("netstat", ["-ano", "-p", "tcp"], { encoding: "utf8" }).stdout ?? "";
     const pids = new Set(
       netstat
@@ -63,13 +109,17 @@ function stopServer(server?: ChildProcess) {
         .map((line) => line.split(" ").filter(Boolean).pop()!)
         .filter((pid) => pid && pid !== "0"),
     );
-    for (const pid of pids) spawnSync("taskkill", ["/pid", pid, "/T", "/F"]);
+    for (const pid of pids) {
+      spawnSync("taskkill", ["/pid", pid, "/T", "/F"]);
+      stopping.push(Number(pid));
+    }
   } else if (server?.pid) {
     try {
       process.kill(-server.pid, "SIGTERM");
     } catch {
       // already gone
     }
+    stopping.push(-server.pid);
   }
 }
 
@@ -80,6 +130,7 @@ test.afterEach(async () => {
   stopServer(server);
   server = undefined;
   await waitUntil(false);
+  await waitForExit();
   // a server stopped by force can leave half-written files (route types that `tsc` reads); these folders are only ours
   removeDists();
 });
@@ -122,6 +173,7 @@ test("S0-10: after stopping and restarting the dev server, created projects and 
   test.setTimeout(900_000);
   stopServer(); // a server left over from an interrupted run
   await waitUntil(false);
+  await waitForExit();
   removeDists();
   server = startServer(0);
   // a browser session that talks to this test's own server, not the shared one
@@ -145,6 +197,7 @@ test("S0-10: after stopping and restarting the dev server, created projects and 
 
     stopServer(server);
     await waitUntil(false);
+    await waitForExit();
     exited = null;
     // the restart on a build folder of its own (DISTS): the first server's lock cannot hold it up
     server = startServer(1);
