@@ -479,3 +479,53 @@ details window (`/catalog/window`); no «Catalog editors» button in the example
 
 **Checks on the laptop, one at a time** (on `0825a01`): `npm run lint`, `npm test` (275 files, 3,195 tests passed, 18
 skipped), `npm run typecheck`: all pass; after the click-through's text corrections `npm test` again (3,195 passed).
+
+## 13. Step 4 (16 December 2026): the closing
+
+**`ui:check`** (`npm run ui:check -- --label slice-58 --only help-j,example-j,example-catalog --widths 1280,1440,1920
+--themes light,dark`, alone on the laptop; free memory 2,577 MB before, 2,482 MB after; its own server on 127.0.0.1:3400
+and `.data/ui-check-db.json`, never the development file): **17 screens × 6 views = 102, every one clean**: 0 overlaps, 0
+text out of its control, 0 words run together, 0 past the edge, 0 targets under 24 px, 0 cut text, 0 pages wider than the
+screen, **0 text under 12 px** (report `.data/ui-check/slice-58-20261216-1049/report.md`). The screens, new in
+`scripts/ui-check.ts`: chapter J's seven topics on the help page (`help-j-*`); the example's catalog with Customer, the
+column RENTAL.PRICE, the table BIKE, Bike and the concept Customer open (the drawer's three "?"), «email» searched, the
+lineage table from Customer (`example-j-*`, `example-catalog`); a "?" pop-over and the help page over the catalog
+(`example-catalog-help-term`, `-help-page`); the details window (`example-catalog-window`).
+
+**`npm run typecheck`** on the whole project: passes (below, with the commit). **The full run:** on the closing commit,
+reported below.
+
+**The docs:** a note under D-100 (chapter J's content) and one under AD-46 (the seed's changes, the catalog place, the
+story test), in `docs/decisions.md`, quoted in the pull request's report for Łukasz's approval.
+
+**The technical decisions, for Łukasz's approval** (Claude's proposals D-T1 to D-T8 as built):
+
+- **D-T1** The example's catalog entries name their item by its column and seed key (`EXAMPLE_ENTRIES`,
+  `src/modules/infocatalog/data/example.ts`); the three entities' entries keep their ids (`infocatalog:entry:{entity}`),
+  FLEET's (`infocatalog:entry:system:FLEET`: owner «Fleet maintenance team», steward «Alex Modeller», no description,
+  examples or tags) and Customer.email's (`infocatalog:entry:attribute:customer.email`: «The address the rider signed up
+  with; also where receipts go.», #personal-data, no examples, owner and steward inherited) are new, by Alex at
+  `EXAMPLE_AT`, written after the baselines; no concept row changes (D-S1), no `catalog_editor` (D-S2).
+- **D-T2** `HelpOpen`'s catalog form `{ catalog: HelpCatalogPlace }` (`item?` of six kinds, `q?`, `table?: { start }`);
+  `helpPlace` writes the catalog's address (`catalogPlace`, `src/data/example/places.ts`) and its words («in its catalog,
+  with … open», «with «email» searched», «in its catalog's lineage table, from …»); the help test reads every catalog place
+  back through InfoCatalog's `stateOf` and finds its item among `workspaceCatalogItems` over the example; a catalog place
+  no longer needs an entry.
+- **D-T3** The "?" keys `lineage`, `responsibility` and `completeness` (`HELP_TERMS`, drawn in
+  `src/modules/infocatalog/app/item-drawer.tsx`), led by guides; the drawer's `Section` gains `help`, a `HelpTerm` after
+  the heading's text; `HelpPage` on `/catalog` (`CatalogPage`'s `helpPlaces`, given by `CatalogHome`) and on
+  `/catalog/window` (`WindowPage`'s `helpPlaces` and `example`, given by `CatalogWindow`).
+- **D-T4** The topic ids `j_entry`, `j_search`, `j_lineage`, `j_table`, `j_people`, `j_completeness`, `j_concept`, guides
+  (no `rules`; «Good to know» as `HelpNote`s), after `m_infocatalog` in the chapter's order; no new project or canvas
+  (D-J1).
+- **D-T5** `HELP_SOON` holds K and L, «Help 5b»; «Proposals from InfoCatalog to InfoMapper» is gone from it and from
+  `docs/help/README.md` (88 active, 8 to come) (D-J2).
+- **D-T6** The help test: 88 topics (26 guides, 56 terms, 6 modules), chapter J's order, 89 navigation buttons, 8 still
+  to come (`["K Help 5b", "L Help 5b"]`), `SHARED` `{ i_create: "m_baselines", h_documents: "m_infodoc", j_entry:
+  "m_infocatalog" }`, 85 distinct places; nine "?" keys led by guides; figures and canvases unchanged.
+- **D-T7** The story test's chapter J (`tests/example-story.test.ts`): the five entries and no editor, the concept's
+  Definition, FLEET's inheritance and BIKE's 3 of 4, Customer.email, Bike 2 of 4 and Customer 4 of 4 and the seven entities
+  missing two or more, J2's searches, RENTAL.PRICE's lineage, read through the catalog's own server reads
+  (`catalogSearchView`, `catalogItemView`) over the example with a scratch data file behind the router.
+- **D-T8** Full runs after step 2 and at the closing; step 3's touched specs and `e2e/slice-58` by the single-file check;
+  `ui:check`'s chapter J screens (`help-j-*`, `example-j-*`, `example-catalog-*`).
