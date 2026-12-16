@@ -26,6 +26,7 @@ import { extEntities, extGoneText } from "@/compose/checks";
 import { CREATE_ACTIONS } from "@/compose/actions";
 import { NO_MODULES } from "@/ui/modules";
 import { MovedNotice } from "@/app/_components/moved-notice";
+import { canvasTitle, DocumentTitle } from "@/ui/document-title";
 import { ViewStateBar } from "@/app/_components/view-state-bar";
 import { UndoButtons, UndoProvider } from "@/app/_components/undo";
 import { WorkingContextButton, WorkingContextProvider } from "@/app/_components/working-context";
@@ -304,6 +305,8 @@ export default async function CanvasPage({
               ),
             }}
           >
+            {/* slice 60 (D-S5): «{canvas} · InfoMapper» in the tab or the canvas's own window */}
+            <DocumentTitle title={canvasTitle(canvas.name)} />
             {query.moved === "1" && <MovedNotice project={view.project.name} canvas={canvas.name} />}
             <RememberLastCanvas projectId={projectId} canvasId={canvasId} />
             {/* selections as places in the browser's history (slice 6b) */}

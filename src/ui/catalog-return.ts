@@ -44,3 +44,23 @@ export function dropCatalogReturn(storage: Pick<Storage, "removeItem"> | null | 
     // nothing to drop
   }
 }
+
+/** The tab's mark of the window whose first page has run (slice 60, D-T7): its `window.name`. */
+export const WINDOW_STARTED_KEY = "im-window-started"
+
+/**
+ * A window opened by another starts with a copy of its opener's `sessionStorage` (slice 60, F8), and with it the
+ * opener's way back to InfoCatalog. A canvas window (`isCanvas`: its name is one) drops it on its first page, once: the
+ * mark holds the window's own name, so a canvas window opened from another canvas window (whose copied mark holds that
+ * window's name) drops it too, while a way back kept later in this window stays.
+ */
+export function startWindow(storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null | undefined, name: string, isCanvas: boolean): void {
+  if (!isCanvas) return
+  try {
+    if (storage?.getItem(WINDOW_STARTED_KEY) === name) return
+    storage?.removeItem(CATALOG_RETURN_KEY)
+    storage?.setItem(WINDOW_STARTED_KEY, name)
+  } catch {
+    // a browser without storage has no copied way back either
+  }
+}
