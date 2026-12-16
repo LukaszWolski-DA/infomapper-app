@@ -382,3 +382,14 @@ help test refuses a link to a topic that does not exist yet).
 
 **Checks on the laptop, one at a time:** `npm run lint`, `npm test` (275 files, 3,194 tests passed, 18 skipped), `npm run
 typecheck`: all pass.
+
+**CI on `60f7337`** (draft PR #170 into `dev`; the branch contains `dev`'s head `6ecc36d`):
+
+- The full run [49752113758](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49752113758): 24 parts,
+  all green; **1,259 passed, 0 failed, 17 skipped, 0 flaky**; 17 min 23 s wall-clock. Parts (time, the server's heap
+  peak): 1 10.2 min 1,402 MB · 2 10.1 1,455 · 3 4.6 1,212 · 4 5.3 1,458 · 5 4.4 1,041 · 6 5.4 1,409 · 7 4.7 1,505 · 8 2.5
+  909 · 9 8.2 1,272 · 10 2.5 1,083 · 11 5.5 1,631 · 12 4.2 1,389 · 13 4.9 1,394 · 14 3.6 1,191 · 15 5.0 1,316 · 16 4.4
+  1,569 · 17 7.2 1,293 · 18 2.1 742 · 19 7.2 1,318 · 20 5.3 1,478 · 21 2.2 837 · 22 3.1 964 · 23 9.2 1,518 · 24 2.6 1,300.
+  No part above 1,700 MB: no cut.
+- The single-file check [49752119045](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49752119045):
+  `e2e/slice-48/FH-02.spec.ts` (the example's catalog, Customer), three rounds, all green.
