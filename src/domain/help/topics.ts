@@ -6,8 +6,9 @@
 // `docs/prd/help-3-topics.md`, the changes in `slice-53-acceptance.md`), chapter E's 6 and I's 2 (slice 55, Help 4a;
 // `docs/prd/help-4a-topics.md`, the changes in `slice-55-acceptance.md`), chapter F's 9 (slice 56, Help 4b;
 // `docs/prd/help-4b-topics.md`, the changes in `slice-56-acceptance.md`), chapter H's 7 (slice 57, Help 4c;
-// `docs/prd/help-4c-topics.md`, the changes in `slice-57-acceptance.md`), and the 16 topics still to
-// come with the help slice that brings them. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
+// `docs/prd/help-4c-topics.md`, the changes in `slice-57-acceptance.md`), chapter J's 7 (slice 58, Help 5a;
+// `docs/prd/help-5a-topics.md`, the changes in `slice-58-acceptance.md`) and chapter K's 4 (slice 59, Help 5b;
+// `docs/prd/help-5b-topics.md`, the changes in `slice-59-acceptance.md`); nothing is still to come. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
 // escaped, as every text of the app. Pure.
 //
 // `open`: where "Open in example" goes, by keys of the example's seed (`src/data/example/`): the canvas and, for a term,
@@ -107,7 +108,8 @@ export interface HelpTopic {
 export type HelpOpen =
   // slice 53 (D-H7): `dialog`, a module's tab dialog opened over the canvas (`?dialog=`, InfoCube's bus matrix)
   | { readonly canvas: string; readonly select?: HelpTarget; readonly dialog?: "bus-matrix" }
-  | { readonly home: "overview" | "docs" | "baselines" | "conventions" }
+  // slice 59 (D-S5, D-T2): the People and Settings tabs
+  | { readonly home: "overview" | "docs" | "baselines" | "conventions" | "people" | "settings" }
   // slice 55 (D-S5): a baseline's Compare opened on the Baselines tab (`?dialog=compare:{id}`), by the baseline's seed key
   | { readonly home: "baselines"; readonly compare: string }
   | { readonly project: string }
@@ -161,11 +163,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     notes: [
       { title: "A role is per workspace.", text: "You can be an Owner in one workspace and a Reader in another of the same organization." },
-      { title: "An archived workspace is read-only for everyone,", text: "Owners included, until it is restored on its Overview." },
+      { title: "An archived workspace is read-only for everyone,", text: "Owners included, until its Owner unarchives it (the banner, or `Workspace lifecycle` on its Overview)." },
     ],
     related: [
       { topic: "a_projects", why: "inside a workspace" },
-      { soon: "Roles", why: "who may do what in a workspace" },
+      { topic: "k_roles", why: "who may do what in a workspace" },
       { topic: "m_baselines", why: "what was signed off" },
       { topic: "c_conventions", why: "a workspace's classifications, stereotypes and naming" },
     ],
@@ -319,7 +321,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     callout: { label: "Rule of thumb.", text: "Read the ?, open the page when you need the how, open the example when you need to see it." },
     how: [
       "Click a ? next to a label (e.g. `How the value is carried`) or a module (e.g. `InfoCube` in Settings): a sentence and `See example →`.",
-      "`Help` in the top bar, or `Help and examples` in the workspace's menu, opens the pages by chapter, A to L; topics still to come are greyed with the help slice that brings them.",
+      "`Help` in the top bar, or `Help and examples` in the workspace's menu, opens the pages by chapter, A to L.",
       "`Open in example` opens the example in a new window, on the topic's own place. The bar says «Example · the same for everyone · read-only».",
       "`← Back to work` or Esc closes the help; your canvas, selection and undo are as they were.",
       "If nothing opens: «The browser blocked the new window. Allow pop-ups for this page, then try again.»",
@@ -683,7 +685,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "m_dv2", why: "switching the mode on" },
       { topic: "b_class", why: "what the reading is built from" },
       { topic: "b_rels", why: "links from the source's keys" },
-      { soon: "Business keys and hubs from the logical model", why: "the logical side" },
+      { topic: "keys", why: "business keys in the logical model" },
     ],
     open: { canvas: "dvreading", select: { t: "table", key: "table:rental" } },
   },
@@ -1205,7 +1207,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "b_class", why: "classifications on sources" },
       { topic: "c_entities", why: "stereotypes on entities" },
       { topic: "c_concepts", why: "the concepts' colours" },
-      { soon: "Settings", why: "the workspace's other settings" },
+      { topic: "k_settings", why: "the workspace's other settings" },
     ],
     open: { home: "conventions" },
   },
@@ -1634,7 +1636,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "transform", why: "the rule four-eyes protects" },
       { topic: "d_statuses", why: "Draft, In review, Approved" },
-      { soon: "Roles", why: "Owner, Admin, Modeler, Reviewer, Reader" },
+      { topic: "k_roles", why: "Owner, Admin, Modeler, Reviewer, Reader" },
       { topic: "m_baselines", why: "what was signed off, and what changed since" },
     ],
     open: { canvas: "direct", select: { t: "map", key: "mapping:customer.PHONE>customer.phone" } },
@@ -3606,7 +3608,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [
       { topic: "j_entry", why: "the entry the names are kept in" },
       { topic: "j_completeness", why: "owner and steward as checks" },
-      { soon: "Roles", why: "who may do what in a workspace" },
+      { topic: "k_roles", why: "who may do what in a workspace" },
     ],
     open: { catalog: { item: { kind: "source_table", key: "table:bike" } } },
   },
@@ -3675,6 +3677,142 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     open: { catalog: { item: { kind: "concept", key: "concept:cust" } } },
   },
+  // ---- K. People, roles and settings: slice 59 (Help 5b, D-K1, D-S1 to D-S7, D-T1), four guides on the example's
+  // workspace home, its People and Settings tabs and the person's menu; no guest, owner or archive in the example (D-K4) ----
+  {
+    id: "k_roles",
+    chapter: "K",
+    kind: "guide",
+    title: "Roles",
+    short: "A person's role in a workspace decides what they may change: Owner, Admin, Modeler, Reviewer or Reader.",
+    problem:
+      "A business user who only reads should not move a card by accident; a reviewer must approve without editing; the client's architect may need everything for a while. One role per person and workspace says it, and the app enforces it on every write.",
+    callout: { label: "Rule of thumb.", text: "Give the smallest role that lets the person do their work; raise it when they need more." },
+    how: [
+      "The workspace home's `People` tab lists every member with their role («Roles apply to this workspace only.»); «What each role can do» says what each may change.",
+      {
+        text: "Owners and Admins change a role in its drop-down (an Admin not an Owner's), each role with its line (for Owners and Admins; the example's readers see the result only):",
+        items: [
+          "`Owner` «Edits and approves; everything, incl. archiving the workspace and making owners.»",
+          "`Admin` «Edits and approves; invites people, changes roles and settings.»",
+          "`Modeler` «Edits the model, canvases and notes, and approves.»",
+          "`Reviewer` «Reads, comments and approves.»",
+          "`Reader` «Reads only.»",
+        ],
+      },
+      "A workspace keeps at least one Owner («{workspace} needs at least one owner.»); «Only an owner can make someone an owner.»; «You cannot change your own role.»",
+      "With `Four-eyes approval` on, the author of a change does not approve it, whatever their role: «Four-eyes is on: nobody approves their own change.»",
+      "Your own role is in your menu (your initials and role, top right): «In {workspace} you are {Role}.» and what it allows.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The example's `People (2)` tab: «Roles apply to this workspace only. Guests come from another organization. Four-eyes is on: nobody approves their own change.»" },
+      { do: "Read the list.", see: "Alex Modeller, Modeler, and Sam Reviewer, Reviewer, each with their e-mail." },
+      { do: "Read What each role can do.", see: "Owners, Admins and Modelers edit and approve; a Reviewer reads, comments, approves and writes notes; a Reader reads." },
+      { do: "Look for the drop-downs.", see: "Not there: the roles are text (for Owners and Admins; the example's readers see the result only)." },
+      { do: "Open your menu (top right).", see: "«In Example – Bike rental you are Reader. You can only read this workspace.»" },
+    ],
+    notes: [
+      { title: "Roles are per workspace.", text: "The same person may be a Modeler in one workspace and a Reader in another." },
+      { title: "Modelers approve:", text: "a Modeler approves mappings and requirements, as a Reviewer does." },
+      { title: "Readers in canvases", text: "may still switch layers and Focus and collapse frames in their own tab or browser; nothing is saved." },
+      { title: "Guests.", text: "A person with a role here but no membership of the organization is a guest: «Guest from {organization}» in People, «· guest» after their role. A guest never creates a workspace here and never reads its InfoCatalog. Inviting someone makes them a member of your organization; guests from other organizations come later." },
+    ],
+    related: [
+      { topic: "m_foureyes", why: "nobody approves their own change" },
+      { topic: "a_orgs", why: "organizations and workspaces" },
+      { topic: "k_archive", why: "what only the Owner does" },
+    ],
+    open: { home: "people" },
+  },
+  {
+    id: "k_archive",
+    chapter: "K",
+    kind: "guide",
+    title: "Archiving a workspace",
+    short: "An archived workspace is frozen read-only: it stays visible and searchable, and nobody changes it until its Owner unarchives it.",
+    problem:
+      "When the project at the client is over, its model must stay as delivered: readable for questions, not editable by accident. Deleting it loses the history; archiving keeps it.",
+    callout: { label: "Rule of thumb.", text: "Take a baseline, then archive." },
+    how: [
+      "On the workspace home's `Overview`, `Workspace lifecycle` → `Archive`: «Freeze it as read-only, e.g. when the project at the client is over. It stays visible and searchable.» Only the workspace's Owner; an Admin sees the box with «Only the owner can archive» (for the workspace's Owner; the example's readers see the result only).",
+      "Everything becomes read-only, Owners included: the model, canvases, notes and labels, requirements and approvals, people, settings, baselines, documents («This workspace is archived, so documents are read-only.») and the catalog entries; a change is refused with «This workspace is archived, so it is read-only.»",
+      "`Unarchive` «Make it editable again.», in the same box or in the banner «This workspace is archived. Everything is read-only.», for the Owner.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The example's workspace home: «You are a reader here: read-only.»" },
+      { do: "Look under the projects for Workspace lifecycle.", see: "Not there: the example is not archived, and its readers see no `Workspace lifecycle` (in your own workspace, as its Owner: under the projects)." },
+    ],
+    notes: [
+      { title: "Archived, not deleted.", text: "It stays in the lists, marked «archived», and in InfoCatalog, «(archived)» after its name, read-only there too." },
+      { title: "Marks.", text: "«Archived · read-only» next to the workspace's name; your menu's button says «Archived»: «The workspace is archived, so everything is read-only.»" },
+      { title: "The example is not archived:", text: "it is read-only because everyone opens it as its Reader." },
+    ],
+    related: [
+      { topic: "i_create", why: "take one before you archive" },
+      { topic: "k_settings", why: "the workspace's other settings" },
+      { topic: "k_roles", why: "who may archive" },
+    ],
+    open: { home: "overview" },
+  },
+  {
+    id: "k_settings",
+    chapter: "K",
+    kind: "guide",
+    title: "Settings",
+    short: "A workspace's settings hold its name and client, its documentation language, its modules, its methodology (Data Vault 2.0 mode) and its process (four-eyes).",
+    problem:
+      "Two teams on the same app work differently: one approves every mapping twice, one reads sources as a Data Vault, one documents in German. Settings say it once per workspace, for everyone in it.",
+    callout: { label: "Rule of thumb.", text: "Decide the process and the documentation language before the first mapping; they shape everything after." },
+    how: [
+      "The workspace home's `Settings` tab; Owners and Admins change it, everyone else reads it; never in an archived workspace.",
+      "`General` («Shown on the workspace and in generated documents.»): `Name`, `Client`, `Description`, `Documentation language` (`English`, `Polski`, `Deutsch`).",
+      "`Modules` («Turned on per workspace by an Owner or an Admin, with the organization's licence.»): InfoCube, InfoDocumenter and, with its licence, InfoCatalog's «Shown in InfoCatalog to everyone in the organization».",
+      "`Methodology`: «InfoMapper is methodology-neutral. …» and `Data Vault 2.0 mode`. `Process`: «Four-eyes: the author of a change to a mapping or requirement cannot approve it. …» and `Four-eyes approval`.",
+      "`Model conventions`: «Classifications, entity stereotypes, concept colours and naming conventions are edited in» `Metadata conventions`.",
+      "A change is saved at once: «Settings saved.», «Data Vault 2.0 mode is on.», «Four-eyes approval is on.» (for Owners and Admins; the example's readers see the result only)",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The example's `Settings` tab, read-only for you." },
+      { do: "Read them.", see: "English; InfoCube, InfoDocumenter and «Shown in InfoCatalog …» on; Data Vault 2.0 mode on; Four-eyes approval on." },
+      { do: "Click the ? next to Documentation language.", see: "Its sentence and `See example →`." },
+    ],
+    notes: [
+      { title: "Turning a module off.", text: "InfoDocumenter keeps its documents for when it is on again; InfoCube can be turned off only while the workspace has no facts or dimensions." },
+      { title: "The documentation language", text: "is a new document's default; each document may choose its own. Changing it later renames no built-in classification or stereotype." },
+      { title: "Elsewhere:", text: "archiving is on the `Overview`, people and roles on the `People` tab." },
+    ],
+    related: [
+      { topic: "m_foureyes", why: "the process" },
+      { topic: "m_dv2", why: "the methodology" },
+      { topic: "m_infocube", why: "a module" },
+      { topic: "m_infodoc", why: "a module" },
+      { topic: "c_conventions", why: "classifications, stereotypes, colours and naming" },
+    ],
+    open: { home: "settings" },
+  },
+  {
+    id: "k_theme",
+    chapter: "K",
+    kind: "guide",
+    title: "Theme",
+    short: "InfoMapper is light, dark or follows your system.",
+    problem: "Long modelling sessions in a dark room, presentations on a bright projector: one look does not fit both.",
+    callout: { label: "Rule of thumb.", text: "System, unless a screen you share needs light." },
+    how: [
+      "Your menu (your initials and role, top right) → `Theme`: `Light`, `Dark` or `System`.",
+      "It shows at once and is remembered in this browser, for every workspace; another browser has its own. `System`, the default, follows your computer.",
+      "Documents and their PDFs stay light.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The example's canvas Overview: logical model." },
+      { do: "Open your menu and press `Dark`.", see: "The canvas, panels and help turn dark; your own work too, in its tabs of this browser." },
+      { do: "Press `System`.", see: "The app follows your computer again." },
+    ],
+    notes: [{ title: "Per browser, not per person.", text: "Your laptop and your phone keep their own choice." }],
+    related: [{ topic: "a_help", why: "the help and the example" }],
+    open: { canvas: "overview" },
+  },
+  // ---- L. A Data Vault 2.0 reading: its module topic only (slice 59, D-K2) ----
   {
     id: "m_dv2",
     chapter: "L",
@@ -3718,26 +3856,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
 
 /** The topics still to come, greyed out with the help slice that brings them, by chapter (the prototype's `SOON`). */
 export const HELP_SOON: Readonly<Partial<Record<HelpChapter, { slice: string; titles: readonly string[] }>>> = {
-  // slice 55: chapters E and I done (Help 4a); slice 56: chapter F (Help 4b); slice 57: chapter H (Help 4c); slice 58:
-  // chapter J (Help 5a; «Proposals from InfoCatalog to InfoMapper» is not built, D-J2: its topic comes with InfoCatalog 3)
-  K: {
-    slice: "Help 5b",
-    titles: [
-      "Roles",
-      "Guests from another organization",
-      "Archiving a workspace",
-      "Settings",
-      "Theme",
-      "Organization access",
-    ],
-  },
-  L: {
-    slice: "Help 5b",
-    titles: [
-      "Business keys and hubs from the logical model",
-      "Link candidates and satellites by source",
-    ],
-  },
+  // slice 59 (Help 5b, D-T4): nothing is still to come. Chapter K's «Guests from another organization» (not built: an
+  // invitation makes a member, D-S1) and «Organization access» (development sign-in only, D-S2), and chapter L's two
+  // (D-K2: the logical model's reading is not built, the sources' is chapter B's) went; a later help slice may list a
+  // topic still to come here again, and the page and the related links show it as before.
 };
 
 /** The key of the example's overview among the places: "Open the example" at the help page's foot (D-100). */

@@ -15,9 +15,8 @@ test("S56-01: chapter F in its order, each with a term's sections, the app's wor
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
   // slice 57: chapter H active (82 buttons for 81 topics)
-  await expect(page.getByTestId("help-topic")).toHaveCount(89);
-  await expect(page.getByTestId("help-soon")).toHaveCount(8);
-  await expect(page.getByTestId("help-soon").first()).toContainText("Help 5b");
+  await expect(page.getByTestId("help-topic")).toHaveCount(93);
+  await expect(page.getByTestId("help-soon")).toHaveCount(0); // slice 59: nothing is still to come
   await expect(page.getByTestId("help-soon").filter({ hasText: "new window" })).toHaveCount(0);
 
   const titles = HELP_TOPICS.filter((t) => t.chapter === "F").map((t) => t.title);

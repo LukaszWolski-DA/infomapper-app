@@ -59,6 +59,9 @@ export const HELP_TERMS = {
   lineage: { label: "Lineage", topics: ["j_lineage"], where: ["src/modules/infocatalog/app/item-drawer.tsx"] },
   responsibility: { label: "Responsibility", topics: ["j_people"], where: ["src/modules/infocatalog/app/item-drawer.tsx"] },
   completeness: { label: "Completeness", topics: ["j_completeness"], where: ["src/modules/infocatalog/app/item-drawer.tsx"] },
+  // slice 59 (Help 5b, D-K5, D-T3): the People table's Role header and Settings' Documentation language
+  personRole: { label: "Role", topics: ["k_roles"], where: ["src/app/w/[workspaceId]/page.tsx"] },
+  workspaceLanguage: { label: "Documentation language", topics: ["k_settings", "h_language"], where: ["src/app/w/[workspaceId]/_components/settings-form.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 
 /**

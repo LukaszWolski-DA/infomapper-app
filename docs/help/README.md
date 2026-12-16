@@ -23,11 +23,14 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     everything; the help test fails a mark that is not closed, empty or inside another. Every walk-through is clicked
     through in the example before it is accepted: the app wins.
   - `HELP_SOON`: the topics still to come, by chapter, each chapter with its help slice. The page shows them greyed,
-    not clickable, with "Help 5b" (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b,
+    not clickable, with their help slice. **Since slice 59 (Help 5b) it is empty:** every chapter A to L has its topics;
+    the page and the related links keep the code for a later topic still to come (Help 1: 22 topics; Help 2a, slice 50: chapter B's 8; Help 2b,
     slice 51: chapter C's 11; Help 2c, slice 52: chapter D's 5; Help 3, slice 53: chapter G's 11; Help 4a, slice 55:
     chapter E's 6 and I's 2; Help 4b, slice 56: chapter F's 9; Help 4c, slice 57: chapter H's 7, guides whose places are
     the example's documents, `?section=` selecting a section in the editor; Help 5a, slice 58: chapter J's 7, guides whose
-    places are the example's catalog: an item of any kind open, a query, or the lineage table from an item).
+    places are the example's catalog: an item of any kind open, a query, or the lineage table from an item; Help 5b, slice
+    59: chapter K's 4, guides whose places are the example's workspace home, its People and Settings tabs and its
+    overview canvas).
 - **The "?"** is one registry, `src/domain/help/terms.ts`: `HELP_TERMS` (a "?" next to a panel's label) and
   `HELP_MODULES` (next to a module's or a feature's heading, a check box or a tab), joined in `HELP_LABELS`. Each key has
   its label as the app shows it (`prefix` when only its start is fixed: "Role of …", "Baselines (…)"), the topics its
@@ -162,13 +165,13 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
 - `tests/help.test.ts`: every "?" in `src/`, read from the source with TypeScript's AST (`tests/lib/help-labels.ts`),
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
-  every key is drawn; every topic a key names exists; this file lists every topic still to come.
-- `tests/help-topics.test.ts`: the 88 topics with their sections by kind, their marks, their related topics, the
+  every key is drawn; every topic a key names exists; this file lists every topic still to come (none since slice 59).
+- `tests/help-topics.test.ts`: the 92 topics with their sections by kind, their marks, their related topics, the
   chapters (since slice 57 a topic may be listed in a second chapter too, `also`: Documents from a baseline and changes
-  since it, in H and I), the 8 still to come with their help slice; every topic's place built from the seed, no two the same (one
-  named exceptions: Creating a baseline opens the Baselines tab, as the module Baselines does, since slice 55; Documents and
+  since it, in H and I), nothing still to come (since slice 59); every topic's place built from the seed, no two the same (named exceptions: Creating a baseline opens the Baselines tab, as the module Baselines does, since slice 55; Documents and
   presets the Documentation tab, as the module InfoDocumenter does, since slice 57; The catalog entry the example's
-  catalog with Customer open, as the module InfoCatalog does, since slice 58), a catalog place read back through
+  catalog with Customer open, as the module InfoCatalog does, since slice 58; Archiving a workspace the workspace home, as
+  Organizations and workspaces does, since slice 59), a catalog place read back through
   InfoCatalog's own address (`stateOf`) to its item, query and table, the item one the catalog shows, its
   words, its object on its canvas.
 - `tests/help-labels-in-topics.test.ts`: every `label` a topic names is in `src/` (an allow-list for labels built at
@@ -184,7 +187,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (88: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7)
+## The active topics (92: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -220,6 +223,10 @@ and its topics too, or put the label back.
 | J. InfoCatalog | Completeness | guide | `j_completeness` |
 | J. InfoCatalog | A concept's definition | guide | `j_concept` |
 | D. Mappings | Four-eyes approval | module | `m_foureyes` |
+| K. People, roles and settings | Roles | guide | `k_roles` |
+| K. People, roles and settings | Archiving a workspace | guide | `k_archive` |
+| K. People, roles and settings | Settings | guide | `k_settings` |
+| K. People, roles and settings | Theme | guide | `k_theme` |
 | L. A Data Vault 2.0 reading | Data Vault 2.0 mode | module | `m_dv2` |
 | I. Baselines | Baselines | module | `m_baselines` |
 | B. Sources | Source systems and tables | guide | `b_systems` |
@@ -279,24 +286,21 @@ and its topics too, or put the label back.
 
 ## The help backlog
 
-### The topics still to come (8)
+### The topics still to come (0)
 
-### K. People, roles and settings (Help 5b, 6)
-
-- Roles
-- Guests from another organization
-- Archiving a workspace
-- Settings
-- Theme
-- Organization access
-
-### L. A Data Vault 2.0 reading (Help 5b, 2)
-
-- Business keys and hubs from the logical model
-- Link candidates and satellites by source
+None: every chapter A to L has its topics (Help 5b, slice 59). Four titles left the list without a topic: «Guests from
+another organization» (an invitation makes a member; guests from other organizations come later, AD-01, D-S1),
+«Organization access» (development sign-in only, D-S2), «Business keys and hubs from the logical model» (not built: the
+Data Vault reading reads sources, D-K2, `docs/ideas.md`) and «Link candidates and satellites by source» (chapter B's «The
+Data Vault reading of a table», D-K2).
 
 ### Notes for later help slices
 
+- **Done in Help 5b (slice 59):** chapter K's four guides (Roles, Archiving a workspace, Settings, Theme) on the example's
+  People tab, its workspace home (shared with Organizations and workspaces), its Settings tab and its overview canvas; the
+  example adds no people, owner, guest or archive (D-K4): steps it cannot show say «in your own workspace: …». Chapter L
+  keeps its module topic, Data Vault 2.0 mode. The "?" of the People table's `Role` and Settings' `Documentation
+  language`. Nothing is still to come.
 - **Done in Help 5a (slice 58):** chapter J's seven guides (The catalog entry, Search and filters, Dependencies and
   lineage, The lineage table and its export, Owner, steward and editors, Completeness, A concept's definition), each
   opening the example's catalog: an item of any kind (an entity, a column, a table, a concept), «email» searched, or the

@@ -153,12 +153,11 @@ export const PORTFOLIO: Portfolio = {
         "A licence per app",
         "Change log and undo for each person",
         "Baselines and Compare with now",
-        "Help, chapters A to J, with a live example",
+        "Help, chapters A to L, with a live example",
         "Light and dark theme",
         "The start page's portfolio",
       ],
       next: [
-        { status: "designed", text: "Help for people, roles and settings and Data Vault (chapters K and L)" },
         { status: "idea", text: "Sign-in with the client's SSO" },
         { status: "idea", text: "Production release for other organizations" },
       ],

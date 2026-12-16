@@ -15,10 +15,8 @@ test("S58-01: chapter J in its order, each a guide's sections, nothing promised 
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(89);
-  await expect(page.getByTestId("help-soon")).toHaveCount(8);
-  await expect(page.getByTestId("help-soon").first()).toContainText("Roles");
-  await expect(page.getByTestId("help-soon").first()).toContainText("Help 5b");
+  await expect(page.getByTestId("help-topic")).toHaveCount(93);
+  await expect(page.getByTestId("help-soon")).toHaveCount(0); // slice 59: nothing is still to come
   await expect(page.locator("[data-testid=help-chapter][data-chapter=J] [data-testid=help-soon]")).toHaveCount(0);
   await expect(page.getByTestId("help-soon").filter({ hasText: "Proposals" })).toHaveCount(0);
 
@@ -56,7 +54,8 @@ test("S58-01: chapter J in its order, each a guide's sections, nothing promised 
   await openTopic(page, "a_nav");
   await page.getByTestId("help-related-topic").filter({ hasText: "Dependencies and lineage" }).click();
   await expect(help(page)).toHaveAttribute("data-topic", "j_lineage");
-  // J5's «Roles» is still to come, with chapter K
+  // J5's «Roles» came with chapter K (slice 59)
   await openTopic(page, "j_people");
-  await expect(page.getByTestId("help-related-soon").filter({ hasText: "Roles" })).toContainText("Help 5b");
+  await page.getByTestId("help-related-topic").filter({ hasText: "Roles" }).click();
+  await expect(help(page)).toHaveAttribute("data-topic", "k_roles");
 });
