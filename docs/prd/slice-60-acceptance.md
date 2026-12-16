@@ -476,3 +476,14 @@ ten specs and S56-01's chapter F order; S54-02's portfolio line.
   20 7.7 1,355 · 21 2.7 883 · 22 2.3 957 · 23 11.8 1,488 · 24 6.1 1,570 (with `e2e/slice-60`). No part above 1,700 MB:
   part 24's 1,856 MB in the S0-10 fix's run (49870339094, `dev`'s code) was followed by 1,519 and 1,570 MB, so the heap
   rule's «two in a row» did not hold and no cut was made.
+
+## 13. Łukasz's approval and the merge (16 December 2026)
+
+Quoted word for word:
+
+> Slice 60: Łukasz approves D-105, AD-48, the notes under D-12, D-26, D-71, D-100 and AD-43, and D-T1 to D-T10 as quoted
+> (16 December 2026), and gives the command to merge.
+
+The decision texts in `docs/decisions.md` are the ones quoted at the closing (commit `b9c5cc6`), unchanged. It is still
+16 December 2026 in Europe/Warsaw (20:35), so the portfolio's `asOf` («16 December 2026») stays. The merge into `dev`
+follows on the PR's passing checks; the tag `slice-60` waits for Łukasz's manual review on `dev`.
