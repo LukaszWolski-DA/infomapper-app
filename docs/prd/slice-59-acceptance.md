@@ -412,3 +412,12 @@ heap peak): 1 14.8 min 1,423 MB · 2 12.1 1,310 · 3 4.8 1,302 · 4 5.5 1,528 ·
 Łukasz approves D-T1 to D-T8 and the note under D-100 as written (16 December 2026), and gives the command to merge. The
 portfolio's date stays «16 December 2026» (the merge day). The merge into `dev` is a merge commit; the tag `slice-59`
 waits for Łukasz's manual review on `dev`.
+
+## 13. Łukasz's acceptance and the tag (16 December 2026)
+
+Łukasz checked the manual review steps on `dev` (the PR's list: chapters K and L's walk-throughs from Open in example, the
+help page with nothing greyed, the "?" of Role and Documentation language, the People tab's role table with the Modeler's
+«yes» and the Owner's line, the start page's portfolio with «Help, chapters A to L, with a live example», «Five roles per
+workspace» and guests under Next) and accepts the slice (16 December 2026). The annotated tag `slice-59` («Slice 59 – Help
+5b: chapters K and L; the help complete (92 topics, none to come)», object `93b572b`) is on the slice's merge commit into
+`dev`, `a1002e296071cebedbd941bc59c5ee0bbd4d7b01` (PR #173).
