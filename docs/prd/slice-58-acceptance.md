@@ -542,3 +542,11 @@ heap peak): 1 14.7 min 1,457 MB · 2 8.2 1,636 · 3 4.5 1,200 · 4 5.5 1,339 · 
 Łukasz approves D-T1 to D-T8 and the notes under D-100 and AD-46 as written (16 December 2026), and gives the command to
 merge. The portfolio's date stays «16 December 2026» (the merge day). The merge into `dev` is a merge commit; the tag
 `slice-58` waits for Łukasz's manual review on `dev`.
+
+## 15. Łukasz's acceptance and the tag (16 December 2026)
+
+Łukasz checked the manual review steps on `dev` (the PR's list: chapter J's walk-throughs, the three "?" in the catalog
+and in the details window, Query → Copy and Download .csv, BIKE's «inherited from FLEET», the portfolio's Help line) and
+accepts the slice (16 December 2026). The annotated tag `slice-58` («Slice 58 – Help 5a: chapter J, InfoCatalog (7
+topics, 88 active)», object `d20c959`) is on the slice's merge commit into `dev`,
+`df45e4ee8267f41e7abde96702a995b045750bb8` (PR #170).
