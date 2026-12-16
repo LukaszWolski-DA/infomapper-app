@@ -392,3 +392,69 @@ Step 1 accepted. Quoted word for word:
 So: D-S1 (a), D-S2 (a), D-S3 (a) with the toast «{canvas} opened in its own window. Changes show in every window of this
 browser.», D-S4 1,400 × 900, D-S5, D-S6, D-S7, D-S8 (a), D-S9 (a), D-S10 as drafted in §7. R5 and R6 go to
 `docs/known-limitations.md` at the closing, beside F6 (D-S9) and R3 (D-T10). D-T1 to D-T10 stay proposals for the closing.
+
+## 11. Steps 2 and 3, and the S0-10 fix (16 December 2026)
+
+- **Step 2** (draft PR #175): the tab menu for every role, `src/ui/canvas-window.ts`, the title, the dropped copy of «← Back
+  to InfoCatalog». The first push broke every canvas page (a server page called a function of a client file); fixed. The
+  title by an effect was overwritten by Next.js's metadata; at step 3 Łukasz asked for `generateMetadata`, which needs no
+  effect (D-T3 below). Single-file check 49857326735: S60-01, S60-02, S0-06, S2A-13, 10 of 10 in each of 3 rounds.
+- **Step 3:** the signal and the refresh (D-T4 to D-T6), the working context following (D-S2), S60-03 and S60-04.
+  Single-file check 49862700149 (`e2e/slice-60`, slices 13, 14a, 14b): 72 passed, 1 skipped in each round. The time from the
+  stored write to the other window (CI's dev server, the 300 ms wait included): a move 642 / 977 / 997 ms, a rename 966 /
+  970 / 946 ms, a mapping 813 / 810 / 831 ms, a rename after the typed text was sent 1,682 / 505 / 666 ms, an undo from
+  the other window 850 / 742 / 924 ms. Full run 49864500071: 1,281 passed, 1 failed (S0-10's clean-up), 17 skipped.
+- **fix/s0-10-cleanup-race** (PR #176, merged into `dev` as `5ce1798`): S0-10 waits for its stopped server's processes to
+  exit before removing their folders; full run 49870339094 on it: 1,271 passed, 0 failed, 0 flaky, 17 skipped. `dev` merged
+  into the slice branch.
+
+## 12. Step 4: the closing, and Claude's technical decisions for approval
+
+The help (`f_window`), the portfolio's line, the known limitations, D-105, AD-48 and the notes under D-12, D-26, D-71,
+D-100 and AD-43, CLAUDE.md's slice line and its architecture bullet, `docs/ideas.md`. S60-05; the topic counts 93 → 94 in
+ten specs and S56-01's chapter F order; S54-02's portfolio line.
+
+**D-T1 to D-T10 as built, for Łukasz's approval** (changed from §9 where marked):
+
+- **D-T1** `CanvasMenu` gains `onOpenWindow` (its first item `menu-item-open-window` and a separator); `CanvasTabs`
+  passes it for every tab and renders `menu-canvas` with that item alone (`CanvasWindowMenu`) when `!view.canEdit`; the
+  project home's tiles pass nothing (W3); no menu in the example (`EXAMPLE_WORKSPACE_ID`).
+- **D-T2** `src/ui/canvas-window.ts` (as `example-window.ts`): `canvasWindowName(id)` = `infomapper-canvas-{id}`,
+  `CANVAS_WINDOW_FEATURES` = the example's, `openCanvasWindow(href, canvas, say, open)`: `window.open("", name, features)`,
+  the blocked toast on `null`; it sends the window to `href` when it is new (`about:blank`), cannot be read, or is not on
+  the canvas's path, then `focus()`; the opened toast only for a new window. Unit tests with a stubbed `open`
+  (`tests/canvas-window.test.ts`).
+- **D-T3 (changed)** The title is Next.js's metadata: the canvas route's `generateMetadata` reads the canvas row after the
+  session and the pages' own access (`workspaceAccess`), the words in `src/ui/titles.ts` (`canvasTitle`, `APP_TITLE`, also
+  the root layout's). Proposed was an effect of the page; Łukasz asked for metadata at step 3, and nothing in the code
+  needs the effect (a rename's fresh page and another window's refresh render the metadata again). Three small reads more
+  per canvas page load and refresh.
+- **D-T4** `SaveState.onStored(listener)`, called once per write answered as stored (not refused, cut or thrown; reads
+  never reach it). `src/ui/window-signal.ts`: the channel `infomapper-workspace:{workspaceId}`, the message
+  `{ t: "changed" }`, `signalOf` dropping anything else (AD-43). Its component `WindowSync`
+  (`src/app/_components/window-sync.tsx`) is mounted by `AppShell` on every workspace page and sends there; it follows
+  where the page passes `follow` (the canvas page and both homes), never on the document pages.
+- **D-T5 (amended)** The receiver: `Refresher`, a refresh 300 ms after the last signal, in a transition; one more if a
+  signal arrives during one. Two test hooks, not one: `window.__imWindowRefreshes` and `__imWindowSignals` (a signal heard
+  while its refresh waits). With D-S2 (a) the context's switch calls `announceChange()`, and `WorkingContextProvider` reads
+  its cookie again on every signal (`onWindowSignal`); a label the other window made that this page does not list yet is
+  held as just created until the refresh lists it (else the «deleted elsewhere» rule would switch the context off and clear
+  the cookie for every window).
+- **D-T6 (amended)** The wait of D-S7: the leave guard keeps a separate mark, `typing(key, on)` (and `guard(key, unsaved,
+  "typing")`), set by `useDraft` for the focus with typed text, by the note editor and by the rich-text dialog, cleared with
+  `release`; `isTyping()` is read with `savesOnTheWay()`, a pointer held (`pointerdown` and `pointerup` on the window, in the
+  capture phase; the window's `blur` ends it) and `document.visibilityState`; `onGuardChange`, `pointerup` and
+  `visibilitychange` poke the refresher, which refreshes on the first moment none holds. Proposed was a kind on `hold`; a
+  separate mark leaves every existing `hold` and `guard` call as it was.
+- **D-T7 (amended)** The canvas window drops a copied «← Back to InfoCatalog» on its first page only (`startWindow` in
+  `src/ui/catalog-return.ts`, the mark `im-window-started` holding the window's own name), so a way back made later inside
+  the window stays.
+- **D-T8** The specs S60-01 to S60-05: two pages of one context, the blocked window by a stub, «about a second» as the
+  change shown within 3 s with the time attached, «no reload» by a kept mark, the refresh and signal counters; S60-02's
+  layer case for a reader (D-S1 (a)). Changed earlier specs: S0-06, S2A-13, the ten topic counts, S56-01, S54-02.
+- **D-T9** The help's record `f_window` (guide, `open: { canvas: "overview" }`), `SHARED` `f_window: "k_theme"`, 93 topics
+  (31 guides), 94 navigation buttons; README's list and «Done in» line; the portfolio's line in InfoMapper's Today and
+  `asOf` (16 December 2026: to be changed in the same pull request if the merge falls on another day).
+- **D-T10** The docs: D-105, AD-48, the notes under D-12, D-26, D-71, D-100 and AD-43; known limitations: «Undo while the
+  other window's save is on its way», «Windows opened from another ordinary tab are separate windows», «The refresh's cost
+  online», and the theme entry's slice 60 note; `docs/ideas.md`'s «Left by slice 47» marked done.

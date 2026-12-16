@@ -2100,6 +2100,11 @@ A choice shows at once in the page it was made in. Another tab of the same brows
 neither event, so it keeps its old theme until it is hidden and shown again, loads a page or renders the root layout
 again (a refused write's fresh page reads the cookie). Its menu marks what that page shows.
 
+Slice 60 makes this common: a canvas in its own window (D-105) stays visible on the second screen. A theme chosen in one
+window writes nothing, so it sends no change signal (AD-48): the other window keeps its theme until it is hidden and shown
+again, loads a page, or reads its page again after another window's saved change (that refresh renders the root layout,
+which reads the cookie). Accepted for slice 60 (Łukasz, 16 December 2026).
+
 ### The focus ring can follow the mouse pointer in the menu
 
 The theme's three choices show the keyboard's focus ring (`focus-visible`), and a hovered choice only darkens its text, as
@@ -2410,3 +2415,32 @@ next fresh page.
   (11 px) and React Flow's attribution link (9 px, a library's, kept as its licence asks).
 - **Upright text** in the bus matrix's heads and "Used by" is drawn with `writing-mode: vertical-rl` turned 180°; a
   head's name is cut with an ellipsis after 160 px (its full name in the tooltip).
+
+## Canvas windows (slice 60)
+
+### Undo while the other window's save is on its way
+
+Undo and Redo work on the person's one history in the workspace (D-59, D-65), from any window (D-105). Each window waits
+only for its own saves before an undo (`ui.settled()`, `rowSaves.exclusive`). If the person presses Undo in window B while
+a save made in window A is still on its way (a fraction of a second, longer on Postgres), the server undoes the step
+before it; A's save then lands as a new step. What the person sees: the toast in B names the step it undid
+(«Undone: …»), which is not the change they just made in A; that change stays, and a second Undo takes it back. Nothing is
+lost or overwritten (the server orders the writes). Accepted for slice 60 (Łukasz, 16 December 2026).
+
+### Windows opened from another ordinary tab are separate windows
+
+«Open in a new window» names the window after the canvas (`infomapper-canvas-{id}`) and finds it again by that name
+(D-S9). Browsers find a window's name only among the windows one tab opened: a canvas window opened from the first tab
+and the same canvas's window opened from a second ordinary tab of the browser are two windows. What the person sees: a
+second window of the same canvas instead of the first one coming forward. Both follow each other's changes (the signal
+is per browser and workspace, AD-48). A canvas window that the person sent to another page keeps its name; opening its
+canvas again takes it back to the canvas (asking first if it has unsaved text). Accepted for slice 60 (D-S9).
+
+### The refresh's cost online
+
+Each stored change in one window makes every other window of the workspace read its page again (300 ms after the last
+signal, AD-48): on the canvas page that is the whole page's server read, about 0.2 s of server time on the demo and 0.6 s
+on Performance test on `dev`'s preview (S29-08). Card moves, which never refreshed a page before, now refresh the other
+windows. AC-3's «about a second» held on CI's dev server (0.5 to 1.7 s from the stored write, S60-03 and S60-04); online
+on a large model it may take longer. A reference figure, no bar (slice 60, R3).
+
