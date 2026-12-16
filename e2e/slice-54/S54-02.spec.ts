@@ -32,7 +32,9 @@ test("S54-02: the page lists what each app does today and what comes next, and l
   await expect(column(page, "platform")).toContainText("Help, chapters A to L, with a live example");
   await expect(column(page, "platform")).not.toContainText("Help for people, roles and settings"); // slice 59: the help is complete
   await expect(column(page, "infocube")).toContainText("Bridges for many-to-many dimensions · idea");
-  await expect(column(page, "infomapper")).toContainText("A canvas in its own window · designed");
+  // slice 60 (D-S10): the canvas window is live
+  await expect(column(page, "infomapper").getByTestId("list-portfolio-today")).toContainText("A canvas in its own window, for a second screen");
+  await expect(column(page, "infomapper")).not.toContainText("A canvas in its own window · designed");
 
   const across = page.getByTestId("section-portfolio-across");
   await expect(across.locator("h2")).toHaveText("Next across InfoLabs");
