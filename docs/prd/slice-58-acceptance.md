@@ -536,3 +536,9 @@ heap peak): 1 14.7 min 1,457 MB · 2 8.2 1,636 · 3 4.5 1,200 · 4 5.5 1,339 · 
 1,018 · 9 8.3 1,268 · 10 3.9 933 · 11 5.6 1,648 · 12 6.1 1,301 · 13 4.7 1,341 · 14 3.6 1,292 · 15 3.4 1,196 · 16 4.2 1,588 ·
 17 9.8 1,028 · 18 2.6 719 · 19 5.6 1,649 · 20 5.5 1,403 · 21 2.2 884 · 22 2.4 997 · 23 8.3 1,498 · 24 3.8 1,413 (with
 `e2e/slice-58`). No part above 1,700 MB: no cut. A later commit that touches only Markdown in `docs/` keeps the run valid.
+
+## 14. Łukasz's approval and the merge (16 December 2026)
+
+Łukasz approves D-T1 to D-T8 and the notes under D-100 and AD-46 as written (16 December 2026), and gives the command to
+merge. The portfolio's date stays «16 December 2026» (the merge day). The merge into `dev` is a merge commit; the tag
+`slice-58` waits for Łukasz's manual review on `dev`.
