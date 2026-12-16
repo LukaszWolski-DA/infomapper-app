@@ -12,6 +12,7 @@ import { TextField, useChoice } from "@/app/_panels/fields";
 import { uuidv7 } from "@/domain/ids";
 import { newFigure, type FigureEntry } from "@/domain/document/figure-entry";
 import { cn } from "@/ui/lib/utils";
+import { CHECK_LABEL } from "@/ui/components/check";
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { buttonVariants } from "@/ui/components/button";
 import { Select } from "@/ui/components/select";
@@ -141,7 +142,10 @@ export function FigureEditor(props: {
           // slice 28 (F6): each class a whole word of its own; `p-2${…}` was one token for Tailwind's scanner, never generated
           <div key={f.id} className={`mb-2 rounded-lg border border-im-line p-2 ${f.on ? "" : "opacity-70"}`} data-testid="figure-entry" data-figure={f.id}>
             <div className="flex items-center gap-1.5">
-              <input type="checkbox" data-testid="check-figure-on" checked={f.on} disabled={readOnly} aria-label={FIGURE_TEXTS.inDocument} title={FIGURE_TEXTS.inDocument} onChange={(e) => change(i, { on: e.currentTarget.checked })} />
+              {/* fix/check-box-targets: the box's own 24 px target, its name still its aria-label */}
+              <label className={cn(CHECK_LABEL, "min-w-target flex-none justify-center")}>
+                <input type="checkbox" data-testid="check-figure-on" checked={f.on} disabled={readOnly} aria-label={FIGURE_TEXTS.inDocument} title={FIGURE_TEXTS.inDocument} onChange={(e) => change(i, { on: e.currentTarget.checked })} />
+              </label>
               <b className="min-w-0 flex-1 truncate text-[12.5px]" data-testid="text-figure-name" title={name}>
                 {name}
               </b>
@@ -181,11 +185,11 @@ export function FigureEditor(props: {
                 {f.view === "custom" && (
                   <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[12px]">
                     {lines.map(([k, l]) => (
-                      <label key={k} className="flex items-center gap-1">
+                      <label key={k} className={cn(CHECK_LABEL, "gap-1")}>
                         <input type="checkbox" data-testid={`check-figure-line-${k}`} checked={f.lines[k]} disabled={readOnly} onChange={(e) => change(i, { lines: { ...f.lines, [k]: e.currentTarget.checked } })} /> {l}
                       </label>
                     ))}
-                    <label className="flex items-center gap-1">
+                    <label className={cn(CHECK_LABEL, "gap-1")}>
                       <input type="checkbox" data-testid="check-figure-status" checked={f.status} disabled={readOnly} onChange={(e) => change(i, { status: e.currentTarget.checked })} /> {FIGURE_TEXTS.status}
                     </label>
                   </div>

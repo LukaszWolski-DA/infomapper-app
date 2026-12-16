@@ -199,3 +199,18 @@ describe("text cut with an ellipsis ends inside its clip", () => {
     expect(shownText(rect, [])).toBeNull();
   });
 });
+
+describe("a check box with its label (fix/check-box-targets)", () => {
+  it("judges a check box by the label that wraps or names it: a 24 px row is enough; the bare box or a short row is not", () => {
+    const inRow = control({ x: 10, y: 5, w: 13, h: 13 }, { kind: "check", tag: "input[checkbox]", target: { x: 8, y: 0, w: 180, h: 24 } });
+    const bare = control({ x: 10, y: 100, w: 13, h: 13 }, { kind: "check", tag: "input[checkbox]" });
+    const shortRow = control({ x: 10, y: 200, w: 13, h: 13 }, { kind: "check", tag: "input[checkbox]", target: { x: 8, y: 197, w: 180, h: 20 } });
+    expect(smallTargets([inRow, bare, shortRow]).map((s) => s.control.id)).toEqual([bare.id, shortRow.id]);
+  });
+  it("measures the spacing from the label's centre: a target just under a short row's label is too close", () => {
+    // the label's centre is (68, 9); the button's top edge 9 px below it, under WCAG's 12 px
+    const shortRow = control({ x: 10, y: 0, w: 13, h: 13 }, { kind: "check", tag: "input[checkbox]", target: { x: 8, y: 0, w: 120, h: 18 } });
+    const button = control({ x: 60, y: 18, w: 24, h: 24 });
+    expect(smallTargets([shortRow, button])).toEqual([{ control: shortRow, spaced: false }]);
+  });
+});

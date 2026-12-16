@@ -9,6 +9,8 @@
 
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useChecks, useModules } from "@/app/_components/modules";
+import { cn } from "@/ui/lib/utils";
+import { CHECK_LABEL } from "@/ui/components/check";
 import { checksJump, checksJumpHandled } from "@/canvas/checks";
 import { useValue } from "@/canvas/value-store";
 import { CHECK_TEXTS, lineOf, type CheckRef, type IndexedItem } from "@/domain/model/checks";
@@ -111,7 +113,7 @@ export function OverviewPanel({ entityIds, tableCount, canvasName, canvasCount }
                 All {notes.length} notes are resolved.
               </p>
             )}
-            <label className="mt-2 flex items-center gap-2 text-xs text-im-ink-2">
+            <label className={cn(CHECK_LABEL, "mt-2 text-xs text-im-ink-2")}>
               <input
                 type="checkbox"
                 checked={!ui.hideResolved}

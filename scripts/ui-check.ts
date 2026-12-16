@@ -246,6 +246,8 @@ const IMPORT_CHECK_FILE = [
   "crmprod,dbo,customers,table,,184120,,loyalty_tier,4,varchar(10),,,,yes,no,,,,,,",
   "crmprod,dbo,segments_export,file,csv,1200,Nightly segment export,segment_code,1,varchar(10),,,,no,no,,,,,,",
 ].join("\n");
+/** fix/check-box-targets: the same file with a new table whose one primary key is unclassified: the review suggests it. */
+const IMPORT_SUGGESTION_FILE = `${IMPORT_CHECK_FILE}\ncrmprod,dbo,orders,table,,10,Orders,order_id,1,int,,,,no,yes,,,,,,`;
 
 /** fix/12px-rest: in the check's own file, Łukasz an admin of "Sales analytics" and an own stereotype in Retail Co. */
 function twelvePxScreens(db: DevDb): void {
@@ -741,6 +743,15 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         ["ddl", async (page: Page) => {
           await page.getByTestId("radio-channel-ddl").check({ force: true });
           await page.getByTestId("input-ddl-database").waitFor();
+        }],
+        // fix/check-box-targets: the scope step's table and column check boxes
+        ["scope", async (page: Page) => {
+          await page.getByText("An existing system", { exact: true }).click();
+          await page.getByTestId("system-choice").filter({ hasText: "CRM" }).getByTestId("radio-system").check({ force: true });
+          await page.getByTestId("input-import-file").setInputFiles({ name: "crm-check.csv", mimeType: "text/plain", buffer: Buffer.from(IMPORT_CHECK_FILE, "utf8") });
+          await page.getByTestId("import-loaded").waitFor();
+          await page.getByTestId("button-wizard-next").click();
+          await page.locator('[data-testid="wizard-step-2"][aria-current="step"]').waitFor();
         }],
         ["review", async (page: Page) => {
           await page.getByText("An existing system", { exact: true }).click();
@@ -1345,6 +1356,39 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
       },
     },
+    // fix/check-box-targets: the native check boxes below the fold or deeper in a panel, each scrolled into view: Settings'
+    // Methodology and Process (as an Owner, active), the canvas overview's «Show resolved notes on the canvas», the import
+    // review's suggested classifications and a Figure section's figure editor (the example's, read-only)
+    { id: "checks-settings-lower", path: `${w}?tab=settings`, ready: '[data-testid="page-workspace-home"]', then: scrollTo('[data-testid="box-process"]', "end") },
+    { id: "checks-overview-notes", path: canvas, ready: NODE, minWidth: 1001, then: scrollTo('[data-testid="checkbox-show-resolved"]', "end") },
+    {
+      id: "checks-import-suggestions",
+      path: canvas,
+      ready: NODE,
+      minWidth: 1001,
+      then: async (page: Page) => {
+        await page.locator('[data-testid="panel-left"] [data-testid="tab-sources"]').click();
+        await page.getByTestId("button-import-sources").click();
+        await page.getByTestId("dialog-import").waitFor();
+        await page.getByText("An existing system", { exact: true }).click();
+        await page.getByTestId("system-choice").filter({ hasText: "CRM" }).getByTestId("radio-system").check({ force: true });
+        await page.getByTestId("input-import-file").setInputFiles({ name: "crm-check.csv", mimeType: "text/plain", buffer: Buffer.from(IMPORT_SUGGESTION_FILE, "utf8") });
+        await page.getByTestId("import-loaded").waitFor();
+        await page.getByTestId("button-wizard-next").click();
+        await page.getByTestId("button-wizard-next").click();
+        await page.locator('[data-testid="wizard-step-3"][aria-current="step"]').waitFor();
+        await scrollTo('[data-testid="review-suggestions"]', "end")(page);
+      },
+    },
+    {
+      id: "checks-figures",
+      path: EXAMPLE_PLACES.h_figures!.href,
+      ready: '[data-testid="page-document-editor"]',
+      then: async (page: Page) => {
+        await page.getByTestId("text-pages").filter({ hasText: /^\d+ pages?$/ }).waitFor({ timeout: 60_000 });
+        await scrollTo('[data-testid="figure-entry"]', "start")(page);
+      },
+    },
     // slice 60 (D-105): a canvas tab's menu as an editor, «Open in a new window» first; the toast after the window
     // opened (the window itself closed again); the canvas page as its window shows it (`--widths 1400`)
     { id: "tabmenu-editor", path: canvas, ready: NODE, then: openTabMenu },
@@ -1542,6 +1586,15 @@ const COLLECT = String.raw`(() => {
       text: (e.getAttribute("aria-label") || (kind === "check" ? (e.closest("label")?.innerText || (e.id && document.querySelector("label[for=\"" + e.id + "\"]")?.innerText) || "") : "") || e.innerText || (kind === "field" || kind === "select" ? "" : e.value) || e.getAttribute("title") || "").slice(0, 80),
       rect: { x: r.left, y: r.top, w: r.width, h: r.height }, visible: clipOf(e, r), inside, inline: inlineLink(e), exempt: ex ? ex[1] : null,
       floating: (() => { for (let n = e; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).position === "fixed") return true; return false; })(),
+      // fix/check-box-targets: a check box or a radio with the label that wraps or names it is one target
+      target: (() => {
+        if (kind !== "check") return null;
+        const lab = e.closest("label") || (e.id ? document.querySelector("label[for=\"" + CSS.escape(e.id) + "\"]") : null);
+        if (!lab || !shown(lab)) return null;
+        const b = lab.getBoundingClientRect();
+        const x = Math.min(b.left, r.left), y = Math.min(b.top, r.top);
+        return { x, y, w: Math.max(b.right, r.right) - x, h: Math.max(b.bottom, r.bottom) - y };
+      })(),
       spill: s.overflowX === "visible" && e.tagName !== "INPUT" && e.tagName !== "SELECT" && e.tagName !== "TEXTAREA" ? Math.max(0, e.scrollWidth - e.clientWidth) : 0,
       // the text as shown, in Node by shownText: a name cut with an ellipsis ends inside its clip's padding (slice 37's
       // step 4 cut it at the control's edge; fix/ui-check-cover at the clip's content box); text out of its box is "spill"

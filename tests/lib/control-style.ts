@@ -182,3 +182,50 @@ export function offencesIn(file: string, text?: string): Offence[] {
   visit(src.sf);
   return out;
 }
+
+/**
+ * fix/check-box-targets (D-89, WCAG 2.5.8): a native check box outside `src/ui` sits in a `<label>` whose class holds
+ * `CHECK_LABEL` (src/ui/components/check.tsx) or `min-h-target`, so the box with its label is one target of at least
+ * 24 px; or it is drawn by `Check`, which is no `<input>` here. A bare box is 13 px. A row as tall as a control
+ * (`min-h-control-sm`, `-md`, `-bar`: 28, 32, 30 px; the canvas's Names switch) is taller still and passes too.
+ */
+export function checkBoxOffencesIn(file: string, text?: string): Offence[] {
+  const src = sourceOf(file, text);
+  if (!src) return [];
+  const out: Offence[] = [];
+  const holdsTarget = (cls: ts.Expression | undefined): boolean => {
+    if (!cls) return false;
+    let named = false;
+    const find = (x: ts.Node): void => {
+      if (ts.isIdentifier(x) && x.text === "CHECK_LABEL") {
+        const imported = src.imports.get(x.text);
+        const target = imported ? resolve(src.file, imported.from) : null;
+        if (target && isUi(target)) named = true;
+      }
+      ts.forEachChild(x, find);
+    };
+    find(cls);
+    return named || [...tokensOf(src, cls)].some((t) => /^min-h-(?:target|control-(?:sm|md|bar))$/.test(strip(t)));
+  };
+  const visit = (n: ts.Node) => {
+    if ((ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) && n.tagName.getText(src.sf) === "input") {
+      const type = n.attributes.properties.find((p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText(src.sf) === "type");
+      if (type?.initializer && ts.isStringLiteral(type.initializer) && type.initializer.text === "checkbox") {
+        let label: ts.JsxElement | null = null;
+        for (let p: ts.Node | undefined = n.parent; p && !label; p = p.parent) if (ts.isJsxElement(p) && p.openingElement.tagName.getText(src.sf) === "label") label = p;
+        let cls: ts.Expression | undefined;
+        for (const p of label?.openingElement.attributes.properties ?? []) {
+          if (!ts.isJsxAttribute(p) || !p.initializer || p.name.getText(src.sf) !== "className") continue;
+          cls = ts.isStringLiteral(p.initializer) ? p.initializer : ts.isJsxExpression(p.initializer) ? p.initializer.expression : undefined;
+        }
+        if (!holdsTarget(cls)) {
+          const line = src.sf.getLineAndCharacterOfPosition(n.getStart(src.sf)).line + 1;
+          out.push({ file, line, tag: "input", why: label ? "a check box in a label row under 24 px (CHECK_LABEL or min-h-target)" : "a check box without its label row (use Check, or a <label> with CHECK_LABEL)" });
+        }
+      }
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(src.sf);
+  return out;
+}

@@ -5,20 +5,29 @@
 // schemas or only among the columns of the tables in the file (P4). A table that cannot be matched (names that differ
 // only in case, step 3 answer 1) cannot be selected, and says why.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { ImportPlan } from "@/domain/import/plan";
 import { tableKey, type StandardTable } from "@/domain/import/standard";
 import type { WorkspaceModel } from "@/domain/types";
 import { buttonVariants } from "@/ui/components/button";
+import { CHECK_LABEL } from "@/ui/components/check";
 import { plural, type WizardState } from "./wizard-model";
 
-/** A checkbox that can be half on (`indeterminate` is a property, set after the commit, never read). */
-function Check({ checked, mixed, disabled, onChange, testId, dataKey }: { checked: boolean; mixed?: boolean; disabled?: boolean; onChange: (on: boolean) => void; testId: string; dataKey: string }) {
+/**
+ * A checkbox that can be half on (`indeterminate` is a property, set after the commit, never read), in its 24 px label row
+ * (fix/check-box-targets, `CHECK_LABEL`) with the row's content as `children`.
+ */
+function Check({ checked, mixed, disabled, onChange, testId, dataKey, title, children }: { title?: string; children: ReactNode; checked: boolean; mixed?: boolean; disabled?: boolean; onChange: (on: boolean) => void; testId: string; dataKey: string }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = !!mixed;
   }, [mixed]);
-  return <input ref={ref} type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} data-testid={testId} data-key={dataKey} />;
+  return (
+    <label className={CHECK_LABEL} title={title}>
+      <input ref={ref} type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} data-testid={testId} data-key={dataKey} />
+      {children}
+    </label>
+  );
 }
 
 export function ScopeStep({
@@ -70,26 +79,24 @@ export function ScopeStep({
           const fresh = tables.filter((t) => !known.has(t.key)).length;
           return (
             <li key={k} className="border-b border-im-line px-3 py-2 last:border-b-0" data-testid="scope-group" data-key={k}>
-              <label className="flex items-center gap-2">
-                <Check checked={all} mixed={!all && some} disabled={!selectable.length} onChange={(on) => toggle(tables.map((t) => t.key), on)} testId="checkbox-scope-group" dataKey={k} />
+              <Check checked={all} mixed={!all && some} disabled={!selectable.length} onChange={(on) => toggle(tables.map((t) => t.key), on)} testId="checkbox-scope-group" dataKey={k}>
                 <b className="font-mono">{k}</b>
                 <span className="text-im-ink-3">
                   {plural(tables.length, "table")}
                   {existing ? (fresh === tables.length ? `, all new to ${systemName}` : fresh ? `, ${fresh} new` : "") : ""}
                 </span>
-              </label>
+              </Check>
               <ul className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-3 gap-y-0.5 pl-[26px]">
                 {tables.map((t) => {
                   const reason = leftOut.get(t.key);
                   return (
                     <li key={t.key} className={reason ? "col-span-full" : undefined}>
-                      <label className="flex items-center gap-2" title={reason}>
-                        <Check checked={!reason && s.scope.has(t.key)} disabled={!!reason} onChange={(on) => toggle([t.key], on)} testId="checkbox-scope-table" dataKey={t.key} />
+                      <Check checked={!reason && s.scope.has(t.key)} disabled={!!reason} onChange={(on) => toggle([t.key], on)} testId="checkbox-scope-table" dataKey={t.key} title={reason}>
                         <span className={`min-w-0 truncate font-mono ${reason ? "text-im-ink-3" : ""}`} title={t.name}>
                           {t.name}
                         </span>
                         <span className="text-im-ink-3">{t.columns.length}</span>
-                      </label>
+                      </Check>
                       {reason && (
                         <p className="ml-6 text-xs text-im-warn" data-testid="scope-left-out">
                           {reason}

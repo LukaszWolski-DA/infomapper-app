@@ -15,6 +15,7 @@ import { useState } from "react";
 import { filterChipVariants } from "@/ui/components/chip";
 import { Select } from "@/ui/components/select";
 import { cn } from "@/ui/lib/utils";
+import { CHECK_LABEL } from "@/ui/components/check";
 import { formatColumnType } from "@/domain/model/type-check";
 import type { ClassificationHint, ImportPlan, PlanColumn, PlanTable } from "@/domain/import/plan";
 import { isDataVault } from "@/domain/model/classifications";
@@ -463,7 +464,7 @@ export function ReviewStep({
           <p className="mb-2 text-xs text-im-ink-3">Suggestions only. Untick what does not fit; you can change classifications on the column later.</p>
           <div className="flex flex-col gap-1" data-testid="review-suggestions">
             {hints.map((h) => (
-              <label key={h.id} className="flex flex-wrap items-center gap-2" data-testid="review-suggestion" data-hint={h.id}>
+              <label key={h.id} className={cn(CHECK_LABEL, "flex-wrap")} data-testid="review-suggestion" data-hint={h.id}>
                 <input type="checkbox" checked={h.on} onChange={(e) => tick(h, e.currentTarget.checked)} data-testid="checkbox-suggestion" />
                 <span className="font-mono text-xs">{h.label}</span>
                 <ClassChip c={classificationById.get(h.classificationId)} dataVault={data.dataVault} />
