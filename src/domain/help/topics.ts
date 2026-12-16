@@ -3774,7 +3774,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     walk: [
       { do: "Open the example on this topic.", see: "The example's `Settings` tab, read-only for you." },
       { do: "Read them.", see: "English; InfoCube, InfoDocumenter and «Shown in InfoCatalog …» on; Data Vault 2.0 mode on; Four-eyes approval on." },
-      { do: "Click the ? next to Documentation language.", see: "Its sentence and `See example →`." },
+      { do: "Click the ? next to Documentation language.", see: "Two topics, Settings and The document's language, each with its sentence and `See example →`." },
     ],
     notes: [
       { title: "Turning a module off.", text: "InfoDocumenter keeps its documents for when it is on again; InfoCube can be turned off only while the workspace has no facts or dimensions." },
