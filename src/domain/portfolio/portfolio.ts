@@ -124,7 +124,8 @@ export const PORTFOLIO: Portfolio = {
     label: "InfoLabs platform · under every app",
     chips: [
       "Organizations and workspaces",
-      "Five roles, guests from other organizations",
+      // slice 59 (F1): guests from other organizations are not built (AD-01: later); they are in the platform's Next
+      "Five roles per workspace",
       "Four-eyes approval",
       "Baselines and Compare",
       "Change log and undo",
@@ -148,17 +149,18 @@ export const PORTFOLIO: Portfolio = {
       help: "a_orgs",
       today: [
         "Organizations, workspaces and projects",
-        "Five roles per workspace; guests from other organizations",
+        "Five roles per workspace",
         "Sign-in per person, invitations and password resets",
         "A licence per app",
         "Change log and undo for each person",
         "Baselines and Compare with now",
-        "Help, chapters A to J, with a live example",
+        "Help, chapters A to L, with a live example",
         "Light and dark theme",
         "The start page's portfolio",
       ],
       next: [
-        { status: "designed", text: "Help for people, roles and settings and Data Vault (chapters K and L)" },
+        // slice 59 (F1, AD-01): an invitation makes a member today; guests from another organization come later
+        { status: "idea", text: "Guests from other organizations" },
         { status: "idea", text: "Sign-in with the client's SSO" },
         { status: "idea", text: "Production release for other organizations" },
       ],

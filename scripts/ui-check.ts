@@ -450,6 +450,20 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.locator(`[data-testid="help-page"][data-topic="${topic}"]`).waitFor();
       },
     })),
+    // slice 59: chapter K's four topics and chapter L's module, guides and a module without a figure; the navigation's end
+    // with nothing greyed (Help complete)
+    ...([["K", "k_roles"], ["K", "k_archive"], ["K", "k_settings"], ["K", "k_theme"], ["L", "m_dv2"]] as const).map(([chapter, topic]) => ({
+      id: `help-${chapter.toLowerCase()}-${topic.replace(/^[a-z]_/, "")}`,
+      path: canvas,
+      ready: NODE,
+      minWidth: 762,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help"]');
+        await page.locator(`[data-testid="help-chapter"][data-chapter="${chapter}"] [data-testid="help-topic"][data-topic="${topic}"]`).click();
+        await page.locator(`[data-testid="help-page"][data-topic="${topic}"]`).waitFor();
+        await page.locator(`[data-testid="help-chapter"][data-chapter="L"]`).scrollIntoViewIfNeeded();
+      },
+    })),
     // slice 52: chapter D's five topics, each a term with its figure drawn
     ...["d_combined", "d_statuses", "d_typecheck", "d_sentback", "d_notes"].map((topic) => ({
       id: `help-${topic.replace("_", "-")}`,
@@ -510,6 +524,19 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     { id: "example-fleet", path: EXAMPLE_PLACES.b_changes!.href, ready: '[data-testid="panel-source-system"]' },
     { id: "example-column", path: EXAMPLE_PLACES.b_class!.href, ready: '[data-testid="panel-source-column"]' },
     { id: "example-catalog", path: EXAMPLE_PLACES.m_infocatalog!.href, ready: '[data-testid="drawer-catalog"]' },
+    // slice 59: chapter K's places as the example's reader: the People tab (the "?" in the table's header) and the
+    // Settings tab (the "?" of Documentation language), each with its pop-over too
+    { id: "example-k-people", path: EXAMPLE_PLACES.k_roles!.href, ready: '[data-testid="table-people"]' },
+    { id: "example-k-settings", path: EXAMPLE_PLACES.k_settings!.href, ready: '[data-testid="form-workspace-settings"]' },
+    ...([["k_roles", "personRole", "people"], ["k_settings", "workspaceLanguage", "settings"]] as const).map(([topic, term, name]) => ({
+      id: `example-k-${name}-help-term`,
+      path: EXAMPLE_PLACES[topic]!.href,
+      ready: '[data-testid="page-workspace-home"]',
+      then: async (page: Page) => {
+        await hydratedClick(page, `[data-testid="button-help-term"][data-term="${term}"]`);
+        await page.getByTestId("popover-help-term").waitFor();
+      },
+    })),
     // slice 58: chapter J's places in the example's catalog (the drawer's three "?"), the search, the lineage table, a "?"
     // pop-over and the help page over the catalog, and the details window with its "?"
     ...(["j_lineage", "j_people", "j_completeness", "j_concept"] as const).map((topic) => ({

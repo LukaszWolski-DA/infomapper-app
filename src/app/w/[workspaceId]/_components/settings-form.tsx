@@ -28,6 +28,7 @@ import { cn } from "@/ui/lib/utils";
 import { inputVariants, textareaVariants } from "@/ui/components/input";
 import { Segmented } from "@/ui/components/segmented";
 import { HelpTerm } from "@/ui/help-term";
+import type { HelpTermKey } from "@/domain/help/terms";
 
 
 export interface SettingsValues {
@@ -154,7 +155,7 @@ export function SettingsForm({
           />
           <DraftLine mark={descriptionMark} onUse={descriptionTake} onKeep={descriptionKeep} />
         </Field>
-        <GroupField label="Documentation language">
+        <GroupField label="Documentation language" help="workspaceLanguage">
           {(labelledBy) => (
             <Segmented
               testId="seg-workspace-language"
@@ -290,13 +291,17 @@ const BOX = "rounded-lg bg-im-surface px-4 py-3.5 shadow-[0_0_0_1px_var(--im-lin
 const BOX_TITLE = "m-0 mb-1 text-[13px] font-semibold text-im-ink";
 
 /** A field whose control is a group (segments, slice 49): its label names the group, and a click on it chooses nothing. */
-function GroupField({ label, children }: { label: string; children: (labelledBy: string) => React.ReactNode }) {
+function GroupField({ label, help, children }: { label: string; help?: HelpTermKey; children: (labelledBy: string) => React.ReactNode }) {
   const id = useId();
   return (
     <div className="mt-3">
-      <span id={id} className="mb-1 block text-small text-im-ink-3">
-        {label}
-      </span>
+      {/* slice 59 (D-K5, D-T3): the "?" after the label, outside the span that names the group */}
+      <div className="mb-1 flex items-center gap-0.5">
+        <span id={id} className="block text-small text-im-ink-3">
+          {label}
+        </span>
+        {help && <HelpTerm term={help} label={label} />}
+      </div>
       {children(id)}
     </div>
   );

@@ -143,7 +143,8 @@ test("S48-01: the registry's labels as the panels draw them", async () => {
   // a sanity check of the spec's places against the registry: every key is shown at some place
   // slice 57 (D-T5): InfoDocumenter's editor's three are shown by S57-03, in the editor, not in the canvas's details panel
   // slice 58 (D-T3): InfoCatalog's drawer's three are shown by S58-03, in the catalog
-  const EDITOR_TERMS: readonly HelpTermKey[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness"];
+  // slice 59 (D-T3): the People table's and Settings' two are shown by S59-03, on the workspace home
+  const EDITOR_TERMS: readonly HelpTermKey[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness", "personRole", "workspaceLanguage"];
   const keys = new Set([...PLACES.flatMap(([, t]) => t), ...EDITOR_TERMS]);
   expect([...keys].sort()).toEqual((Object.keys(HELP_TERMS) as HelpTermKey[]).sort());
 });

@@ -29,8 +29,8 @@ test("S54-02: the page lists what each app does today and what comes next, and l
     await expect(col.getByTestId("list-portfolio-next").locator("li")).toHaveText(c.next.map((n) => `${n.text}${nextSuffix(n.status)}`));
   }
   // spot checks of the PRD's table
-  await expect(column(page, "platform")).toContainText("Help, chapters A to J, with a live example");
-  await expect(column(page, "platform")).toContainText("Help for people, roles and settings and Data Vault (chapters K and L) · designed");
+  await expect(column(page, "platform")).toContainText("Help, chapters A to L, with a live example");
+  await expect(column(page, "platform")).not.toContainText("Help for people, roles and settings"); // slice 59: the help is complete
   await expect(column(page, "infocube")).toContainText("Bridges for many-to-many dimensions · idea");
   await expect(column(page, "infomapper")).toContainText("A canvas in its own window · designed");
 

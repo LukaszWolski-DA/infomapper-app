@@ -15,10 +15,8 @@ test("S55-01: chapters E and I in their order, each with its kind's sections, th
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
   // slice 57: chapter H active (82 buttons for 81 topics); the first greyed is chapter J's
-  await expect(page.getByTestId("help-topic")).toHaveCount(89);
-  await expect(page.getByTestId("help-soon")).toHaveCount(8);
-  await expect(page.getByTestId("help-soon").first()).toContainText("Roles");
-  await expect(page.getByTestId("help-soon").first()).toContainText("Help 5b");
+  await expect(page.getByTestId("help-topic")).toHaveCount(93);
+  await expect(page.getByTestId("help-soon")).toHaveCount(0); // slice 59: nothing is still to come
 
   const titles = (c: string) => HELP_TOPICS.filter((t) => t.chapter === c).map((t) => t.title);
   expect(titles("E")).toEqual(["Kinds of requirements", "Breaking a need down", "Linking to elements", "Coverage and its reasons", "Requirement cards and traces", "Focus on a requirement"]);

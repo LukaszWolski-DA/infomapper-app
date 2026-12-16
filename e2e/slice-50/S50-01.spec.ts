@@ -13,8 +13,8 @@ test("S50-01: chapter B's eight topics, each with its kind's sections, the app's
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
   // slice 51: chapter C is active; slice 52: chapter D too
-  await expect(page.getByTestId("help-topic")).toHaveCount(89); // slice 55: + chapters E and I; slice 57: + chapter H, its seventh listed in I too
-  await expect(page.getByTestId("help-soon")).toHaveCount(8);
+  await expect(page.getByTestId("help-topic")).toHaveCount(93); // slice 55: + chapters E and I; slice 57: + chapter H, its seventh listed in I too
+  await expect(page.getByTestId("help-soon")).toHaveCount(0); // slice 59: nothing is still to come
   await expect(page.getByTestId("help-soon").filter({ hasText: "Concepts and colours" })).toHaveCount(0);
   await expect(page.getByTestId("help-soon").filter({ hasText: "Statuses" })).toHaveCount(0);
   await expect(page.getByTestId("help-soon").filter({ hasText: "Importing sources" })).toHaveCount(0);

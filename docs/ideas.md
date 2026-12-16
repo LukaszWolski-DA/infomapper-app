@@ -1684,3 +1684,5 @@ the DWH or the reporting tool).
 - Focus on a requirement follows lineage into InfoCube facts (a requirement on Rental lights Fact Rental); found in slice 55, D-S1.
 - A working label's description (e.g. the ticket's title beside GDPR-3); found in slice 56, D-S4.
 - New document picks at most 50 canvases and says which it left out, and a stored section over the limit builds its first 50 with a note instead of failing the document; found in slice 57, F13.
+- A Data Vault reading of the logical model: hubs from entities with business keys, links from relationships, satellites by source and change rate; found in slice 59, D-K2 (Łukasz's methodology: decision rounds first).
+- «Organization access» does nothing online (development sign-in only): hide the box online and refuse its action; found in slice 59, F2.

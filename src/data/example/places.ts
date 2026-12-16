@@ -91,6 +91,9 @@ const HOME_TABS = {
   baselines: { query: "?tab=baselines", words: "on its Baselines tab" },
   // slice 51 (C11): the workspace's conventions (D-78)
   conventions: { query: "?tab=conventions", words: "on its Metadata conventions tab" },
+  // slice 59 (D-S5, D-T2): chapter K's People and Settings
+  people: { query: "?tab=people", words: "on its People tab" },
+  settings: { query: "?tab=settings", words: "on its Settings tab" },
 } as const;
 
 /**

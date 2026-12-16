@@ -339,7 +339,13 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
                 <thead>
                   <tr>
                     <Th>Person</Th>
-                    <Th>Role</Th>
+                    {/* slice 59 (D-K5, D-T3): the "?" after the header's text */}
+                    <Th>
+                      <span className="inline-flex items-center gap-0.5">
+                        Role
+                        <HelpTerm term="personRole" label="Role" />
+                      </span>
+                    </Th>
                     {managesPeople && <Th>{null}</Th>}
                   </tr>
                 </thead>

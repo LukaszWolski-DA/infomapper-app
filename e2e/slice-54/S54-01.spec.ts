@@ -49,7 +49,7 @@ test("S54-01: with the licence the start page shows the flow, the platform band 
   await expect(band).toContainText("InfoLabs platform · under every app");
   await expect(page.getByTestId("chip-portfolio-platform")).toHaveText([
     "Organizations and workspaces",
-    "Five roles, guests from other organizations",
+    "Five roles per workspace", // slice 59: guests from other organizations are under the platform's Next
     "Four-eyes approval",
     "Baselines and Compare",
     "Change log and undo",
