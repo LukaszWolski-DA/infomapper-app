@@ -399,3 +399,10 @@ platform chip «Five roles, guests from other organizations» became «Five role
 - **D-T6** The role texts' one source and test (fix/role-texts-owner-modeler): the People table's rows `ROLE_TABLE` and `ROLE_TABLE_HEAD` beside `ROLE_CAN` in `src/app/_lib/roles.ts`; `src/app/_lib/roles.test.ts` checks the table, `ROLE_DESCRIPTION` and `ROLE_CAN` against `ROLE_PERMISSIONS` and that none promises a workspace's delete or transfer.
 - **D-T7** The portfolio's Next item `{ status: "idea", text: "Guests from other organizations" }`, first in the platform's Next; the platform's Today and its chip «Five roles per workspace».
 - **D-T8** Runs: the fix's full run before step 3; step 3's touched specs and `e2e/slice-59` by the single-file check; the full run at the closing; `ui:check`'s chapter K and L screens (`help-k-*`, `help-l-dv2`, `example-k-*`).
+
+**The full run on `cd0db2b`** (contains `dev`'s head `b7e3df4`) [49807530957](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/49807530957):
+24 parts, all green; **1,271 passed, 0 failed, 17 skipped, 0 flaky**; 19 min 6 s wall-clock. Parts (time, the server's
+heap peak): 1 14.8 min 1,423 MB · 2 12.1 1,310 · 3 4.8 1,302 · 4 5.5 1,528 · 5 3.2 1,077 · 6 5.3 1,369 · 7 4.8 1,614 · 8 3.3
+1,064 · 9 8.6 1,280 · 10 2.6 1,147 · 11 5.5 1,663 · 12 4.4 1,366 · 13 4.8 1,370 · 14 4.7 1,014 · 15 5.1 1,233 · 16 6.4 1,328 ·
+17 6.5 1,148 · 18 2.4 954 · 19 5.9 1,605 · 20 5.7 1,411 · 21 2.7 935 · 22 3.0 958 · 23 11.6 1,291 · 24 3.9 1,511 (with
+`e2e/slice-59`). No part above 1,700 MB: no cut. A later commit that touches only Markdown in `docs/` keeps the run valid.
