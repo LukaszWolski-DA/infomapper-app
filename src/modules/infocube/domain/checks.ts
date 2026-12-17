@@ -186,6 +186,8 @@ export function cubeChecks(rows: CubeCheckRows, { model, lookup, scope }: CheckI
     topic: CUBE_CHECK_TEXTS.topic,
     allWell: CUBE_CHECK_TEXTS.allWell,
     groups: [group("feeds", feeds, true), group("unkval", unkval, true), group("facts", facts), group("nounk", nounk), group("under", under)],
+    // slice 63 (D-T3): a fact's and a dimension's naming kind, for InfoMapper's naming group
+    namingKindOf: (entityId) => cubeNamingKind(cube.roleOf(entityId)),
   };
 
   function hintTarget(h: Hint, factId: Uuid): CheckRef {
@@ -210,3 +212,7 @@ export function cubeChecks(rows: CubeCheckRows, { model, lookup, scope }: CheckI
     return [];
   }
 }
+
+/** A dimensional entity's naming rule kind by its role (slice 63, D-T3): InfoCube's two stored kinds. */
+export const cubeNamingKind = (role: CubeEntity["role"] | undefined): "fact" | "dimension" | null =>
+  role === "fact" ? "fact" : role === "dimension" ? "dimension" : null;

@@ -37,6 +37,7 @@ import {
   type WorkspaceMember,
   type WorkspaceRole,
 } from "../types";
+import type { NamingRule, NamingRuleKind, NamingStyle } from "../types";
 
 export const T0 = "2026-10-01T08:00:00.000Z";
 export const NOW = "2026-10-02T12:00:00.000Z";
@@ -553,5 +554,20 @@ export const ownStereotype = (id: string, name: string, code: string, over: Part
   name_key: normClassification(name),
   definition: null,
   origin: "own",
+  ...over,
+});
+
+// ---- Naming rules (slice 63) ----
+
+let nextRuleId = 0;
+/** A live naming rule of the fixture workspace; ids count up from `…-e6…`. */
+export const namingRule = (kind: NamingRuleKind, style: NamingStyle, over: Partial<NamingRule> = {}): NamingRule => ({
+  id: `01900000-0000-7000-8000-e6${String(++nextRuleId).padStart(10, "0")}`,
+  ...ws,
+  kind,
+  style,
+  max_length: null,
+  pk_suffix: null,
+  bk_suffixes: null,
   ...over,
 });
