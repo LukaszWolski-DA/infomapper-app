@@ -36,12 +36,16 @@ import type { Classification, ClassificationScope, Stereotype } from "@/domain/t
 import { Dialog, DialogContent, DialogTitle } from "@/ui/components/dialog";
 import { ConceptColours, type ConceptColorRow } from "./settings-form";
 import { StereotypesBox } from "./stereotypes-box";
+import { NamingRulesBox } from "./naming-rules-box";
+import type { NamingRule, NamingRuleKind } from "@/domain/types";
 
 export const CONVENTIONS_INTRO =
   "The workspace's conventions, in one place. The import matches classifications by their name or code; table and column panels set them; entity panels offer the stereotypes; documents and exports print their definitions.";
 export const CLASSIFICATIONS_HINT =
   "One list for the workspace's source tables and columns. Every name can be changed; built-in ones keep a code the app's rules read (BK, PII, LK…), so a renamed one keeps working and a removed one is absent until it is restored. An own classification may get a code when it is added, for import files that should not depend on its name; the code cannot change later. A new workspace starts with the built-in names and definitions in its documentation language; changing the language later renames nothing.";
-export const NAMING_HINT = "Your rules for names of entities, attributes, keys and codes, as plain text. Documents print them in their conventions section; nothing checks names against them yet.";
+// slice 63 (prototype 20): the text is for people, documents and the AI instructions; the rules below are checked
+export const NAMING_HINT =
+  "Your conventions for names, as plain text for people and for the AI instructions: what the rules below cannot say (singular names, abbreviations, units). Documents print them in their conventions section.";
 export const NAMING_PLACEHOLDER = "- Entities: singular, Title Case (Sales Order)\n- Attributes: snake_case (order_date)\n- Keys: …_id; surrogate keys: …_key";
 export const CONVENTIONS_LATER = "Later, in their own slices: the map from physical to logical types, an organization's default conventions.";
 export const NO_CODE_TITLE = "No code: an import file names it by its name";
@@ -60,6 +64,10 @@ export interface ConventionsProps {
   /** Slice 24: every stereotype of the workspace, removed ones included, and the live logical entities per code. */
   stereotypes: readonly Stereotype[];
   stereotypeUses: Readonly<Record<string, number>>;
+  /** Slice 63: the live naming rules, the kinds the box shows and the names breaking them (the whole model). */
+  namingRules: readonly NamingRule[];
+  namingKinds: readonly NamingRuleKind[];
+  namingBroken: number;
 }
 
 const trimmed = (t: string) => t.trim();
@@ -125,6 +133,9 @@ export function Conventions(p: ConventionsProps) {
           }
         />
       </section>
+
+      {/* slice 63 (N3): under the naming conventions' text */}
+      <NamingRulesBox workspaceId={p.workspaceId} editable={p.editable} rules={p.namingRules} kinds={p.namingKinds} broken={p.namingBroken} />
 
       <p className="mt-3.5 max-w-[90ch] text-[12.5px] italic text-im-ink-3" data-testid="text-conventions-later">
         {CONVENTIONS_LATER}

@@ -1227,7 +1227,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "`Classifications`: for source columns and for source tables; built-in ones keep a code the app's rules read; add your own («New column classification, e.g. Hash candidate»), optionally with a code.",
       "`Entity stereotypes`: the five built-in and your own («New stereotype, e.g. Event»), each with its definition.",
       "`Concept colours`.",
-      "`Naming conventions`: plain text for the team; documents print it, nothing checks names against it yet.",
+      "`Naming conventions`: plain text for the team and the AI instructions; documents print it. `Naming rules` under it are what the app checks: a name that breaks one is a model check.",
     ],
     walk: [
       { do: "Open the example on this topic.", see: "The example's `Metadata conventions` tab." },

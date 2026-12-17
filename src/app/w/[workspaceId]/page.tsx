@@ -3,6 +3,8 @@ import { Fragment } from "react";
 import { HelpTerm } from "@/ui/help-term";
 import { dataVaultUses, indexOf } from "@/domain/model/classifications";
 import { stereotypeUses } from "@/domain/model/stereotypes";
+import { namingKinds } from "@/compose/naming";
+import { namingBrokenCount } from "@/app/_lib/project-checks";
 import Link from "next/link";
 import { sentLinkOrigin } from "@/app/_lib/link-tokens";
 import type { ReactNode } from "react";
@@ -458,6 +460,10 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
               // slice 24: the stereotypes, removed ones too (their codes stay taken), and their live logical uses
               stereotypes={model.stereotypes}
               stereotypeUses={stereotypeUses(model.entities)}
+              // slice 63: the naming rules, the kinds shown (InfoCube's while it is on) and the names breaking them
+              namingRules={model.namingRules}
+              namingKinds={namingKinds(workspace)}
+              namingBroken={model.namingRules.length ? await namingBrokenCount(workspace, model, requirementIndex.lookup) : 0}
             />
           )}
 

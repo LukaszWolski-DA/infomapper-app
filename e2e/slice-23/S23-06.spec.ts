@@ -45,7 +45,8 @@ test("S23-06: the naming conventions saved, cleared, outside undo; read only for
   await openConventions(page, "Anna Nowak");
   const field = page.getByTestId("input-naming-conventions");
   await expect(page.getByTestId("box-naming-conventions")).toContainText(
-    "Your rules for names of entities, attributes, keys and codes, as plain text. Documents print them in their conventions section; nothing checks names against them yet.",
+    // slice 63: the text is for people, documents and the AI instructions; the rules below it are checked
+    "Your conventions for names, as plain text for people and for the AI instructions: what the rules below cannot say (singular names, abbreviations, units). Documents print them in their conventions section.",
   );
   await expect(field).toHaveAttribute("placeholder", "- Entities: singular, Title Case (Sales Order)\n- Attributes: snake_case (order_date)\n- Keys: …_id; surrogate keys: …_key");
   const version = (await readDb(E2E_DB)).workspace.find((w) => w.id === RETAIL)!.version;
