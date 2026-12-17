@@ -41,6 +41,7 @@ const model: WorkspaceModel = {
   classifications: builtins(),
   classificationLinks: fixtureLinks(),
   stereotypes: [],
+  namingRules: [],
   lostOriginals: [],
   attributeInputs: [],
   mappingInputs: [mappingInput(), mappingInput("01900000-0000-7000-8000-00000000b002", { mapping_id: firstNameMap.id, source_column_id: ids.colFirstName })],

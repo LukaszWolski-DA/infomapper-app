@@ -308,6 +308,7 @@ function modelOf(db: Db): WorkspaceModel {
     classifications: [],
     classificationLinks: [],
     stereotypes: [],
+    namingRules: [],
     lostOriginals: [],
   };
 }

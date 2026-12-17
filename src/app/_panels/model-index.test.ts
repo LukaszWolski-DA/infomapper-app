@@ -33,6 +33,7 @@ const model: WorkspaceModel = {
   classifications: builtins(),
   classificationLinks: fixtureLinks(),
   stereotypes: [],
+  namingRules: [],
   lostOriginals: [],
   attributeInputs: [],
   mappingInputs: [

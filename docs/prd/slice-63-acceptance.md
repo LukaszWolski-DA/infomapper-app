@@ -73,7 +73,7 @@ arrays; at most 5, each letters, digits and `_`, 1–20 characters, normalised b
 
 **Undo:** in `UNDO_TABLES` (no parent: a workspace's own rows, as `stereotype`). Three commands, one change group each:
 `setNamingRule` (a kind's style, its length or a suffix; insert or update; label «Change the naming rule for {kind}»),
-`useNamingPreset` (the six rows written or updated, label «Use the naming preset Data warehouse»), `clearNamingRules`
+`applyNamingPreset` (the six rows written or updated, label «Use the naming preset Data warehouse»), `clearNamingRules`
 (every live row soft-deleted, label «Clear the naming rules»). Rights `model.edit` (owners, admins, modelers; not in an
 archived workspace: D-57's and D-79's rule). A second insert of a kind (two editors at once) is refused by the unique
 index as a stale version: the field shows D-66's line with the other value.
@@ -458,3 +458,60 @@ moves; the readiness documents move.
   deliberate gap, named in the model checks topic.
 
 Step 2 does not run `pg:migrate` against `infomapper-dev` (Łukasz's step, later).
+
+## 18. Step 2: the domain and the data (17 December 2026)
+
+**The storage (D-T7).** `naming_rule` (`NamingRule`, `NAMING_RULE_KINDS`, `CORE_NAMING_KINDS`, `NAMING_STYLES` in
+`src/domain/types.ts`); the migration `supabase/migrations/20261217120000_naming_rules.sql` (CHECKs, the partial unique
+index `naming_rule_kind_ux`, RLS on; not run against `infomapper-dev`: Łukasz's step); the local file's format 19
+(`schema.ts` rules, `file.ts`'s step 18 → 19, `upgrade-19.test.ts`); in undo (`UNDOABLE_TABLES`, a new refusal
+`NAMING_RULE_CLASH` when a cleared rule's kind was set again), baseline «in», `SNAPSHOT_SCHEMA` 2 with the step 1 → 2
+(`namingRules: []`), `columns.json` at schema 2; `WorkspaceModel.namingRules` (live rows in the kinds' order, both
+adapters through `workspaceModelOf` and Postgres's `MODEL_TABLES`); `changedAtTables` takes it from `CONTENT_TABLES`.
+
+**The naming functions (D-T1):** `src/domain/model/naming.ts` (`fitsStyle`, `nameWords`, `styled`, `judgeName` with
+`KeyFacts`, `problemsText`, `nameLineDetail`, `rulesByKind`, `normalSuffix(es)`, `CORE_DATA_WAREHOUSE`,
+`namingRulesInWords`). InfoCube's part: `src/modules/infocube/domain/naming.ts` (`CUBE_NAMING_KINDS`,
+`CUBE_DATA_WAREHOUSE`, `cubeNamingKindOf`); the composition `src/compose/naming.ts` (`namingKinds(workspace)`,
+`DATA_WAREHOUSE_PRESET`).
+
+**The checks (D-T3, D-T8):** `checks.ts` has the groups `bk` and `names` after `nokey` (`businessKeyItems`,
+`namingItems`), `CheckItem.fix` (`CheckFix`: `rename` with target, id, version and the proposal, or `businessKey`, D-S3 b),
+`CheckModel` with the concepts, source tables, classifications and naming rules, the intro's new words; a module gives
+its entities' naming kind through `ModuleChecks.namingKindOf` (InfoCube's `cubeChecks`), which `modelChecks` hands to
+InfoMapper's groups, so no caller changed.
+
+**The commands:** `src/domain/commands/naming.ts`: `setNamingRule` (a kind's row made on its first change, the page's
+version or null; suffixes for attributes only, normalised), `applyNamingPreset` (the composition's rows, one step),
+`clearNamingRules`, `renameToProposal` (D-T2: the proposal again on the server, `PROPOSAL_CHANGED` / `NO_PROPOSAL` as a
+stale version, D-S2 a's `TAKEN_*` refusals, then the existing command; label «Rename {old} to {new}»). «Mark as business
+key» needs no command: it is `updateAttribute`'s `isBusinessKey` (one undo step), sent by step 3's button.
+
+**model/v1 (D-T5):** `dictionaries.naming_rules` (absent without rules), `NAMING_VALUES` (`naming_kind`, `naming_style`)
+in `dictionaries.values` only with rules, `FORMAT_REVISION` 2, the changelog's line 2 and the rule's paragraph in
+`docs/formats/model-v1.md`; `npm run formats:build` rewrote the schema and the example (its `format_revision` only).
+
+**Unit tests:** `naming.test.ts` (every style both ways, Polish and German letters, words, proposals, N4's three
+choices and D-S5 a, suffixes, plain words), `checks-naming.test.ts` (both groups: statuses, PK, FK and copy, retired
+and missing inputs, a renamed and a removed BK, the level, the scope, each kind's line, opens and marks, the module's
+kind), `commands/naming.test.ts` (rules, rights, archive, stale versions, the preset with InfoCube's rows, clearing,
+every rename and refusal), `undo.test.ts` (the preset undone and redone, `NAMING_RULE_CLASH`), `upgrade-19.test.ts`,
+`baseline-upgrade.test.ts` (the step), and the contract scenario (`tests/contract/writes.test.ts`: a kind's rule, the
+preset, a second live rule refused by the index, «Rename to …», clearing and its undo; the Postgres side runs in CI).
+
+**Changed by the slice, with the reason:** `tests/document-markdown-bytes.test.ts`'s three «every section» hashes (Model
+readiness lists the new BK group on the demo: one table row and two lines; the other four documents are unchanged);
+`upgrade-18.test.ts` (it now reaches format 19), `baseline-store.test.ts` and `baseline.test.ts` (`snapshot_schema` 2);
+the fixtures of 21 test files that build a whole `WorkspaceModel` or the stored rows (`namingRules: []`,
+`naming_rule: []`); the example's seed rebuilt (format 19, `snapshot_schema` 2; no rule yet: step 4 adds the preset).
+
+**A question for Łukasz (the example's BK gap).** Under D-S1 (a) as recorded («a foreign key or a copy» is left out),
+`City Mobility Report.station_code` gives **no** BK line: it is a copy of `Station.station_code` (a paste copy, not a
+foreign key), and my step 1 script did not look at copies. So the example has no BK line at all, and «stays a deliberate
+gap» cannot hold as the rule stands. Options: (a) **recommended:** keep the rule (a copy carries another entity's key or
+business key, like a foreign key); the example has no BK gap, and the model checks topic names the demo's two lines in its
+text instead of an example place; (b) leave out foreign keys only (`is_foreign_key`), so a copy that is not a foreign key
+counts: the example keeps `station_code` as its deliberate gap.
+
+**Not yet:** the screens, the import's warnings and the instructions, AD-28's note and the earlier specs (step 3); the
+example's preset, the bench and the help (step 4).

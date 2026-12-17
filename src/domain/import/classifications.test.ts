@@ -287,6 +287,7 @@ function emptyWorkspaceModel() {
     classifications: [],
     classificationLinks: [],
     stereotypes: [],
+    namingRules: [],
     lostOriginals: [],
   };
 }
