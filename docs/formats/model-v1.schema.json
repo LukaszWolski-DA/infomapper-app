@@ -1,0 +1,2102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "infomapper:model/v1",
+  "title": "InfoMapper model/v1",
+  "description": "One workspace's model, exported by InfoMapper (docs/formats/model-v1.md).",
+  "type": "object",
+  "properties": {
+    "infomapper": {
+      "type": "string",
+      "const": "model/v1",
+      "description": "The format and its major version."
+    },
+    "format_revision": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "description": "The changelog's entry the writer knew; a newer file may hold fields an older reader ignores."
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "live",
+            "baseline"
+          ],
+          "description": "The live model, or a baseline's content."
+        },
+        "changed_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Live: the newest change of what the file holds (the model, requirements, projects, canvas names and membership; never layout). A baseline: when it was taken, ISO 8601 in UTC."
+        },
+        "name": {
+          "type": "string",
+          "description": "The baseline's name."
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The baseline's id: the app's UUID, stable for the object's life."
+        },
+        "note": {
+          "type": "string",
+          "description": "The baseline's note."
+        }
+      },
+      "required": [
+        "kind",
+        "changed_at"
+      ],
+      "additionalProperties": {},
+      "description": "What the file describes. Nothing in the file says when it was downloaded, so two exports of one state are the same bytes."
+    },
+    "workspace": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The workspace's name (today's, also for a baseline)."
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The workspace's id: the app's UUID, stable for the object's life."
+        },
+        "client": {
+          "type": "string",
+          "description": "The client's name."
+        },
+        "description": {
+          "type": "string",
+          "description": "The workspace's description."
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "documentation_language": {
+              "type": "string",
+              "enum": [
+                "en",
+                "pl",
+                "de"
+              ],
+              "description": "The documentation language (today's, also for a baseline): the built-in names and definitions are written in it."
+            },
+            "data_vault_mode": {
+              "type": "boolean",
+              "description": "Data Vault 2.0 mode."
+            },
+            "four_eyes": {
+              "type": "boolean",
+              "description": "Four-eyes: an approval by someone other than the last editor."
+            },
+            "modules": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The modules on in this state: `infocube` (the state's own setting), `infodoc` (today's)."
+            }
+          },
+          "required": [
+            "documentation_language",
+            "data_vault_mode",
+            "four_eyes",
+            "modules"
+          ],
+          "additionalProperties": {}
+        }
+      },
+      "required": [
+        "name",
+        "id",
+        "settings"
+      ],
+      "additionalProperties": {}
+    },
+    "dictionaries": {
+      "type": "object",
+      "properties": {
+        "naming_conventions": {
+          "type": "string",
+          "description": "The workspace's naming conventions, plain text."
+        },
+        "stereotypes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "What entities keep: never changes."
+              },
+              "name": {
+                "type": "string",
+                "description": "Its name in the workspace."
+              },
+              "definition": {
+                "type": "string",
+                "description": "What it means, plain text."
+              },
+              "origin": {
+                "type": "string",
+                "enum": [
+                  "builtin",
+                  "own"
+                ],
+                "description": "One of `dictionaries.values.stereotype_origin`.",
+                "x-labels": {
+                  "builtin": "Built in",
+                  "own": "This workspace"
+                }
+              }
+            },
+            "required": [
+              "code",
+              "name",
+              "origin"
+            ],
+            "additionalProperties": {}
+          },
+          "description": "The workspace's entity stereotypes, by name."
+        },
+        "classifications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Its name in the workspace."
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The classification's id: the app's UUID, stable for the object's life."
+              },
+              "code": {
+                "type": "string",
+                "description": "Its code; built-in ones' codes are read by the app's rules. Absent for an own one without a code."
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "column",
+                  "table"
+                ],
+                "description": "One of `dictionaries.values.classification_scope`.",
+                "x-labels": {
+                  "column": "Column",
+                  "table": "Table"
+                }
+              },
+              "origin": {
+                "type": "string",
+                "enum": [
+                  "builtin",
+                  "data_vault",
+                  "own"
+                ],
+                "description": "One of `dictionaries.values.classification_origin`.",
+                "x-labels": {
+                  "builtin": "General",
+                  "data_vault": "Data Vault 2.0",
+                  "own": "This workspace"
+                }
+              },
+              "definition": {
+                "type": "string",
+                "description": "What it means, plain text."
+              }
+            },
+            "required": [
+              "name",
+              "id",
+              "scope",
+              "origin"
+            ],
+            "additionalProperties": {}
+          },
+          "description": "The workspace's classifications, by scope, then name."
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "description": "Its label."
+                },
+                "meaning": {
+                  "type": "string",
+                  "description": "What it means."
+                }
+              },
+              "required": [
+                "label",
+                "meaning"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "description": "Every closed list the file uses: each code with its label and meaning (English, the format's words)."
+        }
+      },
+      "required": [
+        "stereotypes",
+        "classifications",
+        "values"
+      ],
+      "additionalProperties": {}
+    },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The concept's id: the app's UUID, stable for the object's life."
+          },
+          "definition": {
+            "type": "string",
+            "description": "Its definition: CommonMark of the editor's subset (the format's doc, \"Rich text\")."
+          }
+        },
+        "required": [
+          "name",
+          "id"
+        ],
+        "additionalProperties": {}
+      },
+      "description": "By name."
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The entity's id: the app's UUID, stable for the object's life."
+          },
+          "alias": {
+            "type": "string",
+            "description": "Its alias."
+          },
+          "concept": {
+            "type": "string",
+            "description": "Its concept's name, readable (for people and diffs); follow the id, never the name."
+          },
+          "concept_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The concept's id: the app's UUID, stable for the object's life."
+          },
+          "stereotype": {
+            "type": "string",
+            "description": "A code of `dictionaries.stereotypes`."
+          },
+          "definition": {
+            "type": "string",
+            "description": "Its definition: CommonMark of the editor's subset (the format's doc, \"Rich text\")."
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Its name."
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The attribute's id: the app's UUID, stable for the object's life."
+                },
+                "alias": {
+                  "type": "string",
+                  "description": "Its alias."
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "string",
+                    "integer",
+                    "decimal",
+                    "boolean",
+                    "date",
+                    "datetime",
+                    "json",
+                    "custom"
+                  ],
+                  "description": "One of `dictionaries.values.data_type`.",
+                  "x-labels": {
+                    "string": "String",
+                    "integer": "Integer",
+                    "decimal": "Decimal",
+                    "boolean": "Boolean",
+                    "date": "Date",
+                    "datetime": "Date and time",
+                    "json": "Json",
+                    "custom": "Custom"
+                  }
+                },
+                "custom_type": {
+                  "type": "string",
+                  "description": "A platform's own type, for `custom`."
+                },
+                "length": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Its length."
+                },
+                "precision": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Its precision."
+                },
+                "scale": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Its scale."
+                },
+                "primary_key": {
+                  "type": "boolean",
+                  "description": "Part of the primary key.",
+                  "default": false
+                },
+                "foreign_key": {
+                  "type": "boolean",
+                  "description": "A foreign key.",
+                  "default": false
+                },
+                "business_key": {
+                  "type": "boolean",
+                  "description": "A business key.",
+                  "default": false
+                },
+                "personal_data": {
+                  "type": "boolean",
+                  "description": "Holds personal data (a flag only; the model holds no values).",
+                  "default": false
+                },
+                "nullable": {
+                  "type": "boolean",
+                  "description": "May be empty.",
+                  "default": true
+                },
+                "definition": {
+                  "type": "string",
+                  "description": "Its definition: CommonMark of the editor's subset (the format's doc, \"Rich text\")."
+                },
+                "copy_of": {
+                  "type": "string",
+                  "description": "The attribute it was pasted from, `Entity.attribute`; it follows that one's type and personal data, readable (for people and diffs); follow the id, never the name."
+                },
+                "copy_of_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The original's id: the app's UUID, stable for the object's life."
+                },
+                "copy_of_deleted": {
+                  "type": "boolean",
+                  "description": "The original is deleted.",
+                  "default": false
+                },
+                "calculated": {
+                  "type": "object",
+                  "properties": {
+                    "rule": {
+                      "type": "string",
+                      "description": "The rule, plain text."
+                    },
+                    "inputs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "attribute": {
+                            "type": "string",
+                            "description": "An attribute of the same entity, readable (for people and diffs); follow the id, never the name."
+                          },
+                          "attribute_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The input's id: the app's UUID, stable for the object's life."
+                          }
+                        },
+                        "required": [
+                          "attribute",
+                          "attribute_id"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "description": "Its inputs, in order."
+                    }
+                  },
+                  "additionalProperties": {},
+                  "description": "Calculated from other attributes of its entity."
+                }
+              },
+              "required": [
+                "name",
+                "id",
+                "type"
+              ],
+              "additionalProperties": {}
+            },
+            "description": "In the model's order."
+          }
+        },
+        "required": [
+          "name",
+          "id",
+          "concept",
+          "concept_id",
+          "stereotype"
+        ],
+        "additionalProperties": {}
+      },
+      "description": "The logical model's entities, by name."
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The relationship's id: the app's UUID, stable for the object's life."
+          },
+          "from": {
+            "type": "string",
+            "description": "The entity at its from end, readable (for people and diffs); follow the id, never the name."
+          },
+          "from_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "That entity's id: the app's UUID, stable for the object's life."
+          },
+          "to": {
+            "type": "string",
+            "description": "The entity at its to end, readable (for people and diffs); follow the id, never the name."
+          },
+          "to_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "That entity's id: the app's UUID, stable for the object's life."
+          },
+          "label": {
+            "type": "string",
+            "description": "Its label."
+          },
+          "from_cardinality": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0..1",
+              "0..n",
+              "1..n"
+            ],
+            "description": "One of `dictionaries.values.cardinality`.",
+            "x-labels": {
+              "1": "Exactly one",
+              "0..1": "Zero or one",
+              "0..n": "Zero or many",
+              "1..n": "One or many"
+            }
+          },
+          "to_cardinality": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0..1",
+              "0..n",
+              "1..n"
+            ],
+            "description": "One of `dictionaries.values.cardinality`.",
+            "x-labels": {
+              "1": "Exactly one",
+              "0..1": "Zero or one",
+              "0..n": "Zero or many",
+              "1..n": "One or many"
+            }
+          },
+          "from_role": {
+            "type": "string",
+            "description": "The role of the entity at the from end."
+          },
+          "to_role": {
+            "type": "string",
+            "description": "The role of the entity at the to end."
+          },
+          "description": {
+            "type": "string",
+            "description": "Its description, plain text."
+          }
+        },
+        "required": [
+          "id",
+          "from",
+          "from_id",
+          "to",
+          "to_id",
+          "from_cardinality",
+          "to_cardinality"
+        ],
+        "additionalProperties": {}
+      },
+      "description": "Between logical entities, by their ends' names."
+    },
+    "sources": {
+      "type": "object",
+      "properties": {
+        "systems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Its name."
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The system's id: the app's UUID, stable for the object's life."
+              },
+              "description": {
+                "type": "string",
+                "description": "Its description, plain text."
+              },
+              "tables": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Its name in the source."
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "The table's id: the app's UUID, stable for the object's life."
+                    },
+                    "database": {
+                      "type": "string",
+                      "description": "Its database."
+                    },
+                    "schema": {
+                      "type": "string",
+                      "description": "Its schema."
+                    },
+                    "object_type": {
+                      "type": "string",
+                      "enum": [
+                        "table",
+                        "view",
+                        "file"
+                      ],
+                      "description": "One of `dictionaries.values.source_object_type`.",
+                      "x-labels": {
+                        "table": "Table",
+                        "view": "View",
+                        "file": "File"
+                      }
+                    },
+                    "file_format": {
+                      "type": "string",
+                      "description": "A file's format (`csv`, `xlsx`…)."
+                    },
+                    "row_count": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Rows, as the last import read it."
+                    },
+                    "comment": {
+                      "type": "string",
+                      "description": "The source's own comment."
+                    },
+                    "note": {
+                      "type": "string",
+                      "description": "The modeller's note: CommonMark of the editor's subset (the format's doc, \"Rich text\")."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "present",
+                        "missing",
+                        "retired"
+                      ],
+                      "description": "One of `dictionaries.values.source_status`.",
+                      "x-labels": {
+                        "present": "In the source",
+                        "missing": "Missing",
+                        "retired": "Retired"
+                      },
+                      "default": "present"
+                    },
+                    "classifications": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Codes, or names of those without one, of `dictionaries.classifications` (by name)."
+                    },
+                    "columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "description": "Its name in the source."
+                          },
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The column's id: the app's UUID, stable for the object's life."
+                          },
+                          "ordinal": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Its place in the table."
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "The physical type as the source names it."
+                          },
+                          "length": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "string",
+                                "const": "max"
+                              }
+                            ],
+                            "description": "Its length; `max` for the source's maximum."
+                          },
+                          "precision": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Its precision."
+                          },
+                          "scale": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "description": "Its scale."
+                          },
+                          "nullable": {
+                            "type": "boolean",
+                            "description": "May be empty.",
+                            "default": true
+                          },
+                          "primary_key": {
+                            "type": "boolean",
+                            "description": "Part of the source's primary key.",
+                            "default": false
+                          },
+                          "foreign_key": {
+                            "type": "boolean",
+                            "description": "A foreign key in the source.",
+                            "default": false
+                          },
+                          "default": {
+                            "type": "string",
+                            "description": "Its default value as the source gives it."
+                          },
+                          "comment": {
+                            "type": "string",
+                            "description": "The source's own comment."
+                          },
+                          "note": {
+                            "type": "string",
+                            "description": "The modeller's note: CommonMark of the editor's subset (the format's doc, \"Rich text\")."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "present",
+                              "missing",
+                              "retired"
+                            ],
+                            "description": "One of `dictionaries.values.source_status`.",
+                            "x-labels": {
+                              "present": "In the source",
+                              "missing": "Missing",
+                              "retired": "Retired"
+                            },
+                            "default": "present"
+                          },
+                          "not_needed": {
+                            "type": "boolean",
+                            "description": "The modeller decided it is not needed.",
+                            "default": false
+                          },
+                          "classifications": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Codes, or names of those without one, of `dictionaries.classifications` (by name)."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "id",
+                          "ordinal",
+                          "type"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "description": "In the table's order."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "id",
+                    "object_type"
+                  ],
+                  "additionalProperties": {}
+                },
+                "description": "By path."
+              }
+            },
+            "required": [
+              "name",
+              "id"
+            ],
+            "additionalProperties": {}
+          },
+          "description": "By name."
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Its name in the source."
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The source relationship's id: the app's UUID, stable for the object's life."
+              },
+              "from": {
+                "type": "string",
+                "description": "The table with the key, readable (for people and diffs); follow the id, never the name."
+              },
+              "from_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "That table's id: the app's UUID, stable for the object's life."
+              },
+              "to": {
+                "type": "string",
+                "description": "The table it refers to, readable (for people and diffs); follow the id, never the name."
+              },
+              "to_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "That table's id: the app's UUID, stable for the object's life."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "declared"
+                ],
+                "description": "One of `dictionaries.values.source_relationship_kind`.",
+                "x-labels": {
+                  "declared": "Declared"
+                }
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "present",
+                  "missing"
+                ],
+                "description": "One of `dictionaries.values.source_status`.",
+                "default": "present"
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "description": "A column of the from table."
+                    },
+                    "from_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "That column's id: the app's UUID, stable for the object's life."
+                    },
+                    "to": {
+                      "type": "string",
+                      "description": "A column of the to table."
+                    },
+                    "to_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "That column's id: the app's UUID, stable for the object's life."
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "from_id",
+                    "to",
+                    "to_id"
+                  ],
+                  "additionalProperties": {}
+                },
+                "description": "In key order."
+              }
+            },
+            "required": [
+              "name",
+              "id",
+              "from",
+              "from_id",
+              "to",
+              "to_id",
+              "kind",
+              "columns"
+            ],
+            "additionalProperties": {}
+          },
+          "description": "Foreign keys between source tables, by from table, then name."
+        }
+      },
+      "required": [
+        "systems"
+      ],
+      "additionalProperties": {}
+    },
+    "mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The mapping's id: the app's UUID, stable for the object's life."
+          },
+          "target": {
+            "type": "string",
+            "description": "The attribute it feeds, `Entity.attribute`, readable (for people and diffs); follow the id, never the name."
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "That attribute's id: the app's UUID, stable for the object's life."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "transform"
+            ],
+            "description": "One of `dictionaries.values.mapping_kind`.",
+            "x-labels": {
+              "direct": "Direct copy",
+              "transform": "Transformation"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "review",
+              "approved"
+            ],
+            "description": "One of `dictionaries.values.mapping_status`.",
+            "x-labels": {
+              "draft": "Draft",
+              "review": "In review",
+              "approved": "Approved"
+            }
+          },
+          "rule": {
+            "type": "string",
+            "description": "Its rule, plain text."
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "column": {
+                  "type": "string",
+                  "description": "`system:database.schema.table.column`, readable (for people and diffs); follow the id, never the name."
+                },
+                "column_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The column's id: the app's UUID, stable for the object's life."
+                }
+              },
+              "required": [
+                "column",
+                "column_id"
+              ],
+              "additionalProperties": {}
+            },
+            "description": "The columns it reads, in order."
+          },
+          "note": {
+            "type": "string",
+            "description": "Its note: CommonMark of the editor's subset (the format's doc, \"Rich text\")."
+          },
+          "review_reason": {
+            "type": "string",
+            "description": "Why an import sent it back to review."
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "target_id",
+          "kind",
+          "status"
+        ],
+        "additionalProperties": {}
+      },
+      "description": "Source to logical, by target."
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Its key."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The requirement's id: the app's UUID, stable for the object's life."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "need",
+              "data",
+              "business_rule",
+              "dq_rule",
+              "non_functional"
+            ],
+            "description": "One of `dictionaries.values.requirement_kind`.",
+            "x-labels": {
+              "need": "Business need",
+              "data": "Data requirement",
+              "business_rule": "Business rule",
+              "dq_rule": "Data quality rule",
+              "non_functional": "Non-functional"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "agreed",
+              "implemented",
+              "verified"
+            ],
+            "description": "One of `dictionaries.values.requirement_status`.",
+            "x-labels": {
+              "draft": "Draft",
+              "agreed": "Agreed",
+              "implemented": "Implemented",
+              "verified": "Verified"
+            }
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "must",
+              "should",
+              "could",
+              "wont"
+            ],
+            "description": "One of `dictionaries.values.requirement_priority`.",
+            "x-labels": {
+              "must": "Must",
+              "should": "Should",
+              "could": "Could",
+              "wont": "Won't"
+            }
+          },
+          "external_ref": {
+            "type": "string",
+            "description": "A reference elsewhere (a ticket)."
+          },
+          "part_of": {
+            "type": "string",
+            "description": "The key of the requirement it is part of, readable (for people and diffs); follow the id, never the name."
+          },
+          "part_of_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "That requirement's id: the app's UUID, stable for the object's life."
+          },
+          "expression": {
+            "type": "string",
+            "description": "Its expression (business and data quality rules)."
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "warn",
+              "block"
+            ],
+            "description": "One of `dictionaries.values.requirement_severity`.",
+            "x-labels": {
+              "warn": "Warn",
+              "block": "Block"
+            }
+          },
+          "description": {
+            "type": "string",
+            "description": "Its description: CommonMark of the editor's subset (the format's doc, \"Rich text\")."
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "entity": {
+                  "type": "string",
+                  "description": "A linked entity (any level), readable (for people and diffs); follow the id, never the name."
+                },
+                "entity_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The entity's id: the app's UUID, stable for the object's life."
+                },
+                "attribute": {
+                  "type": "string",
+                  "description": "A linked attribute, `Entity.attribute`, readable (for people and diffs); follow the id, never the name."
+                },
+                "attribute_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The attribute's id: the app's UUID, stable for the object's life."
+                },
+                "mapping": {
+                  "type": "string",
+                  "description": "A linked mapping, by its target, readable (for people and diffs); follow the id, never the name."
+                },
+                "mapping_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The mapping's id: the app's UUID, stable for the object's life."
+                },
+                "table": {
+                  "type": "string",
+                  "description": "A linked table, readable (for people and diffs); follow the id, never the name."
+                },
+                "table_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The table's id: the app's UUID, stable for the object's life."
+                },
+                "column": {
+                  "type": "string",
+                  "description": "A linked column, readable (for people and diffs); follow the id, never the name."
+                },
+                "column_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The column's id: the app's UUID, stable for the object's life."
+                }
+              },
+              "additionalProperties": {},
+              "description": "Exactly one target pair."
+            },
+            "description": "What it is traced to, by path."
+          }
+        },
+        "required": [
+          "key",
+          "id",
+          "name",
+          "kind",
+          "status",
+          "priority"
+        ],
+        "additionalProperties": {}
+      },
+      "description": "By key."
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The project's id: the app's UUID, stable for the object's life."
+          },
+          "description": {
+            "type": "string",
+            "description": "Its description."
+          },
+          "canvases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "A canvas's name."
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The canvas's id: the app's UUID, stable for the object's life."
+                }
+              },
+              "required": [
+                "name",
+                "id"
+              ],
+              "additionalProperties": {}
+            },
+            "description": "Its canvases, by name."
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "entity": {
+                  "type": "string",
+                  "description": "The entity's name, readable (for people and diffs); follow the id, never the name."
+                },
+                "entity_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The entity's id: the app's UUID, stable for the object's life."
+                }
+              },
+              "required": [
+                "entity",
+                "entity_id"
+              ],
+              "additionalProperties": {}
+            },
+            "description": "The entities on its canvases (any level), by name."
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "table": {
+                  "type": "string",
+                  "description": "`system:database.schema.table`, readable (for people and diffs); follow the id, never the name."
+                },
+                "table_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The table's id: the app's UUID, stable for the object's life."
+                }
+              },
+              "required": [
+                "table",
+                "table_id"
+              ],
+              "additionalProperties": {}
+            },
+            "description": "The source tables on its canvases, by path."
+          },
+          "requirements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "requirement": {
+                  "type": "string",
+                  "description": "The requirement's key, readable (for people and diffs); follow the id, never the name."
+                },
+                "requirement_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The requirement's id: the app's UUID, stable for the object's life."
+                }
+              },
+              "required": [
+                "requirement",
+                "requirement_id"
+              ],
+              "additionalProperties": {}
+            },
+            "description": "The requirements on its canvases, by key."
+          }
+        },
+        "required": [
+          "name",
+          "id"
+        ],
+        "additionalProperties": {}
+      },
+      "description": "By name."
+    },
+    "cube": {
+      "type": "object",
+      "properties": {
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Its name."
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The entity's id: the app's UUID, stable for the object's life."
+              },
+              "alias": {
+                "type": "string",
+                "description": "Its alias."
+              },
+              "concept": {
+                "type": "string",
+                "description": "Its concept's name, readable (for people and diffs); follow the id, never the name."
+              },
+              "concept_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The concept's id: the app's UUID, stable for the object's life."
+              },
+              "definition": {
+                "type": "string",
+                "description": "Its definition: CommonMark of the editor's subset."
+              },
+              "fact_type": {
+                "type": "string",
+                "enum": [
+                  "transaction",
+                  "periodic",
+                  "accumulating"
+                ],
+                "description": "One of `dictionaries.values.fact_type`.",
+                "x-labels": {
+                  "transaction": "Transaction",
+                  "periodic": "Periodic snapshot",
+                  "accumulating": "Accumulating snapshot"
+                }
+              },
+              "factless": {
+                "type": "boolean",
+                "description": "Deliberately without measures.",
+                "default": false
+              },
+              "grain": {
+                "type": "string",
+                "description": "Its grain, plain text."
+              },
+              "aggregate_of": {
+                "type": "string",
+                "description": "The fact it aggregates, readable (for people and diffs); follow the id, never the name."
+              },
+              "aggregate_of_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "That fact's id: the app's UUID, stable for the object's life."
+              },
+              "attributes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Its name."
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "The attribute's id: the app's UUID, stable for the object's life."
+                    },
+                    "alias": {
+                      "type": "string",
+                      "description": "Its alias."
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "string",
+                        "integer",
+                        "decimal",
+                        "boolean",
+                        "date",
+                        "datetime",
+                        "json",
+                        "custom"
+                      ],
+                      "description": "One of `dictionaries.values.data_type`.",
+                      "x-labels": {
+                        "string": "String",
+                        "integer": "Integer",
+                        "decimal": "Decimal",
+                        "boolean": "Boolean",
+                        "date": "Date",
+                        "datetime": "Date and time",
+                        "json": "Json",
+                        "custom": "Custom"
+                      }
+                    },
+                    "custom_type": {
+                      "type": "string",
+                      "description": "A platform's own type, for `custom`."
+                    },
+                    "length": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Its length."
+                    },
+                    "precision": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Its precision."
+                    },
+                    "scale": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Its scale."
+                    },
+                    "primary_key": {
+                      "type": "boolean",
+                      "description": "Part of the primary key.",
+                      "default": false
+                    },
+                    "foreign_key": {
+                      "type": "boolean",
+                      "description": "A foreign key.",
+                      "default": false
+                    },
+                    "business_key": {
+                      "type": "boolean",
+                      "description": "A business key.",
+                      "default": false
+                    },
+                    "personal_data": {
+                      "type": "boolean",
+                      "description": "Holds personal data (a flag only; the model holds no values).",
+                      "default": false
+                    },
+                    "nullable": {
+                      "type": "boolean",
+                      "description": "May be empty.",
+                      "default": true
+                    },
+                    "definition": {
+                      "type": "string",
+                      "description": "Its definition: CommonMark of the editor's subset (the format's doc, \"Rich text\")."
+                    },
+                    "copy_of": {
+                      "type": "string",
+                      "description": "The attribute it was pasted from, `Entity.attribute`; it follows that one's type and personal data, readable (for people and diffs); follow the id, never the name."
+                    },
+                    "copy_of_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "The original's id: the app's UUID, stable for the object's life."
+                    },
+                    "copy_of_deleted": {
+                      "type": "boolean",
+                      "description": "The original is deleted.",
+                      "default": false
+                    },
+                    "calculated": {
+                      "type": "object",
+                      "properties": {
+                        "rule": {
+                          "type": "string",
+                          "description": "The rule, plain text."
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "attribute": {
+                                "type": "string",
+                                "description": "An attribute of the same entity, readable (for people and diffs); follow the id, never the name."
+                              },
+                              "attribute_id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "The input's id: the app's UUID, stable for the object's life."
+                              }
+                            },
+                            "required": [
+                              "attribute",
+                              "attribute_id"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          "description": "Its inputs, in order."
+                        }
+                      },
+                      "additionalProperties": {},
+                      "description": "Calculated from other attributes of its entity."
+                    },
+                    "measure": {
+                      "type": "object",
+                      "properties": {
+                        "additivity": {
+                          "type": "string",
+                          "enum": [
+                            "additive",
+                            "semi",
+                            "non"
+                          ],
+                          "description": "One of `dictionaries.values.additivity`.",
+                          "x-labels": {
+                            "additive": "Additive",
+                            "semi": "Semi-additive",
+                            "non": "Non-additive"
+                          }
+                        },
+                        "not_additive_across": {
+                          "type": "string",
+                          "description": "For a semi-additive measure: what it is not summed across."
+                        }
+                      },
+                      "required": [
+                        "additivity"
+                      ],
+                      "additionalProperties": {},
+                      "description": "A fact's measure."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "id",
+                    "type"
+                  ],
+                  "additionalProperties": {}
+                },
+                "description": "In the model's order."
+              },
+              "dimensions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "dimension": {
+                      "type": "string",
+                      "description": "A dimension, readable (for people and diffs); follow the id, never the name."
+                    },
+                    "dimension_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "The dimension's id: the app's UUID, stable for the object's life."
+                    },
+                    "relationship_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "The relationship that relates them's id: the app's UUID, stable for the object's life."
+                    },
+                    "role": {
+                      "type": "string",
+                      "description": "The role the dimension plays here."
+                    },
+                    "key": {
+                      "type": "string",
+                      "description": "The fact's attribute that carries it, readable (for people and diffs); follow the id, never the name."
+                    },
+                    "key_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "That attribute's id: the app's UUID, stable for the object's life."
+                    }
+                  },
+                  "required": [
+                    "dimension",
+                    "dimension_id",
+                    "relationship_id"
+                  ],
+                  "additionalProperties": {}
+                },
+                "description": "Its dimensions, one per relationship, by name, then role."
+              }
+            },
+            "required": [
+              "name",
+              "id",
+              "concept",
+              "concept_id",
+              "fact_type"
+            ],
+            "additionalProperties": {}
+          },
+          "description": "By name."
+        },
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Its name."
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The entity's id: the app's UUID, stable for the object's life."
+              },
+              "alias": {
+                "type": "string",
+                "description": "Its alias."
+              },
+              "concept": {
+                "type": "string",
+                "description": "Its concept's name, readable (for people and diffs); follow the id, never the name."
+              },
+              "concept_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The concept's id: the app's UUID, stable for the object's life."
+              },
+              "definition": {
+                "type": "string",
+                "description": "Its definition: CommonMark of the editor's subset."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "junk"
+                ],
+                "description": "One of `dictionaries.values.dimension_kind`.",
+                "x-labels": {
+                  "standard": "Standard",
+                  "junk": "Junk"
+                }
+              },
+              "history": {
+                "type": "string",
+                "enum": [
+                  "keep",
+                  "overwrite",
+                  "history",
+                  "snapshot"
+                ],
+                "description": "One of `dictionaries.values.history`.",
+                "x-labels": {
+                  "keep": "SCD 0",
+                  "overwrite": "SCD 1",
+                  "history": "SCD 2",
+                  "snapshot": "Snapshot"
+                }
+              },
+              "snapshot_period": {
+                "type": "string",
+                "description": "For a snapshot: its period."
+              },
+              "unknown_member": {
+                "type": "boolean",
+                "description": "Has an unknown member (the row a fact row gets when its key is empty or has no match).",
+                "default": true
+              },
+              "unknown_values": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "attribute": {
+                      "type": "string",
+                      "description": "An attribute's name, readable (for people and diffs); follow the id, never the name."
+                    },
+                    "attribute_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "The attribute's id: the app's UUID, stable for the object's life."
+                    },
+                    "value": {
+                      "type": "string",
+                      "description": "The unknown member's value, as typed."
+                    }
+                  },
+                  "required": [
+                    "attribute",
+                    "attribute_id",
+                    "value"
+                  ],
+                  "additionalProperties": {}
+                },
+                "description": "The unknown member's values as typed, in the attributes' order; an attribute without one takes its type's default in the app."
+              },
+              "attributes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "description": "Its name."
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "The attribute's id: the app's UUID, stable for the object's life."
+                    },
+                    "alias": {
+                      "type": "string",
+                      "description": "Its alias."
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "string",
+                        "integer",
+                        "decimal",
+                        "boolean",
+                        "date",
+                        "datetime",
+                        "json",
+                        "custom"
+                      ],
+                      "description": "One of `dictionaries.values.data_type`.",
+                      "x-labels": {
+                        "string": "String",
+                        "integer": "Integer",
+                        "decimal": "Decimal",
+                        "boolean": "Boolean",
+                        "date": "Date",
+                        "datetime": "Date and time",
+                        "json": "Json",
+                        "custom": "Custom"
+                      }
+                    },
+                    "custom_type": {
+                      "type": "string",
+                      "description": "A platform's own type, for `custom`."
+                    },
+                    "length": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Its length."
+                    },
+                    "precision": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Its precision."
+                    },
+                    "scale": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991,
+                      "description": "Its scale."
+                    },
+                    "primary_key": {
+                      "type": "boolean",
+                      "description": "Part of the primary key.",
+                      "default": false
+                    },
+                    "foreign_key": {
+                      "type": "boolean",
+                      "description": "A foreign key.",
+                      "default": false
+                    },
+                    "business_key": {
+                      "type": "boolean",
+                      "description": "A business key.",
+                      "default": false
+                    },
+                    "personal_data": {
+                      "type": "boolean",
+                      "description": "Holds personal data (a flag only; the model holds no values).",
+                      "default": false
+                    },
+                    "nullable": {
+                      "type": "boolean",
+                      "description": "May be empty.",
+                      "default": true
+                    },
+                    "definition": {
+                      "type": "string",
+                      "description": "Its definition: CommonMark of the editor's subset (the format's doc, \"Rich text\")."
+                    },
+                    "copy_of": {
+                      "type": "string",
+                      "description": "The attribute it was pasted from, `Entity.attribute`; it follows that one's type and personal data, readable (for people and diffs); follow the id, never the name."
+                    },
+                    "copy_of_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "The original's id: the app's UUID, stable for the object's life."
+                    },
+                    "copy_of_deleted": {
+                      "type": "boolean",
+                      "description": "The original is deleted.",
+                      "default": false
+                    },
+                    "calculated": {
+                      "type": "object",
+                      "properties": {
+                        "rule": {
+                          "type": "string",
+                          "description": "The rule, plain text."
+                        },
+                        "inputs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "attribute": {
+                                "type": "string",
+                                "description": "An attribute of the same entity, readable (for people and diffs); follow the id, never the name."
+                              },
+                              "attribute_id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "The input's id: the app's UUID, stable for the object's life."
+                              }
+                            },
+                            "required": [
+                              "attribute",
+                              "attribute_id"
+                            ],
+                            "additionalProperties": {}
+                          },
+                          "description": "Its inputs, in order."
+                        }
+                      },
+                      "additionalProperties": {},
+                      "description": "Calculated from other attributes of its entity."
+                    },
+                    "measure": {
+                      "type": "object",
+                      "properties": {
+                        "additivity": {
+                          "type": "string",
+                          "enum": [
+                            "additive",
+                            "semi",
+                            "non"
+                          ],
+                          "description": "One of `dictionaries.values.additivity`.",
+                          "x-labels": {
+                            "additive": "Additive",
+                            "semi": "Semi-additive",
+                            "non": "Non-additive"
+                          }
+                        },
+                        "not_additive_across": {
+                          "type": "string",
+                          "description": "For a semi-additive measure: what it is not summed across."
+                        }
+                      },
+                      "required": [
+                        "additivity"
+                      ],
+                      "additionalProperties": {},
+                      "description": "A fact's measure."
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "id",
+                    "type"
+                  ],
+                  "additionalProperties": {}
+                },
+                "description": "In the model's order."
+              }
+            },
+            "required": [
+              "name",
+              "id",
+              "concept",
+              "concept_id",
+              "kind",
+              "history"
+            ],
+            "additionalProperties": {}
+          },
+          "description": "By name."
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The relationship's id: the app's UUID, stable for the object's life."
+              },
+              "from": {
+                "type": "string",
+                "description": "The entity at its from end, readable (for people and diffs); follow the id, never the name."
+              },
+              "from_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "That entity's id: the app's UUID, stable for the object's life."
+              },
+              "to": {
+                "type": "string",
+                "description": "The entity at its to end, readable (for people and diffs); follow the id, never the name."
+              },
+              "to_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "That entity's id: the app's UUID, stable for the object's life."
+              },
+              "label": {
+                "type": "string",
+                "description": "Its label."
+              },
+              "from_cardinality": {
+                "type": "string",
+                "enum": [
+                  "1",
+                  "0..1",
+                  "0..n",
+                  "1..n"
+                ],
+                "description": "One of `dictionaries.values.cardinality`.",
+                "x-labels": {
+                  "1": "Exactly one",
+                  "0..1": "Zero or one",
+                  "0..n": "Zero or many",
+                  "1..n": "One or many"
+                }
+              },
+              "to_cardinality": {
+                "type": "string",
+                "enum": [
+                  "1",
+                  "0..1",
+                  "0..n",
+                  "1..n"
+                ],
+                "description": "One of `dictionaries.values.cardinality`.",
+                "x-labels": {
+                  "1": "Exactly one",
+                  "0..1": "Zero or one",
+                  "0..n": "Zero or many",
+                  "1..n": "One or many"
+                }
+              },
+              "from_role": {
+                "type": "string",
+                "description": "The role of the entity at the from end."
+              },
+              "to_role": {
+                "type": "string",
+                "description": "The role of the entity at the to end."
+              },
+              "description": {
+                "type": "string",
+                "description": "Its description, plain text."
+              }
+            },
+            "required": [
+              "id",
+              "from",
+              "from_id",
+              "to",
+              "to_id",
+              "from_cardinality",
+              "to_cardinality"
+            ],
+            "additionalProperties": {}
+          },
+          "description": "Between facts and dimensions, by their ends' names."
+        },
+        "mappings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The dimensional mapping's id: the app's UUID, stable for the object's life."
+              },
+              "target": {
+                "type": "string",
+                "description": "The fact's or dimension's attribute, `Entity.attribute`, readable (for people and diffs); follow the id, never the name."
+              },
+              "target_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "That attribute's id: the app's UUID, stable for the object's life."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "transform",
+                  "lookup"
+                ],
+                "description": "One of `dictionaries.values.cube_mapping_kind`.",
+                "x-labels": {
+                  "direct": "Direct copy",
+                  "transform": "Transformation",
+                  "lookup": "Lookup"
+                }
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "draft",
+                  "review",
+                  "approved"
+                ],
+                "description": "One of `dictionaries.values.mapping_status`.",
+                "x-labels": {
+                  "draft": "Draft",
+                  "review": "In review",
+                  "approved": "Approved"
+                }
+              },
+              "rule": {
+                "type": "string",
+                "description": "Its rule, plain text."
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "attribute": {
+                      "type": "string",
+                      "description": "A logical attribute, readable (for people and diffs); follow the id, never the name."
+                    },
+                    "attribute_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "It's id: the app's UUID, stable for the object's life."
+                    }
+                  },
+                  "required": [
+                    "attribute",
+                    "attribute_id"
+                  ],
+                  "additionalProperties": {}
+                },
+                "description": "The logical attributes it reads, in order."
+              },
+              "lookup": {
+                "type": "object",
+                "properties": {
+                  "relationship": {
+                    "type": "string",
+                    "description": "The dictionary's relationship, `From → To`, readable (for people and diffs); follow the id, never the name."
+                  },
+                  "relationship_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The relationship's id: the app's UUID, stable for the object's life."
+                  },
+                  "relationship_deleted": {
+                    "type": "boolean",
+                    "description": "The relationship is deleted.",
+                    "default": false
+                  },
+                  "default": {
+                    "type": "string",
+                    "description": "The value when nothing matches."
+                  }
+                },
+                "additionalProperties": {},
+                "description": "A lookup's relationship and default."
+              },
+              "note": {
+                "type": "string",
+                "description": "Its note, plain text."
+              }
+            },
+            "required": [
+              "id",
+              "target",
+              "target_id",
+              "kind",
+              "status"
+            ],
+            "additionalProperties": {}
+          },
+          "description": "Logical to dimensional, by target."
+        }
+      },
+      "additionalProperties": {},
+      "description": "InfoCube: the dimensional model, while InfoCube is on."
+    }
+  },
+  "required": [
+    "infomapper",
+    "format_revision",
+    "state",
+    "workspace",
+    "dictionaries"
+  ],
+  "additionalProperties": {}
+}

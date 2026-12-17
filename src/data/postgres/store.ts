@@ -4,6 +4,7 @@
 // reads several tables reads them in one read-only transaction. `apply` writes in one transaction (slice 30, `./write.ts`).
 // Server only.
 
+import { WORKSPACE_FIELDS } from "@/domain/export/changed-at";
 import type { Uuid } from "@/domain/ids";
 import { MAPPING_LOG } from "@/domain/model/mapping-rules";
 import {
@@ -324,6 +325,21 @@ export function createPostgresDataStore(schema: StoreSchema = CORE_SCHEMA): Data
         )) as never,
       listForRequirement: async (workspaceId, requirementId) =>
         (await read("change_event", "workspace_id = $1 and object_type = 'requirement' and object_id = $2", workspaceId, requirementId)) as never,
+      // slice 61: `changedAtCounts` (src/domain/export/changed-at.ts) as SQL; the contract suite compares the two
+      latestOf: async (workspaceId, modelTables) =>
+        (
+          await pool.query<{ latest: string | null }>(
+            `select max(occurred_at) as latest from change_event
+              where workspace_id = $1 and (
+                object_type = any($2::text[])
+                or object_type = 'project'
+                or (object_type = 'canvas' and (operation <> 'update' or (before_image ->> 'name') is distinct from (after_image ->> 'name')))
+                or (object_type = 'canvas_item' and operation <> 'update')
+                or (object_type = 'project_canvas' and operation in ('create', 'delete'))
+                or (object_type = 'workspace' and (${WORKSPACE_FIELDS.map((f) => `(before_image -> '${f}') is distinct from (after_image -> '${f}')`).join(" or ")})))`,
+            [workspaceId, [...modelTables]],
+          )
+        ).rows[0]?.latest ?? null,
     },
 
     // slice 30 (DB4, Q4): the lasting history (`undo_step`); recorded, undone and redone only with a write (`apply`)

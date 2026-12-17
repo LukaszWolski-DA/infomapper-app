@@ -16,11 +16,13 @@ import { helpMarkError, helpPlain } from "@/domain/help/inline";
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
 describe("the help's topics", () => {
-  it("are 81, with unique ids: 19 guides, 56 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2; slice 56: chapter F's 9; slice 57: chapter H's 7; slice 58: chapter J's 7; slice 59: chapter K's 4; slice 60: chapter F's guide)", () => {
-    expect(HELP_TOPICS).toHaveLength(93);
-    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(93);
+  it("are 81, with unique ids: 19 guides, 56 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2; slice 56: chapter F's 9; slice 57: chapter H's 7; slice 58: chapter J's 7; slice 59: chapter K's 4; slice 60: chapter F's guide; slice 61: chapter A's guide)", () => {
+    expect(HELP_TOPICS).toHaveLength(94);
+    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(94);
     const count = (k: string) => HELP_TOPICS.filter((t) => t.kind === k).length;
-    expect([count("guide"), count("term"), count("module")]).toEqual([31, 56, 6]);
+    expect([count("guide"), count("term"), count("module")]).toEqual([32, 56, 6]);
+    // slice 61 (D-S9): chapter A's guide «Export the model», after «Show on canvas and model checks»
+    expect(HELP_TOPICS.filter((t) => t.chapter === "A").map((t) => t.id)).toEqual(["a_orgs", "a_projects", "a_panels", "a_nav", "a_show", "a_export", "a_help"]);
     // slice 59 (Help 5b, D-K1, D-K2, D-T1): chapter K's four guides on the example's workspace home, its tabs or its
     // overview; chapter L its module topic only
     expect(HELP_TOPICS.filter((t) => t.chapter === "K").map((t) => t.id)).toEqual(["k_roles", "k_archive", "k_settings", "k_theme"]);
@@ -210,7 +212,7 @@ describe("Open in example", () => {
   // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(93);
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(94);
     // slice 55 (the PRD, D-R3; Łukasz, 12 December 2026): Creating a baseline opens the Baselines tab, as the module
     // Baselines has since Help 1: the one place two topics share, as a guide whose reader cannot create a baseline in the
     // read-only example has nothing else to open
@@ -220,7 +222,9 @@ describe("Open in example", () => {
     // example sees no archive control, and the home is where an Owner finds it
     // slice 60 (D-S10): A canvas in a new window opens the example's overview, as Theme does: the example is a window of its
     // own and its tabs have no menu, so there is nothing more of the feature to show there
-    const SHARED: Record<string, string> = { i_create: "m_baselines", h_documents: "m_infodoc", j_entry: "m_infocatalog", k_archive: "a_orgs", f_window: "k_theme" };
+    // slice 61 (D-S9): Export the model opens the workspace home, as Organizations and workspaces does: the button is on its
+    // Overview
+    const SHARED: Record<string, string> = { i_create: "m_baselines", h_documents: "m_infodoc", j_entry: "m_infocatalog", k_archive: "a_orgs", f_window: "k_theme", a_export: "a_orgs" };
     for (const [t, other] of Object.entries(SHARED)) expect(places[t]!.href, t).toBe(places[other]!.href);
     const hrefs = HELP_TOPICS.filter((t) => !SHARED[t.id]).map((t) => places[t.id]!.href);
     expect(new Set(hrefs).size, "no two topics share a place").toBe(88);
@@ -353,6 +357,7 @@ const PLACE_WORDS: Record<string, string> = {
   a_panels: "on the canvas Overview: logical model, with Rental selected",
   a_nav: "on the canvas Overview: logical model, with Customer.email selected",
   a_show: "on the canvas Topic: Unknown member",
+  a_export: "on its workspace home",
   a_help: "on the canvas Topic: Direct copy, with CUSTOMER.FIRST_NAME → Customer.first_name selected",
   b_systems: "on the canvas Topic: Source systems",
   b_import: "on the canvas Topic: Source systems, with the system BOOKING selected",

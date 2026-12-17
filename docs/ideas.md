@@ -1687,3 +1687,14 @@ the DWH or the reporting tool).
 - New document picks at most 50 canvases and says which it left out, and a stored section over the limit builds its first 50 with a note instead of failing the document; found in slice 57, F13.
 - A Data Vault reading of the logical model: hubs from entities with business keys, links from relationships, satellites by source and change rate; found in slice 59, D-K2 (Łukasz's methodology: decision rounds first).
 - «Organization access» does nothing online (development sign-in only): hide the box online and refuse its action; found in slice 59, F2.
+
+## Left by slice 61 (the model export, D-106, AD-49)
+
+- **Additions within `model/v1`**, each an optional field, as `docs/formats/model-v1.md`'s "Left out" table lists them:
+  a requirement's coverage, a mapping's type check, InfoCube's type conflicts, outriggers and the unknown member's
+  defaults, a requirement's owner (if a decision allows names), `missing_since` and `retired_since`, the model checks, open
+  changes to resolve. Each raises `format_revision` and gets its changelog line.
+- **A dbt generator** from a `model/v1` file (sources, models, tests for keys and not-null), outside the app or as an
+  InfoCube channel, after the physical conventions (the generator idea above).
+- **A public address for the schema** (`$id` is `infomapper:model/v1` today), when a reader outside the app needs to
+  resolve it.

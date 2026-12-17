@@ -31,6 +31,7 @@ import { invitationsReady, NOT_SET_UP } from "@/app/_lib/supabase-admin";
 import { inviteDate } from "@/ui/invite-date";
 import { SettingsForm } from "./_components/settings-form";
 import { BaselinesTab } from "./_components/baselines";
+import { ModelExportButton } from "./_components/model-export";
 import { Conventions } from "./_components/conventions";
 import { settingsBoxes } from "@/compose/settings";
 import { HOME_GONE, homeTabs } from "@/compose/home";
@@ -213,7 +214,7 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
 
           {tab === "overview" && (
             <>
-              <div className="mb-1 mt-3.5 flex flex-wrap gap-2" data-testid="stats-workspace">
+              <div className="mb-1 mt-3.5 flex flex-wrap items-center gap-2" data-testid="stats-workspace">
                 <Stat>
                   <b>{projects.length}</b> project{projects.length === 1 ? "" : "s"}
                 </Stat>
@@ -234,6 +235,8 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
                     <b>{stats.typeProblems}</b> type problem{stats.typeProblems > 1 ? "s" : ""}
                   </Stat>
                 )}
+                {/* slice 61 (D-S5): the model export at the stats row's end, for every member, archived or not, the example too */}
+                <ModelExportButton workspaceId={workspace.id} workspaceName={workspace.name} baselines={baselines.map((b) => ({ id: b.id, name: b.name, created_at: b.created_at }))} />
               </div>
               {stats.entities === 0 && stats.sourceTables === 0 && (
                 <Banner tone="info">

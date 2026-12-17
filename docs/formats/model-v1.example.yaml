@@ -1,0 +1,3399 @@
+infomapper: model/v1
+format_revision: 1
+state:
+  kind: live
+  changed_at: "2026-12-09T12:00:00.000Z"
+workspace:
+  name: Example – Bike rental
+  id: 01a0f9e9-ffd9-794d-82e9-a49c604ccb43
+  client: Example
+  description: "The help's example: one bike rental model, the same for everyone and read-only. It grows with the app."
+  settings:
+    documentation_language: en
+    data_vault_mode: true
+    four_eyes: true
+    modules:
+      - infocube
+      - infodoc
+dictionaries:
+  naming_conventions: |-
+    - Entities: singular, Title Case (Bike Model)
+    - Attributes: snake_case; units as a suffix (_km, _kmh, _min, _c, _mm)
+    - Keys: _id; business keys: _number or _code
+  stereotypes:
+    - code: context
+      name: Context
+      definition: Describes another object in a given context or over time, e.g. a role or a changing set of attributes.
+      origin: builtin
+    - code: dictionary
+      name: Dictionary
+      definition: A list of codes and their meanings (reference data).
+      origin: builtin
+    - code: informative
+      name: Informative
+      definition: Derived or reported information, not a business object of its own.
+      origin: builtin
+    - code: link
+      name: Link
+      definition: Connects objects and takes its identity from them, e.g. an order line.
+      origin: builtin
+    - code: object
+      name: Object
+      definition: "A business thing with its own identity and life cycle: customer, product, order."
+      origin: builtin
+  classifications:
+    - name: Business key
+      id: 01a0f9e9-31ed-7f5a-98ad-34983a83f5f9
+      code: BK
+      scope: column
+      origin: builtin
+      definition: The column identifies the business object in the source; it survives system changes.
+    - name: Dependent child key
+      id: 01a0f9e9-03b6-73a8-a0c9-d019f98d9f92
+      code: DCK
+      scope: column
+      origin: data_vault
+      definition: Part of the key of a link or a satellite, not a hub of its own.
+    - name: Driving key
+      id: 01a0f9e9-3eb1-7a64-819a-4b933bc5b471
+      code: DK
+      scope: column
+      origin: data_vault
+      definition: The side of a link whose change an effectivity satellite tracks.
+    - name: Effective date
+      id: 01a0f9e9-bea3-7700-8c2f-cb046029cd50
+      code: EFF
+      scope: column
+      origin: builtin
+      definition: The date from which the row is valid in the business.
+    - name: GPS data
+      id: 01a0f9e9-d0d9-728b-b23e-48916c39d1ee
+      code: GPS
+      scope: column
+      origin: own
+      definition: Latitude or longitude of a place, in decimal degrees.
+    - name: Link key
+      id: 01a0f9e9-4f66-7a59-91f5-007e800ed65c
+      code: LK
+      scope: column
+      origin: data_vault
+      definition: A foreign key that becomes a link between hubs.
+    - name: Load date
+      id: 01a0f9e9-d79b-7d8a-9fa6-f656da6e9df2
+      code: LDTS
+      scope: column
+      origin: builtin
+      definition: When the row was loaded.
+    - name: Multi-active key
+      id: 01a0f9e9-4282-7736-8b45-59e115efc678
+      code: MAK
+      scope: column
+      origin: data_vault
+      definition: Several rows are valid at the same time for one key.
+    - name: Personal data
+      id: 01a0f9e9-5f87-7134-bf97-41341bb02ccd
+      code: PII
+      scope: column
+      origin: builtin
+      definition: The column holds personal data in the sense of the GDPR.
+    - name: Record source
+      id: 01a0f9e9-ff06-7649-be76-586da1163ed9
+      code: RSRC
+      scope: column
+      origin: builtin
+      definition: Which system or file the row came from.
+    - name: Technical / audit
+      id: 01a0f9e9-160c-78f8-aac6-9e4639127d2a
+      code: TECH
+      scope: column
+      origin: builtin
+      definition: A technical or audit column of the source system; not business content.
+    - name: History (SCD2)
+      id: 01a0f9e9-712f-7fae-b813-e3c01367df30
+      code: T_HIST
+      scope: table
+      origin: builtin
+      definition: The source keeps history itself (SCD type 2).
+    - name: Hub candidate
+      id: 01a0f9e9-3474-7c17-a06f-851ec824f805
+      code: T_HUB
+      scope: table
+      origin: data_vault
+      definition: Likely the source of a hub.
+    - name: Link candidate
+      id: 01a0f9e9-3240-71b7-97e8-d20690f2826b
+      code: T_LNK
+      scope: table
+      origin: data_vault
+      definition: Likely the source of a link.
+    - name: Log / audit
+      id: 01a0f9e9-6f41-7b16-8407-2a227ddcb5f2
+      code: T_LOG
+      scope: table
+      origin: builtin
+      definition: Logs and audit trails.
+    - name: Master data
+      id: 01a0f9e9-49a4-78bd-9744-95ec1f2064fa
+      code: T_MASTER
+      scope: table
+      origin: builtin
+      definition: "Master data: customers, products, organisational units."
+    - name: Reference / code list
+      id: 01a0f9e9-d57f-7404-83a2-edd1368f2df1
+      code: T_REF
+      scope: table
+      origin: builtin
+      definition: Codes and their meanings.
+    - name: Satellite source
+      id: 01a0f9e9-ad1c-77ce-99a8-c976b67d040b
+      code: T_SAT
+      scope: table
+      origin: data_vault
+      definition: Likely the source of a satellite.
+    - name: Staging
+      id: 01a0f9e9-6046-74ae-90b4-41d0f203e632
+      code: T_STG
+      scope: table
+      origin: builtin
+      definition: A copy for loading, not a source of truth.
+    - name: Transactions
+      id: 01a0f9e9-b5fb-7a67-a029-f92faa979e06
+      code: T_TXN
+      scope: table
+      origin: builtin
+      definition: "Business events: orders, payments, movements."
+  values:
+    data_type:
+      string:
+        label: String
+        meaning: Text of any length.
+      integer:
+        label: Integer
+        meaning: Whole numbers, e.g. a count or a key.
+      decimal:
+        label: Decimal
+        meaning: Numbers with a fraction, e.g. an amount or a rate.
+      boolean:
+        label: Boolean
+        meaning: Yes or no.
+      date:
+        label: Date
+        meaning: A calendar day, without a time.
+      datetime:
+        label: Date and time
+        meaning: A day and a time of day, e.g. when an order was placed.
+      json:
+        label: Json
+        meaning: A structured document stored as one value.
+      custom:
+        label: Custom
+        meaning: A platform's own type, named in the field below.
+    cardinality:
+      "1":
+        label: Exactly one
+        meaning: Always exactly one.
+      0..1:
+        label: Zero or one
+        meaning: At most one, and none is allowed.
+      0..n:
+        label: Zero or many
+        meaning: Any number, none included.
+      1..n:
+        label: One or many
+        meaning: At least one.
+    stereotype_origin:
+      builtin:
+        label: Built in
+        meaning: One of the five stereotypes every workspace has; its code never changes.
+      own:
+        label: This workspace
+        meaning: Added in this workspace.
+    classification_scope:
+      column:
+        label: Column
+        meaning: Given to source columns.
+      table:
+        label: Table
+        meaning: Given to source tables.
+    classification_origin:
+      builtin:
+        label: General
+        meaning: Built in; its code is read by InfoMapper's rules.
+      data_vault:
+        label: Data Vault 2.0
+        meaning: Built in for Data Vault 2.0; its code is read by InfoMapper's rules.
+      own:
+        label: This workspace
+        meaning: Added in this workspace; it may have a code of its own.
+    source_object_type:
+      table:
+        label: Table
+        meaning: A table of a database.
+      view:
+        label: View
+        meaning: A view of a database.
+      file:
+        label: File
+        meaning: A flat file described like a table; its format is `file_format`.
+    source_status:
+      present:
+        label: In the source
+        meaning: In the last import that judged it.
+      missing:
+        label: Missing
+        meaning: Not in the last import that judged it; kept, not deleted.
+      retired:
+        label: Retired
+        meaning: Left the source and kept as historical.
+    source_relationship_kind:
+      declared:
+        label: Declared
+        meaning: A foreign key the import declared.
+    mapping_kind:
+      direct:
+        label: Direct copy
+        meaning: One source column copied into the attribute.
+      transform:
+        label: Transformation
+        meaning: One or more columns turned into the attribute by its rule.
+    mapping_status:
+      draft:
+        label: Draft
+        meaning: Being written; not ready for review.
+      review:
+        label: In review
+        meaning: Waiting for a reviewer's approval.
+      approved:
+        label: Approved
+        meaning: Approved by a reviewer (with four-eyes, someone other than its last editor).
+    requirement_kind:
+      need:
+        label: Business need
+        meaning: What the business needs, in its own words.
+      data:
+        label: Data requirement
+        meaning: Data that must be available.
+      business_rule:
+        label: Business rule
+        meaning: A rule the data follows; its expression says how.
+      dq_rule:
+        label: Data quality rule
+        meaning: A data quality check; its expression says what is checked, its severity what a breach does.
+      non_functional:
+        label: Non-functional
+        meaning: A requirement on how, not what (timeliness, volume, security).
+    requirement_status:
+      draft:
+        label: Draft
+        meaning: Being written.
+      agreed:
+        label: Agreed
+        meaning: Agreed with the business (with four-eyes, by someone other than its last editor).
+      implemented:
+        label: Implemented
+        meaning: Built.
+      verified:
+        label: Verified
+        meaning: Built and checked.
+    requirement_priority:
+      must:
+        label: Must
+        meaning: "MoSCoW: must have."
+      should:
+        label: Should
+        meaning: "MoSCoW: should have."
+      could:
+        label: Could
+        meaning: "MoSCoW: could have."
+      wont:
+        label: Won't
+        meaning: "MoSCoW: won't have."
+    requirement_severity:
+      warn:
+        label: Warn
+        meaning: A data quality rule whose breach is reported.
+      block:
+        label: Block
+        meaning: A data quality rule whose breach stops the load.
+    fact_type:
+      transaction:
+        label: Transaction
+        meaning: One row per event.
+      periodic:
+        label: Periodic snapshot
+        meaning: One row per period and grain, the state at its end.
+      accumulating:
+        label: Accumulating snapshot
+        meaning: One row per process instance, updated as it moves on.
+    dimension_kind:
+      standard:
+        label: Standard
+        meaning: A dimension of one subject.
+      junk:
+        label: Junk
+        meaning: Flags and small codes gathered in one dimension.
+    history:
+      keep:
+        label: SCD 0
+        meaning: A value is kept as first written.
+      overwrite:
+        label: SCD 1
+        meaning: A change overwrites the value.
+      history:
+        label: SCD 2
+        meaning: A change adds a version; the history is kept.
+      snapshot:
+        label: Snapshot
+        meaning: The whole dimension kept per snapshot date, at its period.
+    additivity:
+      additive:
+        label: Additive
+        meaning: Summed across every dimension.
+      semi:
+        label: Semi-additive
+        meaning: Not summed across one dimension (`not_additive_across`).
+      non:
+        label: Non-additive
+        meaning: Never summed (a ratio, a price).
+    cube_mapping_kind:
+      direct:
+        label: Direct copy
+        meaning: One logical attribute copied.
+      transform:
+        label: Transformation
+        meaning: Logical attributes turned into the value by its rule.
+      lookup:
+        label: Lookup
+        meaning: A dictionary's attribute read through its relationship; its default when nothing matches.
+concepts:
+  - name: Customer
+    id: 01a0f9e9-e649-7d8e-9d1f-52a20a8b23aa
+    definition: "People who hold an account and rent bikes: their account, contact data and who referred them."
+  - name: Fleet
+    id: 01a0f9e9-982c-7f17-a661-8c05bddc90fd
+    definition: The bikes and their models, kept by the service team.
+  - name: Rental
+    id: 01a0f9e9-e071-7065-af1a-f51cce1cd698
+    definition: "One ride: a customer takes a bike at one station and returns it at another."
+  - name: Stations
+    id: 01a0f9e9-e8db-7428-85b6-73239586a383
+    definition: Where bikes are taken and returned.
+entities:
+  - name: Bike
+    id: 01a0f9e9-f146-70ab-9ed3-f5791b44b92f
+    concept: Fleet
+    concept_id: 01a0f9e9-982c-7f17-a661-8c05bddc90fd
+    stereotype: object
+    definition: One physical bike, known by its serial number.
+    attributes:
+      - name: serial_number
+        id: 01a0f9e9-e82b-7fbb-9472-2a147a0b021b
+        type: string
+        length: 20
+        primary_key: true
+        business_key: true
+        nullable: false
+        definition: The number on the frame, given by the manufacturer.
+      - name: model_code
+        id: 01a0f9e9-bc4a-76aa-a0e2-d787bd1ef56e
+        type: string
+        length: 8
+        foreign_key: true
+        nullable: false
+        definition: The bike's model.
+        copy_of: Bike Model.model_code
+        copy_of_id: 01a0f9e9-00a6-732e-95bd-543daf5ed770
+      - name: purchase_date
+        id: 01a0f9e9-def1-7b01-8b73-ddee79eb3037
+        type: date
+        definition: The day the fleet team bought the bike.
+  - name: Bike Model
+    id: 01a0f9e9-2ba5-787c-be52-8795ba136979
+    concept: Fleet
+    concept_id: 01a0f9e9-982c-7f17-a661-8c05bddc90fd
+    stereotype: dictionary
+    definition: "A model of bike: classic or e-bike."
+    attributes:
+      - name: model_code
+        id: 01a0f9e9-00a6-732e-95bd-543daf5ed770
+        type: string
+        length: 8
+        primary_key: true
+        business_key: true
+        nullable: false
+        definition: The fleet team's code for a model of bike.
+      - name: model_name
+        id: 01a0f9e9-c46b-713c-8912-5d62836e0337
+        type: string
+        length: 40
+        definition: The model's name as the manufacturer sells it.
+      - name: bike_type
+        id: 01a0f9e9-83d5-767d-87fb-ac3f6c9cebbe
+        type: string
+        length: 10
+        definition: Classic or E-bike.
+  - name: Bike Repair
+    id: 01a0f9e9-b78e-71ca-9f46-750f927c79fc
+    concept: Fleet
+    concept_id: 01a0f9e9-982c-7f17-a661-8c05bddc90fd
+    stereotype: object
+    definition: One repair of one bike, from the day the fault was reported to the day the bike was back in the fleet.
+    attributes:
+      - name: repair_id
+        id: 01a0f9e9-e44a-7b4f-85c4-2815a5366709
+        type: string
+        length: 10
+        primary_key: true
+        nullable: false
+        definition: The service team's number for a repair.
+      - name: serial_number
+        id: 01a0f9e9-ab45-7063-a5c2-914310e730db
+        type: string
+        length: 20
+        foreign_key: true
+        nullable: false
+        definition: The bike repaired.
+        copy_of: Bike.serial_number
+        copy_of_id: 01a0f9e9-e82b-7fbb-9472-2a147a0b021b
+      - name: reported_on
+        id: 01a0f9e9-25ea-7fc4-bf01-98e4fc349925
+        type: date
+        definition: The day the fault was reported.
+      - name: repaired_on
+        id: 01a0f9e9-625c-7299-a6e2-43b2df1554b6
+        type: date
+        definition: The day the repair was finished. Empty while the bike is in the workshop.
+      - name: back_in_fleet_on
+        id: 01a0f9e9-8361-7667-b51b-5ddc44f2f2f0
+        type: date
+        definition: The day the bike stood at a station again. Empty until then.
+      - name: fault
+        id: 01a0f9e9-6174-74cb-9c83-9f6ee4be1b8e
+        type: string
+        length: 80
+        definition: What was wrong, in the service team's words.
+      - name: cost
+        id: 01a0f9e9-431a-756e-a047-6e2c70d52e96
+        type: decimal
+        precision: 8
+        scale: 2
+        definition: "What the repair cost, in euros: parts and work."
+  - name: City Mobility Report
+    id: 01a0f9e9-e24e-7452-a05b-76bd72aecdf2
+    concept: Stations
+    concept_id: 01a0f9e9-e8db-7428-85b6-73239586a383
+    stereotype: informative
+    definition: "The city's monthly report per station: rentals, revenue, bikes docked and rainy days, sent to the city's mobility office by the 10th of the next month."
+    attributes:
+      - name: station_id
+        id: 01a0f9e9-446d-7d3a-bd14-a7bda0938304
+        type: integer
+        primary_key: true
+        foreign_key: true
+        nullable: false
+        definition: The station reported on.
+        copy_of: Station.station_id
+        copy_of_id: 01a0f9e9-17d7-7e27-8274-842efac32477
+      - name: station_code
+        id: 01a0f9e9-d001-7d9a-a24a-57fea5d152c0
+        type: string
+        length: 6
+        definition: The station's code, as the city knows it.
+        copy_of: Station.station_code
+        copy_of_id: 01a0f9e9-1556-78ab-915b-d45d93e1f91f
+      - name: month
+        id: 01a0f9e9-147e-7232-a813-7d4c5f2aad3e
+        type: date
+        primary_key: true
+        nullable: false
+        definition: The month reported on, as its first day.
+      - name: rentals
+        id: 01a0f9e9-3fdf-77cd-866c-26aa52934eb9
+        type: integer
+        definition: How many rentals started at the station in the month.
+      - name: revenue
+        id: 01a0f9e9-6e57-7621-8f59-b88368c9d570
+        type: decimal
+        precision: 12
+        scale: 2
+        definition: What those rentals earned, in euros.
+      - name: avg_bikes_docked
+        id: 01a0f9e9-7312-7951-9ea7-d5c63ccce0a1
+        type: decimal
+        precision: 6
+        scale: 1
+        definition: How many bikes stood at the station on average over the month.
+      - name: rainy_days
+        id: 01a0f9e9-ab9d-7a1d-b533-8e42b8f9f887
+        type: integer
+        definition: Days of the month with at least 1 mm of rain in the station's district.
+  - name: Customer
+    id: 01a0f9e9-a8c1-7eff-be66-110c5722ce4e
+    alias: Rider
+    concept: Customer
+    concept_id: 01a0f9e9-e649-7d8e-9d1f-52a20a8b23aa
+    stereotype: object
+    definition: A person with an account in the booking app.
+    attributes:
+      - name: customer_id
+        id: 01a0f9e9-f8d1-7962-905b-9728140fa85b
+        type: integer
+        primary_key: true
+        nullable: false
+        definition: The booking app's own number for a customer; never shown to the customer.
+      - name: customer_number
+        id: 01a0f9e9-99c7-76a5-9c6e-72e159a1f432
+        type: string
+        length: 12
+        business_key: true
+        definition: "The number on the customer's card and in every e-mail: what the service desk asks for."
+      - name: first_name
+        id: 01a0f9e9-eaf6-7ed5-962c-cbd03e502949
+        type: string
+        length: 50
+        personal_data: true
+        definition: The customer's first name, as given when the account was opened.
+      - name: last_name
+        id: 01a0f9e9-0157-74dc-ad95-b6314cbdd16c
+        type: string
+        length: 50
+        personal_data: true
+        definition: The customer's last name, as given when the account was opened.
+      - name: email
+        id: 01a0f9e9-67b8-7df9-9aa0-d6a5fbdf4b46
+        type: string
+        length: 120
+        personal_data: true
+        definition: The address the booking app sends receipts to. Personal data.
+      - name: phone
+        id: 01a0f9e9-d73f-764c-96d3-affbd2a53ccb
+        type: string
+        length: 20
+        personal_data: true
+        definition: The mobile number the app sends ride codes to.
+      - name: home_district
+        id: 01a0f9e9-1994-7cf8-9d8a-c29395bdefee
+        type: string
+        length: 40
+        definition: The city district the customer gave as home; used to plan new stations.
+      - name: created_at
+        id: 01a0f9e9-237b-7b61-aee6-3258c5deb4a7
+        type: date
+        definition: The day the account was opened.
+      - name: referred_by
+        id: 01a0f9e9-c757-7b93-bcc1-588f724493b3
+        type: integer
+        foreign_key: true
+        nullable: false
+        definition: The customer who recommended this one, if any.
+        copy_of: Customer.customer_id
+        copy_of_id: 01a0f9e9-f8d1-7962-905b-9728140fa85b
+  - name: Maintenance Visit
+    id: 01a0f9e9-87cc-72f3-8d15-46a03dd59af6
+    concept: Stations
+    concept_id: 01a0f9e9-e8db-7428-85b6-73239586a383
+    stereotype: object
+    definition: "One visit of the service team to a station: a check, a cleaning or a repair on site."
+    attributes:
+      - name: visit_id
+        id: 01a0f9e9-131c-7d86-9c5d-0959db69e6f3
+        type: string
+        length: 10
+        primary_key: true
+        nullable: false
+        definition: The service team's number for a visit.
+      - name: station_id
+        id: 01a0f9e9-5161-7ec1-9bc7-1eb614715430
+        type: integer
+        foreign_key: true
+        nullable: false
+        definition: The station visited.
+        copy_of: Station.station_id
+        copy_of_id: 01a0f9e9-17d7-7e27-8274-842efac32477
+      - name: visit_date
+        id: 01a0f9e9-6394-7997-bab4-9c00db145fbb
+        type: date
+        definition: The day of the visit.
+      - name: visit_type
+        id: 01a0f9e9-38c2-7f5d-b40d-778f90cc648a
+        type: string
+        length: 12
+        definition: "What the team did: check, cleaning or repair."
+  - name: Rental
+    id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+    concept: Rental
+    concept_id: 01a0f9e9-e071-7065-af1a-f51cce1cd698
+    stereotype: link
+    definition: One hire of one bike by one customer, from taking it at a station to returning it.
+    attributes:
+      - name: rental_id
+        id: 01a0f9e9-2ccc-717b-b720-70db927b6bee
+        type: integer
+        primary_key: true
+        nullable: false
+        definition: The booking app's own number for a rental.
+      - name: rental_number
+        id: 01a0f9e9-aed7-7e28-ab2a-ff9a31bfd6ed
+        type: string
+        length: 14
+        business_key: true
+        definition: The number on the customer's receipt.
+      - name: customer_id
+        id: 01a0f9e9-bc10-77f9-88dd-2c625ee90d24
+        type: integer
+        foreign_key: true
+        nullable: false
+        definition: Who rented the bike.
+        copy_of: Customer.customer_id
+        copy_of_id: 01a0f9e9-f8d1-7962-905b-9728140fa85b
+      - name: serial_number
+        id: 01a0f9e9-2998-73e6-9248-fcbae43100b6
+        type: string
+        length: 20
+        foreign_key: true
+        nullable: false
+        definition: Which bike was ridden.
+        copy_of: Bike.serial_number
+        copy_of_id: 01a0f9e9-e82b-7fbb-9472-2a147a0b021b
+      - name: start_station_id
+        id: 01a0f9e9-865d-7928-87f3-16c2103cab0b
+        type: integer
+        foreign_key: true
+        nullable: false
+        definition: "Where the ride started: the station in the role Start station."
+        copy_of: Station.station_id
+        copy_of_id: 01a0f9e9-17d7-7e27-8274-842efac32477
+      - name: end_station_id
+        id: 01a0f9e9-5cfb-7c7a-a4b4-dd4b5a42c236
+        type: integer
+        foreign_key: true
+        nullable: false
+        definition: "Where the ride ended: the station in the role End station."
+        copy_of: Station.station_id
+        copy_of_id: 01a0f9e9-17d7-7e27-8274-842efac32477
+      - name: start_time
+        id: 01a0f9e9-950a-74f4-91ff-31ca6e4b166f
+        type: datetime
+        definition: When the bike was taken from its dock.
+      - name: end_time
+        id: 01a0f9e9-c9ad-75ba-878a-46cffd16c071
+        type: datetime
+        definition: When the bike was returned to a dock. Empty while the ride runs.
+      - name: duration_min
+        id: 01a0f9e9-908b-775c-b91f-a84cfeedb977
+        alias: Ride time (min)
+        type: integer
+        definition: How long the ride took, in whole minutes.
+        calculated:
+          rule: DATEDIFF(minute, start_time, end_time)
+          inputs:
+            - attribute: start_time
+              attribute_id: 01a0f9e9-950a-74f4-91ff-31ca6e4b166f
+            - attribute: end_time
+              attribute_id: 01a0f9e9-c9ad-75ba-878a-46cffd16c071
+      - name: price
+        id: 01a0f9e9-ab81-74a0-ad4f-e4150f34c070
+        type: decimal
+        precision: 8
+        scale: 2
+        definition: What the customer paid for the ride, in euros, after any discount.
+      - name: distance_km
+        id: 01a0f9e9-9648-7498-b1c7-576e450dccc5
+        type: decimal
+        precision: 9
+        scale: 3
+        definition: How far the bike went, from its GPS, in kilometres.
+      - name: status
+        id: 01a0f9e9-d09d-729a-b0a4-024c540b3333
+        type: string
+        length: 60
+        definition: "Where the rental stands, in the business's words: running, finished or cancelled."
+  - name: Station
+    id: 01a0f9e9-c057-7294-be53-e517fe5b0a09
+    alias: Dock
+    concept: Stations
+    concept_id: 01a0f9e9-e8db-7428-85b6-73239586a383
+    stereotype: object
+    definition: A docking station where a rental starts or ends.
+    attributes:
+      - name: station_id
+        id: 01a0f9e9-17d7-7e27-8274-842efac32477
+        type: integer
+        primary_key: true
+        nullable: false
+        definition: The booking app's own number for a station.
+      - name: station_code
+        id: 01a0f9e9-1556-78ab-915b-d45d93e1f91f
+        type: string
+        length: 6
+        business_key: true
+        definition: The code painted on the station's first dock; never reused.
+      - name: station_name
+        id: 01a0f9e9-eead-7f8b-8157-de028aad6aaf
+        type: string
+        length: 60
+        definition: The station's name as the app shows it, usually a street or a square.
+      - name: district
+        id: 01a0f9e9-267c-7624-84c7-742f6b640e18
+        type: string
+        length: 40
+        definition: The city district the station stands in, as the city names its districts.
+      - name: geo_point
+        id: 01a0f9e9-9cf7-735a-9505-74a1dbf9f6a9
+        type: custom
+        custom_type: geography
+        definition: Where the station stands on the map.
+  - name: Station Status
+    id: 01a0f9e9-79ef-7ae0-96b8-40a74f7b59b4
+    concept: Stations
+    concept_id: 01a0f9e9-e8db-7428-85b6-73239586a383
+    stereotype: context
+    definition: How many bikes stood at a station and how many docks were free, as the dock feed reported it at a moment.
+    attributes:
+      - name: station_id
+        id: 01a0f9e9-63ec-7d41-8a1c-fcc7f932254c
+        type: integer
+        primary_key: true
+        foreign_key: true
+        nullable: false
+        definition: The station reported on.
+        copy_of: Station.station_id
+        copy_of_id: 01a0f9e9-17d7-7e27-8274-842efac32477
+      - name: observed_at
+        id: 01a0f9e9-1fd5-7e93-9314-c06e6e03e597
+        type: datetime
+        primary_key: true
+        nullable: false
+        definition: When the dock feed reported the station's status.
+      - name: bikes_docked
+        id: 01a0f9e9-530e-7f88-8469-b52b9d417d90
+        type: integer
+        definition: How many bikes stood in the station's docks at that moment.
+      - name: docks_free
+        id: 01a0f9e9-f77f-73f2-8a76-acf266b91df7
+        type: integer
+        definition: How many of the station's docks were empty at that moment.
+  - name: Weather
+    id: 01a0f9e9-8dbd-7395-bde0-e9fa86a5bcdf
+    concept: Stations
+    concept_id: 01a0f9e9-e8db-7428-85b6-73239586a383
+    stereotype: context
+    definition: The weather in one district of the city on one day, from the city's open data. Rentals meet it through the start station's district and the day the ride starts; there is no key relationship.
+    attributes:
+      - name: obs_date
+        id: 01a0f9e9-f989-7107-a16d-b18275f4014b
+        type: date
+        primary_key: true
+        nullable: false
+        definition: The day the weather was observed.
+      - name: district
+        id: 01a0f9e9-a447-74b9-9a27-4e4ef7548ff5
+        type: string
+        length: 40
+        primary_key: true
+        nullable: false
+        definition: The city district the observation is for, as the city names its districts.
+      - name: temp_min_c
+        id: 01a0f9e9-e89b-73f5-9d78-a58772682588
+        type: decimal
+        precision: 4
+        scale: 1
+        definition: The lowest temperature of the day, in degrees Celsius.
+      - name: temp_max_c
+        id: 01a0f9e9-6fef-71a7-97d6-c11b82424b21
+        type: decimal
+        precision: 4
+        scale: 1
+        definition: The highest temperature of the day, in degrees Celsius.
+      - name: precip_mm
+        id: 01a0f9e9-11df-7614-a493-87db1aa29fb1
+        type: decimal
+        precision: 5
+        scale: 1
+        definition: Rain and snow over the day, in millimetres.
+      - name: wind_speed_kmh
+        id: 01a0f9e9-f1a0-7b14-af07-bc8222cc8145
+        type: decimal
+        precision: 4
+        scale: 1
+        definition: The day's average wind speed, in kilometres per hour.
+relationships:
+  - id: 01a0f9e9-905a-763e-82b8-a06a7d190c94
+    from: Bike
+    from_id: 01a0f9e9-f146-70ab-9ed3-f5791b44b92f
+    to: Bike Repair
+    to_id: 01a0f9e9-b78e-71ca-9f46-750f927c79fc
+    label: is repaired in
+    from_cardinality: "1"
+    to_cardinality: 0..n
+  - id: 01a0f9e9-fdf1-7f01-bf2d-c39a3a3c1fea
+    from: Bike
+    from_id: 01a0f9e9-f146-70ab-9ed3-f5791b44b92f
+    to: Rental
+    to_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+    label: is ridden in
+    from_cardinality: "1"
+    to_cardinality: 0..n
+  - id: 01a0f9e9-5ff8-7747-801a-10cbe50cd1fd
+    from: Bike Model
+    from_id: 01a0f9e9-2ba5-787c-be52-8795ba136979
+    to: Bike
+    to_id: 01a0f9e9-f146-70ab-9ed3-f5791b44b92f
+    label: classifies
+    from_cardinality: "1"
+    to_cardinality: 0..n
+  - id: 01a0f9e9-1ae6-7a95-ac48-5146cd81c4f0
+    from: Customer
+    from_id: 01a0f9e9-a8c1-7eff-be66-110c5722ce4e
+    to: Customer
+    to_id: 01a0f9e9-a8c1-7eff-be66-110c5722ce4e
+    label: refers
+    from_cardinality: 0..1
+    to_cardinality: 0..n
+    from_role: Referrer
+    to_role: Referred customer
+  - id: 01a0f9e9-b3ff-728e-ac34-75341688d2ce
+    from: Customer
+    from_id: 01a0f9e9-a8c1-7eff-be66-110c5722ce4e
+    to: Rental
+    to_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+    label: rents
+    from_cardinality: "1"
+    to_cardinality: 0..n
+  - id: 01a0f9e9-b2bb-7db7-980e-08652f83b0fa
+    from: Station
+    from_id: 01a0f9e9-c057-7294-be53-e517fe5b0a09
+    to: City Mobility Report
+    to_id: 01a0f9e9-e24e-7452-a05b-76bd72aecdf2
+    label: is reported in
+    from_cardinality: "1"
+    to_cardinality: 0..n
+  - id: 01a0f9e9-3044-71fe-81e0-6503a592aa9e
+    from: Station
+    from_id: 01a0f9e9-c057-7294-be53-e517fe5b0a09
+    to: Maintenance Visit
+    to_id: 01a0f9e9-87cc-72f3-8d15-46a03dd59af6
+    label: is visited in
+    from_cardinality: "1"
+    to_cardinality: 0..n
+  - id: 01a0f9e9-72df-7bdf-bc87-160d26699cc6
+    from: Station
+    from_id: 01a0f9e9-c057-7294-be53-e517fe5b0a09
+    to: Rental
+    to_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+    label: ends
+    from_cardinality: "1"
+    to_cardinality: 0..n
+    from_role: End station
+  - id: 01a0f9e9-f5d3-79d1-8a6c-1ee0d6246f1d
+    from: Station
+    from_id: 01a0f9e9-c057-7294-be53-e517fe5b0a09
+    to: Rental
+    to_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+    label: starts
+    from_cardinality: "1"
+    to_cardinality: 0..n
+    from_role: Start station
+  - id: 01a0f9e9-9bad-7f71-aa96-d9e3850031d4
+    from: Station
+    from_id: 01a0f9e9-c057-7294-be53-e517fe5b0a09
+    to: Station Status
+    to_id: 01a0f9e9-79ef-7ae0-96b8-40a74f7b59b4
+    label: reports on
+    from_cardinality: "1"
+    to_cardinality: 0..n
+sources:
+  systems:
+    - name: BOOKING
+      id: 01a0f9e9-820a-7fd6-97d7-b93ba0e01cbf
+      tables:
+        - name: CODE
+          id: 01a0f9e9-1968-7dc6-9cb2-ff7f6a220560
+          database: booking
+          schema: dbo
+          object_type: table
+          row_count: 140
+          columns:
+            - name: CATEGORY
+              id: 01a0f9e9-7832-79df-a343-3e6b5cebf7f1
+              ordinal: 1
+              type: varchar
+              length: 30
+              nullable: false
+              primary_key: true
+            - name: CODE
+              id: 01a0f9e9-e480-78ca-8451-7433f1af33df
+              ordinal: 2
+              type: varchar
+              length: 10
+              nullable: false
+              primary_key: true
+            - name: LABEL
+              id: 01a0f9e9-9468-7dc5-aff0-a96b2e3f798d
+              ordinal: 3
+              type: nvarchar
+              length: 60
+        - name: CUSTOMER
+          id: 01a0f9e9-e8bf-7b26-a8e6-4ddde16cb534
+          database: booking
+          schema: dbo
+          object_type: table
+          row_count: 48210
+          comment: Customers with an account in the booking app.
+          columns:
+            - name: CUST_ID
+              id: 01a0f9e9-b7d3-71ca-b773-5c74d4289117
+              ordinal: 1
+              type: int
+              nullable: false
+              primary_key: true
+            - name: CUST_NO
+              id: 01a0f9e9-9be7-793b-a4e8-280a1aa4e124
+              ordinal: 2
+              type: varchar
+              length: 12
+              classifications:
+                - BK
+            - name: FIRST_NAME
+              id: 01a0f9e9-9608-7f58-9830-3cd9d780cfff
+              ordinal: 3
+              type: nvarchar
+              length: 50
+              classifications:
+                - PII
+            - name: LAST_NAME
+              id: 01a0f9e9-14ca-792f-b086-a4a08517ee10
+              ordinal: 4
+              type: nvarchar
+              length: 50
+              classifications:
+                - PII
+            - name: EMAIL
+              id: 01a0f9e9-d8b4-774c-aab1-f1655bf2de5f
+              ordinal: 5
+              type: varchar
+              length: 120
+              classifications:
+                - PII
+            - name: PHONE
+              id: 01a0f9e9-3fec-7af6-a2b2-8a52c6ef12b3
+              ordinal: 6
+              type: varchar
+              length: 20
+              classifications:
+                - PII
+            - name: HOME_DISTRICT
+              id: 01a0f9e9-980b-79e4-83d7-911041a9caaf
+              ordinal: 7
+              type: nvarchar
+              length: 40
+            - name: REFERRED_BY
+              id: 01a0f9e9-d3f2-7af6-b97b-de9c3e567a11
+              ordinal: 8
+              type: int
+            - name: CREATED_AT
+              id: 01a0f9e9-1386-7bc1-ad2a-b4ec2788bd5d
+              ordinal: 9
+              type: datetime
+              classifications:
+                - TECH
+            - name: CREATED_BY
+              id: 01a0f9e9-08ed-7cd8-8aa6-bb447325dd29
+              ordinal: 9
+              type: varchar
+              length: 30
+              status: missing
+              not_needed: true
+              classifications:
+                - TECH
+        - name: RENTAL
+          id: 01a0f9e9-4271-7bfa-940c-dd64007f293e
+          database: booking
+          schema: dbo
+          object_type: table
+          row_count: 912400
+          comment: One row per rental, written when the bike is taken.
+          note: Loaded every night at 02:00 from the booking app's replica; rentals still running have END_TS empty.
+          columns:
+            - name: RENTAL_ID
+              id: 01a0f9e9-2d93-7e1f-b07c-394f2dbb9a13
+              ordinal: 1
+              type: bigint
+              nullable: false
+              primary_key: true
+            - name: RENTAL_NO
+              id: 01a0f9e9-3ec3-717a-882e-d75972d8e27a
+              ordinal: 2
+              type: varchar
+              length: 14
+              classifications:
+                - BK
+            - name: CUST_ID
+              id: 01a0f9e9-88d7-7363-b2f3-832bf2b56451
+              ordinal: 3
+              type: int
+              foreign_key: true
+            - name: BIKE_SERIAL
+              id: 01a0f9e9-14e0-7e9a-8e2d-435cb0f6bd9d
+              ordinal: 4
+              type: varchar
+              length: 16
+            - name: START_STATION_ID
+              id: 01a0f9e9-a020-7b9a-91fb-460ab8e02f50
+              ordinal: 5
+              type: int
+              foreign_key: true
+            - name: END_STATION_ID
+              id: 01a0f9e9-a838-718a-90f5-5503dbf619a7
+              ordinal: 6
+              type: int
+              classifications:
+                - LK
+            - name: START_TS
+              id: 01a0f9e9-2035-79d3-a29b-96727f88786a
+              ordinal: 7
+              type: datetime
+            - name: END_TS
+              id: 01a0f9e9-7615-7387-86b1-ac49e3433687
+              ordinal: 8
+              type: datetime
+            - name: PRICE
+              id: 01a0f9e9-4d4b-7070-8fc9-ef8baaabc79c
+              ordinal: 9
+              type: decimal
+              precision: 8
+              scale: 2
+            - name: DISTANCE_M
+              id: 01a0f9e9-4285-73e5-ae49-2568a449d9a7
+              ordinal: 10
+              type: int
+            - name: STATUS_CD
+              id: 01a0f9e9-e493-77c0-b580-477148cb2032
+              ordinal: 11
+              type: varchar
+              length: 3
+              note: Three letters; see CODE, category RENTAL_STATUS.
+        - name: STATION
+          id: 01a0f9e9-8992-787e-9503-ad6ff0fe3479
+          database: booking
+          schema: dbo
+          object_type: table
+          row_count: 64
+          columns:
+            - name: STATION_ID
+              id: 01a0f9e9-b093-705a-b793-90c166a2e33a
+              ordinal: 1
+              type: int
+              nullable: false
+              primary_key: true
+            - name: STATION_CD
+              id: 01a0f9e9-18f3-7999-aa7e-579cd51798a9
+              ordinal: 2
+              type: varchar
+              length: 6
+              classifications:
+                - BK
+            - name: STATION_NM
+              id: 01a0f9e9-da0d-7402-98a6-f278406689a7
+              ordinal: 3
+              type: nvarchar
+              length: 60
+            - name: DISTRICT
+              id: 01a0f9e9-3e19-7e5a-a20a-02baeab92bee
+              ordinal: 4
+              type: nvarchar
+              length: 40
+            - name: CAPACITY
+              id: 01a0f9e9-5623-7131-84f7-a0f9a72ae71f
+              ordinal: 5
+              type: int
+    - name: DOCK_FEED
+      id: 01a0f9e9-f657-753d-91c5-9b05b563d25a
+      tables:
+        - name: STATION_STATUS
+          id: 01a0f9e9-24b7-7af2-896b-04fe5a9b70b7
+          database: dockfeed
+          schema: public
+          object_type: table
+          row_count: 1840000
+          columns:
+            - name: STATION_CD
+              id: 01a0f9e9-a359-7ef9-8dbe-db43522e54d9
+              ordinal: 1
+              type: varchar
+              length: 6
+              nullable: false
+              primary_key: true
+            - name: TS
+              id: 01a0f9e9-d267-7da1-8512-0a9d1f04a3fa
+              ordinal: 2
+              type: timestamptz
+              precision: 6
+              nullable: false
+              primary_key: true
+            - name: BIKES_DOCKED
+              id: 01a0f9e9-dd21-7cac-ae5a-cc6beab8dc58
+              ordinal: 3
+              type: int
+            - name: DOCKS_FREE
+              id: 01a0f9e9-0cbe-7c0f-80e8-3828add07fc9
+              ordinal: 4
+              type: int
+            - name: LAT
+              id: 01a0f9e9-8cc9-7823-a899-e64496d17962
+              ordinal: 5
+              type: numeric
+              precision: 9
+              scale: 6
+              classifications:
+                - GPS
+            - name: LON
+              id: 01a0f9e9-6fe0-75b3-8c80-bbc7ed5dd8ea
+              ordinal: 6
+              type: numeric
+              precision: 9
+              scale: 6
+              classifications:
+                - GPS
+    - name: FLEET
+      id: 01a0f9e9-9948-75b8-83c1-88debbb3624d
+      tables:
+        - name: BIKE
+          id: 01a0f9e9-1162-7b8c-a7a4-3c2e19b8678f
+          database: FLEET.xlsx
+          schema: Sheets
+          object_type: table
+          row_count: 1180
+          columns:
+            - name: SERIAL_NO
+              id: 01a0f9e9-ce21-75d6-9556-06cf6e98b37a
+              ordinal: 1
+              type: varchar
+              length: 20
+              nullable: false
+              primary_key: true
+              classifications:
+                - BK
+            - name: MODEL_CODE
+              id: 01a0f9e9-6506-7c36-9497-b6637e8b5f66
+              ordinal: 2
+              type: varchar
+              length: 8
+            - name: PURCHASED
+              id: 01a0f9e9-794f-7638-a58f-802be842c385
+              ordinal: 3
+              type: date
+              status: retired
+        - name: BIKE_MODEL
+          id: 01a0f9e9-b1f0-7e66-a8bb-de04d2e4bcb9
+          database: FLEET.xlsx
+          schema: Sheets
+          object_type: table
+          row_count: 9
+          columns:
+            - name: MODEL_CODE
+              id: 01a0f9e9-f790-7165-b982-30fa2d0970bd
+              ordinal: 1
+              type: varchar
+              length: 8
+              nullable: false
+              primary_key: true
+              classifications:
+                - BK
+            - name: MODEL_NAME
+              id: 01a0f9e9-9e85-7593-afea-05dd578482f5
+              ordinal: 2
+              type: nvarchar
+              length: 40
+            - name: TYPE
+              id: 01a0f9e9-db72-7707-9be3-67a5b43f25f7
+              ordinal: 3
+              type: varchar
+              length: 10
+        - name: REPAIR
+          id: 01a0f9e9-40fc-7981-b140-f2340870a764
+          database: FLEET.xlsx
+          schema: Sheets
+          object_type: table
+          row_count: 2140
+          columns:
+            - name: REPAIR_ID
+              id: 01a0f9e9-ef36-726e-bd77-1a4bc1de469f
+              ordinal: 1
+              type: varchar
+              length: 10
+              nullable: false
+              primary_key: true
+            - name: SERIAL_NO
+              id: 01a0f9e9-07df-7fb0-8914-9c916450d57b
+              ordinal: 2
+              type: varchar
+              length: 20
+            - name: REPORTED_ON
+              id: 01a0f9e9-1bab-7b95-afe2-0be4dee46b49
+              ordinal: 3
+              type: date
+            - name: REPAIRED_ON
+              id: 01a0f9e9-8714-79c0-a314-2c4d8919321c
+              ordinal: 4
+              type: date
+            - name: BACK_IN_FLEET_ON
+              id: 01a0f9e9-6089-7baf-a5ef-6b2621e3f99a
+              ordinal: 5
+              type: date
+            - name: FAULT
+              id: 01a0f9e9-f564-73e8-b8ee-1f38a86814c2
+              ordinal: 6
+              type: nvarchar
+              length: 80
+            - name: COST_EUR
+              id: 01a0f9e9-194d-79d1-9a26-04d5a41492c9
+              ordinal: 7
+              type: decimal
+              precision: 8
+              scale: 2
+        - name: VISIT
+          id: 01a0f9e9-60ad-7370-aebf-5ceecfb9d445
+          database: FLEET.xlsx
+          schema: Sheets
+          object_type: table
+          row_count: 3650
+          columns:
+            - name: VISIT_ID
+              id: 01a0f9e9-0a74-796b-90d7-9a16da46646f
+              ordinal: 1
+              type: varchar
+              length: 10
+              nullable: false
+              primary_key: true
+            - name: STATION_CD
+              id: 01a0f9e9-7227-7f9b-8696-5776f3ab15e5
+              ordinal: 2
+              type: varchar
+              length: 6
+            - name: VISIT_DATE
+              id: 01a0f9e9-ef30-7ff3-b96d-c11aa242fe36
+              ordinal: 3
+              type: date
+            - name: VISIT_TYPE
+              id: 01a0f9e9-48dd-7bb3-84c0-1fdda8cea295
+              ordinal: 4
+              type: varchar
+              length: 12
+    - name: WEATHER
+      id: 01a0f9e9-1962-7fb0-9af0-372e7bea145f
+      tables:
+        - name: DAILY_WEATHER
+          id: 01a0f9e9-2586-7cf3-bc1d-54430f02fb05
+          database: open-data
+          schema: weather
+          object_type: file
+          file_format: csv
+          row_count: 21900
+          columns:
+            - name: OBS_DATE
+              id: 01a0f9e9-6f9c-7c68-a80f-ca5fa34716e6
+              ordinal: 1
+              type: date
+            - name: DISTRICT
+              id: 01a0f9e9-cbea-7ad8-877d-26a88b5612b7
+              ordinal: 2
+              type: varchar
+              length: 40
+            - name: TEMP_MIN_C
+              id: 01a0f9e9-716e-7b0a-afc3-5357e8bf858d
+              ordinal: 3
+              type: decimal
+              precision: 4
+              scale: 1
+            - name: TEMP_MAX_C
+              id: 01a0f9e9-ea68-74c2-8a13-8a19a68cae1d
+              ordinal: 4
+              type: decimal
+              precision: 4
+              scale: 1
+            - name: PRECIP_MM
+              id: 01a0f9e9-6536-7ff1-958a-cb92cfa09ad2
+              ordinal: 5
+              type: decimal
+              precision: 5
+              scale: 1
+            - name: WIND_SPEED_KMH
+              id: 01a0f9e9-a8c6-7bfe-b755-de2eaeb5b5b8
+              ordinal: 6
+              type: decimal
+              precision: 4
+              scale: 1
+            - name: WIND_DIR
+              id: 01a0f9e9-775b-7425-b768-8583b22441c7
+              ordinal: 7
+              type: varchar
+              length: 3
+              not_needed: true
+  relationships:
+    - name: FK_RENTAL_CUSTOMER
+      id: 01a0f9e9-fb7f-7633-bbeb-d8758fadb336
+      from: BOOKING:booking.dbo.RENTAL
+      from_id: 01a0f9e9-4271-7bfa-940c-dd64007f293e
+      to: BOOKING:booking.dbo.CUSTOMER
+      to_id: 01a0f9e9-e8bf-7b26-a8e6-4ddde16cb534
+      kind: declared
+      columns:
+        - from: CUST_ID
+          from_id: 01a0f9e9-88d7-7363-b2f3-832bf2b56451
+          to: CUST_ID
+          to_id: 01a0f9e9-b7d3-71ca-b773-5c74d4289117
+    - name: FK_RENTAL_START_STATION
+      id: 01a0f9e9-0d1c-70f3-9126-3d313c1f965b
+      from: BOOKING:booking.dbo.RENTAL
+      from_id: 01a0f9e9-4271-7bfa-940c-dd64007f293e
+      to: BOOKING:booking.dbo.STATION
+      to_id: 01a0f9e9-8992-787e-9503-ad6ff0fe3479
+      kind: declared
+      columns:
+        - from: START_STATION_ID
+          from_id: 01a0f9e9-a020-7b9a-91fb-460ab8e02f50
+          to: STATION_ID
+          to_id: 01a0f9e9-b093-705a-b793-90c166a2e33a
+mappings:
+  - id: 01a0f9e9-2a00-7019-bb65-4b9df98cca9d
+    target: Bike Model.bike_type
+    target_id: 01a0f9e9-83d5-767d-87fb-ac3f6c9cebbe
+    kind: transform
+    status: approved
+    rule: CASE TYPE WHEN 'E' THEN 'E-bike' ELSE 'Classic' END
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.BIKE_MODEL.TYPE
+        column_id: 01a0f9e9-db72-7707-9be3-67a5b43f25f7
+  - id: 01a0f9e9-3c19-757c-a304-0969c01921c4
+    target: Bike Model.model_code
+    target_id: 01a0f9e9-00a6-732e-95bd-543daf5ed770
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.BIKE_MODEL.MODEL_CODE
+        column_id: 01a0f9e9-f790-7165-b982-30fa2d0970bd
+  - id: 01a0f9e9-271a-7c77-ab79-2fcc7162173b
+    target: Bike Model.model_name
+    target_id: 01a0f9e9-c46b-713c-8912-5d62836e0337
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.BIKE_MODEL.MODEL_NAME
+        column_id: 01a0f9e9-9e85-7593-afea-05dd578482f5
+  - id: 01a0f9e9-5883-7267-a3d9-6a6300fb483b
+    target: Bike Repair.back_in_fleet_on
+    target_id: 01a0f9e9-8361-7667-b51b-5ddc44f2f2f0
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.REPAIR.BACK_IN_FLEET_ON
+        column_id: 01a0f9e9-6089-7baf-a5ef-6b2621e3f99a
+  - id: 01a0f9e9-8400-7938-bf6f-c09a27ee4095
+    target: Bike Repair.cost
+    target_id: 01a0f9e9-431a-756e-a047-6e2c70d52e96
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.REPAIR.COST_EUR
+        column_id: 01a0f9e9-194d-79d1-9a26-04d5a41492c9
+  - id: 01a0f9e9-0e89-7453-86ae-9e1cfea75134
+    target: Bike Repair.fault
+    target_id: 01a0f9e9-6174-74cb-9c83-9f6ee4be1b8e
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.REPAIR.FAULT
+        column_id: 01a0f9e9-f564-73e8-b8ee-1f38a86814c2
+  - id: 01a0f9e9-3d1c-7630-b4ab-404672e9f8e1
+    target: Bike Repair.repair_id
+    target_id: 01a0f9e9-e44a-7b4f-85c4-2815a5366709
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.REPAIR.REPAIR_ID
+        column_id: 01a0f9e9-ef36-726e-bd77-1a4bc1de469f
+  - id: 01a0f9e9-445a-7dd8-8476-38f1e53c3295
+    target: Bike Repair.repaired_on
+    target_id: 01a0f9e9-625c-7299-a6e2-43b2df1554b6
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.REPAIR.REPAIRED_ON
+        column_id: 01a0f9e9-8714-79c0-a314-2c4d8919321c
+  - id: 01a0f9e9-0dba-7ebf-b811-e23bc8cfd7b8
+    target: Bike Repair.reported_on
+    target_id: 01a0f9e9-25ea-7fc4-bf01-98e4fc349925
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.REPAIR.REPORTED_ON
+        column_id: 01a0f9e9-1bab-7b95-afe2-0be4dee46b49
+  - id: 01a0f9e9-3e86-764d-98c3-fc30c1d4511d
+    target: Bike Repair.serial_number
+    target_id: 01a0f9e9-ab45-7063-a5c2-914310e730db
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.REPAIR.SERIAL_NO
+        column_id: 01a0f9e9-07df-7fb0-8914-9c916450d57b
+  - id: 01a0f9e9-9482-7d2d-b76b-b4103454f522
+    target: Bike.model_code
+    target_id: 01a0f9e9-bc4a-76aa-a0e2-d787bd1ef56e
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.BIKE.MODEL_CODE
+        column_id: 01a0f9e9-6506-7c36-9497-b6637e8b5f66
+  - id: 01a0f9e9-da7b-71ab-ad78-2e1fe55c0ae7
+    target: Bike.purchase_date
+    target_id: 01a0f9e9-def1-7b01-8b73-ddee79eb3037
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.BIKE.PURCHASED
+        column_id: 01a0f9e9-794f-7638-a58f-802be842c385
+  - id: 01a0f9e9-2f7d-7352-823b-7f2f259c1484
+    target: Bike.serial_number
+    target_id: 01a0f9e9-e82b-7fbb-9472-2a147a0b021b
+    kind: direct
+    status: review
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.BIKE.SERIAL_NO
+        column_id: 01a0f9e9-ce21-75d6-9556-06cf6e98b37a
+    review_reason: business key column changed type, varchar(16) → varchar(20)
+  - id: 01a0f9e9-6137-787a-9455-96ab6bde45ad
+    target: City Mobility Report.avg_bikes_docked
+    target_id: 01a0f9e9-7312-7951-9ea7-d5c63ccce0a1
+    kind: transform
+    status: approved
+    rule: Average of BIKES_DOCKED over the month's STATION_STATUS rows whose STATION_CD is the station's code.
+    inputs:
+      - column: DOCK_FEED:dockfeed.public.STATION_STATUS.STATION_CD
+        column_id: 01a0f9e9-a359-7ef9-8dbe-db43522e54d9
+      - column: DOCK_FEED:dockfeed.public.STATION_STATUS.TS
+        column_id: 01a0f9e9-d267-7da1-8512-0a9d1f04a3fa
+      - column: DOCK_FEED:dockfeed.public.STATION_STATUS.BIKES_DOCKED
+        column_id: 01a0f9e9-dd21-7cac-ae5a-cc6beab8dc58
+  - id: 01a0f9e9-d617-79a7-b050-4daf447fece7
+    target: City Mobility Report.month
+    target_id: 01a0f9e9-147e-7232-a813-7d4c5f2aad3e
+    kind: transform
+    status: approved
+    rule: The first day of START_TS's month.
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.START_TS
+        column_id: 01a0f9e9-2035-79d3-a29b-96727f88786a
+  - id: 01a0f9e9-09e0-7056-b6ed-2fd53c0088b8
+    target: City Mobility Report.rainy_days
+    target_id: 01a0f9e9-ab9d-7a1d-b533-8e42b8f9f887
+    kind: transform
+    status: review
+    rule: Count of the month's days with PRECIP_MM of 1 or more in DAILY_WEATHER, where DISTRICT is the station's DISTRICT.
+    inputs:
+      - column: WEATHER:open-data.weather.DAILY_WEATHER.OBS_DATE
+        column_id: 01a0f9e9-6f9c-7c68-a80f-ca5fa34716e6
+      - column: WEATHER:open-data.weather.DAILY_WEATHER.DISTRICT
+        column_id: 01a0f9e9-cbea-7ad8-877d-26a88b5612b7
+      - column: WEATHER:open-data.weather.DAILY_WEATHER.PRECIP_MM
+        column_id: 01a0f9e9-6536-7ff1-958a-cb92cfa09ad2
+      - column: BOOKING:booking.dbo.STATION.DISTRICT
+        column_id: 01a0f9e9-3e19-7e5a-a20a-02baeab92bee
+    note: "Reads the weather of the start station's district: the booking team has to confirm the join."
+  - id: 01a0f9e9-de0c-7041-9e6e-33dac7578100
+    target: City Mobility Report.rentals
+    target_id: 01a0f9e9-3fdf-77cd-866c-26aa52934eb9
+    kind: transform
+    status: approved
+    rule: Count of RENTAL rows whose START_STATION_ID is the station and whose START_TS falls in the month.
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.START_STATION_ID
+        column_id: 01a0f9e9-a020-7b9a-91fb-460ab8e02f50
+      - column: BOOKING:booking.dbo.RENTAL.START_TS
+        column_id: 01a0f9e9-2035-79d3-a29b-96727f88786a
+  - id: 01a0f9e9-6fbb-788e-bf67-f151cce0a5ba
+    target: City Mobility Report.revenue
+    target_id: 01a0f9e9-6e57-7621-8f59-b88368c9d570
+    kind: transform
+    status: approved
+    rule: Sum of PRICE over RENTAL rows whose START_STATION_ID is the station and whose START_TS falls in the month.
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.START_STATION_ID
+        column_id: 01a0f9e9-a020-7b9a-91fb-460ab8e02f50
+      - column: BOOKING:booking.dbo.RENTAL.START_TS
+        column_id: 01a0f9e9-2035-79d3-a29b-96727f88786a
+      - column: BOOKING:booking.dbo.RENTAL.PRICE
+        column_id: 01a0f9e9-4d4b-7070-8fc9-ef8baaabc79c
+  - id: 01a0f9e9-c936-7501-a05d-7ae0f2cb3b39
+    target: City Mobility Report.station_code
+    target_id: 01a0f9e9-d001-7d9a-a24a-57fea5d152c0
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.STATION.STATION_CD
+        column_id: 01a0f9e9-18f3-7999-aa7e-579cd51798a9
+  - id: 01a0f9e9-cdd0-7f1d-b8c3-0706e62d0e08
+    target: City Mobility Report.station_id
+    target_id: 01a0f9e9-446d-7d3a-bd14-a7bda0938304
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.START_STATION_ID
+        column_id: 01a0f9e9-a020-7b9a-91fb-460ab8e02f50
+  - id: 01a0f9e9-bb14-7a69-8665-1113b6de2128
+    target: Customer.created_at
+    target_id: 01a0f9e9-237b-7b61-aee6-3258c5deb4a7
+    kind: transform
+    status: approved
+    rule: CAST(CREATED_AT AS date)
+    inputs:
+      - column: BOOKING:booking.dbo.CUSTOMER.CREATED_AT
+        column_id: 01a0f9e9-1386-7bc1-ad2a-b4ec2788bd5d
+  - id: 01a0f9e9-ab9c-75ca-9a88-0b8e818f8a84
+    target: Customer.customer_id
+    target_id: 01a0f9e9-f8d1-7962-905b-9728140fa85b
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.CUSTOMER.CUST_ID
+        column_id: 01a0f9e9-b7d3-71ca-b773-5c74d4289117
+  - id: 01a0f9e9-6b58-74ca-8b46-982deeb22f18
+    target: Customer.customer_number
+    target_id: 01a0f9e9-99c7-76a5-9c6e-72e159a1f432
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.CUSTOMER.CUST_NO
+        column_id: 01a0f9e9-9be7-793b-a4e8-280a1aa4e124
+  - id: 01a0f9e9-0786-7f21-b85f-e7866af6d09f
+    target: Customer.email
+    target_id: 01a0f9e9-67b8-7df9-9aa0-d6a5fbdf4b46
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.CUSTOMER.EMAIL
+        column_id: 01a0f9e9-d8b4-774c-aab1-f1655bf2de5f
+  - id: 01a0f9e9-e40d-7ffa-9f7f-6c915c4caf83
+    target: Customer.first_name
+    target_id: 01a0f9e9-eaf6-7ed5-962c-cbd03e502949
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.CUSTOMER.FIRST_NAME
+        column_id: 01a0f9e9-9608-7f58-9830-3cd9d780cfff
+  - id: 01a0f9e9-f2e4-716e-b8d5-80a0b33d9198
+    target: Customer.home_district
+    target_id: 01a0f9e9-1994-7cf8-9d8a-c29395bdefee
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.CUSTOMER.HOME_DISTRICT
+        column_id: 01a0f9e9-980b-79e4-83d7-911041a9caaf
+  - id: 01a0f9e9-b416-7caa-a4e8-0c598e9ca203
+    target: Customer.last_name
+    target_id: 01a0f9e9-0157-74dc-ad95-b6314cbdd16c
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.CUSTOMER.LAST_NAME
+        column_id: 01a0f9e9-14ca-792f-b086-a4a08517ee10
+  - id: 01a0f9e9-f8c4-70a5-97df-4c266fea2cca
+    target: Customer.phone
+    target_id: 01a0f9e9-d73f-764c-96d3-affbd2a53ccb
+    kind: direct
+    status: review
+    inputs:
+      - column: BOOKING:booking.dbo.CUSTOMER.PHONE
+        column_id: 01a0f9e9-3fec-7af6-a2b2-8a52c6ef12b3
+  - id: 01a0f9e9-37c7-73ab-bcd1-d2c51211008f
+    target: Customer.referred_by
+    target_id: 01a0f9e9-c757-7b93-bcc1-588f724493b3
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.CUSTOMER.REFERRED_BY
+        column_id: 01a0f9e9-d3f2-7af6-b97b-de9c3e567a11
+  - id: 01a0f9e9-a1a9-7599-b3d4-8eb7147e1f57
+    target: Maintenance Visit.station_id
+    target_id: 01a0f9e9-5161-7ec1-9bc7-1eb614715430
+    kind: transform
+    status: approved
+    rule: Look up STATION_ID in STATION by STATION_CD
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.VISIT.STATION_CD
+        column_id: 01a0f9e9-7227-7f9b-8696-5776f3ab15e5
+      - column: BOOKING:booking.dbo.STATION.STATION_CD
+        column_id: 01a0f9e9-18f3-7999-aa7e-579cd51798a9
+      - column: BOOKING:booking.dbo.STATION.STATION_ID
+        column_id: 01a0f9e9-b093-705a-b793-90c166a2e33a
+  - id: 01a0f9e9-f9aa-7691-aa52-89b748d4bc7a
+    target: Maintenance Visit.visit_date
+    target_id: 01a0f9e9-6394-7997-bab4-9c00db145fbb
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.VISIT.VISIT_DATE
+        column_id: 01a0f9e9-ef30-7ff3-b96d-c11aa242fe36
+  - id: 01a0f9e9-9c57-7842-a1c1-f219b6b5a98f
+    target: Maintenance Visit.visit_id
+    target_id: 01a0f9e9-131c-7d86-9c5d-0959db69e6f3
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.VISIT.VISIT_ID
+        column_id: 01a0f9e9-0a74-796b-90d7-9a16da46646f
+  - id: 01a0f9e9-5085-7e42-a6a7-228e3c093095
+    target: Maintenance Visit.visit_type
+    target_id: 01a0f9e9-38c2-7f5d-b40d-778f90cc648a
+    kind: direct
+    status: approved
+    inputs:
+      - column: FLEET:FLEET.xlsx.Sheets.VISIT.VISIT_TYPE
+        column_id: 01a0f9e9-48dd-7bb3-84c0-1fdda8cea295
+  - id: 01a0f9e9-cfc5-72c7-82b6-755b11aafd8c
+    target: Rental.customer_id
+    target_id: 01a0f9e9-bc10-77f9-88dd-2c625ee90d24
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.CUST_ID
+        column_id: 01a0f9e9-88d7-7363-b2f3-832bf2b56451
+  - id: 01a0f9e9-6209-781b-ac93-76ce4f5db561
+    target: Rental.distance_km
+    target_id: 01a0f9e9-9648-7498-b1c7-576e450dccc5
+    kind: transform
+    status: approved
+    rule: DISTANCE_M / 1000.0
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.DISTANCE_M
+        column_id: 01a0f9e9-4285-73e5-ae49-2568a449d9a7
+  - id: 01a0f9e9-a09a-7545-9f2e-1215fefe8146
+    target: Rental.end_station_id
+    target_id: 01a0f9e9-5cfb-7c7a-a4b4-dd4b5a42c236
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.END_STATION_ID
+        column_id: 01a0f9e9-a838-718a-90f5-5503dbf619a7
+  - id: 01a0f9e9-2e03-77b5-a1fc-8997d94dace4
+    target: Rental.end_time
+    target_id: 01a0f9e9-c9ad-75ba-878a-46cffd16c071
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.END_TS
+        column_id: 01a0f9e9-7615-7387-86b1-ac49e3433687
+  - id: 01a0f9e9-ef48-79d2-a590-52b8cce561d6
+    target: Rental.price
+    target_id: 01a0f9e9-ab81-74a0-ad4f-e4150f34c070
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.PRICE
+        column_id: 01a0f9e9-4d4b-7070-8fc9-ef8baaabc79c
+  - id: 01a0f9e9-9419-709a-b780-39359504bcbf
+    target: Rental.rental_id
+    target_id: 01a0f9e9-2ccc-717b-b720-70db927b6bee
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.RENTAL_ID
+        column_id: 01a0f9e9-2d93-7e1f-b07c-394f2dbb9a13
+  - id: 01a0f9e9-06db-75e3-aef3-6ba8eee7ae35
+    target: Rental.rental_number
+    target_id: 01a0f9e9-aed7-7e28-ab2a-ff9a31bfd6ed
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.RENTAL_NO
+        column_id: 01a0f9e9-3ec3-717a-882e-d75972d8e27a
+  - id: 01a0f9e9-70de-710e-a860-4ea0d04113db
+    target: Rental.serial_number
+    target_id: 01a0f9e9-2998-73e6-9248-fcbae43100b6
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.BIKE_SERIAL
+        column_id: 01a0f9e9-14e0-7e9a-8e2d-435cb0f6bd9d
+  - id: 01a0f9e9-10cf-7fe2-a1bf-442a18fa44d0
+    target: Rental.start_station_id
+    target_id: 01a0f9e9-865d-7928-87f3-16c2103cab0b
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.START_STATION_ID
+        column_id: 01a0f9e9-a020-7b9a-91fb-460ab8e02f50
+  - id: 01a0f9e9-3564-790d-bed4-03ddf085cd11
+    target: Rental.start_time
+    target_id: 01a0f9e9-950a-74f4-91ff-31ca6e4b166f
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.START_TS
+        column_id: 01a0f9e9-2035-79d3-a29b-96727f88786a
+  - id: 01a0f9e9-eb56-7915-8498-3cc0288ec637
+    target: Rental.status
+    target_id: 01a0f9e9-d09d-729a-b0a4-024c540b3333
+    kind: transform
+    status: review
+    rule: The LABEL from CODE where CATEGORY = 'RENTAL_STATUS' and CODE = STATUS_CD
+    inputs:
+      - column: BOOKING:booking.dbo.RENTAL.STATUS_CD
+        column_id: 01a0f9e9-e493-77c0-b580-477148cb2032
+      - column: BOOKING:booking.dbo.CODE.CATEGORY
+        column_id: 01a0f9e9-7832-79df-a343-3e6b5cebf7f1
+      - column: BOOKING:booking.dbo.CODE.CODE
+        column_id: 01a0f9e9-e480-78ca-8451-7433f1af33df
+      - column: BOOKING:booking.dbo.CODE.LABEL
+        column_id: 01a0f9e9-9468-7dc5-aff0-a96b2e3f798d
+    note: CODE holds every code list of the booking app; the category picks the right one.
+  - id: 01a0f9e9-19c3-7849-9e22-8b28b344e352
+    target: Station Status.bikes_docked
+    target_id: 01a0f9e9-530e-7f88-8469-b52b9d417d90
+    kind: direct
+    status: approved
+    inputs:
+      - column: DOCK_FEED:dockfeed.public.STATION_STATUS.BIKES_DOCKED
+        column_id: 01a0f9e9-dd21-7cac-ae5a-cc6beab8dc58
+  - id: 01a0f9e9-4971-76f0-87a5-6f03a3982e08
+    target: Station Status.docks_free
+    target_id: 01a0f9e9-f77f-73f2-8a76-acf266b91df7
+    kind: direct
+    status: approved
+    inputs:
+      - column: DOCK_FEED:dockfeed.public.STATION_STATUS.DOCKS_FREE
+        column_id: 01a0f9e9-0cbe-7c0f-80e8-3828add07fc9
+  - id: 01a0f9e9-95ae-7817-8a37-429eeda963d5
+    target: Station Status.observed_at
+    target_id: 01a0f9e9-1fd5-7e93-9314-c06e6e03e597
+    kind: direct
+    status: approved
+    inputs:
+      - column: DOCK_FEED:dockfeed.public.STATION_STATUS.TS
+        column_id: 01a0f9e9-d267-7da1-8512-0a9d1f04a3fa
+  - id: 01a0f9e9-da33-7582-8450-0c1b123d7004
+    target: Station Status.station_id
+    target_id: 01a0f9e9-63ec-7d41-8a1c-fcc7f932254c
+    kind: transform
+    status: approved
+    rule: Look up STATION_ID in STATION by STATION_CD
+    inputs:
+      - column: DOCK_FEED:dockfeed.public.STATION_STATUS.STATION_CD
+        column_id: 01a0f9e9-a359-7ef9-8dbe-db43522e54d9
+      - column: BOOKING:booking.dbo.STATION.STATION_CD
+        column_id: 01a0f9e9-18f3-7999-aa7e-579cd51798a9
+      - column: BOOKING:booking.dbo.STATION.STATION_ID
+        column_id: 01a0f9e9-b093-705a-b793-90c166a2e33a
+  - id: 01a0f9e9-7d66-734f-9108-9fcf4bfb5f0c
+    target: Station.district
+    target_id: 01a0f9e9-267c-7624-84c7-742f6b640e18
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.STATION.DISTRICT
+        column_id: 01a0f9e9-3e19-7e5a-a20a-02baeab92bee
+  - id: 01a0f9e9-8817-7dc1-a4e1-f40add90831c
+    target: Station.geo_point
+    target_id: 01a0f9e9-9cf7-735a-9505-74a1dbf9f6a9
+    kind: direct
+    status: draft
+    inputs:
+      - column: DOCK_FEED:dockfeed.public.STATION_STATUS.LON
+        column_id: 01a0f9e9-6fe0-75b3-8c80-bbc7ed5dd8ea
+  - id: 01a0f9e9-c636-7376-b9c5-54ded3313d56
+    target: Station.geo_point
+    target_id: 01a0f9e9-9cf7-735a-9505-74a1dbf9f6a9
+    kind: direct
+    status: draft
+    inputs:
+      - column: DOCK_FEED:dockfeed.public.STATION_STATUS.LAT
+        column_id: 01a0f9e9-8cc9-7823-a899-e64496d17962
+    note: "First try. LAT and LON are two halves of one point: merge them into one transformation once the dock feed's coordinate system is confirmed."
+  - id: 01a0f9e9-c1db-7e0a-8bfe-afe0fb31f621
+    target: Station.station_code
+    target_id: 01a0f9e9-1556-78ab-915b-d45d93e1f91f
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.STATION.STATION_CD
+        column_id: 01a0f9e9-18f3-7999-aa7e-579cd51798a9
+  - id: 01a0f9e9-b160-7777-8322-4bab7432dae2
+    target: Station.station_id
+    target_id: 01a0f9e9-17d7-7e27-8274-842efac32477
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.STATION.STATION_ID
+        column_id: 01a0f9e9-b093-705a-b793-90c166a2e33a
+  - id: 01a0f9e9-71b1-7a39-ae2a-2c2078eb6e77
+    target: Station.station_name
+    target_id: 01a0f9e9-eead-7f8b-8157-de028aad6aaf
+    kind: direct
+    status: approved
+    inputs:
+      - column: BOOKING:booking.dbo.STATION.STATION_NM
+        column_id: 01a0f9e9-da0d-7402-98a6-f278406689a7
+  - id: 01a0f9e9-9254-725f-b33c-e4a4ebadf1df
+    target: Weather.district
+    target_id: 01a0f9e9-a447-74b9-9a27-4e4ef7548ff5
+    kind: direct
+    status: approved
+    inputs:
+      - column: WEATHER:open-data.weather.DAILY_WEATHER.DISTRICT
+        column_id: 01a0f9e9-cbea-7ad8-877d-26a88b5612b7
+  - id: 01a0f9e9-d218-7fdb-a98b-4e8220385ae5
+    target: Weather.obs_date
+    target_id: 01a0f9e9-f989-7107-a16d-b18275f4014b
+    kind: direct
+    status: approved
+    inputs:
+      - column: WEATHER:open-data.weather.DAILY_WEATHER.OBS_DATE
+        column_id: 01a0f9e9-6f9c-7c68-a80f-ca5fa34716e6
+  - id: 01a0f9e9-52a6-7ea2-b23b-24b6f3b7e05c
+    target: Weather.precip_mm
+    target_id: 01a0f9e9-11df-7614-a493-87db1aa29fb1
+    kind: direct
+    status: approved
+    inputs:
+      - column: WEATHER:open-data.weather.DAILY_WEATHER.PRECIP_MM
+        column_id: 01a0f9e9-6536-7ff1-958a-cb92cfa09ad2
+  - id: 01a0f9e9-17ca-7957-b88e-3403fe6d7ed0
+    target: Weather.temp_max_c
+    target_id: 01a0f9e9-6fef-71a7-97d6-c11b82424b21
+    kind: direct
+    status: approved
+    inputs:
+      - column: WEATHER:open-data.weather.DAILY_WEATHER.TEMP_MAX_C
+        column_id: 01a0f9e9-ea68-74c2-8a13-8a19a68cae1d
+  - id: 01a0f9e9-a489-7751-b5f7-25c0350407bc
+    target: Weather.temp_min_c
+    target_id: 01a0f9e9-e89b-73f5-9d78-a58772682588
+    kind: direct
+    status: approved
+    inputs:
+      - column: WEATHER:open-data.weather.DAILY_WEATHER.TEMP_MIN_C
+        column_id: 01a0f9e9-716e-7b0a-afc3-5357e8bf858d
+  - id: 01a0f9e9-e4c5-7fad-b7cb-a70b53a9aae9
+    target: Weather.wind_speed_kmh
+    target_id: 01a0f9e9-f1a0-7b14-af07-bc8222cc8145
+    kind: direct
+    status: approved
+    inputs:
+      - column: WEATHER:open-data.weather.DAILY_WEATHER.WIND_SPEED_KMH
+        column_id: 01a0f9e9-a8c6-7bfe-b755-de2eaeb5b5b8
+requirements:
+  - key: BR-1
+    id: 01a0f9e9-9fc8-726e-a39e-3acdaf0dddc1
+    name: Revenue per station per month
+    kind: need
+    status: agreed
+    priority: must
+    description: Operations want revenue per start station per calendar month, to decide where to add bikes.
+    links:
+      - entity: Rental
+        entity_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+  - key: BR-2
+    id: 01a0f9e9-c253-7be6-8401-dbbc88fc38d3
+    name: Price, start station and start time for every rental
+    kind: data
+    status: agreed
+    priority: must
+    part_of: BR-1
+    part_of_id: 01a0f9e9-9fc8-726e-a39e-3acdaf0dddc1
+    description: Every rental has its price, its start station and its start time.
+    links:
+      - attribute: Rental.price
+        attribute_id: 01a0f9e9-ab81-74a0-ad4f-e4150f34c070
+      - attribute: Rental.start_station_id
+        attribute_id: 01a0f9e9-865d-7928-87f3-16c2103cab0b
+      - attribute: Rental.start_time
+        attribute_id: 01a0f9e9-950a-74f4-91ff-31ca6e4b166f
+  - key: BR-3
+    id: 01a0f9e9-fce4-7ace-bf29-71937085cbc2
+    name: Customer email has a valid format
+    kind: dq_rule
+    status: agreed
+    priority: should
+    expression: email LIKE '%_@_%._%'
+    severity: warn
+    description: An email has one @ and a dot in the domain.
+    links:
+      - attribute: Customer.email
+        attribute_id: 01a0f9e9-67b8-7df9-9aa0-d6a5fbdf4b46
+  - key: BR-4
+    id: 01a0f9e9-0e86-7a08-8991-2ccf7baedbfb
+    name: Price is never negative
+    kind: business_rule
+    status: agreed
+    priority: must
+    expression: price >= 0
+    description: |-
+      #### The rule in words
+
+      A rental's price is zero or more; a refund is a separate booking, never a negative price.
+
+      #### Source of the rule
+
+      Finance's pricing policy
+    links:
+      - mapping: Rental.price
+        mapping_id: 01a0f9e9-ef48-79d2-a590-52b8cce561d6
+  - key: BR-5
+    id: 01a0f9e9-0027-7c58-bd40-9c0fa4963fd9
+    name: Personal data masked outside production
+    kind: non_functional
+    status: draft
+    priority: must
+    external_ref: SEC-12
+    description: |-
+      #### Category
+
+      Security
+
+      #### Measurable requirement
+
+      No test or development copy shows a customer's name, email or phone in clear text.
+
+      #### Reason or regulation
+
+      GDPR, Article 32; internal policy SEC-12
+    links:
+      - entity: Customer
+        entity_id: 01a0f9e9-a8c1-7eff-be66-110c5722ce4e
+  - key: BR-6
+    id: 01a0f9e9-2a0e-724f-aa18-21364ab38804
+    name: Monthly report to the city
+    kind: need
+    status: agreed
+    priority: must
+    external_ref: CITY-2026-04
+    description: |-
+      #### Context and problem
+
+      The city's mobility office needs each station's monthly figures by the 10th of the next month.
+
+      #### Who needs it
+
+      The city's mobility office; the operations team sends it
+    links:
+      - entity: City Mobility Report
+        entity_id: 01a0f9e9-e24e-7452-a05b-76bd72aecdf2
+  - key: BR-7
+    id: 01a0f9e9-5a45-7f95-a9d7-ed7e34b9905a
+    name: Monthly figures per station
+    kind: data
+    status: agreed
+    priority: must
+    part_of: BR-6
+    part_of_id: 01a0f9e9-2a0e-724f-aa18-21364ab38804
+    description: |-
+      #### Data needed
+
+      Rentals, revenue, average bikes docked and rainy days, per station and month
+
+      #### Granularity
+
+      One row per station per month
+    links:
+      - attribute: City Mobility Report.avg_bikes_docked
+        attribute_id: 01a0f9e9-7312-7951-9ea7-d5c63ccce0a1
+      - attribute: City Mobility Report.rainy_days
+        attribute_id: 01a0f9e9-ab9d-7a1d-b533-8e42b8f9f887
+      - attribute: City Mobility Report.rentals
+        attribute_id: 01a0f9e9-3fdf-77cd-866c-26aa52934eb9
+      - attribute: City Mobility Report.revenue
+        attribute_id: 01a0f9e9-6e57-7621-8f59-b88368c9d570
+  - key: BR-8
+    id: 01a0f9e9-6e2d-76a9-8ac8-3db3e9d262c1
+    name: Bike age for the fleet report
+    kind: data
+    status: implemented
+    priority: should
+    description: |-
+      #### Data needed
+
+      The day each bike was bought
+
+      #### Freshness
+
+      With each fleet import
+    links:
+      - attribute: Bike.purchase_date
+        attribute_id: 01a0f9e9-def1-7b01-8b73-ddee79eb3037
+projects:
+  - name: "Learn: A Getting started"
+    id: 01a0f9e9-d5e9-7e7a-a917-aec7330842bb
+    description: "The small core: the five core entities and the Rental star."
+    canvases:
+      - name: "Overview: logical model"
+        id: 01a0f9e9-b534-7b97-a291-a8e09af2ed9f
+    entities:
+      - entity: Bike
+        entity_id: 01a0f9e9-f146-70ab-9ed3-f5791b44b92f
+      - entity: Bike Model
+        entity_id: 01a0f9e9-2ba5-787c-be52-8795ba136979
+      - entity: Customer
+        entity_id: 01a0f9e9-a8c1-7eff-be66-110c5722ce4e
+      - entity: Rental
+        entity_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+      - entity: Station
+        entity_id: 01a0f9e9-c057-7294-be53-e517fe5b0a09
+    requirements:
+      - requirement: BR-3
+        requirement_id: 01a0f9e9-fce4-7ace-bf29-71937085cbc2
+  - name: "Learn: B Sources"
+    id: 01a0f9e9-fc20-78dc-ae42-f46e7e867e89
+    description: Four source systems, their imports and re-imports, and what is left to resolve.
+    canvases:
+      - name: "Topic: Classifications"
+        id: 01a0f9e9-37e7-79f2-bd90-0a6f24c6c151
+      - name: "Topic: Column states"
+        id: 01a0f9e9-02d0-786b-9703-e5bfff6458c4
+      - name: "Topic: Data Vault reading"
+        id: 01a0f9e9-a469-7a1b-a13a-50e9e2ed96db
+      - name: "Topic: Notes"
+        id: 01a0f9e9-0bbc-7373-a4ac-0a62090470bf
+      - name: "Topic: Re-import"
+        id: 01a0f9e9-92e7-7cf8-8515-0a238e0d7abd
+      - name: "Topic: Source relationships"
+        id: 01a0f9e9-4f19-73fb-95d2-8d7ba751e294
+      - name: "Topic: Source systems"
+        id: 01a0f9e9-297b-78b4-b5d9-cc66d00b8059
+    entities:
+      - entity: Bike
+        entity_id: 01a0f9e9-f146-70ab-9ed3-f5791b44b92f
+      - entity: Rental
+        entity_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+    tables:
+      - table: BOOKING:booking.dbo.CODE
+        table_id: 01a0f9e9-1968-7dc6-9cb2-ff7f6a220560
+      - table: BOOKING:booking.dbo.CUSTOMER
+        table_id: 01a0f9e9-e8bf-7b26-a8e6-4ddde16cb534
+      - table: BOOKING:booking.dbo.RENTAL
+        table_id: 01a0f9e9-4271-7bfa-940c-dd64007f293e
+      - table: BOOKING:booking.dbo.STATION
+        table_id: 01a0f9e9-8992-787e-9503-ad6ff0fe3479
+      - table: DOCK_FEED:dockfeed.public.STATION_STATUS
+        table_id: 01a0f9e9-24b7-7af2-896b-04fe5a9b70b7
+      - table: FLEET:FLEET.xlsx.Sheets.BIKE
+        table_id: 01a0f9e9-1162-7b8c-a7a4-3c2e19b8678f
+      - table: FLEET:FLEET.xlsx.Sheets.BIKE_MODEL
+        table_id: 01a0f9e9-b1f0-7e66-a8bb-de04d2e4bcb9
+      - table: WEATHER:open-data.weather.DAILY_WEATHER
+        table_id: 01a0f9e9-2586-7cf3-bc1d-54430f02fb05
+  - name: "Learn: C The logical model"
+    id: 01a0f9e9-7424-7b34-98ec-c088bf3b92e7
+    description: Concepts, entities, attributes, keys, copies, aliases, relationships and conventions.
+    canvases:
+      - name: "Topic: Aliases"
+        id: 01a0f9e9-b0ba-7628-ab67-6b27403287e3
+      - name: "Topic: Attributes"
+        id: 01a0f9e9-5c26-70df-945a-f104f11c040b
+      - name: "Topic: Calculated attribute"
+        id: 01a0f9e9-7bb4-704a-81fe-fd39765260a8
+      - name: "Topic: Concepts"
+        id: 01a0f9e9-0d55-7fac-b362-38c4f8d3a356
+      - name: "Topic: Context entity"
+        id: 01a0f9e9-745d-776b-b3c9-2dd6907104eb
+      - name: "Topic: Copy and paste"
+        id: 01a0f9e9-2dac-7fdb-bfbc-021c0a64b089
+      - name: "Topic: Entities and stereotypes"
+        id: 01a0f9e9-0886-781a-88ca-e7dd5e0d0bf3
+      - name: "Topic: Informative entity"
+        id: 01a0f9e9-a075-74ac-ba81-09b594be73d0
+      - name: "Topic: Keys and copies"
+        id: 01a0f9e9-b624-787c-9f74-1ce698f300c9
+      - name: "Topic: Relationships"
+        id: 01a0f9e9-ca63-704c-a78e-29826d6eb9af
+      - name: "Topic: Roles"
+        id: 01a0f9e9-9c7c-7a1f-aac5-6313a857dddc
+      - name: "Topic: Self relationship"
+        id: 01a0f9e9-cc64-7ee9-80be-acb6114a150f
+    entities:
+      - entity: Bike
+        entity_id: 01a0f9e9-f146-70ab-9ed3-f5791b44b92f
+      - entity: Bike Model
+        entity_id: 01a0f9e9-2ba5-787c-be52-8795ba136979
+      - entity: City Mobility Report
+        entity_id: 01a0f9e9-e24e-7452-a05b-76bd72aecdf2
+      - entity: Customer
+        entity_id: 01a0f9e9-a8c1-7eff-be66-110c5722ce4e
+      - entity: Fact Rental
+        entity_id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      - entity: Rental
+        entity_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+      - entity: Station
+        entity_id: 01a0f9e9-c057-7294-be53-e517fe5b0a09
+      - entity: Weather
+        entity_id: 01a0f9e9-8dbd-7395-bde0-e9fa86a5bcdf
+    tables:
+      - table: BOOKING:booking.dbo.RENTAL
+        table_id: 01a0f9e9-4271-7bfa-940c-dd64007f293e
+      - table: DOCK_FEED:dockfeed.public.STATION_STATUS
+        table_id: 01a0f9e9-24b7-7af2-896b-04fe5a9b70b7
+      - table: FLEET:FLEET.xlsx.Sheets.BIKE_MODEL
+        table_id: 01a0f9e9-b1f0-7e66-a8bb-de04d2e4bcb9
+      - table: WEATHER:open-data.weather.DAILY_WEATHER
+        table_id: 01a0f9e9-2586-7cf3-bc1d-54430f02fb05
+  - name: "Learn: D Mappings"
+    id: 01a0f9e9-06b4-7f2f-b628-b984265a28f3
+    description: Direct copies, transformations, combined mappings, statuses, the type check, approvals and notes.
+    canvases:
+      - name: "Topic: Combined mapping"
+        id: 01a0f9e9-6aed-7a1a-a1b0-e3795faa6736
+      - name: "Topic: Direct copy"
+        id: 01a0f9e9-bf00-7a73-9dfe-9b31ad99ab6a
+      - name: "Topic: Mapping notes"
+        id: 01a0f9e9-2af1-7899-8f58-256be119c2aa
+      - name: "Topic: Sent back to review"
+        id: 01a0f9e9-c79f-7f91-b1a1-1d0e6ebe03b8
+      - name: "Topic: Several inputs"
+        id: 01a0f9e9-9721-70ba-aa14-ce59f8a09a31
+      - name: "Topic: Statuses"
+        id: 01a0f9e9-7e62-7297-800a-dd318833dcc0
+      - name: "Topic: Transformation"
+        id: 01a0f9e9-ba0a-7a04-8c85-42cb551bdf40
+      - name: "Topic: Type check"
+        id: 01a0f9e9-f2a6-7358-b60d-3e005f02817b
+    entities:
+      - entity: Bike
+        entity_id: 01a0f9e9-f146-70ab-9ed3-f5791b44b92f
+      - entity: City Mobility Report
+        entity_id: 01a0f9e9-e24e-7452-a05b-76bd72aecdf2
+      - entity: Customer
+        entity_id: 01a0f9e9-a8c1-7eff-be66-110c5722ce4e
+      - entity: Dim Customer
+        entity_id: 01a0f9e9-96c0-789e-85a0-9c37d463841c
+      - entity: Rental
+        entity_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+      - entity: Station
+        entity_id: 01a0f9e9-c057-7294-be53-e517fe5b0a09
+    tables:
+      - table: BOOKING:booking.dbo.CODE
+        table_id: 01a0f9e9-1968-7dc6-9cb2-ff7f6a220560
+      - table: BOOKING:booking.dbo.CUSTOMER
+        table_id: 01a0f9e9-e8bf-7b26-a8e6-4ddde16cb534
+      - table: BOOKING:booking.dbo.RENTAL
+        table_id: 01a0f9e9-4271-7bfa-940c-dd64007f293e
+      - table: BOOKING:booking.dbo.STATION
+        table_id: 01a0f9e9-8992-787e-9503-ad6ff0fe3479
+      - table: DOCK_FEED:dockfeed.public.STATION_STATUS
+        table_id: 01a0f9e9-24b7-7af2-896b-04fe5a9b70b7
+      - table: FLEET:FLEET.xlsx.Sheets.BIKE
+        table_id: 01a0f9e9-1162-7b8c-a7a4-3c2e19b8678f
+      - table: WEATHER:open-data.weather.DAILY_WEATHER
+        table_id: 01a0f9e9-2586-7cf3-bc1d-54430f02fb05
+  - name: "Learn: E Requirements"
+    id: 01a0f9e9-5984-79e9-9989-4de0984e0dce
+    description: Kinds of requirements, breaking a need down, links, coverage and its reasons, requirement cards and Focus.
+    canvases:
+      - name: "Topic: Breaking a need down"
+        id: 01a0f9e9-aebf-70e0-87a9-b1bee43bff0f
+      - name: "Topic: Coverage"
+        id: 01a0f9e9-a589-7824-bff0-ff27e87ba11b
+      - name: "Topic: Focus on a requirement"
+        id: 01a0f9e9-3ff4-7830-9418-ce314a7a541e
+      - name: "Topic: Linking"
+        id: 01a0f9e9-166d-70e2-9631-445870579dfe
+      - name: "Topic: Requirement cards"
+        id: 01a0f9e9-a5ee-7c78-b6a0-e8debfdff2a1
+      - name: "Topic: Requirement kinds"
+        id: 01a0f9e9-65c4-7672-abf3-9abd9d2fc7ee
+    entities:
+      - entity: Bike
+        entity_id: 01a0f9e9-f146-70ab-9ed3-f5791b44b92f
+      - entity: City Mobility Report
+        entity_id: 01a0f9e9-e24e-7452-a05b-76bd72aecdf2
+      - entity: Customer
+        entity_id: 01a0f9e9-a8c1-7eff-be66-110c5722ce4e
+      - entity: Fact Rental
+        entity_id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      - entity: Rental
+        entity_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+    tables:
+      - table: BOOKING:booking.dbo.RENTAL
+        table_id: 01a0f9e9-4271-7bfa-940c-dd64007f293e
+    requirements:
+      - requirement: BR-1
+        requirement_id: 01a0f9e9-9fc8-726e-a39e-3acdaf0dddc1
+      - requirement: BR-2
+        requirement_id: 01a0f9e9-c253-7be6-8401-dbbc88fc38d3
+      - requirement: BR-3
+        requirement_id: 01a0f9e9-fce4-7ace-bf29-71937085cbc2
+      - requirement: BR-4
+        requirement_id: 01a0f9e9-0e86-7a08-8991-2ccf7baedbfb
+      - requirement: BR-5
+        requirement_id: 01a0f9e9-0027-7c58-bd40-9c0fa4963fd9
+      - requirement: BR-6
+        requirement_id: 01a0f9e9-2a0e-724f-aa18-21364ab38804
+      - requirement: BR-7
+        requirement_id: 01a0f9e9-5a45-7f95-a9d7-ed7e34b9905a
+      - requirement: BR-8
+        requirement_id: 01a0f9e9-6e2d-76a9-8ac8-3db3e9d262c1
+  - name: "Learn: F Canvas"
+    id: 01a0f9e9-1ee4-7cb4-884c-2ed108b1558c
+    description: Frames, notes, labels and live canvases, Focus and the layers, the Changes view, names or aliases, notation and the page outline.
+    canvases:
+      - name: GDPR-3
+        id: 01a0f9e9-9e9b-71d6-bf0b-329cce8d1f9f
+      - name: "Topic: Canvas notes"
+        id: 01a0f9e9-84c8-72a5-8c86-11863c5f02b4
+      - name: "Topic: Changes view"
+        id: 01a0f9e9-e347-7684-9fe5-6e759b4ef599
+      - name: "Topic: Focus and the layers"
+        id: 01a0f9e9-a0b5-7c33-9034-b017a823b256
+      - name: "Topic: Frames"
+        id: 01a0f9e9-e7e8-7f10-aafc-4b056dbaf202
+      - name: "Topic: Labels"
+        id: 01a0f9e9-fb18-7cfa-9e37-c1cb048e90e8
+      - name: "Topic: Names on a canvas"
+        id: 01a0f9e9-fdaa-70a5-b3da-6bd3fa6f8663
+      - name: "Topic: Notation"
+        id: 01a0f9e9-9d4b-7ef5-99e4-bff9c95d4f71
+      - name: "Topic: Page outline"
+        id: 01a0f9e9-497f-73e2-b211-668ef0a36181
+    entities:
+      - entity: Bike
+        entity_id: 01a0f9e9-f146-70ab-9ed3-f5791b44b92f
+      - entity: Bike Model
+        entity_id: 01a0f9e9-2ba5-787c-be52-8795ba136979
+      - entity: Customer
+        entity_id: 01a0f9e9-a8c1-7eff-be66-110c5722ce4e
+      - entity: Rental
+        entity_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+      - entity: Station
+        entity_id: 01a0f9e9-c057-7294-be53-e517fe5b0a09
+      - entity: Station Status
+        entity_id: 01a0f9e9-79ef-7ae0-96b8-40a74f7b59b4
+    tables:
+      - table: BOOKING:booking.dbo.CUSTOMER
+        table_id: 01a0f9e9-e8bf-7b26-a8e6-4ddde16cb534
+      - table: BOOKING:booking.dbo.RENTAL
+        table_id: 01a0f9e9-4271-7bfa-940c-dd64007f293e
+      - table: BOOKING:booking.dbo.STATION
+        table_id: 01a0f9e9-8992-787e-9503-ad6ff0fe3479
+      - table: DOCK_FEED:dockfeed.public.STATION_STATUS
+        table_id: 01a0f9e9-24b7-7af2-896b-04fe5a9b70b7
+      - table: FLEET:FLEET.xlsx.Sheets.BIKE
+        table_id: 01a0f9e9-1162-7b8c-a7a4-3c2e19b8678f
+  - name: "Learn: G InfoCube"
+    id: 01a0f9e9-8665-71dc-a7b0-41bf896cf40a
+    description: "Five facts on the logical model: dimensions made and fed from it, lookups, the fact types, measures, history, roles, outriggers, a junk dimension, the unknown member and the bus matrix."
+    canvases:
+      - name: "Topic: Accumulating snapshot"
+        id: 01a0f9e9-1e78-7f91-b4ac-00065294a6f2
+      - name: "Topic: Aggregate fact"
+        id: 01a0f9e9-4c4e-7f24-a794-a3f90b35a332
+      - name: "Topic: Calculated measure"
+        id: 01a0f9e9-1526-765c-8689-d4a18e7618f5
+      - name: "Topic: Create a dimension"
+        id: 01a0f9e9-12e7-79c9-bd29-90ea8172a4e5
+      - name: "Topic: Dimensional mappings"
+        id: 01a0f9e9-2470-7ef4-81b8-f75a3df581aa
+      - name: "Topic: Fact and grain"
+        id: 01a0f9e9-c95e-7b2e-8369-c0597ccebfb4
+      - name: "Topic: Factless fact"
+        id: 01a0f9e9-4681-7411-9928-f5cf0d0077e1
+      - name: "Topic: History (SCD)"
+        id: 01a0f9e9-31d4-7291-833a-11a639fc4ea9
+      - name: "Topic: Junk dimension"
+        id: 01a0f9e9-ec27-750b-a751-046fa30c2225
+      - name: "Topic: Lookups"
+        id: 01a0f9e9-173d-77e1-bc4e-3cad9de23f67
+      - name: "Topic: Measures"
+        id: 01a0f9e9-8abe-72e8-9f46-412bee56a7ea
+      - name: "Topic: Outriggers"
+        id: 01a0f9e9-0fce-74d0-b7bf-665b31bb48ec
+      - name: "Topic: Periodic snapshot"
+        id: 01a0f9e9-326a-7af9-82a8-c5ed2949f744
+      - name: "Topic: Role-playing dimensions"
+        id: 01a0f9e9-dc46-7042-b37a-78aed790362c
+      - name: "Topic: Unknown member"
+        id: 01a0f9e9-9ad2-74ec-883c-1761a77e095d
+    entities:
+      - entity: Bike
+        entity_id: 01a0f9e9-f146-70ab-9ed3-f5791b44b92f
+      - entity: Bike Model
+        entity_id: 01a0f9e9-2ba5-787c-be52-8795ba136979
+      - entity: Bike Repair
+        entity_id: 01a0f9e9-b78e-71ca-9f46-750f927c79fc
+      - entity: Customer
+        entity_id: 01a0f9e9-a8c1-7eff-be66-110c5722ce4e
+      - entity: Dim Bike
+        entity_id: 01a0f9e9-952a-7703-bb55-a1980dc4935f
+      - entity: Dim Customer
+        entity_id: 01a0f9e9-96c0-789e-85a0-9c37d463841c
+      - entity: Dim Date
+        entity_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+      - entity: Dim Rental Flags
+        entity_id: 01a0f9e9-a6eb-7e6c-8b5e-6dce5d15c9b8
+      - entity: Dim Station
+        entity_id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+      - entity: Fact Bike Repair
+        entity_id: 01a0f9e9-50b9-745c-8cee-fa90be80beaa
+      - entity: Fact Maintenance Visit
+        entity_id: 01a0f9e9-3dfe-7857-b595-13ac3da2855c
+      - entity: Fact Rental
+        entity_id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      - entity: Fact Rental Monthly
+        entity_id: 01a0f9e9-d634-7972-b204-1b6b002c52f1
+      - entity: Fact Station Availability
+        entity_id: 01a0f9e9-9cc6-7be4-9f5f-e1309fcea341
+      - entity: Maintenance Visit
+        entity_id: 01a0f9e9-87cc-72f3-8d15-46a03dd59af6
+      - entity: Rental
+        entity_id: 01a0f9e9-abaa-74fe-9953-c16f059941d3
+      - entity: Station
+        entity_id: 01a0f9e9-c057-7294-be53-e517fe5b0a09
+      - entity: Station Status
+        entity_id: 01a0f9e9-79ef-7ae0-96b8-40a74f7b59b4
+cube:
+  facts:
+    - name: Fact Bike Repair
+      id: 01a0f9e9-50b9-745c-8cee-fa90be80beaa
+      concept: Fleet
+      concept_id: 01a0f9e9-982c-7f17-a661-8c05bddc90fd
+      definition: Each repair of a bike, from the report of the fault until the bike is back in the fleet.
+      fact_type: accumulating
+      grain: One row per repair, updated as the bike is repaired and back in the fleet
+      attributes:
+        - name: bike_key
+          id: 01a0f9e9-f447-77f5-a9df-a3448c7bb376
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: reported_date_key
+          id: 01a0f9e9-8788-74bb-8b31-15f16dc95628
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: repaired_date_key
+          id: 01a0f9e9-7235-7c48-921f-d4a0348257f0
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: back_date_key
+          id: 01a0f9e9-8bf8-72b0-9ced-643f89c5ba3a
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: repair_number
+          id: 01a0f9e9-90be-710d-b7d8-494c983ed349
+          type: string
+        - name: cost_eur
+          id: 01a0f9e9-98bd-7489-ae92-21984fbe5562
+          type: decimal
+          measure:
+            additivity: additive
+        - name: days_to_repair
+          id: 01a0f9e9-c92b-74a7-a96c-ceb2e11289fe
+          type: integer
+          measure:
+            additivity: additive
+        - name: days_out_of_fleet
+          id: 01a0f9e9-db2e-70a7-bd37-833e2b6f00ac
+          type: integer
+          measure:
+            additivity: additive
+      dimensions:
+        - dimension: Dim Bike
+          dimension_id: 01a0f9e9-952a-7703-bb55-a1980dc4935f
+          relationship_id: 01a0f9e9-4972-750b-8c25-23fac9a5afca
+          key: bike_key
+          key_id: 01a0f9e9-f447-77f5-a9df-a3448c7bb376
+        - dimension: Dim Date
+          dimension_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+          relationship_id: 01a0f9e9-7587-7935-a7e6-6d9bcb95a68b
+          role: Back in fleet
+          key: back_date_key
+          key_id: 01a0f9e9-8bf8-72b0-9ced-643f89c5ba3a
+        - dimension: Dim Date
+          dimension_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+          relationship_id: 01a0f9e9-67f7-7e35-a927-45ef84f0eb16
+          role: Repaired
+          key: repaired_date_key
+          key_id: 01a0f9e9-7235-7c48-921f-d4a0348257f0
+        - dimension: Dim Date
+          dimension_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+          relationship_id: 01a0f9e9-048f-7f5d-9ce8-8d0e110abc95
+          role: Reported
+          key: reported_date_key
+          key_id: 01a0f9e9-8788-74bb-8b31-15f16dc95628
+    - name: Fact Maintenance Visit
+      id: 01a0f9e9-3dfe-7857-b595-13ac3da2855c
+      concept: Stations
+      concept_id: 01a0f9e9-e8db-7428-85b6-73239586a383
+      definition: "That the service team visited a station: no amounts, counting its rows is its measure."
+      fact_type: transaction
+      factless: true
+      grain: One row per visit of the service team to a station
+      attributes:
+        - name: station_key
+          id: 01a0f9e9-9a56-73bb-a9ad-3074e1657723
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: visit_date_key
+          id: 01a0f9e9-2ff0-7ce7-923c-bc39c62d5d83
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: visit_number
+          id: 01a0f9e9-dc1f-7cde-9b6a-5ab53b8e295b
+          type: string
+        - name: visit_type
+          id: 01a0f9e9-0d3a-731f-be0d-ad1dc8d68aee
+          type: string
+      dimensions:
+        - dimension: Dim Date
+          dimension_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+          relationship_id: 01a0f9e9-70c2-74ea-9130-ef756874081c
+          role: Visit date
+          key: visit_date_key
+          key_id: 01a0f9e9-2ff0-7ce7-923c-bc39c62d5d83
+        - dimension: Dim Station
+          dimension_id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+          relationship_id: 01a0f9e9-480f-7685-8775-adeea9f152a1
+          key: station_key
+          key_id: 01a0f9e9-9a56-73bb-a9ad-3074e1657723
+    - name: Fact Rental
+      id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      concept: Rental
+      concept_id: 01a0f9e9-e071-7065-af1a-f51cce1cd698
+      definition: One row per rental.
+      fact_type: transaction
+      grain: One row per rental
+      attributes:
+        - name: start_date_key
+          id: 01a0f9e9-f596-7e74-bf86-4b61489b20ef
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: end_date_key
+          id: 01a0f9e9-8299-7854-9dad-c1ad456a963e
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: start_station_key
+          id: 01a0f9e9-f368-72f3-abc8-7a4cfc057e8b
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: end_station_key
+          id: 01a0f9e9-94bc-7f9d-9069-6bb1638a3fbb
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: customer_key
+          id: 01a0f9e9-1028-7313-9c81-2b3c2ac92675
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: bike_key
+          id: 01a0f9e9-04c5-7efe-a231-8ca001eaeed0
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: rental_flags_key
+          id: 01a0f9e9-3779-7d8d-b100-b65aa3bee3e6
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: rental_number
+          id: 01a0f9e9-6db2-799a-ae01-017f9488fefe
+          type: string
+        - name: price
+          id: 01a0f9e9-d6c3-79ec-8a3d-6df680236463
+          type: decimal
+          measure:
+            additivity: additive
+        - name: duration_min
+          id: 01a0f9e9-3aa7-7e04-a489-6f77ff36fa3e
+          type: integer
+          measure:
+            additivity: additive
+        - name: distance_km
+          id: 01a0f9e9-373c-7643-ae4c-18d2867248b0
+          type: decimal
+          measure:
+            additivity: additive
+        - name: price_per_km
+          id: 01a0f9e9-8547-75be-bf97-123f18eed6e1
+          type: decimal
+          calculated:
+            rule: price / NULLIF(distance_km, 0)
+            inputs:
+              - attribute: price
+                attribute_id: 01a0f9e9-d6c3-79ec-8a3d-6df680236463
+              - attribute: distance_km
+                attribute_id: 01a0f9e9-373c-7643-ae4c-18d2867248b0
+          measure:
+            additivity: non
+      dimensions:
+        - dimension: Dim Bike
+          dimension_id: 01a0f9e9-952a-7703-bb55-a1980dc4935f
+          relationship_id: 01a0f9e9-0243-76b2-a8cc-a7b15738b0cd
+          key: bike_key
+          key_id: 01a0f9e9-04c5-7efe-a231-8ca001eaeed0
+        - dimension: Dim Customer
+          dimension_id: 01a0f9e9-96c0-789e-85a0-9c37d463841c
+          relationship_id: 01a0f9e9-34e9-72d7-a8df-6a8e40ca9508
+          key: customer_key
+          key_id: 01a0f9e9-1028-7313-9c81-2b3c2ac92675
+        - dimension: Dim Date
+          dimension_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+          relationship_id: 01a0f9e9-86d4-7bca-b29f-5998a04e3fff
+          role: End date
+          key: end_date_key
+          key_id: 01a0f9e9-8299-7854-9dad-c1ad456a963e
+        - dimension: Dim Date
+          dimension_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+          relationship_id: 01a0f9e9-ecbe-7df9-a670-a366558957bd
+          role: Start date
+          key: start_date_key
+          key_id: 01a0f9e9-f596-7e74-bf86-4b61489b20ef
+        - dimension: Dim Rental Flags
+          dimension_id: 01a0f9e9-a6eb-7e6c-8b5e-6dce5d15c9b8
+          relationship_id: 01a0f9e9-d564-74d5-bb6d-85830ce33981
+          key: rental_flags_key
+          key_id: 01a0f9e9-3779-7d8d-b100-b65aa3bee3e6
+        - dimension: Dim Station
+          dimension_id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+          relationship_id: 01a0f9e9-0b8a-7e32-909a-198492d9aec8
+          role: End station
+          key: end_station_key
+          key_id: 01a0f9e9-94bc-7f9d-9069-6bb1638a3fbb
+        - dimension: Dim Station
+          dimension_id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+          relationship_id: 01a0f9e9-b73d-7450-8383-7c0590463f0f
+          role: Start station
+          key: start_station_key
+          key_id: 01a0f9e9-f368-72f3-abc8-7a4cfc057e8b
+    - name: Fact Rental Monthly
+      id: 01a0f9e9-d634-7972-b204-1b6b002c52f1
+      concept: Rental
+      concept_id: 01a0f9e9-e071-7065-af1a-f51cce1cd698
+      definition: Rentals and revenue per start station and month, summarised from Fact Rental.
+      fact_type: transaction
+      grain: One row per start station and month
+      aggregate_of: Fact Rental
+      aggregate_of_id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      attributes:
+        - name: start_station_key
+          id: 01a0f9e9-9882-7e5a-8fa8-879edd209524
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: month_key
+          id: 01a0f9e9-fce5-7b5f-95a2-47920214c82a
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: rentals
+          id: 01a0f9e9-e34f-72dc-be8c-b5d42ff097a4
+          type: integer
+          measure:
+            additivity: additive
+        - name: revenue
+          id: 01a0f9e9-ea6b-798e-b608-13d37313880a
+          type: decimal
+          measure:
+            additivity: additive
+        - name: ride_minutes
+          id: 01a0f9e9-2e3b-7d77-929f-bb3c80b4322b
+          type: integer
+          measure:
+            additivity: additive
+        - name: avg_price
+          id: 01a0f9e9-fe9b-7806-9120-74553b9b4ed5
+          type: decimal
+          calculated:
+            rule: revenue / NULLIF(rentals, 0)
+            inputs:
+              - attribute: revenue
+                attribute_id: 01a0f9e9-ea6b-798e-b608-13d37313880a
+              - attribute: rentals
+                attribute_id: 01a0f9e9-e34f-72dc-be8c-b5d42ff097a4
+          measure:
+            additivity: non
+      dimensions:
+        - dimension: Dim Date
+          dimension_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+          relationship_id: 01a0f9e9-ea1e-72ad-8307-d6893d36861b
+          role: Month
+          key: month_key
+          key_id: 01a0f9e9-fce5-7b5f-95a2-47920214c82a
+        - dimension: Dim Station
+          dimension_id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+          relationship_id: 01a0f9e9-012b-7eec-a962-6cfd4e8164e5
+          role: Start station
+          key: start_station_key
+          key_id: 01a0f9e9-9882-7e5a-8fa8-879edd209524
+    - name: Fact Station Availability
+      id: 01a0f9e9-9cc6-7be4-9f5f-e1309fcea341
+      concept: Stations
+      concept_id: 01a0f9e9-e8db-7428-85b6-73239586a383
+      definition: How full each station was, hour by hour, as the dock feed reported it.
+      fact_type: periodic
+      grain: One row per station and hour, as the dock feed reported it
+      attributes:
+        - name: station_key
+          id: 01a0f9e9-5e17-755e-afb7-3df8bb5f0142
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: snapshot_date_key
+          id: 01a0f9e9-6579-7619-8225-7056d2b91e23
+          type: integer
+          foreign_key: true
+          nullable: false
+        - name: hour_of_day
+          id: 01a0f9e9-a198-769b-8c47-709823ab3111
+          type: integer
+        - name: bikes_docked
+          id: 01a0f9e9-74c9-7654-a58c-9b83dea53328
+          type: integer
+          measure:
+            additivity: semi
+            not_additive_across: Date
+        - name: docks_free
+          id: 01a0f9e9-81f3-7996-a3b4-faedf34b95f1
+          type: integer
+          measure:
+            additivity: semi
+            not_additive_across: Date
+      dimensions:
+        - dimension: Dim Date
+          dimension_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+          relationship_id: 01a0f9e9-f496-7108-98f1-365eb9d42b63
+          role: Snapshot date
+          key: snapshot_date_key
+          key_id: 01a0f9e9-6579-7619-8225-7056d2b91e23
+        - dimension: Dim Station
+          dimension_id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+          relationship_id: 01a0f9e9-8157-7d1f-aacb-53cbaea344b8
+          key: station_key
+          key_id: 01a0f9e9-5e17-755e-afb7-3df8bb5f0142
+  dimensions:
+    - name: Dim Bike
+      id: 01a0f9e9-952a-7703-bb55-a1980dc4935f
+      concept: Fleet
+      concept_id: 01a0f9e9-982c-7f17-a661-8c05bddc90fd
+      definition: Each bike with its model's name and type.
+      kind: standard
+      history: overwrite
+      unknown_values:
+        - attribute: bike_key
+          attribute_id: 01a0f9e9-7c4f-714e-8a5f-666e5d663a7d
+          value: "-1"
+        - attribute: serial_number
+          attribute_id: 01a0f9e9-c70f-7e69-91df-d2ea83c1596c
+          value: Unknown
+        - attribute: model_name
+          attribute_id: 01a0f9e9-8bf1-7175-bb94-6dd99b791a40
+          value: Unknown model
+      attributes:
+        - name: bike_key
+          id: 01a0f9e9-7c4f-714e-8a5f-666e5d663a7d
+          type: integer
+          primary_key: true
+          nullable: false
+        - name: serial_number
+          id: 01a0f9e9-c70f-7e69-91df-d2ea83c1596c
+          type: string
+        - name: model_name
+          id: 01a0f9e9-8bf1-7175-bb94-6dd99b791a40
+          type: string
+        - name: bike_type
+          id: 01a0f9e9-2945-74ae-b607-f934c8b62e9e
+          type: string
+    - name: Dim Customer
+      id: 01a0f9e9-96c0-789e-85a0-9c37d463841c
+      concept: Customer
+      concept_id: 01a0f9e9-e649-7d8e-9d1f-52a20a8b23aa
+      definition: The customer as reports see it, with its history.
+      kind: standard
+      history: history
+      attributes:
+        - name: customer_key
+          id: 01a0f9e9-4b47-7b41-933a-5f3f932ab584
+          type: integer
+          primary_key: true
+          nullable: false
+        - name: customer_number
+          id: 01a0f9e9-58ff-71a7-87dc-ecfbef3c622d
+          type: string
+        - name: full_name
+          id: 01a0f9e9-1006-7d9e-816b-4ec4e8b5fca5
+          type: string
+        - name: home_district
+          id: 01a0f9e9-0111-72d6-9558-0550568132bb
+          type: string
+        - name: account_opened_date_key
+          id: 01a0f9e9-8a5a-7e7c-8b2a-c067e971e2c1
+          type: integer
+          foreign_key: true
+          nullable: false
+    - name: Dim Date
+      id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+      concept: Rental
+      concept_id: 01a0f9e9-e071-7065-af1a-f51cce1cd698
+      definition: Generated calendar, one row per day; used by every fact, and as an outrigger of Dim Customer.
+      kind: standard
+      history: keep
+      unknown_values:
+        - attribute: date_key
+          attribute_id: 01a0f9e9-e36a-79ef-98a6-3513b45bbe8f
+          value: "-1"
+        - attribute: date_label
+          attribute_id: 01a0f9e9-5369-728c-8538-73e07e3b2d99
+          value: Not yet
+      attributes:
+        - name: date_key
+          id: 01a0f9e9-e36a-79ef-98a6-3513b45bbe8f
+          type: integer
+          primary_key: true
+          nullable: false
+        - name: calendar_date
+          id: 01a0f9e9-9edc-7faa-ab64-452323056187
+          type: date
+        - name: year
+          id: 01a0f9e9-21ff-7f10-9a5e-08f7204d1405
+          type: integer
+        - name: month
+          id: 01a0f9e9-edb2-734a-a6ea-c44398a7a0d4
+          type: integer
+        - name: date_label
+          id: 01a0f9e9-5369-728c-8538-73e07e3b2d99
+          type: string
+    - name: Dim Rental Flags
+      id: 01a0f9e9-a6eb-7e6c-8b5e-6dce5d15c9b8
+      concept: Rental
+      concept_id: 01a0f9e9-e071-7065-af1a-f51cce1cd698
+      definition: A rental's status, whether it ended where it began and how long it was, every combination once.
+      kind: junk
+      history: keep
+      attributes:
+        - name: rental_flags_key
+          id: 01a0f9e9-a8e8-74b7-bdf4-94edc31b9067
+          type: integer
+          primary_key: true
+          nullable: false
+        - name: status
+          id: 01a0f9e9-9f33-70d8-8c17-fa208a748b1d
+          type: string
+        - name: round_trip
+          id: 01a0f9e9-02da-7a76-ac9f-24619e00b51e
+          type: boolean
+        - name: ride_length
+          id: 01a0f9e9-2bec-762f-b37e-58bd02cda426
+          type: string
+    - name: Dim Station
+      id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+      concept: Stations
+      concept_id: 01a0f9e9-e8db-7428-85b6-73239586a383
+      definition: Stations; used by four facts, by Fact Rental twice, as start and as end.
+      kind: standard
+      history: overwrite
+      attributes:
+        - name: station_key
+          id: 01a0f9e9-34f7-7b89-ad64-5eef9bafc4c5
+          type: integer
+          primary_key: true
+          nullable: false
+        - name: station_code
+          id: 01a0f9e9-f327-72a1-a02a-af403139342f
+          type: string
+        - name: station_name
+          id: 01a0f9e9-ef18-7153-b750-43e95db848d7
+          type: string
+        - name: district
+          id: 01a0f9e9-1804-7ba8-908a-cf868f45c87d
+          type: string
+  relationships:
+    - id: 01a0f9e9-4972-750b-8c25-23fac9a5afca
+      from: Dim Bike
+      from_id: 01a0f9e9-952a-7703-bb55-a1980dc4935f
+      to: Fact Bike Repair
+      to_id: 01a0f9e9-50b9-745c-8cee-fa90be80beaa
+      label: is repaired in
+      from_cardinality: "1"
+      to_cardinality: 0..n
+    - id: 01a0f9e9-0243-76b2-a8cc-a7b15738b0cd
+      from: Dim Bike
+      from_id: 01a0f9e9-952a-7703-bb55-a1980dc4935f
+      to: Fact Rental
+      to_id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      label: describes
+      from_cardinality: "1"
+      to_cardinality: 0..n
+    - id: 01a0f9e9-34e9-72d7-a8df-6a8e40ca9508
+      from: Dim Customer
+      from_id: 01a0f9e9-96c0-789e-85a0-9c37d463841c
+      to: Fact Rental
+      to_id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      label: describes
+      from_cardinality: "1"
+      to_cardinality: 0..n
+    - id: 01a0f9e9-9e12-7b36-8cc7-1fbfa05413ef
+      from: Dim Date
+      from_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+      to: Dim Customer
+      to_id: 01a0f9e9-96c0-789e-85a0-9c37d463841c
+      label: opened on
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: Account opened
+    - id: 01a0f9e9-048f-7f5d-9ce8-8d0e110abc95
+      from: Dim Date
+      from_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+      to: Fact Bike Repair
+      to_id: 01a0f9e9-50b9-745c-8cee-fa90be80beaa
+      label: dates
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: Reported
+    - id: 01a0f9e9-67f7-7e35-a927-45ef84f0eb16
+      from: Dim Date
+      from_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+      to: Fact Bike Repair
+      to_id: 01a0f9e9-50b9-745c-8cee-fa90be80beaa
+      label: dates
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: Repaired
+    - id: 01a0f9e9-7587-7935-a7e6-6d9bcb95a68b
+      from: Dim Date
+      from_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+      to: Fact Bike Repair
+      to_id: 01a0f9e9-50b9-745c-8cee-fa90be80beaa
+      label: dates
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: Back in fleet
+    - id: 01a0f9e9-70c2-74ea-9130-ef756874081c
+      from: Dim Date
+      from_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+      to: Fact Maintenance Visit
+      to_id: 01a0f9e9-3dfe-7857-b595-13ac3da2855c
+      label: dates
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: Visit date
+    - id: 01a0f9e9-86d4-7bca-b29f-5998a04e3fff
+      from: Dim Date
+      from_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+      to: Fact Rental
+      to_id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      label: dates
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: End date
+    - id: 01a0f9e9-ecbe-7df9-a670-a366558957bd
+      from: Dim Date
+      from_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+      to: Fact Rental
+      to_id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      label: dates
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: Start date
+    - id: 01a0f9e9-ea1e-72ad-8307-d6893d36861b
+      from: Dim Date
+      from_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+      to: Fact Rental Monthly
+      to_id: 01a0f9e9-d634-7972-b204-1b6b002c52f1
+      label: dates
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: Month
+    - id: 01a0f9e9-f496-7108-98f1-365eb9d42b63
+      from: Dim Date
+      from_id: 01a0f9e9-0845-7846-bb94-2318fea892e7
+      to: Fact Station Availability
+      to_id: 01a0f9e9-9cc6-7be4-9f5f-e1309fcea341
+      label: dates
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: Snapshot date
+    - id: 01a0f9e9-d564-74d5-bb6d-85830ce33981
+      from: Dim Rental Flags
+      from_id: 01a0f9e9-a6eb-7e6c-8b5e-6dce5d15c9b8
+      to: Fact Rental
+      to_id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      label: describes
+      from_cardinality: "1"
+      to_cardinality: 0..n
+    - id: 01a0f9e9-480f-7685-8775-adeea9f152a1
+      from: Dim Station
+      from_id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+      to: Fact Maintenance Visit
+      to_id: 01a0f9e9-3dfe-7857-b595-13ac3da2855c
+      label: is visited in
+      from_cardinality: "1"
+      to_cardinality: 0..n
+    - id: 01a0f9e9-0b8a-7e32-909a-198492d9aec8
+      from: Dim Station
+      from_id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+      to: Fact Rental
+      to_id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      label: ends
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: End station
+    - id: 01a0f9e9-b73d-7450-8383-7c0590463f0f
+      from: Dim Station
+      from_id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+      to: Fact Rental
+      to_id: 01a0f9e9-732c-78d4-91f9-e7dec0e134a4
+      label: starts
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: Start station
+    - id: 01a0f9e9-012b-7eec-a962-6cfd4e8164e5
+      from: Dim Station
+      from_id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+      to: Fact Rental Monthly
+      to_id: 01a0f9e9-d634-7972-b204-1b6b002c52f1
+      label: starts
+      from_cardinality: "1"
+      to_cardinality: 0..n
+      from_role: Start station
+    - id: 01a0f9e9-8157-7d1f-aacb-53cbaea344b8
+      from: Dim Station
+      from_id: 01a0f9e9-ac62-7cca-b117-1af7f252c366
+      to: Fact Station Availability
+      to_id: 01a0f9e9-9cc6-7be4-9f5f-e1309fcea341
+      label: is measured in
+      from_cardinality: "1"
+      to_cardinality: 0..n
+  mappings:
+    - id: 01a0f9e9-b43d-7c7b-82c9-9fcf0c446cb2
+      target: Dim Bike.bike_type
+      target_id: 01a0f9e9-2945-74ae-b607-f934c8b62e9e
+      kind: lookup
+      status: approved
+      inputs:
+        - attribute: Bike Model.bike_type
+          attribute_id: 01a0f9e9-83d5-767d-87fb-ac3f6c9cebbe
+      lookup:
+        relationship: Bike Model → Bike
+        relationship_id: 01a0f9e9-5ff8-7747-801a-10cbe50cd1fd
+        default: Unknown
+    - id: 01a0f9e9-2764-71c0-8974-318327bc7be2
+      target: Dim Bike.model_name
+      target_id: 01a0f9e9-8bf1-7175-bb94-6dd99b791a40
+      kind: lookup
+      status: approved
+      inputs:
+        - attribute: Bike Model.model_name
+          attribute_id: 01a0f9e9-c46b-713c-8912-5d62836e0337
+      lookup:
+        relationship: Bike Model → Bike
+        relationship_id: 01a0f9e9-5ff8-7747-801a-10cbe50cd1fd
+        default: Unknown model
+    - id: 01a0f9e9-cbb9-7fb1-bb36-55cddfce23d6
+      target: Dim Bike.serial_number
+      target_id: 01a0f9e9-c70f-7e69-91df-d2ea83c1596c
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Bike.serial_number
+          attribute_id: 01a0f9e9-e82b-7fbb-9472-2a147a0b021b
+    - id: 01a0f9e9-f42a-7931-9f05-8ee5279612ce
+      target: Dim Customer.account_opened_date_key
+      target_id: 01a0f9e9-8a5a-7e7c-8b2a-c067e971e2c1
+      kind: transform
+      status: approved
+      rule: CONVERT(int, FORMAT(created_at, 'yyyyMMdd'))
+      inputs:
+        - attribute: Customer.created_at
+          attribute_id: 01a0f9e9-237b-7b61-aee6-3258c5deb4a7
+    - id: 01a0f9e9-2112-7546-95df-6243052e8cce
+      target: Dim Customer.customer_number
+      target_id: 01a0f9e9-58ff-71a7-87dc-ecfbef3c622d
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Customer.customer_number
+          attribute_id: 01a0f9e9-99c7-76a5-9c6e-72e159a1f432
+    - id: 01a0f9e9-78ee-7685-ad90-fc0c9e769290
+      target: Dim Customer.full_name
+      target_id: 01a0f9e9-1006-7d9e-816b-4ec4e8b5fca5
+      kind: transform
+      status: approved
+      rule: first_name + ' ' + last_name
+      inputs:
+        - attribute: Customer.first_name
+          attribute_id: 01a0f9e9-eaf6-7ed5-962c-cbd03e502949
+        - attribute: Customer.last_name
+          attribute_id: 01a0f9e9-0157-74dc-ad95-b6314cbdd16c
+    - id: 01a0f9e9-380e-75d5-b5b6-0b23ffa47833
+      target: Dim Customer.home_district
+      target_id: 01a0f9e9-0111-72d6-9558-0550568132bb
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Customer.home_district
+          attribute_id: 01a0f9e9-1994-7cf8-9d8a-c29395bdefee
+    - id: 01a0f9e9-1a23-7dfd-919e-a930152ff9e9
+      target: Dim Rental Flags.ride_length
+      target_id: 01a0f9e9-2bec-762f-b37e-58bd02cda426
+      kind: transform
+      status: approved
+      rule: "'short' under 15 minutes, 'medium' to 60, 'long' above"
+      inputs:
+        - attribute: Rental.duration_min
+          attribute_id: 01a0f9e9-908b-775c-b91f-a84cfeedb977
+    - id: 01a0f9e9-0d69-7d7b-9748-0422ce66e72b
+      target: Dim Rental Flags.round_trip
+      target_id: 01a0f9e9-02da-7a76-ac9f-24619e00b51e
+      kind: transform
+      status: approved
+      rule: start_station_id = end_station_id
+      inputs:
+        - attribute: Rental.start_station_id
+          attribute_id: 01a0f9e9-865d-7928-87f3-16c2103cab0b
+        - attribute: Rental.end_station_id
+          attribute_id: 01a0f9e9-5cfb-7c7a-a4b4-dd4b5a42c236
+    - id: 01a0f9e9-97d3-7ffe-896a-8bda1ac323ac
+      target: Dim Rental Flags.status
+      target_id: 01a0f9e9-9f33-70d8-8c17-fa208a748b1d
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Rental.status
+          attribute_id: 01a0f9e9-d09d-729a-b0a4-024c540b3333
+    - id: 01a0f9e9-6ff7-77e9-bb6d-bbb86ea2c8ae
+      target: Dim Station.district
+      target_id: 01a0f9e9-1804-7ba8-908a-cf868f45c87d
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Station.district
+          attribute_id: 01a0f9e9-267c-7624-84c7-742f6b640e18
+    - id: 01a0f9e9-1be0-7d7f-b35e-078b70def433
+      target: Dim Station.station_code
+      target_id: 01a0f9e9-f327-72a1-a02a-af403139342f
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Station.station_code
+          attribute_id: 01a0f9e9-1556-78ab-915b-d45d93e1f91f
+    - id: 01a0f9e9-f5ab-70f8-9798-49941586db34
+      target: Dim Station.station_name
+      target_id: 01a0f9e9-ef18-7153-b750-43e95db848d7
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Station.station_name
+          attribute_id: 01a0f9e9-eead-7f8b-8157-de028aad6aaf
+    - id: 01a0f9e9-3094-7cf0-a4ba-2c10f5715d31
+      target: Fact Bike Repair.back_date_key
+      target_id: 01a0f9e9-8bf8-72b0-9ced-643f89c5ba3a
+      kind: transform
+      status: approved
+      rule: CONVERT(int, FORMAT(back_in_fleet_on, 'yyyyMMdd')); -1 until the bike is back in the fleet
+      inputs:
+        - attribute: Bike Repair.back_in_fleet_on
+          attribute_id: 01a0f9e9-8361-7667-b51b-5ddc44f2f2f0
+    - id: 01a0f9e9-7714-7129-8295-4e27c657fbb1
+      target: Fact Bike Repair.bike_key
+      target_id: 01a0f9e9-f447-77f5-a9df-a3448c7bb376
+      kind: transform
+      status: approved
+      rule: Look up bike_key in Dim Bike by serial_number; -1 when not found
+      inputs:
+        - attribute: Bike Repair.serial_number
+          attribute_id: 01a0f9e9-ab45-7063-a5c2-914310e730db
+    - id: 01a0f9e9-3b06-78cb-baf5-b26a92e3db27
+      target: Fact Bike Repair.cost_eur
+      target_id: 01a0f9e9-98bd-7489-ae92-21984fbe5562
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Bike Repair.cost
+          attribute_id: 01a0f9e9-431a-756e-a047-6e2c70d52e96
+    - id: 01a0f9e9-c9e5-7c37-8ea8-03ec60100c79
+      target: Fact Bike Repair.days_out_of_fleet
+      target_id: 01a0f9e9-db2e-70a7-bd37-833e2b6f00ac
+      kind: transform
+      status: approved
+      rule: DATEDIFF(day, reported_on, back_in_fleet_on)
+      inputs:
+        - attribute: Bike Repair.reported_on
+          attribute_id: 01a0f9e9-25ea-7fc4-bf01-98e4fc349925
+        - attribute: Bike Repair.back_in_fleet_on
+          attribute_id: 01a0f9e9-8361-7667-b51b-5ddc44f2f2f0
+    - id: 01a0f9e9-590a-7ddb-957a-9af768584f8e
+      target: Fact Bike Repair.days_to_repair
+      target_id: 01a0f9e9-c92b-74a7-a96c-ceb2e11289fe
+      kind: transform
+      status: approved
+      rule: DATEDIFF(day, reported_on, repaired_on)
+      inputs:
+        - attribute: Bike Repair.reported_on
+          attribute_id: 01a0f9e9-25ea-7fc4-bf01-98e4fc349925
+        - attribute: Bike Repair.repaired_on
+          attribute_id: 01a0f9e9-625c-7299-a6e2-43b2df1554b6
+    - id: 01a0f9e9-4712-710a-bfef-73f70b7c3d4a
+      target: Fact Bike Repair.repair_number
+      target_id: 01a0f9e9-90be-710d-b7d8-494c983ed349
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Bike Repair.repair_id
+          attribute_id: 01a0f9e9-e44a-7b4f-85c4-2815a5366709
+    - id: 01a0f9e9-76de-7fab-a091-31e160bf50c2
+      target: Fact Bike Repair.repaired_date_key
+      target_id: 01a0f9e9-7235-7c48-921f-d4a0348257f0
+      kind: transform
+      status: approved
+      rule: CONVERT(int, FORMAT(repaired_on, 'yyyyMMdd')); -1 while the repair is open
+      inputs:
+        - attribute: Bike Repair.repaired_on
+          attribute_id: 01a0f9e9-625c-7299-a6e2-43b2df1554b6
+    - id: 01a0f9e9-5abc-7570-8e3f-98803d0d7beb
+      target: Fact Bike Repair.reported_date_key
+      target_id: 01a0f9e9-8788-74bb-8b31-15f16dc95628
+      kind: transform
+      status: approved
+      rule: CONVERT(int, FORMAT(reported_on, 'yyyyMMdd'))
+      inputs:
+        - attribute: Bike Repair.reported_on
+          attribute_id: 01a0f9e9-25ea-7fc4-bf01-98e4fc349925
+    - id: 01a0f9e9-bb81-7557-8135-f62233ddf70d
+      target: Fact Maintenance Visit.station_key
+      target_id: 01a0f9e9-9a56-73bb-a9ad-3074e1657723
+      kind: transform
+      status: approved
+      rule: Look up station_key in Dim Station by station_id
+      inputs:
+        - attribute: Maintenance Visit.station_id
+          attribute_id: 01a0f9e9-5161-7ec1-9bc7-1eb614715430
+    - id: 01a0f9e9-8057-776d-b3cd-95ecb3ec7d25
+      target: Fact Maintenance Visit.visit_date_key
+      target_id: 01a0f9e9-2ff0-7ce7-923c-bc39c62d5d83
+      kind: transform
+      status: approved
+      rule: CONVERT(int, FORMAT(visit_date, 'yyyyMMdd'))
+      inputs:
+        - attribute: Maintenance Visit.visit_date
+          attribute_id: 01a0f9e9-6394-7997-bab4-9c00db145fbb
+    - id: 01a0f9e9-0032-7f87-879f-a93419fb68c3
+      target: Fact Maintenance Visit.visit_number
+      target_id: 01a0f9e9-dc1f-7cde-9b6a-5ab53b8e295b
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Maintenance Visit.visit_id
+          attribute_id: 01a0f9e9-131c-7d86-9c5d-0959db69e6f3
+    - id: 01a0f9e9-bb00-7dde-a44b-71ae35822d61
+      target: Fact Maintenance Visit.visit_type
+      target_id: 01a0f9e9-0d3a-731f-be0d-ad1dc8d68aee
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Maintenance Visit.visit_type
+          attribute_id: 01a0f9e9-38c2-7f5d-b40d-778f90cc648a
+    - id: 01a0f9e9-593b-74c7-ad8f-6bd23ecbf7ed
+      target: Fact Rental Monthly.month_key
+      target_id: 01a0f9e9-fce5-7b5f-95a2-47920214c82a
+      kind: transform
+      status: approved
+      rule: CONVERT(int, FORMAT(DATEFROMPARTS(YEAR(start_time), MONTH(start_time), 1), 'yyyyMMdd'))
+      inputs:
+        - attribute: Rental.start_time
+          attribute_id: 01a0f9e9-950a-74f4-91ff-31ca6e4b166f
+    - id: 01a0f9e9-0ec0-7685-9a26-f6d4d4c2bd56
+      target: Fact Rental Monthly.rentals
+      target_id: 01a0f9e9-e34f-72dc-be8c-b5d42ff097a4
+      kind: transform
+      status: approved
+      rule: Count of the month's rentals that started at the station
+      inputs:
+        - attribute: Rental.rental_id
+          attribute_id: 01a0f9e9-2ccc-717b-b720-70db927b6bee
+        - attribute: Rental.start_time
+          attribute_id: 01a0f9e9-950a-74f4-91ff-31ca6e4b166f
+        - attribute: Rental.start_station_id
+          attribute_id: 01a0f9e9-865d-7928-87f3-16c2103cab0b
+    - id: 01a0f9e9-552f-78ba-a4c2-a77f7adca2f8
+      target: Fact Rental Monthly.revenue
+      target_id: 01a0f9e9-ea6b-798e-b608-13d37313880a
+      kind: transform
+      status: approved
+      rule: Sum of price over the month's rentals that started at the station
+      inputs:
+        - attribute: Rental.price
+          attribute_id: 01a0f9e9-ab81-74a0-ad4f-e4150f34c070
+        - attribute: Rental.start_time
+          attribute_id: 01a0f9e9-950a-74f4-91ff-31ca6e4b166f
+        - attribute: Rental.start_station_id
+          attribute_id: 01a0f9e9-865d-7928-87f3-16c2103cab0b
+    - id: 01a0f9e9-b07b-74a0-aca2-c1a2e96d3ad4
+      target: Fact Rental Monthly.ride_minutes
+      target_id: 01a0f9e9-2e3b-7d77-929f-bb3c80b4322b
+      kind: transform
+      status: approved
+      rule: Sum of duration_min over the month's rentals that started at the station
+      inputs:
+        - attribute: Rental.duration_min
+          attribute_id: 01a0f9e9-908b-775c-b91f-a84cfeedb977
+        - attribute: Rental.start_time
+          attribute_id: 01a0f9e9-950a-74f4-91ff-31ca6e4b166f
+        - attribute: Rental.start_station_id
+          attribute_id: 01a0f9e9-865d-7928-87f3-16c2103cab0b
+    - id: 01a0f9e9-b1a0-70a4-8508-025874349d38
+      target: Fact Rental Monthly.start_station_key
+      target_id: 01a0f9e9-9882-7e5a-8fa8-879edd209524
+      kind: transform
+      status: approved
+      rule: Look up station_key in Dim Station by start_station_id
+      inputs:
+        - attribute: Rental.start_station_id
+          attribute_id: 01a0f9e9-865d-7928-87f3-16c2103cab0b
+    - id: 01a0f9e9-e996-7b03-92fb-9b8763c279ed
+      target: Fact Rental.bike_key
+      target_id: 01a0f9e9-04c5-7efe-a231-8ca001eaeed0
+      kind: transform
+      status: approved
+      rule: Look up bike_key in Dim Bike by serial_number; -1 when not found
+      inputs:
+        - attribute: Rental.serial_number
+          attribute_id: 01a0f9e9-2998-73e6-9248-fcbae43100b6
+    - id: 01a0f9e9-1231-746a-8fb4-6f692ac16790
+      target: Fact Rental.customer_key
+      target_id: 01a0f9e9-1028-7313-9c81-2b3c2ac92675
+      kind: transform
+      status: approved
+      rule: Look up customer_key in Dim Customer by customer_id, the version valid at start_time
+      inputs:
+        - attribute: Rental.customer_id
+          attribute_id: 01a0f9e9-bc10-77f9-88dd-2c625ee90d24
+    - id: 01a0f9e9-a83e-7d0f-a392-837927abf99f
+      target: Fact Rental.distance_km
+      target_id: 01a0f9e9-373c-7643-ae4c-18d2867248b0
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Rental.distance_km
+          attribute_id: 01a0f9e9-9648-7498-b1c7-576e450dccc5
+    - id: 01a0f9e9-d799-7b25-94e2-b43cd106b713
+      target: Fact Rental.duration_min
+      target_id: 01a0f9e9-3aa7-7e04-a489-6f77ff36fa3e
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Rental.duration_min
+          attribute_id: 01a0f9e9-908b-775c-b91f-a84cfeedb977
+    - id: 01a0f9e9-1194-7d0e-a02b-ccf07eb9d01c
+      target: Fact Rental.end_date_key
+      target_id: 01a0f9e9-8299-7854-9dad-c1ad456a963e
+      kind: transform
+      status: approved
+      rule: CONVERT(int, FORMAT(end_time, 'yyyyMMdd'))
+      inputs:
+        - attribute: Rental.end_time
+          attribute_id: 01a0f9e9-c9ad-75ba-878a-46cffd16c071
+    - id: 01a0f9e9-fe60-709d-b05a-9c3751beebce
+      target: Fact Rental.end_station_key
+      target_id: 01a0f9e9-94bc-7f9d-9069-6bb1638a3fbb
+      kind: transform
+      status: approved
+      rule: Look up station_key in Dim Station by end_station_id
+      inputs:
+        - attribute: Rental.end_station_id
+          attribute_id: 01a0f9e9-5cfb-7c7a-a4b4-dd4b5a42c236
+    - id: 01a0f9e9-c562-715a-aa44-20ec64be7d0b
+      target: Fact Rental.price
+      target_id: 01a0f9e9-d6c3-79ec-8a3d-6df680236463
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Rental.price
+          attribute_id: 01a0f9e9-ab81-74a0-ad4f-e4150f34c070
+    - id: 01a0f9e9-e24d-7d0e-a354-ed02e9361e57
+      target: Fact Rental.rental_flags_key
+      target_id: 01a0f9e9-3779-7d8d-b100-b65aa3bee3e6
+      kind: transform
+      status: approved
+      rule: Look up rental_flags_key in Dim Rental Flags by status, round trip and ride length
+      inputs:
+        - attribute: Rental.status
+          attribute_id: 01a0f9e9-d09d-729a-b0a4-024c540b3333
+        - attribute: Rental.start_station_id
+          attribute_id: 01a0f9e9-865d-7928-87f3-16c2103cab0b
+        - attribute: Rental.end_station_id
+          attribute_id: 01a0f9e9-5cfb-7c7a-a4b4-dd4b5a42c236
+        - attribute: Rental.duration_min
+          attribute_id: 01a0f9e9-908b-775c-b91f-a84cfeedb977
+    - id: 01a0f9e9-e0a9-7bb6-a864-1e88969eaf20
+      target: Fact Rental.rental_number
+      target_id: 01a0f9e9-6db2-799a-ae01-017f9488fefe
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Rental.rental_number
+          attribute_id: 01a0f9e9-aed7-7e28-ab2a-ff9a31bfd6ed
+    - id: 01a0f9e9-38f0-71a2-9c0a-4a2fdfe92bc8
+      target: Fact Rental.start_date_key
+      target_id: 01a0f9e9-f596-7e74-bf86-4b61489b20ef
+      kind: transform
+      status: approved
+      rule: CONVERT(int, FORMAT(start_time, 'yyyyMMdd'))
+      inputs:
+        - attribute: Rental.start_time
+          attribute_id: 01a0f9e9-950a-74f4-91ff-31ca6e4b166f
+    - id: 01a0f9e9-522e-7e3c-bc58-5e28be1859b4
+      target: Fact Rental.start_station_key
+      target_id: 01a0f9e9-f368-72f3-abc8-7a4cfc057e8b
+      kind: transform
+      status: approved
+      rule: Look up station_key in Dim Station by start_station_id
+      inputs:
+        - attribute: Rental.start_station_id
+          attribute_id: 01a0f9e9-865d-7928-87f3-16c2103cab0b
+    - id: 01a0f9e9-3056-7dd3-acab-14b747033a00
+      target: Fact Station Availability.bikes_docked
+      target_id: 01a0f9e9-74c9-7654-a58c-9b83dea53328
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Station Status.bikes_docked
+          attribute_id: 01a0f9e9-530e-7f88-8469-b52b9d417d90
+    - id: 01a0f9e9-7ad8-7b9e-ae76-a6814f8d2785
+      target: Fact Station Availability.docks_free
+      target_id: 01a0f9e9-81f3-7996-a3b4-faedf34b95f1
+      kind: direct
+      status: approved
+      inputs:
+        - attribute: Station Status.docks_free
+          attribute_id: 01a0f9e9-f77f-73f2-8a76-acf266b91df7
+    - id: 01a0f9e9-ed09-7217-823f-35a49ee6841b
+      target: Fact Station Availability.hour_of_day
+      target_id: 01a0f9e9-a198-769b-8c47-709823ab3111
+      kind: transform
+      status: approved
+      rule: DATEPART(hour, observed_at)
+      inputs:
+        - attribute: Station Status.observed_at
+          attribute_id: 01a0f9e9-1fd5-7e93-9314-c06e6e03e597
+    - id: 01a0f9e9-192e-7401-9e9f-748ed17eee57
+      target: Fact Station Availability.snapshot_date_key
+      target_id: 01a0f9e9-6579-7619-8225-7056d2b91e23
+      kind: transform
+      status: approved
+      rule: CONVERT(int, FORMAT(observed_at, 'yyyyMMdd'))
+      inputs:
+        - attribute: Station Status.observed_at
+          attribute_id: 01a0f9e9-1fd5-7e93-9314-c06e6e03e597
+    - id: 01a0f9e9-d2e9-7f20-bbbc-cdf91dc25c7c
+      target: Fact Station Availability.station_key
+      target_id: 01a0f9e9-5e17-755e-afb7-3df8bb5f0142
+      kind: transform
+      status: approved
+      rule: Look up station_key in Dim Station by station_id
+      inputs:
+        - attribute: Station Status.station_id
+          attribute_id: 01a0f9e9-63ec-7d41-8a1c-fcc7f932254c

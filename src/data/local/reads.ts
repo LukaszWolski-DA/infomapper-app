@@ -16,6 +16,7 @@ import { catalogReadOf } from "../catalog";
 import { CATALOG_WORKSPACE_TABLES } from "@/domain/catalog/read";
 import { catalogReadable, type CatalogEditorRow } from "@/domain/permissions";
 import { newestBaselineFirst } from "@/domain/baseline/names";
+import { latestChange } from "@/domain/export/changed-at";
 import { readRows, rowsOf, type AnyRow, type DevDb, type LocalSchema, type StoreTable } from "./schema";
 
 const live = <R extends { deleted_at: string | null }>(rows: R[]): R[] => rows.filter((r) => r.deleted_at === null);
@@ -259,6 +260,12 @@ export function localReads(load: () => Promise<Readonly<DevDb>>, schema: LocalSc
         ),
       listForRequirement: async (workspaceId, requirementId) =>
         (await load()).change_event.filter((e) => e.workspace_id === workspaceId && e.object_type === "requirement" && e.object_id === requirementId),
+      // slice 61: the domain's rule over the file's events (Postgres runs it as SQL)
+      latestOf: async (workspaceId, modelTables) =>
+        latestChange(
+          (await load()).change_event.filter((e) => e.workspace_id === workspaceId),
+          new Set(modelTables),
+        ),
     },
 
     // slice 25 (F1): one read of the file, so a write cannot fall between the model and the modules' rows

@@ -15,7 +15,7 @@ test("S58-01: chapter J in its order, each a guide's sections, nothing promised 
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(94);
+  await expect(page.getByTestId("help-topic")).toHaveCount(95); // slice 61: + chapter A's «Export the model»
   await expect(page.getByTestId("help-soon")).toHaveCount(0); // slice 59: nothing is still to come
   await expect(page.locator("[data-testid=help-chapter][data-chapter=J] [data-testid=help-soon]")).toHaveCount(0);
   await expect(page.getByTestId("help-soon").filter({ hasText: "Proposals" })).toHaveCount(0);

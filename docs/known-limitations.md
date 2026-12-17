@@ -2444,3 +2444,24 @@ on Performance test on `dev`'s preview (S29-08). Card moves, which never refresh
 windows. AC-3's «about a second» held on CI's dev server (0.5 to 1.7 s from the stored write, S60-03 and S60-04); online
 on a large model it may take longer. A reference figure, no bar (slice 60, R3).
 
+
+## The model export (slice 61)
+
+### The whole file is made in the server's memory
+
+The export makes its text whole on the server before it streams it (`readModelExport`, `textStream`): the snapshot, the
+file's object and its YAML or JSON text are held together for a moment. Performance test's file is 470 KB of YAML (155 ms
+in Node, `scripts/bench-model-export.ts`); a workspace ten times larger would hold a few tens of MB for a second. No
+incremental writer unless a bar is missed (The slice cycle, 6).
+
+### A schema validator is not part of the app
+
+The format's JSON Schema is generated from its Zod description (`ModelV1`); the tests validate a file with that
+description, not with a JSON Schema validator (none is a dependency; the Ajv in the tree is ESLint's, version 6, without
+draft 2020-12). A reader who validates with a JSON Schema tool uses its own.
+
+### `changed_at` without a change log
+
+A workspace whose model was written without change log entries (a seed, the help's example) gets `changed_at` from the
+newest `updated_at` of the file's rows: a delete there leaves no trace in it. Every write through the app writes its
+entries (AD-13), so this holds only for seeded data.

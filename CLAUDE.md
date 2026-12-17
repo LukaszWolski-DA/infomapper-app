@@ -241,6 +241,12 @@ carrying only «changed», sent after every stored write (`SaveState.onStored`),
 after the last signal and waiting while text is typed and not sent, a save is on its way, a button is held or the page is
 hidden (`WindowSync`, `src/ui/window-signal.ts`, the leave guard's `typing`); the working context followed in every window;
 chapter F's guide «A canvas in a new window». No migration.
+Slice 61 (D-106, AD-49) is the model export: «Export model…» at the end of the workspace home's Overview stats row, for
+every member (an archived workspace and the example too), a dialog with `Model state` (live or a baseline), `Format`
+(YAML or JSON), the counts, Download and «JSON Schema (model/v1)»; the file `model/v1` holds the model's own state only
+(every object with its id, references by name and id, statuses kept; no computed value, no person, no time but the head's
+`changed_at`), rich text as CommonMark, the same bytes for the same state; its rules and changelog are
+`docs/formats/model-v1.md`. Chapter A's guide «Export the model». No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -857,6 +863,20 @@ list up to date in each sub-slice):
   sent** marks itself with the leave guard's `typing` (`guard(key, unsaved, "typing")`), or another window's refresh would
   give its field a newer version and its save would overwrite that change; **a later page that should follow** passes
   `follow` to `AppShell`.
+- **The model export** (slice 61, D-106, AD-49): the format is InfoMapper's domain, `src/domain/export/` (`model-v1.ts`
+  the Zod description, `values.ts` the closed lists, `write.ts` (`modelFile`, `canonical`, `yamlText`, `jsonText`),
+  `rich-markdown.ts` (`richMarkdown`, the editor's subset as CommonMark), `order.ts` (`compareText`, `compareNatural`: never
+  `localeCompare`), `check.ts` (`checkModelFile`), `changed-at.ts` (`changedAtCounts`, `WORKSPACE_FIELDS`), `file-name.ts`,
+  `contribution.ts` (`ModelExportContribution`, `ExportRefs`)); InfoCube's section `src/modules/infocube/domain/model-export.ts`;
+  the composition `src/compose/model-export.ts` (`ModelV1`, `MODEL_EXPORTS`, `readModelExport`, `modelExportCounts`,
+  `modelExportSchema`); the port `changeEvents.latestOf` (both adapters, `tests/contract/shared.ts`); the route
+  `src/app/w/[workspaceId]/model-export/route.ts` (`MODEL_EXPORT_PATH` in the proxy), the action
+  `src/app/_actions/model-export.ts`, the dialog `src/app/w/[workspaceId]/_components/model-export.tsx`. **A later field**
+  goes into the description (optional, within v1 only added), its line into `docs/formats/model-v1.md`'s changelog with
+  `FORMAT_REVISION` raised, and `npm run formats:build` in the same commit (`tests/model-export.test.ts` fails while
+  `docs/formats/model-v1.schema.json` or `model-v1.example.yaml` differs); **a later module's section** is a contribution
+  under its own key; **a later table the file holds** joins `changedAtTables` and, if it is canvas-like, `changedAtCounts`'
+  membership rule (and its SQL twin in `src/data/postgres/store.ts`).
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).
@@ -1247,6 +1267,9 @@ npm run reset-dev-data   # replace .data/dev-db.json with fresh demo data
 npm run demo             # the demo data with the Sales star in .data/demo-db.json (seeded if missing; -- --reset), on http://127.0.0.1:3001 beside npm run dev; never touches .data/dev-db.json
 npx tsx scripts/licence.ts grant "<organization name>" infocube|infodoc [--file <db>]   # slice 15a (infodoc: slice 25): a module's licence in a local file (development only)
 npm run seed:large       # add the workspace "Performance test" (the spike's 100 cards, labels and notes; slice 4b-2: a second canvas with 12 requirement cards) to .data/dev-db.json; works on a file with module rows (the seed's star); on Łukasz's test model only on his command, after a backup (INFOMAPPER_DEV_DB points it elsewhere)
+npm run formats:build    # slice 61: rewrite docs/formats/model-v1.schema.json and model-v1.example.yaml from the code (commit them with the format's change)
+npx tsx scripts/bench-model-export.ts   # slice 61: the model export from a snapshot to its text on the demo, the example and Performance test (bar 500 ms on Performance test)
+MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S61-measure.spec.ts   # slice 61: the demo's export on Postgres, live and its baseline, YAML and JSON (bar 2 s), the demo account only
 npm run example:build    # slice 48: rebuild the help's example seed src/data/example/example-db.json (commit it with the seed's change; npx tsx scripts/example-gaps.ts prints its gaps)
 npm run dev              # local app on http://localhost:3000; sign in at /sign-in by picking a test user
 npm run dev:pg           # slice 29, environment 2: the dev server on infomapper-dev (.env.postgres.local), Supabase Auth
