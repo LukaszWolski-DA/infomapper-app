@@ -69,6 +69,20 @@ describe("the example's seed", () => {
     expect(names.sort()).toEqual(["Bike Model.model_code", "Bike.serial_number", "Customer.customer_number", "Rental.rental_number", "Station.station_code"]);
   });
 
+  // slice 63 (AC-8): the preset «Data warehouse», which matches the conventions' text; every name follows it (the gaps
+  // test finds no naming line), and no BK line: every column classified BK feeds a business key or a copy (D-S1 a)
+  it("has the naming preset Data warehouse, written at the sign-off", () => {
+    expect(db.naming_rule.filter((r) => r.deleted_at === null).map((r) => [r.kind, r.style, r.pk_suffix, r.bk_suffixes])).toEqual([
+      ["concept", "title", null, null],
+      ["entity", "title", null, null],
+      ["attribute", "snake", "_id", "_number, _code"],
+      ["relationship", "lower", null, null],
+      ["fact", "title", null, null],
+      ["dimension", "title", null, null],
+    ]);
+    expect(Object.values(baselines).every((c) => c.model.namingRules.length === 6)).toBe(true);
+  });
+
   // fix/help-1-content, decision (a) 2 and B1
   it("holds the baseline Stage 1 sign-off, taken before Alex's two changes and the two re-imports of 9 December (slice 50, D-B3), and the hand-over after them (slice 55)", () => {
     expect(db.baseline.map((b) => [b.name, b.created_by, b.created_at, b.note])).toEqual([

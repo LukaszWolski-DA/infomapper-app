@@ -11,6 +11,7 @@
 //
 // The viewer is not in the seed: every signed-in person reads the example as a Reader, added when it is read (step 2b).
 
+import { CORE_DATA_WAREHOUSE } from "@/domain/model/naming";
 import { DEFAULT_CANVAS_LOOK, type AttributeType, type CanvasItem, type LogicalType, type MappingStatus, type RequirementKind, type RequirementPriority, type RequirementSeverity, type RequirementStatus } from "@/domain/types";
 import type { ClassificationCode } from "@/domain/model/classifications";
 import { parseColumnLines } from "@/domain/model/column-lines";
@@ -764,6 +765,8 @@ export function addExampleModel(db: DevDb): void {
   });
   addBuiltinClassifications(db, WS, ALEX, AT, "en");
   addBuiltinStereotypes(db, WS, ALEX, AT, "en");
+  // slice 63 (AC-8): the preset «Data warehouse», which matches the conventions' text; InfoCube's two kinds are its part
+  for (const r of CORE_DATA_WAREHOUSE) db.naming_rule.push({ ...std(`naming-rule:${r.kind}`), ...r });
   db.workspace_member.push(
     { workspace_id: WS, user_id: alex.id, role: "modeler", added_by: ALEX, created_at: AT },
     { workspace_id: WS, user_id: sam.id, role: "reviewer", added_by: ALEX, created_at: AT },

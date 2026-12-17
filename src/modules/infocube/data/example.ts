@@ -13,6 +13,7 @@ import type { DevDb } from "@/data/local/schema";
 import type { LogicalType } from "@/domain/types";
 import { typeColumns, type Additivity, type CubeMappingKind, type CubeRole, type FactType, type History } from "../domain/types";
 import type { InfoCubeDb } from "./tables";
+import { CUBE_DATA_WAREHOUSE } from "../domain/naming";
 
 const AT = EXAMPLE_AT;
 const ALEX = EXAMPLE_PEOPLE.alex.id;
@@ -223,6 +224,8 @@ export const EXAMPLE_STAR_LAYOUT: Partial<Record<ExampleCanvas, Record<string, [
 
 /** Adds InfoCube's part of the example to the file `addExampleModel` filled. */
 export function addExampleStar(db: DevDb & Partial<InfoCubeDb>): void {
+  // slice 63 (AC-8): the preset's facts and dimensions, beside InfoMapper's four kinds (`addExampleModel`)
+  for (const r of CUBE_DATA_WAREHOUSE) db.naming_rule.push({ ...std(`naming-rule:${r.kind}`), ...r });
   const cubeEntities = (db.cube_entity ??= []);
   const cubeMeasures = (db.cube_measure ??= []);
   const cubeKeys = (db.cube_key ??= []);

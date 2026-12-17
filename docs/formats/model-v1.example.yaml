@@ -20,6 +20,23 @@ dictionaries:
     - Entities: singular, Title Case (Bike Model)
     - Attributes: snake_case; units as a suffix (_km, _kmh, _min, _c, _mm)
     - Keys: _id; business keys: _number or _code
+  naming_rules:
+    - kind: concept
+      style: title
+    - kind: entity
+      style: title
+    - kind: attribute
+      style: snake
+      primary_key_suffix: _id
+      business_key_suffixes:
+        - _number
+        - _code
+    - kind: relationship
+      style: lower
+    - kind: fact
+      style: title
+    - kind: dimension
+      style: title
   stereotypes:
     - code: context
       name: Context
@@ -315,6 +332,47 @@ dictionaries:
       block:
         label: Block
         meaning: A data quality rule whose breach stops the load.
+    naming_kind:
+      concept:
+        label: Concepts
+        meaning: The names of concepts.
+      entity:
+        label: Entities
+        meaning: The names of logical entities.
+      attribute:
+        label: Attributes
+        meaning: The names of attributes at both levels; key suffixes at the logical level only.
+      relationship:
+        label: Relationship labels
+        meaning: The labels of relationships at both levels; never their roles.
+      fact:
+        label: Facts
+        meaning: The names of InfoCube's facts.
+      dimension:
+        label: Dimensions
+        meaning: The names of InfoCube's dimensions.
+    naming_style:
+      any:
+        label: Any
+        meaning: Any name.
+      title:
+        label: Title Case
+        meaning: Words separated by one space, each starting with an upper-case letter or a digit (Sales Order).
+      snake:
+        label: snake_case
+        meaning: Lower-case letters and digits in words joined by one _ (order_date).
+      camel:
+        label: camelCase
+        meaning: A lower-case letter first, then letters and digits (orderDate).
+      pascal:
+        label: PascalCase
+        meaning: An upper-case letter first, then letters and digits (SalesOrder).
+      upper_snake:
+        label: UPPER_SNAKE
+        meaning: Upper-case letters and digits in words joined by one _ (ORDER_DATE).
+      lower:
+        label: lower case
+        meaning: No upper-case letter (places).
     fact_type:
       transaction:
         label: Transaction
