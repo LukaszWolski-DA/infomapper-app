@@ -2266,6 +2266,16 @@ highlighted.
 window; Playwright cannot tell which window the browser raises. Łukasz saw it brought forward on a second screen in his
 acceptance (step 7).
 
+### S41-02's large lineage table can pass the test's 60 s on a slow runner (e2e only, slice 61's closing)
+
+S41-02's note 4 opens the catalog's "Lineage table" with more than 500 rows and an item outside the first 500
+(`openTable`, `e2e/slice-41/helpers.ts`). In slice 61's first closing run (E2E 50019511124, part 20, 17 December 2026) the
+page's load itself (`page.goto` waiting for `load`) took more than the test's 60 s; its single-file check on the next
+commit passed 3 of 3 (E2E 50022698883), as did both other full runs of the slice. Slice 61 changes nothing of the
+catalog's page (`textStream` only moved), so it is read as a slow runner, not a bug. **If it recurs**, it gets its own
+`fix/` branch from `dev`: find where the time goes (the table's server build on a dev server, `catalogTableView`), as "A
+race in a test" asks, never a longer timeout alone.
+
 ### Organizations not unlocked on the local adapter are not in the catalog
 
 On the local adapter the catalog, its organization select and the landing tile's count read only the organizations the
