@@ -578,6 +578,17 @@ rules), S63-06 (AC-7; AC-8's help, example and portfolio in step 4).
 | `e2e/slice-20/S20-05.spec.ts` | "Customer & orders": 9 → 11 lines |
 | `e2e/slice-20/S20-06.spec.ts` | the Sales star canvas: 15 → 17 lines |
 | `e2e/slice-23/S23-06.spec.ts` | the naming text's hint (prototype 20's words) |
+| `e2e/slice-24/S24-02.spec.ts` | the tab's box headings end with «Naming rules» (found by the first full run, part 15) |
 
 Checked unchanged in CI's single-file run (round 1 of run 50090460582): S20's others, S22-05, S26-04, S26-08, S38-03,
 S47-04, S49-04, S53-04, S4A-04, S4A-05, `fixes/show-during-animation`, S61-02, S62-01, S62-02.
+
+**The full runs** (the workflow «E2E», 25 parts):
+
+| Run | Commit | Wall clock | Passed / failed / skipped / flaky | Heap peaks (MB, part: peak) |
+| --- | --- | --- | --- | --- |
+| [50094049457](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50094049457) | `5273414` | 13.6 min (Playwright) | 1,311 / 1 (S24-02) / 17 / 0 | 1: 1,615, 2: 1,641, 11: 1,636, 16: 1,611, 19: 1,601; all others under 1,500 |
+| [50097685963](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50097685963) | `57aabdb` | 24 min (16:12–16:36) | 1,312 / 0 / 17 / 0 | 1: 1,630, 16: 1,550, 9: 1,497, 3: 1,425; all others under 1,400 |
+
+No part passed 1,700 MB, so the heap rule asks for no cut. Parts' times in the second run: 1: 18, 2: 20, 23: 12, 4, 6
+and 19: 10, the others 4 to 9 minutes (parts 1 and 2 took 12 minutes in the first run: the runners' speed, not the specs).
