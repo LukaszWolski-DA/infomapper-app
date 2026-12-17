@@ -4,7 +4,7 @@
 
 import type { Uuid } from "../ids";
 import { byStereotypeOrder } from "../model/stereotypes";
-import type { Concept, Entity, Stereotype } from "../types";
+import type { Concept, Entity, NamingRule, Stereotype } from "../types";
 import type { LdmWorkspace } from "./plan";
 
 export interface ImportCounts {
@@ -19,7 +19,13 @@ const live = (r: { deleted_at: string | null; workspace_id: Uuid }, ws: Uuid) =>
 
 /** The workspace as the plan compares it: live names (logical entities only, slice 15a's Q4) and the stereotypes in their order. */
 export function ldmWorkspaceOf(
-  rows: { concepts: readonly Concept[]; entities: readonly Pick<Entity, "name" | "model_level" | "deleted_at" | "workspace_id">[]; stereotypes: readonly Stereotype[] },
+  rows: {
+    concepts: readonly Concept[];
+    entities: readonly Pick<Entity, "name" | "model_level" | "deleted_at" | "workspace_id">[];
+    stereotypes: readonly Stereotype[];
+    /** Slice 63: the workspace's naming rules (the review's warnings). */
+    namingRules?: readonly NamingRule[];
+  },
   workspaceId: Uuid,
 ): LdmWorkspace {
   return {
@@ -29,6 +35,7 @@ export function ldmWorkspaceOf(
       .filter((s) => live(s, workspaceId))
       .sort(byStereotypeOrder)
       .map((s) => ({ code: s.code, name: s.name })),
+    namingRules: (rows.namingRules ?? []).filter((r) => live(r, workspaceId)),
   };
 }
 

@@ -7,7 +7,8 @@ import { Document, isMap, isScalar, isSeq, type Pair, type YAMLMap } from "yaml"
 import { z } from "zod";
 import { CORE_VALUES } from "../export/values";
 import { exportFileName } from "../markdown/markdown";
-import { LOGICAL_TYPES, LOGICAL_TYPE_DESCRIPTION, type DocLanguage } from "../types";
+import { judgeName, namingRulesInWords, rulesByKind, type NamingRuleShape } from "../model/naming";
+import { CORE_NAMING_KINDS, LOGICAL_TYPES, LOGICAL_TYPE_DESCRIPTION, type DocLanguage, type NamingRuleKind } from "../types";
 import { LDM_FORMAT, LDM_SCHEMA_ID, LdmAttribute, LdmConcept, LdmEntity, LdmRelationship, LdmV1 } from "./format";
 
 export interface LdmFacts {
@@ -19,7 +20,12 @@ export interface LdmFacts {
   stereotypes: readonly { code: string; name: string; definition: string | null }[];
   /** The browser's day, `yyyy-mm-dd`, written in the template's first lines. */
   day: string;
+  /** Slice 63 (N8): the workspace's naming rules, listed in plain words and followed by the example. */
+  namingRules?: readonly NamingRuleShape[];
 }
+
+/** The rules in plain words for a logical file: InfoMapper's kinds only (a file holds no facts or dimensions). */
+const rulesInWords = (facts: LdmFacts): string[] => namingRulesInWords(rulesByKind(facts.namingRules), CORE_NAMING_KINDS);
 
 const LANGUAGE: Record<DocLanguage, string> = { en: "English", pl: "Polish", de: "German" };
 
@@ -61,7 +67,7 @@ const firstSentence = (s: string) => s.replace(/`/g, "").split(/(?<=\.)\s/)[0]!;
 function example(facts: LdmFacts) {
   const first = facts.stereotypes[0]?.code ?? "object";
   const link = facts.stereotypes.find((s) => s.code === "link")?.code ?? first;
-  return {
+  return followingRules(facts, {
     infomapper: LDM_FORMAT,
     concepts: [
       { name: "Customer", definition: "Everyone who rents a bike, with an account." },
@@ -76,7 +82,9 @@ function example(facts: LdmFacts) {
         definition: "A person with an account who rents bikes.",
         attributes: [
           { name: "customer_id", type: "integer", primary_key: true },
-          { name: "email", type: "string", length: 100, business_key: true, personal_data: true, nullable: false, definition: "The address we send receipts to." },
+          // slice 63: the business key is the customer's number (it ends with a business key suffix of the preset)
+          { name: "customer_number", type: "string", length: 20, business_key: true, nullable: false, definition: "The number on the customer's card." },
+          { name: "email", type: "string", length: 100, personal_data: true, nullable: false, definition: "The address we send receipts to." },
           { name: "registered_on", type: "date", nullable: false },
         ],
       },
@@ -96,6 +104,43 @@ function example(facts: LdmFacts) {
       { from: "Customer", to: "Rental", label: "rents", from_cardinality: "1", to_cardinality: "0..n" },
       { from: "Customer", to: "Customer", label: "refers", from_cardinality: "0..1", to_cardinality: "0..n", from_role: "referred_by" },
     ],
+  });
+}
+
+type ExampleAttribute = { name: string; primary_key?: boolean; business_key?: boolean } & Record<string, unknown>;
+type ExampleFile = {
+  infomapper: string;
+  concepts: { name: string; definition: string }[];
+  entities: ({ name: string; concept: string; attributes: ExampleAttribute[] } & Record<string, unknown>)[];
+  relationships: ({ from: string; to: string; label: string } & Record<string, unknown>)[];
+};
+
+/**
+ * The example written by the workspace's naming rules (slice 63, N8): every name the rules would rename gets its
+ * proposal, references follow; a name without a proposal stays. Without rules the example is as before.
+ */
+function followingRules(facts: LdmFacts, file: ExampleFile): ExampleFile {
+  const rules = rulesByKind(facts.namingRules);
+  if (!rules.size) return file;
+  const to = (kind: NamingRuleKind, name: string, keys?: Parameters<typeof judgeName>[2]) => judgeName(rules.get(kind), name, keys)?.proposal ?? name;
+  const concept = new Map(file.concepts.map((c) => [c.name, to("concept", c.name)]));
+  const entity = new Map(file.entities.map((e) => [e.name, to("entity", e.name)]));
+  return {
+    ...file,
+    concepts: file.concepts.map((c) => ({ ...c, name: concept.get(c.name)! })),
+    entities: file.entities.map((e) => {
+      const pks = e.attributes.filter((a) => a.primary_key).length;
+      return {
+        ...e,
+        name: entity.get(e.name)!,
+        concept: concept.get(e.concept) ?? e.concept,
+        attributes: e.attributes.map((a) => ({
+          ...a,
+          name: to("attribute", a.name, { primaryKey: !!a.primary_key, singlePrimaryKey: !!a.primary_key && pks === 1, businessKey: !!a.business_key, foreignOrCopy: false }),
+        })),
+      };
+    }),
+    relationships: file.relationships.map((r) => ({ ...r, from: entity.get(r.from) ?? r.from, to: entity.get(r.to) ?? r.to, label: to("relationship", r.label) })),
   };
 }
 
@@ -155,8 +200,10 @@ export function ldmTemplate(facts: LdmFacts): string {
     "Write no foreign keys: the import copies the one side's primary key onto the many side of every relationship.",
     facts.dataVault ? "Data Vault 2.0 mode is on: mark the attribute that identifies each core entity with business_key: true." : null,
   ].filter((l): l is string => l !== null);
+  const words = rulesInWords(facts);
+  const rules = words.length ? `#\n# Naming rules the app checks (follow them exactly):\n${words.map((l) => `#   ${l}`).join("\n")}\n` : "";
   const conventions = facts.namingConventions?.trim() ? `#\n# This workspace's naming conventions:\n${commentLines(facts.namingConventions.trim())}\n` : "";
-  return `${head.map((l) => `# ${l}`).join("\n")}\n${conventions}\n${doc.toString({ lineWidth: 0 })}`;
+  return `${head.map((l) => `# ${l}`).join("\n")}\n${rules}${conventions}\n${doc.toString({ lineWidth: 0 })}`;
 }
 
 // ---- the instructions for an AI agent ----
@@ -173,7 +220,15 @@ export function ldmInstructions(facts: LdmFacts): string {
         .split(/\r?\n/)
         .map((l) => `  ${l}`)
         .join("\n")}`
-    : "- No naming conventions are set: use snake_case for attributes and Title Case for entities and concepts.";
+    : null;
+  // slice 63 (N8, prototype 20): the rules the app checks, in plain words, before the text
+  const words = rulesInWords(facts);
+  const naming = [
+    words.length ? `- Naming rules the app checks (follow them exactly):\n${words.map((l) => `  - ${l}`).join("\n")}` : null,
+    conventions ?? (words.length ? null : "- No naming conventions are set: use snake_case for attributes and Title Case for entities and concepts."),
+  ]
+    .filter((l) => l !== null)
+    .join("\n");
   return `# Instructions: write an InfoMapper logical model file (${LDM_FORMAT})
 
 You are helping a data modeller. From the description you are given, write ONE file in YAML that InfoMapper can import.
@@ -189,7 +244,7 @@ No physical details (schemas, indexes, technical columns), no source systems, no
 - Workspace: ${facts.workspace}
 - Write names, definitions and labels in ${LANGUAGE[facts.language]}.
 - Data Vault 2.0 mode is ${facts.dataVault ? "on: mark the attribute that identifies each core entity with `business_key: true`." : "off."}
-${conventions}
+${naming}
 
 ## The structure
 

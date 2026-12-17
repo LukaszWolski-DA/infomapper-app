@@ -6,7 +6,9 @@
 // concepts' order for the canvas (L2). Errors stop the import, warnings go ahead (L3); all are listed at once. The browser
 // plans for the review, the server again inside the write (D-T7). Pure.
 
-import { nameKey } from "../model/checks";
+import { keyFactsOf, nameKey } from "../model/checks";
+import { judgeName, KIND_WORDS, problemsText, rulesByKind, type NamingRuleShape } from "../model/naming";
+import type { Attribute, NamingRuleKind } from "../types";
 import { namedList } from "../model/copies";
 import type { RichTextPair } from "../model/rich-text";
 import type { AttributeType, LogicalType } from "../types";
@@ -20,6 +22,8 @@ export interface LdmWorkspace {
   entities: readonly string[];
   /** In the list's order (`byStereotypeOrder`); the first is the default. */
   stereotypes: readonly { code: string; name: string }[];
+  /** Slice 63 (N8): the workspace's naming rules; the review warns once per broken rule. */
+  namingRules?: readonly NamingRuleShape[];
 }
 
 export interface PlannedConcept {
@@ -130,6 +134,9 @@ export const PLAN_TEXTS = {
   noPrimaryKey: (rels: string[]) => `The one side has no primary key, so nothing is copied onto the many side (${namedList(rels)}).`,
   existingKey: (path: string, of: string, changes: boolean) =>
     `${path} stands for the copied key ${of}: it becomes its copy${changes ? ", and takes that one's type and personal data" : ""}.`,
+  /** Slice 63 (N8, prototype 20's `NR.importWarnings`): one per kind and broken rule, with its count and three names. */
+  namingRule: (n: number, kind: string, why: string, names: readonly string[]) =>
+    `${n} ${kind} name${n === 1 ? "" : "s"}: ${why} (${names.slice(0, 3).join(", ")}${names.length > 3 ? ", …" : ""}). They are imported as written; Model checks then offer “Rename to …”.`,
   lostText: (labels: string[]) => `Definitions with text Markdown does not keep, a tag or a heading level (${namedList(labels)}): check ${labels.length === 1 ? "it" : "them"} after the import.`,
 } as const;
 
@@ -544,6 +551,7 @@ export function planLdm(read: LdmRead, ws: LdmWorkspace): LdmPlan {
   if (manyToMany.length) warn(PLAN_TEXTS.manyToMany(manyToMany.map((m) => m.label)), manyToMany[0]!.at);
   if (noKey.length) warn(PLAN_TEXTS.noPrimaryKey(noKey.map((m) => m.label)), noKey[0]!.at);
   if (lost.length) warn(PLAN_TEXTS.lostText(lost), null);
+  for (const message of namingWarnings(ws.namingRules, plannedConcepts, plannedEntities, relationships)) warnings.push({ message });
 
   const attributes = plannedEntities.reduce((n, e) => n + e.attributes.filter((a) => !a.added).length, 0);
   return {
@@ -621,3 +629,40 @@ export function conceptOrder(concepts: readonly string[], entities: readonly Pic
   }
   return out.map((i) => concepts[i]!);
 }
+
+/**
+ * The review's naming warnings (slice 63, N8, D-T6): the file's names as written (before `_IMP`) judged by the
+ * workspace's rules, as the model checks judge them after the import: concepts, entities, attributes (the key suffixes
+ * from the file's keys; a foreign key or a copy by style and length only) and relationship labels. One warning per kind
+ * and broken rule, in that order. Nothing is renamed.
+ */
+export function namingWarnings(
+  rules: readonly NamingRuleShape[] | undefined,
+  concepts: readonly PlannedConcept[],
+  entities: readonly PlannedEntity[],
+  relationships: readonly PlannedRelationship[],
+): string[] {
+  const byKind = rulesByKind(rules);
+  if (!byKind.size) return [];
+  const found = new Map<string, { kind: NamingRuleKind; why: string; names: string[] }>();
+  const see = (kind: NamingRuleKind, name: string, keys?: ReturnType<typeof keyFactsOf>) => {
+    const j = judgeName(byKind.get(kind), name, keys);
+    if (!j) return;
+    const why = problemsText(j.problems);
+    const at = `${kind}|${why}`;
+    (found.get(at) ?? found.set(at, { kind, why, names: [] }).get(at)!).names.push(name);
+  };
+  for (const c of concepts) see("concept", c.renamedFrom ?? c.name);
+  for (const e of entities) see("entity", e.renamedFrom ?? e.name);
+  for (const e of entities) {
+    const own = e.attributes.filter((a) => !a.added);
+    const primaryKeys = own.filter((a) => a.primaryKey).length;
+    for (const a of own) {
+      const facts = { is_primary_key: a.primaryKey, is_business_key: a.businessKey, is_foreign_key: a.foreignKey, copied_from_attribute_id: a.copyOf } as Attribute;
+      see("attribute", a.name, keyFactsOf(facts, true, primaryKeys));
+    }
+  }
+  for (const r of relationships) if (r.label?.trim()) see("relationship", r.label.trim());
+  return [...found.values()].map((f) => PLAN_TEXTS.namingRule(f.names.length, KIND_WORDS[f.kind], f.why, f.names));
+}
+
