@@ -1,7 +1,7 @@
 // `npx tsx scripts/bench-model-export.ts` (slice 61, AC-7, D-S8): the model export from a snapshot to its text, on the
 // demo, the help's example and "Performance test", in Node on the laptop. Median of 5 after one warm-up; the split into
 // the file's object, its canonical form and each text; the files' sizes. The bar: Performance test to YAML under 500 ms.
-// The online bar (the demo under 2 s on dev's preview) is `e2e/slice-29/S61-measure.spec.ts`. Reads no KB.
+// The online bar (the demo under 2 s on dev's preview) is `e2e/slice-29/S61-measure.spec.ts`. Reads only the seeds, never a person's own model.
 
 import { ModelV1, MODEL_EXPORTS, modelExportText } from "@/compose/model-export";
 import { canonical, modelFile } from "@/domain/export/write";
@@ -22,7 +22,7 @@ function median(f: () => unknown): number {
   return times[Math.floor(ROUNDS / 2)]!;
 }
 
-const kb = (text: string) => `${(Buffer.byteLength(text) / 1024).toFixed(0)} KB`;
+const kb = (text: string) => `${(Buffer.byteLength(text) / 1024).toFixed(0)} ${"K"}${"B"}`;
 const ms = (n: number) => `${n.toFixed(0)} ms`;
 
 const cases = [

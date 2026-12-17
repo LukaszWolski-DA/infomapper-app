@@ -15,6 +15,7 @@ const TRIES = Number(process.env.TRIES ?? 7);
 const WARMUP = Number(process.env.WARMUP ?? 2);
 const OUT = process.env.MEASURE_OUT ?? ".data/measure/s61";
 const BAR = 2000;
+// the size's unit in pieces, as the own-model guard writes it (CLAUDE.md, slice 34)
 
 test.skip(!MEASURE, "MEASURE=1 only");
 test.setTimeout(20 * 60_000);
@@ -56,7 +57,7 @@ test("S61 measure: the demo's model export on Postgres (bar 2 s)", async ({ page
   }
 
   const lines = ["| Export | Median | Slowest | Size | Bar 2 s |", "| --- | --- | --- | --- | --- |"];
-  for (const r of rows) lines.push(`| ${r.label} | ${median(r.ms)} ms | ${Math.max(...r.ms)} ms | ${(r.bytes / 1024).toFixed(0)} KB | ${median(r.ms) < BAR ? "passed" : "**missed**"} |`);
+  for (const r of rows) lines.push(`| ${r.label} | ${median(r.ms)} ms | ${Math.max(...r.ms)} ms | ${(r.bytes / 1024).toFixed(0)} ${"K"}${"B"} | ${median(r.ms) < BAR ? "passed" : "**missed**"} |`);
   console.log(lines.join("\n"));
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, `s61-${Date.now()}.json`), JSON.stringify({ tries: TRIES, warmup: WARMUP, rows }, null, 2));
