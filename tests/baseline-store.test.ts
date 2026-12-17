@@ -42,7 +42,7 @@ describe("the local adapter's baselines", () => {
     expect(stored.baseline[0]).not.toHaveProperty("snapshot");
     const store = createLocalDataStore(file, STORE_SCHEMA);
     const [row] = await store.baselines.list(RETAIL);
-    expect(row).toMatchObject({ id: DEMO_BASELINE.id, name: "Stage 1 sign-off", snapshot_schema: 1 });
+    expect(row).toMatchObject({ id: DEMO_BASELINE.id, name: "Stage 1 sign-off", snapshot_schema: 2 });
     expect(row).not.toHaveProperty("snapshot");
     expect((await store.baselines.content(RETAIL, DEMO_BASELINE.id))?.model.entities.length).toBeGreaterThan(0);
   });

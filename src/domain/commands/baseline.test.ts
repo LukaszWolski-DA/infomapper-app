@@ -27,6 +27,7 @@ const content = (entities: Partial<Entity>[] = []): BaselineContent => ({
     classifications: [],
     classificationLinks: [],
     stereotypes: [],
+    namingRules: [],
     lostOriginals: [],
   },
   requirements: [],
@@ -128,7 +129,7 @@ describe("taking, renaming and deleting", () => {
       note: "Signed.",
     });
     if (!r.ok) throw new Error(r.error.message);
-    expect(r.value.baseline).toMatchObject({ name: "Stage 2", name_key: "stage 2", note: "Signed.", snapshot_schema: 1, entity_count: 1, mapping_count: 0, requirement_count: 0, version: 1 });
+    expect(r.value.baseline).toMatchObject({ name: "Stage 2", name_key: "stage 2", note: "Signed.", snapshot_schema: 2, entity_count: 1, mapping_count: 0, requirement_count: 0, version: 1 });
     expect(r.value.baseline).not.toHaveProperty("snapshot");
     const [write] = r.writeSet.writes;
     expect(write!.kind === "insert" && "snapshot" in write!.row).toBe(true);

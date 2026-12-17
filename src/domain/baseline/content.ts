@@ -67,6 +67,7 @@ export const CONTENT_TABLES = {
     classifications: "classification",
     classificationLinks: "classification_link",
     stereotypes: "stereotype",
+    namingRules: "naming_rule",
   },
   requirements: "requirement",
   requirementLinks: "requirement_link",

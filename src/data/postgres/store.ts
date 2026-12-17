@@ -48,6 +48,7 @@ const MODEL_TABLES = [
   "classification",
   "classification_link",
   "stereotype",
+  "naming_rule",
   "mapping",
   "mapping_input",
 ] as const;

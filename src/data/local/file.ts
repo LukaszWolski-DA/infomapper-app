@@ -106,7 +106,9 @@ export async function readDb(file: string): Promise<DevDb> {
  * log line). From 14, every built-in classification without a definition gets its definition in its workspace's
  * documentation language, own ones and every other row `definition` null, and every workspace `naming_conventions`
  * null; names are kept (slice 23, F2, F15; no change events, no log line). From 15, the stereotypes (slice 24,
- * `upgrade-16.ts`). From 16, every workspace gets `infodoc` false (slice 25, F4; no change events, no log line).
+ * `upgrade-16.ts`). From 16, every workspace gets `infodoc` false (slice 25, F4; no change events, no log line). From 17,
+ * the empty `invitation` and `password_reset` (slice 33). From 18, the empty `naming_rule` (slice 63; no change events, no
+ * log line).
  */
 export function upgradeDb(db: DevDb, now: string, newId: () => string): { report: Upgrade8Report | null; passwordsGiven: number; ownStereotypes: number } {
   let report: Upgrade8Report | null = null;
@@ -223,7 +225,11 @@ export function upgradeDb(db: DevDb, now: string, newId: () => string): { report
   // slice 33 (AD-40): the two people tables, empty (no change events, no log line)
   if ((db.format as number) === 17) {
     const tables = db as Partial<DevDb>;
-    Object.assign(db, { invitation: tables.invitation ?? [], password_reset: tables.password_reset ?? [], format: DEV_DB_FORMAT });
+    Object.assign(db, { invitation: tables.invitation ?? [], password_reset: tables.password_reset ?? [], format: 18 });
+  }
+  // slice 63: the naming rules, empty (no change events, no log line)
+  if ((db.format as number) === 18) {
+    Object.assign(db, { naming_rule: (db as Partial<DevDb>).naming_rule ?? [], format: DEV_DB_FORMAT });
   }
   return { report, passwordsGiven, ownStereotypes };
 }

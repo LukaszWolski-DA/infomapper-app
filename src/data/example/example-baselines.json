@@ -8952,6 +8952,7 @@
           "name_key": "informative"
         }
       ],
+      "namingRules": [],
       "lostOriginals": []
     },
     "requirements": [
@@ -26805,6 +26806,7 @@
           "name_key": "informative"
         }
       ],
+      "namingRules": [],
       "lostOriginals": []
     },
     "requirements": [

@@ -55,6 +55,7 @@ function seed(): Rows {
     classification: [],
     classification_link: [],
     stereotype: [],
+    naming_rule: [],
     cube_entity: [],
     cube_measure: [],
   };

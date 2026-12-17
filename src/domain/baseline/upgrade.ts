@@ -10,14 +10,22 @@
 // `SNAPSHOT_SCHEMA`, records the new columns in `src/domain/baseline/__fixtures__/columns.json` and adds a fixture test:
 // `tests/baseline-shape.test.ts` fails until it does.
 
-/** The content's format at slice 35. */
-export const SNAPSHOT_SCHEMA = 1;
+/** The content's format: 1 at slice 35; 2 at slice 63 (the model's naming rules). */
+export const SNAPSHOT_SCHEMA = 2;
 
 /** One step: content of schema n to schema n + 1, pure and idempotent. */
 export type SnapshotStep = (content: Record<string, unknown>) => Record<string, unknown>;
 
-/** `STEPS[n]` turns schema n into n + 1. None yet: schema 1 is the first. */
-export const SNAPSHOT_STEPS: Readonly<Record<number, SnapshotStep>> = {};
+/**
+ * `STEPS[n]` turns schema n into n + 1. 1 → 2 (slice 63): a baseline taken before naming rules existed had none, so its
+ * model reads with an empty `namingRules`.
+ */
+export const SNAPSHOT_STEPS: Readonly<Record<number, SnapshotStep>> = {
+  1: (c) => {
+    const model = (c.model ?? {}) as Record<string, unknown>;
+    return { ...c, model: { ...model, namingRules: Array.isArray(model.namingRules) ? model.namingRules : [] } };
+  },
+};
 
 export const newerSnapshotMessage = (schema: number): string =>
   `This baseline was taken by a newer version of InfoMapper (format ${schema}), so it cannot be read here.`;

@@ -1,5 +1,5 @@
 {
-  "format": 18,
+  "format": 19,
   "app_user": [
     {
       "id": "01a0f9e9-6aec-776d-8a29-636e6628b228",
@@ -8957,6 +8957,7 @@
       "name_key": "informative"
     }
   ],
+  "naming_rule": [],
   "mapping": [
     {
       "id": "01a0f9e9-ab9c-75ca-9a88-0b8e818f8a84",
@@ -16220,7 +16221,7 @@
       "name": "Stage 1 sign-off",
       "name_key": "stage 1 sign-off",
       "note": "Signed off with the operations team on 8 December 2026.",
-      "snapshot_schema": 1,
+      "snapshot_schema": 2,
       "entity_count": 10,
       "mapping_count": 59,
       "requirement_count": 8
@@ -16237,7 +16238,7 @@
       "name": "Hand-over to developers",
       "name_key": "hand-over to developers",
       "note": "Handed to the build team.",
-      "snapshot_schema": 1,
+      "snapshot_schema": 2,
       "entity_count": 10,
       "mapping_count": 60,
       "requirement_count": 8
