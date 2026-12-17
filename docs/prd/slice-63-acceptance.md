@@ -515,3 +515,69 @@ counts: the example keeps `station_code` as its deliberate gap.
 
 **Not yet:** the screens, the import's warnings and the instructions, AD-28's note and the earlier specs (step 3); the
 example's preset, the bench and the help (step 4).
+
+## 19. Łukasz's answer to step 2 (17 December 2026)
+
+The example's BK gap: **(a)**, the rule stays: copies and foreign keys stay out of the BK check (a copied key points at
+another entity's key: in Data Vault a link candidate, not a hub). The example then has no BK line; step 4 proposes either
+one natural deliberate BK gap in the example or the model checks topic without an example place for this line.
+
+## 20. Step 3: the screens (17 December 2026)
+
+**The conventions tab** (`naming-rules-box.tsx`, under the naming text in `conventions.tsx`): «Naming rules» with its
+sentence, one row per kind (InfoCube's two while it is on, `namingKinds`, D-S7 a): the style (`Select`, `useChoice` on the
+kind's row, an example beside it), for attributes «Primary key ends with» and «Business key ends with» (`TextField`s with
+D-66's draft), the maximum length; «Use a preset: Data warehouse» with its sentence and «Clear the rules» (only with
+rules) for editors; the count of names breaking the rules over the whole model (`namingBrokenCount`, the server's model
+checks). A kind's first change makes its row (`run`, version null), later ones go on its row's chain (`saveRow`). Read only
+for reviewers, readers and an archived workspace (disabled selects, read-only fields, no buttons). The naming text's hint
+is the prototype's (`NAMING_HINT`); `c_conventions`' line no longer says «nothing checks names». The actions are
+`src/app/_actions/naming.ts` (`setNamingRuleAction`, `applyNamingPresetAction`, `clearNamingRulesAction`,
+`renameToProposalAction`, which reads InfoCube's roles through `storeNamingKindOf`).
+
+**The lines' buttons** (`src/app/_panels/check-fix.tsx`, `CheckFixButton`): «Rename to {name}» and «Mark as business key»
+(D-S3 b; `updateAttributeAction`'s `isBusinessKey`), each on its row's save chain with the line's version, one undo step,
+the toasts «Renamed {old} to {new}.» and «{Entity.attribute} is a business key now.» with Undo; a refusal (taken, changed
+meanwhile) is the toast's. On the project home beside the line (`HomeCheckLine.fix`, `standing === "full"`: never a
+reviewer, a reader, an archived workspace or the example) and in every element panel's box under the line
+(`p.editable`). The details panel's canvas list keeps its lines without buttons (the prototype's `chkOverview` has none).
+The "!" and the status bar count the new groups with no change of their own. **AD-28's note is gone** (`attribute-panel.tsx`;
+`businessKeyHint`, `suggestsBusinessKey` and their tests removed; `WHAT_STOPS.BK` now names the check).
+
+**Ctrl+click** (`src/ui/platform.ts`: `addsToSelection`, `isMacPlatform`, `selectionModifier`; unit-tested both ways):
+the six places of § 7 read it (`CardNode`, `RequirementCardNode`, `useNotes`, the frame's name and body and the empty
+canvas's click and text-selection guard in `ModelCanvas`, `Lasso`).
+
+**The import** (D-T6): `namingWarnings` in `plan.ts` (concepts, entities, attributes with the file's keys, labels; as
+written), `LdmWorkspace.namingRules` from `ldmWorkspaceOf`; the instructions' «Naming rules the app checks (follow them
+exactly):» before the naming text (the default sentence only without rules or text), the template's comment the same; both
+examples follow the rules (`followingRules`: every name with a proposal takes it, references follow). **The example's
+business key** is now `customer_number` (`email` stays personal data, no business key), so it fits the preset; the
+template's example holds 7 attributes (slice 62's test said 6).
+
+**The model export dialog** (AC-7): its refusals (the counts' read, the download, the schema) are a line inside the
+dialog (`model-export-refusal`, `role="alert"`), cleared by the next choice; no toast.
+
+**Specs** (`e2e/slice-63/`): S63-01 (Ctrl+click: a card and a frame in and out; two cards and Delete), S63-02 (the BK lines
+on the home with «Mark as business key» and its undo; the rows' "!", the status bar, the panel's box, AD-28's note gone;
+a reader without buttons), S63-03 (the box: no rules, the preset, a change and its undo, a suffix, clearing; a reader; an
+archived workspace), S63-04 (a broken name's line, «Rename to …» and its undo; a taken name refused; a reader), S63-05
+(the review's warnings and the names as written; the instructions; the export's `naming_rules`, revision 2, none without
+rules), S63-06 (AC-7; AC-8's help, example and portfolio in step 4).
+
+**Earlier specs changed, each with its reason:**
+
+| Spec | Why |
+| --- | --- |
+| `e2e/slice-07c/S7C-02.spec.ts` | AD-28's note went (D-S3 b): «the suggestion» is the BK line of the panel's box |
+| `e2e/slice-07c/S7C-06.spec.ts` | the same: with BK removed no BK line, restored a line again |
+| `e2e/slice-20/S20-01.spec.ts` | the plain seed's two BK lines (D-S4 a): the group `bk` 2 in the demo's counts |
+| `e2e/slice-20/S20-02.spec.ts` | the badge and the stats' link 36 → 38, the intro's new words, the group order with `bk`, Customer 360's `bk` 2 |
+| `e2e/slice-20/S20-03.spec.ts` | Sales Order's header title holds order_number's BK line; order_number keeps its mark after the undo |
+| `e2e/slice-20/S20-04.spec.ts` | Customer's and Sales Order's boxes list their BK lines |
+| `e2e/slice-20/S20-05.spec.ts` | "Customer & orders": 9 → 11 lines |
+| `e2e/slice-20/S20-06.spec.ts` | the Sales star canvas: 15 → 17 lines |
+| `e2e/slice-23/S23-06.spec.ts` | the naming text's hint (prototype 20's words) |
+
+Checked unchanged in CI's single-file run (round 1 of run 50090460582): S20's others, S22-05, S26-04, S26-08, S38-03,
+S47-04, S49-04, S53-04, S4A-04, S4A-05, `fixes/show-during-animation`, S61-02, S62-01, S62-02.
