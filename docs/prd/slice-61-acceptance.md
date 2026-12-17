@@ -746,3 +746,72 @@ workspace counts when
 with the rule written as SQL over `object_type`, `operation` and `before_image->>'name' is distinct from
 after_image->>'name'`; locally the same pure predicate over the file's events; the contract suite checks both give the
 same time for the same events. Step 2 builds and tests the predicate; the domain's writer takes `changed_at` as input.
+
+## 13. Step 2: the domain (17 December 2026)
+
+**What is built** (no route, no page, no dialog yet: step 3):
+
+| File | What |
+| --- | --- |
+| `src/domain/export/model-v1.ts` | The description (Zod 4): every section, field, order, type, default and one line per field; open objects. |
+| `src/domain/export/values.ts` | The closed lists with their labels and meanings (`dictionaries.values`, the schema's enums and the writer's codes from one source). |
+| `src/domain/export/write.ts` | `modelFile` (one snapshot to the file's object), `canonical` (the description's key order, empty optional fields dropped, an unknown key refused), `yamlText`, `jsonText`. |
+| `src/domain/export/rich-markdown.ts` | The HTML-to-Markdown converter for the editor's subset (§11, §12). |
+| `src/domain/export/order.ts` | The comparator (NFC, code points, natural order for keys) and `sortBy`. |
+| `src/domain/export/check.ts` | `checkModelFile` (every id once, every `_id` resolves, every stereotype and classification defined) and `checkValues`. |
+| `src/domain/export/changed-at.ts` | §12's rule as a pure predicate (`changedAtCounts`, `latestChange`); the port's read is step 3. |
+| `src/domain/export/contribution.ts` | The module contract (`ModelExportContribution`, `ExportRefs`). |
+| `src/modules/infocube/domain/model-export.ts` | InfoCube's `cube` section, its lists and counts, from its own index (`cubeIndex`, `mappingIndex`, `unknownValueOf`). |
+| `src/compose/model-export.ts` | The whole description (`ModelV1`), `modelExportFile`, `modelExportText`, `modelExportCounts`, `modelExportSchema`. |
+| `docs/formats/model-v1.md` | The format's rules for readers and its changelog (revision 1). |
+| `docs/formats/model-v1.schema.json` | The JSON Schema (draft 2020-12, 85 KB), generated; a test keeps it equal to the code. |
+| `docs/formats/model-v1.example.yaml` | The help's example exported (141 KB): the format's sample for a reader, kept equal by a test. |
+| `scripts/formats-build.ts` | `npm run formats:build`: writes the two generated files. |
+
+**Tests** (`tests/model-export.test.ts`, `src/domain/export/*.test.ts`, 36 in all): the demo, the example (live and its
+baseline Stage 1 sign-off: Customer.phone, added on 9 December, absent) and Performance test validate against the
+schema, resolve every reference and define every code; two writes are the same bytes (YAML and JSON); the rows' stored
+order reversed gives the same bytes; YAML (read as 1.2 and as 1.1) and JSON parse to the same object; one attribute's
+length changed is exactly one changed line; a card moved and resized changes nothing; names built to trip YAML (`no`,
+`on`, `0123`, `0o17`, `1_000`, `2026-12-09`, `12:30`, `~`, `: x`, `#x`, `!tag`, a tab, Polish letters, an emoji, leading
+and trailing spaces) read back as written; facts and dimensions only in `cube`, none without InfoCube; the converter's
+outputs and its round trip through CommonMark's reference parser (`micromark`) and `sanitizeRich` back to the same HTML;
+the comparator; §12's rule. `npm run lint`, `npm run typecheck` and `npm test` (3,251 passed, 18 skipped: the Postgres
+contract suites, CI's) pass, one at a time.
+
+**Reference figures** (the laptop, `tsx`, median of 5 after a warm-up; step 4's bench gives AC-7's figure):
+
+| | Snapshot to YAML text | YAML | JSON |
+| --- | --- | --- | --- |
+| Demo, Retail Co – DWH | under 62 ms | 65 KB | 87 KB |
+| Performance test | **181 ms** (bar 500 ms) | 557 KB | 756 KB |
+
+The YAML text is most of it (the library's own writing, about 150 ms on Performance test). A first version spent 449 ms
+there: its YAML 1.1 check parsed every string; a pre-filter for the shapes 1.1 can read otherwise (below) brought it down.
+
+**Where step 2 differs from §1, and new technical calls (for the closing):**
+
+- **D-T14 (new) Strings safe for YAML 1.1 readers.** The library writes YAML 1.2, which leaves `no`, `on`, `Yes`,
+  `2026-12-09`, `1_000`, `12:30` and every timestamp (`changed_at`, `approved_at`) plain: a YAML 1.1 reader such as PyYAML,
+  which most of dbt's Python tooling uses, reads them as booleans, dates and numbers. Writing in the library's 1.1 mode
+  instead leaves `0o17` plain, which a 1.2 reader takes as a number. So the writer quotes every short one-line string that
+  YAML 1.1 would read as something else (`readsOtherwiseIn11`, a pre-filter on the shapes that can, then a 1.1 parse);
+  the 1.2 writer quotes the rest it must. Both readers get the same strings (tested). Timestamps are therefore quoted in
+  the YAML (`changed_at: "2026-12-09T12:00:00.000Z"`).
+- **D-T15 (new) `micromark` 4.0.3 as an exact dev dependency**, the test's CommonMark reader for the converter's round
+  trip (MIT). It was in the tree only through Mermaid 10 (3.2.0, which stays nested there); no runtime code imports it.
+  The lockfile's only other changes are `yaml` and micromark's own packages (checked version by version).
+- **D-T16 (new) The example's export is committed** as `docs/formats/model-v1.example.yaml`, with the schema: a reader
+  (or an agent) sees a whole file without the app, and a pull request that changes the format shows it as a diff there.
+- **A requirement's links and coverage name any entity or attribute as `entity`/`attribute`** (§1.10's example wrote
+  `fact:`): a fact's or a dimension's id resolves in `cube`. InfoMapper's domain then needs no module's kinds, and a
+  project's `entities` do the same.
+- **Rich text as Markdown** (D-S10 (b)): an entity's, attribute's and concept's definition, a requirement's description,
+  a mapping's and a source table's or column's note. Fields stored as plain text stay plain: the dictionaries'
+  definitions, rules, comments, a relationship's and a system's description, InfoCube's mapping note. A row with plain
+  text and no HTML (older rows) is written as Markdown of that text, its line breaks kept.
+- **A project's canvases are listed by name** (§12: tab order is layout).
+- **`changed_at`** is an input to the domain: step 3 adds `changeEvents.latestOf` on both adapters with §12's rule.
+
+**Next (step 3):** the port's `latestOf`, the route `GET /w/{ws}/model-export` with the proxy's exception, the counts'
+server action, the dialog and the button on the Overview for every role and in the example, the specs in CI, a full run.

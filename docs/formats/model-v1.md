@@ -1,0 +1,73 @@
+# The model export: `model/v1`
+
+One workspace's model as one file, YAML or JSON with the same content, for AI agents, git and dbt (slice 61, D-106 and
+AD-49 as proposed). Not documentation: InfoDocumenter writes that. Beside this file:
+
+- `model-v1.schema.json`: the JSON Schema (draft 2020-12) the app writes with and serves from the export dialog. Generated
+  from the code's description (`src/domain/export/model-v1.ts`, `src/compose/model-export.ts`); a test keeps it equal to
+  the code. Rebuilt with `npm run formats:build`.
+- `model-v1.example.yaml`: the help's example ("Example – Bike rental") exported as YAML, rebuilt the same way.
+
+## The contract
+
+- **Within v1, fields are only added.** Each new field is optional; a reader ignores what it does not know (every object
+  in the schema allows other properties, so an older schema validates a newer file). No field is renamed, removed or
+  given a new meaning; no code of a closed list changes meaning; the order rules below do not change.
+- **A breaking change makes `model/v2`**, a new value of `infomapper` in the head.
+- **`format_revision`** counts the additive changes within v1: the changelog's last entry the writer knew.
+- Computed fields (a requirement's `coverage`, a mapping's `type_check`, InfoCube's `type_conflict`, outriggers and the
+  unknown member's defaults) follow the app's rules **of the day the file is written**. A rule change in the app may
+  change them without a change in the model; it is not a format change. A baseline's file is computed by today's rules
+  too, as a document from a baseline is.
+
+## Reading it
+
+- **Every object has its `id`**, the app's UUID, stable for the object's life (a rename keeps it).
+- **A reference is two keys:** `{kind}` with a readable path and `{kind}_id`. **Follow the id, never the path:** names are
+  not unique (two entities may share a name). Paths: an entity `Customer`; an attribute `Customer.email`; a table
+  `CRM:sales.dbo.customers` (system, then database, schema and table, empty parts left out); a column
+  `CRM:sales.dbo.customers.email`; a requirement its key; a relationship (in a lookup) `From → To`.
+- **Every `_id` points to an object of the same file**, except `state.id` (the baseline) and `workspace.id`, and two that
+  say so: `copy_of_id` with `copy_of_deleted: true` (a copy's original is deleted) and a lookup's `relationship_id` with
+  `relationship_deleted: true`.
+- **Absent means default.** A field is left out when it is empty or has the default the schema gives (`nullable: true`,
+  `primary_key: false`, `status: present`, …). An absent optional field never means "unknown".
+- **Every code is defined in the file.** Stereotype codes and classifications in `dictionaries`; every closed list's
+  codes with their label and meaning in `dictionaries.values` (English, the format's words).
+- **The levels are apart.** `entities` and `relationships` are the logical model; facts, dimensions and their
+  relationships are in `cube` (InfoCube, while it is on in the state). A requirement's links and a project's entities may
+  point to either: their ids resolve in `entities` or in `cube`.
+- **A classification** on a table or column is written as its code, or as its name when it has none (a code never equals
+  another classification's name, D-78).
+- **Text:** names, rules, comments and the dictionaries' definitions as written. **Rich text** (definitions,
+  descriptions, the modeller's notes on sources and mappings) as **CommonMark** of the editor's subset: paragraphs; `####`
+  headings; `**bold**` and `*italic*` (`<strong>`, `<em>` where the delimiters would not read as emphasis); `- ` and
+  `1. ` lists, nested lists indented under their item; `[text](url)`; a line break as a backslash at the line's end;
+  `<sup>…</sup>` and `<sub>…</sub>`; the four text colours as `<span class="tc-warn|tc-attn|tc-ok|tc-info">…</span>`; two
+  lists in a row kept apart by `<!-- -->`; runs of white space as one space. Read with any CommonMark parser that allows
+  raw inline HTML, it gives back the stored HTML.
+- **Nothing presentational:** no canvases' layout, cards' places, frames, colours, notes or working labels. A project
+  lists its canvases' names and what lies on them, by name.
+
+## Order and bytes
+
+- Sections in a fixed order: `infomapper`, `format_revision`, `state`, `workspace`, `dictionaries`, `concepts`,
+  `entities`, `relationships`, `sources`, `mappings`, `requirements`, `projects`, then each module's (`cube`). Inside every
+  object, its keys in the schema's order.
+- Lists of named objects by their name (a table by its path, a mapping by its target's path, a relationship by its ends'
+  names, then its label; a requirement by its key in natural order, `REQ-9` before `REQ-10`), then by `id`. Ordered
+  children in their own order: an entity's attributes in the model's order, a table's columns by `ordinal`, inputs and a
+  key's column pairs in theirs. Names compare by Unicode code points after NFC, case kept, never by a locale.
+- **Two exports of one state are the same bytes.** Nothing in the file says when it was downloaded: `state.changed_at` is
+  the newest change of what the file holds (live) or the baseline's time. Moving a card on a canvas changes nothing; a
+  change touches its own lines.
+- UTF-8 without a byte order mark, LF, one final newline. JSON with two spaces. YAML 1.2 in block style, two spaces, no
+  folded lines, no anchors, literal blocks (`|`) for texts with line breaks; **every string that YAML 1.1 or 1.2 would read
+  as something else is double-quoted** (`"no"`, `"on"`, `"2026-12-09"`, `"0123"`), so a YAML 1.1 reader (PyYAML) reads
+  the same strings as a 1.2 reader.
+
+## Changelog
+
+| Revision | Date | Slice | What |
+| --- | --- | --- | --- |
+| 1 | 17 December 2026 | 61 | The format: head, dictionaries, concepts, entities, relationships, sources, mappings, requirements with coverage, projects, InfoCube's `cube`. |
