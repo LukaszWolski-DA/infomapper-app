@@ -666,3 +666,130 @@ facts alone 0.9 ms); the rest, about 11 ms, is making the 5,540 items with their
 words and buttons add 8.3 ms. So the first sitting's 32 ms became 26 ms; the bars need under 10.
 
 Step 4 stops here again (D-S11's rule): no ui:check, decisions, closing full run or migration commands yet.
+
+## 23. D-S11's outcome: AC-9's bars (Łukasz, 17 December 2026)
+
+No further optimisation. The synthetic model with a quarter of its names broken is a worst case; the cost is one item per
+broken name and stays under what a person notices. **Bars, as regression guards on the synthetic model, measured in one
+sitting with and without the rules:** the two new groups within **30 ms**; the whole project home within **+40 ms** of the
+same model without the rules and under **100 ms** in total. Performance test and the demo are reference figures.
+
+| Sitting (synthetic model with the preset and BK links) | The two groups' own time | The home with against without | The home in total |
+| --- | --- | --- | --- |
+| 1, before D-S11 (a) (§ 21) | 32.3 ms | – (90.3 ms; 53.0 ms the plain model) | 90.3 ms |
+| 2, after D-S11 (a) (§ 22) | 25.6 ms | +35.0 ms (82.1 against 47.1) | 82.1 ms |
+| 3, the guards (`bench-checks.ts`, alone) | **25.8 ms: met (30)** | **+31.9 ms: met (+40)** (87.7 against 55.8) | **87.7 ms: met (100)** |
+
+The split stands as § 22 gives it: the BK group 1 to 2 ms; the naming group about 22 ms (deciding whether the 23,000
+names break a rule 10.5 ms, making the 5,540 items about 11 ms); the 5,540 lines' words and buttons on the home 8.3 ms.
+Reference figures in sitting 3: Performance test's home 1.2 ms, 9.6 ms with the preset (779 names break it); the demo's
+0.3 ms, 0.4 ms with the preset. Slice 20's own bar on the plain synthetic model (50 ms) read 54.5 ms in sitting 3 (49.2
+this morning on `dev`'s code, 53.0 in sitting 1): the laptop's spread, as Łukasz noted (49 to 53); on that model, without
+rules or BK links, both new groups return at once.
+
+## 24. The closing (17 December 2026)
+
+**Docs:** `docs/decisions.md` (D-108 new; notes under D-19, D-75, D-78, D-106, D-107, AD-28, AD-33, AD-49),
+`docs/data-model-v2.md` (`naming_rule`, the baseline content's naming rules), `docs/formats/model-v1.md` (revision 2),
+`CLAUDE.md` (the slice's paragraph and «Naming rules» among the architecture notes), `docs/ideas.md` (five ideas),
+`docs/help/README.md`.
+
+**ui:check** (alone; `--only workspace-conventions,project-home,example-conventions`, every screen at 1280, 1440 and 1920 px
+light and dark and at 390 px; a new screen `project-home-checks`: Order management with the preset in the check's file,
+its BK and naming groups opened with their buttons): the conventions tab (the box with the preset) and the example's tab
+have no finding at any width. The first sitting found the project home's lines squeezed beside a long «Rename to …» at
+390 px (a line 16 px wide): the line now keeps at least 24rem and its name a third of it, and a button that does not fit
+wraps under its line; the second sitting has no finding of its own. The four «small» targets at 1440 and 1920 px on every
+project home are the labels' pins and links (`button-label-pin`, `link-project-label`), the same before this slice.
+Reports: `.data/ui-check/slice-63-20261217-1814/`, `.data/ui-check/slice-63-checks-20261217-1817/`.
+
+**The D-T list, as built (quoted for approval):**
+
+- **D-T1 The naming functions.** One module, `src/domain/model/naming.ts`: Unicode letters (`\p{L}`, `\p{Lu}`, `\p{Ll}`)
+  and digits (`\p{Nd}`); Title Case words separated by one space, each starting with an upper-case letter or a digit,
+  acronyms passing; snake_case and UPPER_SNAKE lower-case or upper-case letters and digits in words joined by one `_`;
+  camelCase and PascalCase a lower-case or upper-case letter first, then letters and digits; lower case no upper-case
+  letter. A proposal splits the name into words at separators, case changes and acronyms, drops other characters and
+  writes the words in the style; key suffixes are compared ignoring case and written in the style's case; a proposal is
+  offered only when it differs from the name and passes every rule of its kind. Names only, never aliases.
+- **D-T2 «Rename to …»** is the command `renameToProposal`: the proposal computed again on the server from the stored
+  name and rules (one that changed meanwhile, or no proposal any more, is a stale version), a name taken refused as D-S2
+  compares (entities within their level, attributes within their entity, concepts in the workspace, labels never), then
+  the object's own command (`updateEntity`, `updateAttribute`, `renameConcept`, `updateRelationship`) in one change group,
+  labelled «Rename {old} to {new}». One server action, `renameToProposalAction`, for the home and the panels; «Mark as
+  business key» is `updateAttributeAction`'s `isBusinessKey`.
+- **D-T3 The kinds.** InfoMapper's code knows `concept`, `entity`, `attribute`, `relationship`; InfoCube adds `fact` and
+  `dimension` through the composition root (`src/compose/naming.ts`: `namingKinds`, `DATA_WAREHOUSE_PRESET`,
+  `storeNamingKindOf`) and gives its entities' kind to InfoMapper's naming group through `ModuleChecks.namingKindOf`. The
+  SQL CHECK and the local adapter's rule list all six (a stored value). A note under AD-33.
+- **D-T4 Ctrl+click** is `addsToSelection(e, mac)` and `isMacPlatform()` in `src/ui/platform.ts` (`selectionModifier`,
+  the platform read once per page), read by every place that read Shift for the selection: `CardNode`,
+  `RequirementCardNode`, `useNotes`, the frame's name and body and the empty canvas's click and text-selection guard in
+  `ModelCanvas`, and `Lasso`. (Proposed in `src/domain/canvas/`; built in `src/ui/`, beside the platform read, as one
+  pure function with its tests.)
+- **D-T5 model/v1** revision 2: `dictionaries.naming_rules` (each `kind`, `style`, `max_length`, `primary_key_suffix`,
+  `business_key_suffixes` as a list), absent without rules, and its lists `naming_kind` and `naming_style` in
+  `dictionaries.values` only then; `FORMAT_REVISION` 2 and the changelog's line; `changedAtTables` takes the table from
+  the baseline content's tables; the import (`ldm/v1`) reads none.
+- **D-T6 The import.** `namingWarnings` (`src/domain/ldm/plan.ts`): concepts, entities, attributes (key facts from the
+  file's keys; a foreign key or a copy by style and length only) and relationship labels, judged as written (before
+  `_IMP`), one warning per kind and broken rule with its count and three names; `LdmWorkspace.namingRules` from
+  `ldmWorkspaceOf`. The instructions and the template list the rules in plain words (`namingRulesInWords`, InfoMapper's
+  four kinds) before the naming text, and their example follows them (`followingRules`).
+- **D-T7 The storage.** The table `naming_rule` (one live row per workspace and kind, `naming_rule_kind_ux`; made on a
+  kind's first change, the page sending null for a kind without a row; the suffixes for attributes only, CHECK), in undo
+  with no parent and a revert refusal (`NAMING_RULE_CLASH`), baseline «in» with the content's schema 2 (step 1 → 2:
+  `namingRules: []`), `WorkspaceModel.namingRules`, the local file's format 19, one migration
+  `20261217120000_naming_rules.sql`.
+- **D-T8 The BK check.** `businessKeyItems` (`checks.ts`): the classification index's `has(column, "BK")` (built-in code),
+  live inputs not retired, any status, the attribute's own mappings; primary keys, business keys, foreign keys and copies
+  left out; `WHAT_STOPS.BK` names the check.
+- **D-T9 (step 3, new) The lines' buttons.** `CheckItem.fix` (a function since D-S11, read by `lineOf`), drawn by
+  `CheckFixButton` (`src/app/_panels/check-fix.tsx`) on its row's save chain with the line's version, one undo step;
+  `HomeCheckLine.fix` on the project home (`standing === "full"`), the element panels' box (`p.editable`).
+- **D-T10 (D-S11, new) The cost.** `nameJudge` judges each distinct name once per kind and key facts (`breaks` for the
+  marks and counts), `judge` with the proposal only where a line's words or its button are read.
+
+**Changed specs, unit tests and fixtures:** § 18 and § 20 list them.
+
+## 25. The migration on `infomapper-dev` (Łukasz's step, not run by Claude Code)
+
+Run from this branch's checkout (`slice/63-naming-rules`), whose `pg:` scripts know `naming_rule`, one at a time:
+
+```
+git switch slice/63-naming-rules
+npm run pg:backup
+npm run pg:migrate -- --dry-run
+npm run pg:migrate
+npm run schema:check -- --existing
+npm run pg:backup
+npx tsx scripts/kb-counts.ts .data/backups/pg/kb-<first backup's time>.json
+npx tsx scripts/kb-counts.ts .data/backups/pg/kb-<second backup's time>.json
+```
+
+The dry run lists one file, `20261217120000_naming_rules.sql`. The first backup names `naming_rule` as a table the database
+does not have yet and reads the rest; the second holds it, empty. The two counts must be equal in every table, with
+`naming_rule` 0 in the second (KB has no rules until Łukasz sets them).
+
+**`dev`'s code with the table added, before the merge:** it keeps working. The migration only adds a table (no column
+changed or dropped, no data written); `dev`'s Postgres adapter reads its own list of tables (`MODEL_TABLES`) and never
+reads or writes `naming_rule`, so the preview of `dev` behaves as before. Only `npm run schema:check -- --existing` run from
+`dev`'s checkout would report the table as one its domain does not know; run it from this branch.
+
+## 26. Manual review (Łukasz, on `dev` after the merge and the migration)
+
+1. In a test workspace (not KB), Metadata conventions: the box «Naming rules» under the naming text, every kind Any.
+   «Use a preset: Data warehouse»: the rules set, the count of names breaking them; Undo takes them back; set them again.
+2. Change the attributes' style to camelCase and back with Undo; type `_key` as the primary key suffix and leave the field.
+3. A project home: «Names that break the naming rules» with a proposal per line; «Rename to …» on one, its toast and Undo.
+   Rename an attribute so its proposal is taken by a sibling: «… already has … Rename … by hand.»
+4. «Business keys in the source, not in the model»: an attribute mapped from a BK column; «Mark as business key», Undo.
+   The attribute panel shows the line in its box, with the button, and no separate note.
+5. On a canvas: the "!" on those rows and the status bar's count; Ctrl+click two cards and a frame (the selection grows and
+   shrinks), then Delete: the cards leave the canvas, not the model.
+6. Import a model with names in other styles: the review's warnings, one per rule with three names; the names arrive as
+   written. «Copy the instructions for AI»: the rules in plain words before the naming text.
+7. Export the model: `dictionaries.naming_rules` and `format_revision: 2`.
+8. The help: «Naming rules» from the box's "?", «Open in example» on the example's conventions tab (the preset, «Every
+   name follows these rules.»).
+9. KB only if Łukasz chooses: it has no rules until he sets them; its BK lines show at once.

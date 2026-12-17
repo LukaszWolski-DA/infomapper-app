@@ -255,6 +255,12 @@ logical part with ids optional (a model/v1 export imports too; older draft names
 `docs/formats/ldm-v1.md`); everything new in one undo step, the one side's key copied onto the many side as paste copies
 (D-63), one concept frame per concept in a row right of the canvas's content; every answer inside the dialog. Chapter
 C's guide «Import a model from a file». No migration.
+Slice 63 (D-108) is naming rules and the business key check: the Metadata conventions tab's box «Naming rules» (a style per
+kind of name, key suffixes for attributes, a maximum length; the preset «Data warehouse»; each change one undo step, in the
+table `naming_rule`), two Normal model check groups «Names that break the naming rules» (with «Rename to …», one undo step)
+and «Business keys in the source, not in the model» (with «Mark as business key»; AD-28's note went), the import's
+warnings and the rules in the AI instructions, model/v1 revision 2's `dictionaries.naming_rules`, the model export dialog's
+refusal inside it, and Ctrl+click (Cmd+click on a Mac) as Shift+click on the canvas. One migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -896,6 +902,23 @@ list up to date in each sub-slice):
   reader through `import("./plan-file")`); the canvas handle's `showRect`. Samples in `src/domain/ldm/samples/`, tests
   only. **A later field of model/v1's logical part** is read by the import once the shapes have it; decide in the plan
   whether it is imported. **A later dialog** draws its answers inside itself while it is open (D-107).
+- **Naming rules** (slice 63, D-108): the table `naming_rule` (`NamingRule`, `NAMING_RULE_KINDS`, `NAMING_STYLES` in
+  `src/domain/types.ts`; one live row per workspace and kind, made on a kind's first change; in undo, `NAMING_RULE_CLASH`;
+  baseline «in», content schema 2), read with the model (`WorkspaceModel.namingRules`). **The rules in one place:**
+  `src/domain/model/naming.ts` (`fitsStyle`, `nameWords`, `styled`, `nameProblems`, `judgeName` with `KeyFacts`,
+  `nameJudge`: each distinct name judged once, a proposal only where a line is shown; `namingRulesInWords`,
+  `CORE_DATA_WAREHOUSE`). The model checks' groups `bk` and `names` (`checks.ts`: `businessKeyItems`, `namingItems`,
+  `CheckItem.fix` a function read by `lineOf`); a module's entities' kinds through `ModuleChecks.namingKindOf` (InfoCube's
+  `cubeChecks`), its kinds and preset part in `src/modules/infocube/domain/naming.ts`, joined in `src/compose/naming.ts`
+  (`namingKinds`, `DATA_WAREHOUSE_PRESET`, `storeNamingKindOf`). The commands `src/domain/commands/naming.ts`
+  (`setNamingRule`, `applyNamingPreset`, `clearNamingRules`, `renameToProposal`: the proposal again on the server, the
+  taken refusals, then the object's own command) through `src/app/_actions/naming.ts`; the box
+  `src/app/w/[workspaceId]/_components/naming-rules-box.tsx`; the lines' button `src/app/_panels/check-fix.tsx`
+  (`CheckFixButton`). The import's warnings `namingWarnings` (`src/domain/ldm/plan.ts`), the instructions' and template's
+  plain words and example (`files.ts`, `followingRules`). Ctrl+click: `src/ui/platform.ts` (`selectionModifier`), read by
+  every place that read Shift. **A later rule** goes into `naming.ts` and its line through `nameLineDetail`; **a later
+  kind** is a stored value in the CHECK and, if a module's, given by its `namingKindOf`; **a later reader of whether a name
+  breaks a rule** uses `nameJudge`.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).
