@@ -975,3 +975,19 @@ same words where they fit (its short line and its problem).
 - **CI and Schema pass on `ab67432`** (CI's `check`; Schema's `migrations` with the contract suites and `smoke`).
 - This section is a commit of Markdown in `docs/` only: the full run on `ab67432` stays valid for it (`git diff --stat
   ab67432..HEAD` shows `docs/prd/slice-61-acceptance.md` alone).
+
+## 18. Łukasz's approval and the merge (17 December 2026)
+
+- **Approved (Łukasz, 17 December 2026):** D-106, AD-49, the notes under D-13, D-88, D-93 and D-100, and D-T1 to D-T16, as
+  quoted in the closing's report; all committed in `docs/decisions.md` before the merge.
+- **The merge, on Łukasz's command for PR 179 only:** checked first: CI and Schema passed on the PR's last commit
+  `be012fd` (docs only after the full run's `ab67432`), the branch contained `dev`'s head `e0b985f`, the PR mergeable.
+  PR 179 marked ready and merged into `dev` with a merge commit: **`6be6ff8b73288606aa0162a0fe1cea5e8062c23d`**, `dev`'s
+  head. **No tag yet:** Łukasz checks on `dev` first.
+- **The 2-second bar on `dev`'s preview (D-S8): not measured yet.** No CI workflow can run `e2e/slice-29/S61-measure.spec.ts`
+  against the preview: `ci.yml`, `e2e.yml` and `schema.yml` hold no preview address or bypass secret, and CI never connects
+  to `infomapper-dev` (CLAUDE.md, "The Postgres side"; the bypass secret lives only in `.env.postgres.local`). On Łukasz's
+  instruction it is not run from the laptop. It waits for Łukasz's run (the manual review's step 9) or a later decision
+  on a measuring workflow. The laptop's bar (Performance test under 500 ms) passed (155 ms, §16).
+- **S41-02's timeout** is recorded in `docs/known-limitations.md` ("S41-02's large lineage table can pass the test's 60 s
+  on a slow runner"); its own `fix/` branch only if it recurs.
