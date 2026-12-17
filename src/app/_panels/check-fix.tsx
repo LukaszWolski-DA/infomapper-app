@@ -27,14 +27,14 @@ export function CheckFixButton({ fix, workspaceId, name, className }: { fix: Che
   return (
     <button
       type="button"
-      className={cn(buttonVariants({ size: "sm" }), "flex-none", className)}
+      className={cn(buttonVariants({ size: "sm" }), "max-w-full flex-none", className)}
       onClick={press}
       disabled={pending}
       data-testid="button-check-fix"
       data-fix={fix.t}
       title={fix.t === "rename" ? fixLabel(fix) : undefined}
     >
-      <span className="max-w-[260px] truncate">{fixLabel(fix)}</span>
+      <span className="max-w-[16rem] truncate">{fixLabel(fix)}</span>
     </button>
   );
 }

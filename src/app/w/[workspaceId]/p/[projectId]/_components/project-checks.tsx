@@ -21,16 +21,19 @@ const lineClass = "flex min-h-target w-full items-center gap-2 rounded-md px-2 p
 const LIMIT = 20;
 
 function Line({ line, workspaceId, editable }: { line: HomeCheckLine; workspaceId: string; editable: boolean }) {
+  const withFix = !!line.fix && editable;
   const link = (
-    <Link href={line.href} className={cn(lineClass, line.fix && editable && "min-w-0 flex-1")} data-testid="check-line" data-open={line.open}>
-      <span className="min-w-0 flex-1 truncate font-mono text-xs">{line.name}</span>
+    // slice 63: beside a button the line keeps at least 24rem (the button wraps under it when the room runs out), and its
+    // name a third of it, so a long detail never squeezes the name away
+    <Link href={line.href} className={cn(lineClass, withFix && "w-auto min-w-[min(100%,24rem)] flex-1")} data-testid="check-line" data-open={line.open}>
+      <span className={cn("min-w-0 flex-1 truncate font-mono text-xs", withFix && "min-w-[33%]")}>{line.name}</span>
       <span className="min-w-0 truncate text-small text-im-ink-3">{line.detail}</span>
     </Link>
   );
   // slice 63 (prototype 20's `nr-line`): the line and its button beside it, for those who may edit
   if (!line.fix || !editable) return link;
   return (
-    <div className="flex items-center gap-1.5" data-testid="check-line-fix">
+    <div className="flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5" data-testid="check-line-fix">
       {link}
       <CheckFixButton fix={line.fix} workspaceId={workspaceId} name={line.name} />
     </div>
