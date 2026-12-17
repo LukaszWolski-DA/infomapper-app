@@ -433,3 +433,28 @@ missed by noise alone.
 
 Regular expressions; singular names; source tables and columns; a rename that also renames copies or mapping texts; the
 documents printing the rules (D-S10 b).
+
+## 17. Łukasz's answers to step 1 (17 December 2026)
+
+The PRD's corrections of § 1 are accepted: the refusal of a taken name is new and lives only in «Rename to …»'s command;
+Unicode letters; no canvas selection topic exists; facts and dimensions through a composition hook; `format_revision`
+moves; the readiness documents move.
+
+- **D-S1 (a):** foreign keys (a foreign key or a copy) are left out of the BK check.
+- **D-S2 (a):** taken = entities within their level, attributes within their entity, concepts in the workspace,
+  labels never.
+- **D-S3 (b):** AD-28's separate note in the attribute panel goes; the BK line carries «Mark as business key» (editors
+  only, one undo step) wherever lines show with buttons (the project home, the panels), as «Rename to …» does. A note
+  under AD-28 at the closing.
+- **D-S4 (a):** the plain seed keeps its two BK lines; the earlier specs are updated, each listed here.
+- **D-S5 (a):** the primary key suffix applies only to a single-attribute key.
+- **D-S6 (a):** strict Title Case: every word capitalised, Unicode letters, acronyms allowed.
+- **D-S7 (a):** the fact and dimension rows show only while InfoCube is on; the preset always writes them.
+- **D-S8 (a):** one sentence on Ctrl+click, Shift+click and the lasso in «The panels and the object browser».
+- **D-S9:** the three bars of § 11: the new groups within 10 ms and the whole home within 60 ms on D-75's synthetic
+  model; Performance test and the demo as a reference.
+- **D-S10 (a):** documents do not print the rules in this slice.
+- **The example:** no renames; the composite key parts pass under D-S5; `City Mobility Report.station_code` stays a
+  deliberate gap, named in the model checks topic.
+
+Step 2 does not run `pg:migrate` against `infomapper-dev` (Łukasz's step, later).
