@@ -492,3 +492,61 @@ itself every name gets `_IMP`; the docs equal to the code).
 
 **Figures (reference, not the bar):** the 500-entity, 10,000-attribute file read and planned in about 0.6 s in Node
 on the laptop (one run); Performance test's export in about 0.3 s, the demo's in about 0.1 s.
+
+## 21. Step 3: the dialog, the write, the canvas (17 December 2026)
+
+**Łukasz's review of step 2 (17 December 2026):** calls 1 to 7 of §20 accepted. Added: whenever D-S6 or L4 turns an
+existing attribute into a key copy, the review says so by name, never silently; the same for D-S7's `_IMP` inside one
+entity. Built: the plan's `KeyCopy.converted` and a warning for every converted attribute (also when its type stays),
+the review's line «N attributes of the file become key copies: …», and `renames` with the kind `attribute`.
+
+**What is built:**
+
+| Part | Where |
+| --- | --- |
+| The write | `importModel` (`src/domain/commands/model-import.ts`): reads and plans the text again against the workspace inside the write (D-T7), writes concepts (`newConcept`'s colours), entities, attributes (copies as paste makes them, calculations with their `attribute_input` rows), relationships, the concept frames and the cards, one change group, one undo step «Import model onto {canvas}», `labelNothing` (as the source import, P9) |
+| The layout | `ldmLayout` (`src/domain/ldm/layout.ts`): L2's order, «Arrange into frames»' block per concept (D-S8, `ARRANGE` now exported from `frames.ts`), 160 px right of the canvas's content and 40 px below its top, 96 px between frames; the content's bounds by the thumbnail's rule (`canvasThumbnail(...).bounds`: cards, frames, notes, requirement cards) |
+| The light parts | `src/domain/ldm/words.ts`: `ldmWorkspaceOf`, `importModelToast` (AC-6), `importModelLabel`; the dialog imports only these and the format's constants statically |
+| The route | `src/app/w/[workspaceId]/model-import/route.ts`: `GET ?file=template\|instructions\|schema&day=` (the files made for the workspace, `ldmFactsOf`), `POST` the gzipped upload through `src/ui/import-upload.ts`'s limits, `runModelImport` (`src/app/_lib/model-import.ts`), `withTiming` |
+| The dialog | `src/app/_panels/model-import/model-import-dialog.tsx`: File (the template, Copy and the instructions as a file, the schema; the drop zone shared with the source wizard, `Drop`; paste; the errors with their lines; «What the file holds») and Review (counts, renames, key copies, converted keys, warnings, a fold per concept, open up to 50 entities, D-T12; relationships). The reader loads with `import("./plan-file")`. Every answer is in the dialog: Copy's (enabled once the instructions fetched on open are there, «Preparing…» before), a file's failure, a refusal on the review («Not imported. …», `role="alert"`); success closes it, then the toast with Undo and `ui.showRect` |
+| The button | «Import model…» at the top of the Model tab (`button-import-model`), for `editable` (Owners, Admins, Modelers; not archived, not the example), hidden while searching, as «Import sources…» |
+| The canvas | `CanvasHandle.showRect` (`showBounds` with a small padding, as `zoomToFrame`) |
+
+**Specs** (`e2e/slice-62/`): S62-01 (the button by role, the steps, the three files' content, Copy's answer in the
+dialog), S62-02 (the file with mistakes: every error with its line, nothing written; YAML and JSON give the same review),
+S62-03 (the Bike rental sample's review, the import, its five key copies in the data, Undo removes all; a refusal stays
+in the dialog), S62-04 (the frames in L2's order 160 px right of the content, 96 px apart, the cards in their frames,
+every new frame's name in view, the toast with Undo). S62-05 is step 4's.
+
+**A bug found by CI and fixed:** Copy answered «The browser did not allow copying here» when it was clicked before the
+instructions (fetched when the dialog opens) had arrived; S62-01 failed three rounds of three on it. Copy now waits for
+them (`1c44d64e`); the single-file check then passed three of three.
+
+**Runs:**
+- Single-file checks: [50044663934](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50044663934) (one
+  round, the slice's specs: 5 of 6, the sixth a wrong expectation of the spec itself, fixed in `76123663`);
+  [50045420040](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50045420040) (three rounds with S7A-01
+  and S17-03: S62-01 failed in each on Copy's race, the rest passed);
+  [50046374026](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50046374026) (S62-01, three rounds, on
+  `1c44d64e`: 3 of 3).
+- **The full run** [50046393821](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50046393821) on
+  `1c44d64e`: **1,295 passed, 0 failed, 0 flaky, 17 skipped**, 18 minutes wall-clock (11:52 to 12:10 UTC), the tests 16
+  minutes. Parts (minutes, heap peak in MB): 1: 14.7, 1,532; 2: 8.5, **1,709**; 3: 7.0, 1,113; 4: 6.1, 1,469; 5: 4.5,
+  1,038; 6: 5.5, 1,361; 7: 7.2, 1,425; 8: 3.0, 968; 9: 6.2, 1,521; 10: 2.7, 1,197; 11: 6.8, 1,438; 12: 4.4, 1,248; 13:
+  5.6, 1,373; 14: 3.9, 1,047; 15: 3.4, 1,086; 16: 4.2, 1,301; 17: 8.9, 1,436; 18: 2.6, 752; 19: 5.6, 1,541; 20: 5.4,
+  1,459; 21: 2.2, 812; 22: 2.9, 1,053; 23: 7.6, 1,510; 24: 6.0, **1,801**.
+- **The heap rule:** parts 24 (1,801 MB, with `e2e/slice-62`) and 2 (1,709 MB, nothing of slice 62 in it) are above
+  1,700 MB for the first time in a row (slice 61's closing run: 1,554 and 1,577 MB). Neither passes 1,900 MB, so
+  nothing is cut now; if the closing's full run has either above 1,700 MB again, it is cut on its own `chore/` branch
+  (Łukasz's instruction, 17 December 2026).
+- CI (`check`) and Schema (`migrations`, `smoke`) pass on `1c44d64e`.
+
+**Calls made in step 3, for Łukasz's review:**
+1. **The working context labels nothing an import writes** (`labelNothing`, as the source import's P9); a live canvas's
+   own label is given by the live step as for any card placed on it (D-S10).
+2. **The files' route is open to every member** (they hold nothing a member cannot read); the dialog and the import are
+   Owners', Admins' and Modelers'.
+3. **Copy is disabled until the instructions are fetched** (about a second after the dialog opens), its second line
+   «Preparing…»: a click must write the clipboard in its own gesture (§9).
+4. **The review's stereotype is its code** (`object`, `link`) on each entity, not the workspace's name: the review reads
+   the plan only. A name would need the stereotype list in the dialog; small, for step 4 if wanted.
