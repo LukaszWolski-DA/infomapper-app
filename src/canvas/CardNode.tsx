@@ -4,6 +4,7 @@
 // AD-24: no React Flow handle per row (rows are positioned from data), and below 40 % zoom the body is one plain
 // block of the same height instead of rows. Cards are dragged by their header (prototype .c-head, cursor: move).
 
+import { selectionModifier } from "@/ui/platform";
 import { memo, useContext } from "react";
 import { useStore, type Node, type NodeProps } from "@xyflow/react";
 import { NO_CONCEPT_COLOR } from "@/domain/model/concept-colors";
@@ -175,7 +176,8 @@ function CardNode({ data }: NodeProps<CardNodeT>) {
     if (target.closest(".c-tools")) return;
     // the requirement marker does nothing on a click (PRD item 14)
     if (target.closest(".rmark")) return;
-    if (e.shiftKey) {
+    // slice 63 (N1): Shift, or Ctrl (Cmd on a Mac)
+    if (selectionModifier(e)) {
       ctx.toggleCard(card.id);
       return;
     }
