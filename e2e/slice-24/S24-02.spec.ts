@@ -9,7 +9,7 @@ import { archive, box, hydrated, openConventions, settingsTabUrl, stCodes, stDef
 
 test("S24-02: the box with the five built-in rows, their codes, definitions and uses", async ({ page }) => {
   await openConventions(page);
-  await expect(page.locator('[data-testid="page-conventions"] > section h3')).toHaveText(["Classifications", "Entity stereotypes", "Concept colours", "Naming conventions"]);
+  await expect(page.locator('[data-testid="page-conventions"] > section h3')).toHaveText(["Classifications", "Entity stereotypes", "Concept colours", "Naming conventions", "Naming rules"]); // slice 63: the last box
   await expect(box(page).locator("h3 + p")).toHaveText(
     "What an entity is in the model. Names and definitions are the workspace's; codes never change, so entities, imports and exports keep them while names change. The five built-in ones stay (Object is a new entity's stereotype and every fact's and dimension's); own ones can be added and removed. Facts and dimensions show their InfoCube role instead.",
   );
