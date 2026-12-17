@@ -58,13 +58,15 @@ test("S34-01: the dialog: the sentence, the text, its lines, size and file name;
   await expect(dialog).toHaveCount(0);
 });
 
-test("S34-01: Copy puts the whole text on the clipboard, with its toast", async ({ page, context }) => {
+test("S34-01: Copy puts the whole text on the clipboard, with its answer in the dialog", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await signInAs(page, "Łukasz");
   await openDocument(page, DEMO_DOCUMENT_NAMES.s2t);
   const md = await openMarkdown(page);
   await page.getByTestId("button-markdown-copy").click();
-  await expect(page.getByTestId("toast")).toContainText("Markdown copied.");
+  // fix/dialog-answers-inside: the answer is inside the dialog, never a toast under it
+  await expect(markdownDialog(page).getByTestId("text-markdown-copy-answer")).toHaveText("Markdown copied.");
+  await expect(page.locator('[data-testid="toast"][data-visible="true"]')).toHaveCount(0);
   // Windows' clipboard answers its line ends as CRLF; the text is the same
   expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(md);
 });
@@ -80,8 +82,8 @@ test("S34-01: a refused copy says so and leaves the text to select", async ({ pa
   await openDocument(page, DEMO_DOCUMENT_NAMES.s2t);
   await openMarkdown(page);
   await page.getByTestId("button-markdown-copy").click();
-  await expect(page.getByTestId("toast")).toContainText("The browser did not allow copying. Select the text and copy it.");
-  await expect(page.getByTestId("toast")).not.toContainText("Markdown copied.");
+  await expect(markdownDialog(page).getByTestId("text-markdown-copy-answer")).toHaveText("The browser did not allow copying. Select the text and copy it.");
+  await expect(markdownDialog(page).getByTestId("text-markdown-copy-answer")).toHaveAttribute("data-refused", "true");
   await expect(page.getByTestId("text-markdown")).toBeVisible();
 });
 

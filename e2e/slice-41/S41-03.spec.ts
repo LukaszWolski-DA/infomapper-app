@@ -60,7 +60,8 @@ test("S41-03: an item as Markdown: front matter, the definition from InfoMapper,
   expect(file.name).toBe("customer.md");
   expect(file.text).toBe(text);
   await page.getByTestId("button-export-copy").click();
-  await expect(page.getByTestId("toast").filter({ hasText: "Markdown copied." })).toBeVisible();
+  // fix/dialog-answers-inside: the answer is inside the dialog
+  await expect(page.getByTestId("text-export-copy-answer")).toHaveText("Markdown copied.");
   expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(text);
 });
 

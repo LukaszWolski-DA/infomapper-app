@@ -6,6 +6,8 @@
 // to the upload route (`/w/{workspace}/import`), where the server reads and plans again and writes only what the review
 // showed (P8). A refusal because the system changed refreshes the page's data; the review then shows the current state,
 // keeps the scope and the rename choices that still apply, and says so. Esc and Cancel close it without writing.
+// fix/dialog-answers-inside (slice 62's D-107 rule): any other refusal is drawn inside the wizard, above its buttons
+// (`role="alert"`, `import-refusal`), never only by a toast under the modal; success closes it and toasts on the page.
 
 import { useRouter } from "next/navigation";
 import { useContext, useMemo, useState } from "react";
@@ -79,6 +81,7 @@ export function ImportWizard({
   }));
   const set = (patch: Partial<WizardState>) => setState((x) => ({ ...x, ...patch }));
   const [sending, setSending] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
 
   const state = useMemo(() => importStateOf(model, data.changes, data.dataVault), [model, data.changes, data.dataVault]);
   const target = targetOf(s);
@@ -120,6 +123,7 @@ export function ImportWizard({
   async function importNow() {
     if (!plan || !target || sending) return;
     setSending(true);
+    setRefusal(null);
     const sent = ui.selectionNow();
     let result: ActionResult<ImportOutcome>;
     try {
@@ -155,7 +159,7 @@ export function ImportWizard({
         // P8: the review shows the system as it is now; the plan keeps the choices that still apply
         set({ stale: result.message, step: 3 });
         router.refresh();
-      } else toast(result.message, "refusal");
+      } else setRefusal(result.message);
       return;
     }
     const outcome = result.value;
@@ -212,6 +216,11 @@ export function ImportWizard({
         <div className="min-h-0 overflow-auto px-5 pb-6 pt-[18px]" data-testid="wizard-body">
           {body}
         </div>
+        {refusal && (
+          <p role="alert" className="border-t border-im-line bg-im-warn-soft px-[18px] py-2.5" data-testid="import-refusal">
+            <b className="text-im-warn">Not imported.</b> {refusal}
+          </p>
+        )}
         <div className="flex items-center gap-2 border-t border-im-line bg-im-panel px-[18px] py-3">
           <span className="min-w-0 flex-1 text-xs text-im-ink-3" data-testid="wizard-note">
             {footNote(s, model)}
