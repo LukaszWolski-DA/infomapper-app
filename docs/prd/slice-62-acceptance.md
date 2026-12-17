@@ -420,3 +420,27 @@ laptop, and gzips to 44 KB as YAML, 47 KB as JSON.
 - Import the cube (`cube:`, v2, round L), sources and requirements from a model/v1 file.
 - Make the missing own stereotypes of a model/v1 file's dictionary on import.
 - The round trip: match by id or name and update (decision 1's "later").
+
+## 18. Outside this slice
+
+- **Toasts under modal dialogs** (§9): the source import's refusal (`import-wizard.tsx:158`) and `ExportDialog`'s Copy
+  answer (`export-dialog.tsx:58-63`). A `fix/` branch of their own **after slice 62 is tagged** (Łukasz, 17 December
+  2026), not in this slice.
+
+## 19. Łukasz's answers to step 1 (17 December 2026)
+
+- **D-S1 (b), refined:** the draft names are tolerated, **each kind with one warning in the review** (not one warning for
+  all). The template, the instructions and the schema use model/v1's names only. The tolerated forms are **one table in
+  the domain**, listed in `docs/formats/model-v1.md` as "accepted on import, never written".
+- **D-S2: yes.** `infomapper: model/v1` and `infomapper: ldm/v1` are both accepted, checked on the `infomapper` key.
+  **This replaces the PRD's L3 wording** «a first line other than `infomapper: ldm/v1`»: the error is now «the key
+  `infomapper` is missing, or is neither `ldm/v1` nor `model/v1`».
+- **D-S3 to D-S14:** as recommended: ids optional and resolving references only (D-S3); a model/v1 file's other
+  sections ignored with one warning each (D-S4); calculated attributes imported as calculated (D-S5); an existing key on
+  the many side stands for the copy (D-S6); names twice with ids get `_IMP` (D-S7); «Arrange into frames»' block
+  (D-S8); no samples in the dialog (D-S9); a live canvas allowed, the entities get its label (D-S10); a key copy takes
+  the original's definition and alias (D-S11); `nullable` absent is `false` for a primary key (D-S12); the bar of §11
+  (D-S13); a 10 MB text cap (D-S14).
+- **D-S15:** the new "What comes next" card is «Re-import a changed file: see what changed and decide».
+- **The toasts under modals:** §18, after slice 62's tag.
+- **Heap:** Claude applies the heap rule itself if part 24 goes above 1,700 MB in two full runs in a row.
