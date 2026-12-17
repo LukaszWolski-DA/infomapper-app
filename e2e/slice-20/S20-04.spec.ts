@@ -19,8 +19,11 @@ test("S20-04: the panels' box, its items and where they lead", async ({ page }) 
   const kindTitleBox = await page.getByTestId("panel-entity").evaluate((p) => [...p.children].slice(1, 3).map((c) => c.getAttribute("data-testid")));
   expect(kindTitleBox).toEqual(["panel-title", "box-model-checks"]);
   await expect(checksBox(page)).toHaveAttribute("data-high", "true");
-  // (a feed not yet covered is listed in its mapping's panel only, PRD item 6)
-  await expect(boxItems(page)).toHaveText(["Keys copied the wrong way. Customer.last_order_id: copy of Sales Order.order_id, but Customer is the one side of “places”"]);
+  // (a feed not yet covered is listed in its mapping's panel only, PRD item 6); slice 63: and its attribute's BK line
+  await expect(boxItems(page)).toHaveText([
+    "Keys copied the wrong way. Customer.last_order_id: copy of Sales Order.order_id, but Customer is the one side of “places”",
+    "Business keys in the source, not in the model. Customer.customer_number: mapped from customers.cust_no, a business key in the source (BK), but not a business key here",
+  ]);
   // an item naming another object selects it: the attribute's panel, its own line as its detail only
   await boxItems(page).first().click();
   await expect(page.getByTestId("input-attribute-name")).toHaveValue("last_order_id");
@@ -56,5 +59,8 @@ test("S20-04: the panels' box, its items and where they lead", async ({ page }) 
   await signInAs(page, "Kasia Zielińska");
   await openCanvas(page, canvasUrl(), WHOLE_CO);
   await openEntity(page, "Sales Order");
-  await expect(boxItems(page)).toHaveText(["Calculated and mapped. Sales Order.total_amount: calculated from 0, also 1 mapping"]);
+  await expect(boxItems(page)).toHaveText([
+    "Calculated and mapped. Sales Order.total_amount: calculated from 0, also 1 mapping",
+    "Business keys in the source, not in the model. Sales Order.order_number: mapped from order_header.ord_no, a business key in the source (BK), but not a business key here",
+  ]);
 });

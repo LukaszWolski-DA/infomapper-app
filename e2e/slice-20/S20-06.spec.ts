@@ -13,7 +13,8 @@ test("S20-06: no canvas commit while idle, panned, on the count's click or a mar
   await hydrated(page);
   await expectMark(headLine(page, "Customer"), "high");
   await expectMark(headLine(page, "Customer Address"), "normal");
-  await expect(statusChecks(page)).toHaveText("Model checks 15");
+  // slice 63 (D-S4 a): with the two BK lines
+  await expect(statusChecks(page)).toHaveText("Model checks 17");
 
   const canvas = await settledCommits(page, canvasCommits);
   const mini = await settledCommits(page, miniatureCommits);

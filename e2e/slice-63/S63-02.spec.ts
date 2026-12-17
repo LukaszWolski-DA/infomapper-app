@@ -39,7 +39,7 @@ test("S63-02: the BK lines on the home, with «Mark as business key», one undo 
   await expect(lines.nth(0)).toContainText("Customer.customer_number");
   await expect(lines.nth(0)).toContainText(DETAIL("customers.cust_no"));
   await expect(lines.nth(1)).toContainText("Sales Order.order_number");
-  await expect(lines.nth(1)).toContainText(DETAIL("ordhdr.ord_no"));
+  await expect(lines.nth(1)).toContainText(DETAIL("order_header.ord_no"));
 
   const fix = checkGroup(page, "bk").getByTestId("check-line-fix").first().getByTestId("button-check-fix");
   await expect(fix).toHaveText("Mark as business key");

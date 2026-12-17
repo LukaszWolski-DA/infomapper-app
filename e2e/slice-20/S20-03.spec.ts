@@ -22,7 +22,10 @@ test("S20-03: the marks on the cards, their titles, a write and its undo, collap
 
   // the titles, built on hover
   expect(await markTitleOf(rowType(page, "Customer", "last_order_id"))).toBe("Model checks: 1\nKeys copied the wrong way: Customer.last_order_id");
-  expect(await markTitleOf(headLine(page, "Sales Order"))).toBe("Model checks: 1\nCalculated and mapped: Sales Order.total_amount");
+  // slice 63 (D-S4 a): Sales Order.order_number's BK line is the header's second
+  expect(await markTitleOf(headLine(page, "Sales Order"))).toBe(
+    "Model checks: 2\nCalculated and mapped: Sales Order.total_amount\nBusiness keys in the source, not in the model: Sales Order.order_number",
+  );
   // the mark is a pseudo-element: the row's type has no child element, the header line its three as before
   await expect(rowType(page, "Customer", "last_order_id").locator("*")).toHaveCount(0);
   await expect(headLine(page, "Customer").locator(":scope > *")).toHaveCount(3);
@@ -37,7 +40,8 @@ test("S20-03: the marks on the cards, their titles, a write and its undo, collap
   await expectMark(rowType(page, "Sales Order", "order_number"), "normal");
   await undo(page);
   await expectMark(rowType(page, "Sales Order", "currency_code"), null);
-  await expectMark(rowType(page, "Sales Order", "order_number"), null);
+  // slice 63: order_number keeps its BK line's mark
+  await expectMark(rowType(page, "Sales Order", "order_number"), "normal");
   await expectMark(headLine(page, "Sales Order"), "normal");
 
   // collapsed, and below 40 %: the header keeps its mark
