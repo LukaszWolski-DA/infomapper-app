@@ -24,7 +24,7 @@
 import type { Uuid } from "../ids";
 import type { Attribute, CanvasItem, Entity, NamingRuleKind, Relationship, WorkspaceModel } from "../types";
 import { classificationIndex } from "./classifications";
-import { judgeName, nameLineDetail, rulesByKind, type KeyFacts } from "./naming";
+import { nameJudge, nameLineDetail, rulesByKind, type KeyFacts } from "./naming";
 import type { ModelLookup } from "./requirements";
 
 // ---- the shapes the pages read ----
@@ -60,17 +60,21 @@ export interface CheckItem {
   entities: readonly Uuid[];
   /** A fact's hint (a module's): its fact; the fact's panel counts it and lists it in its own section. */
   hintOf?: Uuid;
-  /** Slice 63: what the line's button does for those who may edit («Rename to …», «Mark as business key»). */
-  fix?: CheckFix;
+  /**
+   * Slice 63: what the line's button does for those who may edit («Rename to …», «Mark as business key»), read only
+   * where the line is shown (D-S11 a: a proposal is computed there); undefined when the line has none.
+   */
+  fix?: () => CheckFix | undefined;
   /** Its name and detail, built when it is shown. */
   text: () => CheckText;
 }
 
-/** An item with its words, where it is shown. */
-export type CheckLine = Omit<CheckItem, "text"> & CheckText;
+/** An item with its words and its button, where it is shown. */
+export type CheckLine = Omit<CheckItem, "text" | "fix"> & CheckText & { fix?: CheckFix };
 export const lineOf = (item: CheckItem): CheckLine => {
-  const { text, ...rest } = item;
-  return { ...rest, ...text() };
+  const { text, fix, ...rest } = item;
+  const button = fix?.();
+  return { ...rest, ...text(), ...(button ? { fix: button } : {}) };
 };
 
 export interface CheckGroup {
@@ -438,7 +442,7 @@ function businessKeyItems({ model, lookup, entities, inScope, path, at }: GroupC
       }
       if (!column) continue;
       const named = `${tableName.get(column.source_table_id) ?? "?"}.${column.name}`;
-      out.push({ go: at(a), panels: [at(a)], marks: [{ t: "attribute", id: a.id }], entities: [e.id], fix: { t: "businessKey", id: a.id, version: a.version }, text: () => ({ name: path(a), detail: CHECK_TEXTS.bkInSource(named) }) });
+      out.push({ go: at(a), panels: [at(a)], marks: [{ t: "attribute", id: a.id }], entities: [e.id], fix: () => ({ t: "businessKey", id: a.id, version: a.version }), text: () => ({ name: path(a), detail: CHECK_TEXTS.bkInSource(named) }) });
     }
   }
   return out;
@@ -462,10 +466,17 @@ export const entityNamingKind = (e: Pick<Entity, "id" | "model_level">, kindOf?:
 function namingItems({ model, lookup, entities, inScope, entityName, path, at }: GroupContext, kindOf?: (entityId: Uuid) => NamingRuleKind | null): CheckItem[] {
   const rules = rulesByKind(model.namingRules);
   if (!rules.size) return [];
+  // D-S11 (a): each distinct name judged once; a proposal only where a line's words or its button are read
+  const names = nameJudge(rules);
   const out: CheckItem[] = [];
   const concepts = new Map(model.concepts.filter((c) => c.deleted_at === null).map((c) => [c.id, c]));
   const conceptSeen = new Set<Uuid>();
-  const attributeRule = rules.get("attribute");
+  const hasAttributeRule = rules.has("attribute");
+  const rename = (target: NameTarget, kind: NamingRuleKind, row: { id: Uuid; version: number }, name: string, keys?: KeyFacts | null) => (): CheckFix | undefined => {
+    const to = names.judge(kind, name, keys)?.proposal;
+    return to ? { t: "rename", target, id: row.id, version: row.version, to } : undefined;
+  };
+  const detail = (kind: NamingRuleKind, name: string, keys?: KeyFacts | null) => nameLineDetail(kind, names.judge(kind, name, keys)!);
   for (const e of entities) {
     if (!inScope(e.id)) continue;
     const ent = { t: "entity", id: e.id } as const;
@@ -473,31 +484,29 @@ function namingItems({ model, lookup, entities, inScope, entityName, path, at }:
     const c = concepts.get(e.concept_id);
     if (c && !conceptSeen.has(c.id)) {
       conceptSeen.add(c.id);
-      const j = judgeName(rules.get("concept"), c.name);
-      if (j) out.push({ go: ent, panels: [], marks: [], entities: [e.id], ...(j.proposal ? { fix: { t: "rename", target: "concept", id: c.id, version: c.version, to: j.proposal } } : {}), text: () => ({ name: CHECK_TEXTS.conceptName(c.name), detail: nameLineDetail("concept", j) }) });
+      if (names.breaks("concept", c.name))
+        out.push({ go: ent, panels: [], marks: [], entities: [e.id], fix: rename("concept", "concept", c, c.name), text: () => ({ name: CHECK_TEXTS.conceptName(c.name), detail: detail("concept", c.name) }) });
     }
     const kind = entityNamingKind(e, kindOf);
-    const je = kind ? judgeName(rules.get(kind), e.name) : null;
-    if (je && kind) out.push({ go: ent, panels: [ent], marks: [ent], entities: [e.id], ...(je.proposal ? { fix: { t: "rename", target: "entity", id: e.id, version: e.version, to: je.proposal } } : {}), text: () => ({ name: e.name, detail: nameLineDetail(kind, je) }) });
-    if (!attributeRule) continue;
+    if (kind && names.breaks(kind, e.name))
+      out.push({ go: ent, panels: [ent], marks: [ent], entities: [e.id], fix: rename("entity", kind, e, e.name), text: () => ({ name: e.name, detail: detail(kind, e.name) }) });
+    if (!hasAttributeRule) continue;
     const list = lookup.attributesOf.get(e.id) ?? [];
     const logical = e.model_level === "logical";
     let primaryKeys = 0;
     if (logical) for (const a of list) if (a.is_primary_key) primaryKeys++;
     for (const a of list) {
-      const ja = judgeName(attributeRule, a.name, keyFactsOf(a, logical, primaryKeys));
-      if (ja) out.push({ go: at(a), panels: [at(a)], marks: [{ t: "attribute", id: a.id }], entities: [e.id], ...(ja.proposal ? { fix: { t: "rename", target: "attribute", id: a.id, version: a.version, to: ja.proposal } } : {}), text: () => ({ name: path(a), detail: nameLineDetail("attribute", ja) }) });
+      const keys = keyFactsOf(a, logical, primaryKeys);
+      if (!names.breaks("attribute", a.name, keys)) continue;
+      out.push({ go: at(a), panels: [at(a)], marks: [{ t: "attribute", id: a.id }], entities: [e.id], fix: rename("attribute", "attribute", a, a.name, keys), text: () => ({ name: path(a), detail: detail("attribute", a.name, keys) }) });
     }
   }
-  const labelRule = rules.get("relationship");
-  if (labelRule) {
+  if (rules.has("relationship")) {
     for (const r of model.relationships) {
       const label = r.label?.trim();
-      if (r.deleted_at !== null || !label || !(inScope(r.from_entity_id) || inScope(r.to_entity_id))) continue;
-      const j = judgeName(labelRule, label);
-      if (!j) continue;
+      if (r.deleted_at !== null || !label || !(inScope(r.from_entity_id) || inScope(r.to_entity_id)) || !names.breaks("relationship", label)) continue;
       const rel: CheckRef = { t: "relationship", id: r.id };
-      out.push({ go: rel, panels: [rel], marks: [], entities: [...new Set([r.from_entity_id, r.to_entity_id])], ...(j.proposal ? { fix: { t: "rename", target: "relationship", id: r.id, version: r.version, to: j.proposal } } : {}), text: () => ({ name: `${entityName(r.from_entity_id)} – ${entityName(r.to_entity_id)} (${label})`, detail: nameLineDetail("relationship", j) }) });
+      out.push({ go: rel, panels: [rel], marks: [], entities: [...new Set([r.from_entity_id, r.to_entity_id])], fix: rename("relationship", "relationship", r, label), text: () => ({ name: `${entityName(r.from_entity_id)} – ${entityName(r.to_entity_id)} (${label})`, detail: detail("relationship", label) }) });
     }
   }
   return out;

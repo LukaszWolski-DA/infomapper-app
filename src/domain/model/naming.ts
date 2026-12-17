@@ -191,7 +191,8 @@ function keyProblems(name: string, rule: NamingRuleShape, keys: KeyFacts | null 
   return out;
 }
 
-const problemsOf = (name: string, rule: NamingRuleShape, keys: KeyFacts | null | undefined): NameProblem[] => [
+/** What is wrong with a name under a rule, without a proposal (slice 63, D-S11 a: the marks and counts need no more). */
+export const nameProblems = (name: string, rule: NamingRuleShape, keys: KeyFacts | null | undefined): NameProblem[] => [
   ...(fitsStyle(name, rule.style) ? [] : [{ t: "style", style: rule.style } as const]),
   ...keyProblems(name, rule, keys),
   ...(rule.max_length !== null && length(name) > rule.max_length ? [{ t: "length", max: rule.max_length } as const] : []),
@@ -203,7 +204,7 @@ const problemsOf = (name: string, rule: NamingRuleShape, keys: KeyFacts | null |
  */
 export function judgeName(rule: NamingRuleShape | undefined, name: string, keys?: KeyFacts | null): NameJudgement | null {
   if (!rule || !name) return null;
-  const problems = problemsOf(name, rule, keys);
+  const problems = nameProblems(name, rule, keys);
   if (!problems.length) return null;
   let to = name;
   if (problems.some((p) => p.t === "style")) to = styled(to, rule.style);
@@ -213,7 +214,7 @@ export function judgeName(rule: NamingRuleShape | undefined, name: string, keys?
       to = (stripped || to) + inStyle(p.suffix, rule.style);
     } else if (p.t === "bk") to += inStyle(p.suffixes[0]!, rule.style);
   }
-  const proposal = to !== name && to.trim() !== "" && problemsOf(to, rule, keys).length === 0 ? to : null;
+  const proposal = to !== name && to.trim() !== "" && nameProblems(to, rule, keys).length === 0 ? to : null;
   return { problems, proposal };
 }
 
@@ -232,6 +233,37 @@ export function problemsText(problems: readonly NameProblem[]): string {
 /** A model check line's detail: «attribute name breaks snake_case; e.g. customer_id». */
 export const nameLineDetail = (kind: NamingRuleKind, j: NameJudgement): string =>
   `${KIND_WORDS[kind]} name ${problemsText(j.problems)}${j.proposal ? `; e.g. ${j.proposal}` : ""}`;
+
+/** A key facts' short key for a cache (null: no key facts). */
+export const keyFactsCode = (k: KeyFacts | null | undefined): string =>
+  k ? `${+k.singlePrimaryKey}${+k.primaryKey}${+k.businessKey}${+k.foreignOrCopy}` : "-";
+
+/**
+ * Names judged once per kind, key facts and name for one set of rules (slice 63, D-S11 a): `breaks` answers the marks
+ * and counts without a proposal; `judge` gives the problems and the proposal where a line's words or its button are
+ * read. Real models repeat names (`created_at`), so a map pays.
+ */
+export function nameJudge(rules: NamingRules) {
+  const broken = new Map<string, boolean>();
+  const judged = new Map<string, NameJudgement | null>();
+  const key = (kind: NamingRuleKind, name: string, keys: KeyFacts | null | undefined) => `${kind}|${keyFactsCode(keys)}|${name}`;
+  return {
+    breaks(kind: NamingRuleKind, name: string, keys?: KeyFacts | null): boolean {
+      const rule = rules.get(kind);
+      if (!rule || !name) return false;
+      const k = key(kind, name, keys);
+      let b = broken.get(k);
+      if (b === undefined) broken.set(k, (b = nameProblems(name, rule, keys).length > 0));
+      return b;
+    },
+    judge(kind: NamingRuleKind, name: string, keys?: KeyFacts | null): NameJudgement | null {
+      const k = key(kind, name, keys);
+      let j = judged.get(k);
+      if (j === undefined) judged.set(k, (j = judgeName(rules.get(kind), name, keys)));
+      return j;
+    },
+  };
+}
 
 // ---- the workspace's rules ----
 

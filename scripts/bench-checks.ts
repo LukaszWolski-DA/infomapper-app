@@ -7,9 +7,9 @@
 // included, 50 ms in Node on the synthetic model; the marks and counts have no bar in Node; in Chromium (`bench-checks-browser.ts`) a reference of 25 ms, not a gate
 // (slice 20's closing).
 // "Performance test" and the demo are reported without a bar.
-// Slice 63 (AC-9, D-S9): the synthetic model again with the preset «Data warehouse» and BK links (`synthetic({ naming:
-// true })`): the home's whole computation within 60 ms, the BK and naming groups' own share within 10 ms; Performance
-// test and the demo with the preset as a reference.
+// Slice 63 (AC-9, D-S11): the synthetic model again with the preset «Data warehouse» and BK links (`synthetic({ naming:
+// true })`): the BK and naming groups' own time within 10 ms, and the home within 10 ms of the same model without the
+// rules and links, both in the same sitting; Performance test and the demo with the preset as a reference.
 // Run: npx tsx scripts/bench-checks.ts
 
 import { performance } from "node:perf_hooks";
@@ -18,15 +18,16 @@ import { DATA_WAREHOUSE_PRESET } from "../src/compose/naming";
 import { buildSeed, SEED_IDS } from "../src/data/local/seed";
 import { addLargeWorkspace, LARGE_IDS } from "../src/data/local/seed-large";
 import { lookupModel } from "../src/domain/model/requirements";
+import { infoMapperGroups } from "../src/domain/model/checks";
 import { cubeOf, homeOf, marksOf, prepare, type ChecksDb } from "./lib/checks-model";
 import { synthetic, SYNTHETIC_WS } from "./lib/synthetic-checks";
 
 const ROUNDS = 9;
 /** The project home's whole computation, lines included, in Node (Łukasz, step 2's second round); the marks' bar is the browser's. */
 const HOME_BAR = 50;
-/** Slice 63 (D-S9): the home's whole computation with the preset and BK links on the synthetic model, and the two groups' share. */
-const NAMING_HOME_BAR = 60;
+/** Slice 63 (D-S11): the two groups' own time, and the home with the rules against the same model without them, in one sitting. */
 const GROUPS_BAR = 10;
+const HOME_DELTA_BAR = 10;
 const ms = (v: number) => `${v.toFixed(1)} ms`;
 
 function time(label: string, bar: number | null, run: () => unknown): void {
@@ -62,28 +63,35 @@ report("Synthetic", synth, SYNTHETIC_WS, HOME_BAR, 200);
 // slice 63 (AC-9, D-S9): the synthetic model with the preset and BK links; the two new groups' own time is the home's
 // with them less the home's with the rules and the links taken away (the same model otherwise)
 const named = synthetic({ naming: true });
-report("Synthetic with naming rules and BK links", named, SYNTHETIC_WS, NAMING_HOME_BAR, 200);
+report("Synthetic with naming rules and BK links", named, SYNTHETIC_WS, null, 200);
 groupsShare(named, SYNTHETIC_WS);
 
-/** Slice 63: the BK and naming groups' own time on the home, every entity in scope (bar 10 ms). */
+/**
+ * Slice 63 (D-S11): on the same model in the same sitting, with and without the rules and the BK links. Bars: the two
+ * groups' own time (InfoMapper's groups with them less without) within 10 ms; the whole home, lines included, within
+ * 10 ms of the home without them.
+ */
 function groupsShare(db: ChecksDb, ws: string) {
   const p = prepare(db, ws);
   const bare = { ...p, model: { ...p.model, namingRules: [], classificationLinks: [] } };
   const all = new Set(p.model.entities.map((e) => e.id));
   const median = (run: () => unknown) => {
-    run();
+    for (let i = 0; i < 3; i++) run();
     const t: number[] = [];
-    for (let i = 0; i < ROUNDS; i++) {
+    for (let i = 0; i < 15; i++) {
       const s = performance.now();
       run();
       t.push(performance.now() - s);
     }
-    return t.sort((a, b) => a - b)[Math.floor(ROUNDS / 2)]!;
+    return t.sort((a, b) => a - b)[7]!;
   };
-  const withGroups = median(() => homeOf(p, all));
-  const without = median(() => homeOf(bare, all));
-  const share = withGroups - without;
-  console.log(`  the BK and naming groups' own time (home with them ${ms(withGroups)} less without ${ms(without)}): ${ms(share)}; bar ${ms(GROUPS_BAR)} ${share <= GROUPS_BAR ? "met" : "MISSED"}`);
+  const groups = (model: typeof p.model) => () => infoMapperGroups({ model, lookup: p.lookup, scope: all });
+  // interleaved, so the laptop's drift falls on both sides alike
+  const gWith = median(groups(p.model)), gWithout = median(groups(bare.model));
+  const hWith = median(() => homeOf(p, all)), hWithout = median(() => homeOf(bare, all));
+  const g = gWith - gWithout, h = hWith - hWithout;
+  console.log(`  the BK and naming groups' own time (InfoMapper's groups ${ms(gWith)} with, ${ms(gWithout)} without): ${ms(g)}; bar ${ms(GROUPS_BAR)} ${g <= GROUPS_BAR ? "met" : "MISSED"}`);
+  console.log(`  the home with the rules against without (${ms(hWith)} against ${ms(hWithout)}): +${ms(h)}; bar +${ms(HOME_DELTA_BAR)} ${h <= HOME_DELTA_BAR ? "met" : "MISSED"}`);
 }
 
 const large = buildSeed() as ChecksDb;

@@ -41,7 +41,7 @@ import { acceptInvitation, createInvitation, createPasswordReset, renewInvitatio
 import { revertChangeGroup } from "@/domain/commands/undo";
 import { clearNamingRules, renameToProposal, setNamingRule, applyNamingPreset } from "@/domain/commands/naming";
 import { DATA_WAREHOUSE_PRESET } from "@/compose/naming";
-import { modelChecks } from "@/domain/model/checks";
+import { lineOf, modelChecks } from "@/domain/model/checks";
 import { lookupModel } from "@/domain/model/requirements";
 import { planFingerprint } from "@/domain/import/compare";
 import { buildPlan } from "@/domain/import/plan";
@@ -489,7 +489,8 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
     await step("naming: a second live rule", buildWriteSet(dup, RETAIL, [insert("naming_rule", { ...entityRule, id: dup.newId(), version: 1, created_at: dup.now, updated_at: dup.now })]));
     const fix = modelChecks({ model: mn, lookup: lookupModel(mn), scope: null })
       .groups.find((g) => g.id === "names")
-      ?.items.find((i) => i.fix?.t === "rename")?.fix;
+      ?.items.map(lineOf)
+      .find((l) => l.fix?.t === "rename")?.fix;
     answers["naming: the first proposal"] = fix && fix.t === "rename" ? [fix.target, fix.to] : null;
     if (fix && fix.t === "rename")
       await step("naming: rename to the proposal", ok(renameToProposal(ctxOf(ANNA), anna, { model: mn }, { target: fix.target, id: fix.id, expectedVersion: fix.version, to: fix.to })));

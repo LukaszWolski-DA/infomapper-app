@@ -82,7 +82,7 @@ export function homeChecks(
         detail: line.detail,
         open: openOf(item.go),
         href: `${canvasHref(where.workspaceId, where.projectId, canvasOf(item.entities))}?${arrivalQuery(item.go)}`,
-        ...(item.fix ? { fix: item.fix } : {}),
+        ...(line.fix ? { fix: line.fix } : {}),
       };
     }),
   });

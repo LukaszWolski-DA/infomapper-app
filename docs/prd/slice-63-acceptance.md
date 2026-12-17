@@ -636,3 +636,33 @@ docs or closing full run until Łukasz decides (D-S11).
   and counts need only whether a name breaks a rule). (b) Raise the bars to what the sitting shows with room (the groups
   40 ms, the home 100 ms on the synthetic model), and keep Performance test's 6 ms as the reference. (c) Judge the
   synthetic model with a tenth of its names breaking instead of a quarter, as a more likely model, and keep the bars.
+
+## 22. D-S11 (Łukasz, 17 December 2026) and the second sitting
+
+**D-S11 (a):** make the naming group cheaper: each distinct name judged once per kind (a cache by name and rule set),
+a proposal only where a line's words or its button are read; the marks and counts need only «breaks a rule». **Bars:**
+the two new groups within 10 ms on the synthetic model; the whole project home within 10 ms of the same model without
+rules, in the same sitting (replacing the fixed 60 ms); Performance test and the demo as a reference. If either is still
+missed: stop and report the split, no further optimisation.
+
+**Built:** `nameJudge` (`naming.ts`: `breaks` and `judge`, one map each, keyed by kind, key facts and name), `nameProblems`
+(the problems without a proposal); `CheckItem.fix` is a function now, read by `lineOf` where a line is shown
+(`CheckLine.fix` stays a value), so the marks and counts never build a proposal. Unit tests, lint and typecheck pass.
+
+**The second sitting** (`npx tsx scripts/bench-checks.ts`, alone; the new comparison 15 rounds, median, interleaved):
+
+| Synthetic model with the preset and BK links | With | Without the rules and links | Difference | Bar |
+| --- | --- | --- | --- | --- |
+| InfoMapper's eight groups | 55.5 ms | 30.0 ms | **25.6 ms** | 10 ms: **missed** |
+| The whole home, lines included | 82.1 ms | 47.1 ms | **+35.0 ms** | +10 ms: **missed** |
+
+Reference: Performance test with the preset 9.4 ms for the home (1.3 ms without), the demo with the preset 0.4 ms.
+
+**The split** (two rounds, 15 runs each, median): InfoMapper's groups 30 to 31 ms with neither; with the BK links 31 to
+34 ms (the BK group 1 to 2 ms); with the naming rules 52 to 53 ms (the naming group about 22 ms); both 53 ms. Inside the
+naming group: `breaks` over the 23,000 attributes with a fresh cache 10.5 ms (2,561 distinct names: building each key
+string and the map lookups cost about what the regular expressions cost, so the cache saved little; the loop with the key
+facts alone 0.9 ms); the rest, about 11 ms, is making the 5,540 items with their closures. On the home, the 5,540 lines'
+words and buttons add 8.3 ms. So the first sitting's 32 ms became 26 ms; the bars need under 10.
+
+Step 4 stops here again (D-S11's rule): no ui:check, decisions, closing full run or migration commands yet.
