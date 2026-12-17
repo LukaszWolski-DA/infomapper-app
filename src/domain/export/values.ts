@@ -86,17 +86,4 @@ export const CORE_VALUES = {
     warn: { label: "Warn", meaning: "A data quality rule whose breach is reported." },
     block: { label: "Block", meaning: "A data quality rule whose breach stops the load." },
   },
-  coverage_state: {
-    covered: { label: "Covered", meaning: "An approved mapping (or feed) without a type conflict, every input covered (D-31)." },
-    not_approved: { label: "Not approved", meaning: "Mapped or fed, but nothing that counts: see its reason." },
-    not_mapped: { label: "Not mapped", meaning: "No mapping (an entity: no attribute with one)." },
-    not_fed: { label: "Not fed", meaning: "A fact's or a dimension's attribute without a dimensional mapping." },
-  },
-  gap_reason: {
-    logical_feed: { label: "Logical feed not covered", meaning: "An approved dimensional mapping reads a logical attribute that is not covered." },
-    type_conflict: { label: "Type conflict", meaning: "Every approved mapping has a type conflict." },
-    calculation: { label: "Calculation input not covered", meaning: "An input of its calculation is not covered." },
-    column_left: { label: "Column left the source", meaning: "An approved mapping reads a column that is missing or retired." },
-    entity_no_covered_attribute: { label: "No covered attribute", meaning: "An entity item none of whose attributes is covered." },
-  },
 } as const satisfies Record<string, ValueList>;

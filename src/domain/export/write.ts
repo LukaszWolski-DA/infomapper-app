@@ -7,9 +7,7 @@ import { Document, parse, Scalar, visit } from "yaml";
 import { z } from "zod";
 import type { Uuid } from "../ids";
 import { isLogical } from "../model/levels";
-import { buildRequirementIndex } from "../model/requirement-index";
-import { usesExpression, usesSeverity, type AttributeFeeds } from "../model/requirements";
-import { checkMappingTypes } from "../model/type-check";
+import { usesExpression, usesSeverity } from "../model/requirements";
 import type { WorkspaceSnapshot } from "../model/workspace-model";
 import type { Attribute, Entity, ModuleTable, Relationship, SourceColumn, SourceTable } from "../types";
 import type { ExportRefs, ModelExportContribution } from "./contribution";
@@ -28,7 +26,6 @@ export interface ModelFileInput<T extends ModuleTable> {
 }
 
 const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
-const SOMEONE = "Someone";
 
 /** A cardinality as one token: `0..1`, `1`, `0..n`, `1..n`. */
 const cardinality = (min: 0 | 1, max: "1" | "n") => (max === "1" ? (min === 1 ? "1" : "0..1") : `${min}..n`);
@@ -62,7 +59,6 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
   const allEntities = new Map(model.entities.map((e) => [e.id, e]));
   const lost = new Map(model.lostOriginals.map((o) => [o.id, o]));
   const relationshipsAll = new Map(model.relationships.map((r) => [r.id, r]));
-  const people = new Map(snapshot.people.map((p) => [p.id, p.display_name]));
 
   const systems = live(model.sourceSystems);
   const systemName = new Map(systems.map((s) => [s.id, s.name]));
@@ -83,7 +79,6 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
     const r = relationshipsAll.get(id);
     return r ? `${entityName(r.from_entity_id)} → ${entityName(r.to_entity_id)}` : "?";
   };
-  const personName = (id: Uuid | null) => (id ? (people.get(id) ?? SOMEONE) : undefined);
 
   // ---- classifications (D-T7): the code, or the name of one without ----
   const classifications = live(model.classifications);
@@ -161,7 +156,6 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
     entityName,
     attributePath,
     relationshipPath,
-    personName,
     markdown: markdownOf,
     entityHead,
     attribute,
@@ -197,8 +191,6 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
     comment: textOf(c.comment),
     note: markdownOf(c.note_html, c.note_text),
     status: status(c),
-    missing_since: c.missing_since ?? undefined,
-    retired_since: c.retired_since ?? undefined,
     not_needed: c.not_needed || undefined,
     classifications: classes(c.id),
   });
@@ -213,8 +205,6 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
     comment: textOf(t.comment),
     note: markdownOf(t.note_html, t.note_text),
     status: status(t),
-    missing_since: t.missing_since ?? undefined,
-    retired_since: t.retired_since ?? undefined,
     classifications: classes(t.id),
     columns: [...(columnsOf.get(t.id) ?? [])].sort((a, b) => a.ordinal - b.ordinal || compareText(a.name, b.name) || compareText(a.id, b.id)).map(sourceColumn),
   });
@@ -250,7 +240,6 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
   }
   const mappingRows = sortBy(mappings, (m) => attributePath(m.attribute_id)).map((m) => {
     const inputs = mappingInputs.get(m.id) ?? [];
-    const check = checkMappingTypes(m, attributeById.get(m.attribute_id)!, inputs);
     return {
       id: m.id,
       target: attributePath(m.attribute_id),
@@ -261,35 +250,20 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
       inputs: inputs.map((c) => ({ column: columnPath(c), column_id: c.id })),
       note: markdownOf(m.note_html, m.note_text),
       review_reason: textOf(m.review_reason),
-      approved_by: m.status === "approved" ? personName(m.approved_by) : undefined,
-      approved_at: m.status === "approved" ? (m.approved_at ?? undefined) : undefined,
-      type_check: {
-        ok: check.ok,
-        problems: check.problems.map((p) => ({ column: columnPath(columnById.get(p.source_column_id)!), column_id: p.source_column_id, message: p.message })),
-      },
     };
   });
 
-  // ---- requirements (coverage with the modules' feeds, D-70) ----
-  const feeds: AttributeFeeds = Object.assign({}, ...on.map((c) => c.feeds?.(snapshot) ?? {}));
+  // ---- requirements: their links, never a computed coverage (Łukasz, 17 December 2026) ----
   const requirements = live(snapshot.requirements);
   const requirementById = new Map(requirements.map((r) => [r.id, r]));
-  const index = buildRequirementIndex(requirements, snapshot.requirementLinks, model, feeds);
+  const linksOf = new Map<Uuid, typeof snapshot.requirementLinks[number][]>();
+  for (const k of live(snapshot.requirementLinks)) (linksOf.get(k.requirement_id) ?? linksOf.set(k.requirement_id, []).get(k.requirement_id)!).push(k);
   const mappingTarget = new Map(mappings.map((m) => [m.id, m.attribute_id]));
-  const attributeKey = (id: Uuid) => {
-    const a = attributeById.get(id)!;
-    return [entityName(a.entity_id), a.sort_order] as const;
-  };
-  const byAttribute = (a: Uuid, b: Uuid) => {
-    const [x, y] = [attributeKey(a), attributeKey(b)];
-    return compareText(x[0], y[0]) || x[1] - y[1] || compareText(a, b);
-  };
   const requirementRows = [...requirements]
     .sort((a, b) => compareNatural(a.key, b.key) || compareText(a.id, b.id))
     .map((r) => {
       // links by kind (entity, attribute, mapping, table, column), then path, then id
-      const links = index
-        .linksOf(r.id)
+      const links = (linksOf.get(r.id) ?? [])
         .map((k) => {
           if (k.entity_id && entityById.has(k.entity_id)) return { kind: 0, path: entityName(k.entity_id), id: k.entity_id, row: { entity: entityName(k.entity_id), entity_id: k.entity_id } };
           if (k.attribute_id && attributeById.has(k.attribute_id)) return { kind: 1, path: attributePath(k.attribute_id), id: k.attribute_id, row: { attribute: attributePath(k.attribute_id), attribute_id: k.attribute_id } };
@@ -309,25 +283,6 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
         })
         .filter((x) => x !== null)
         .sort((a, b) => a.kind - b.kind || compareText(a.path, b.path) || compareText(a.id, b.id));
-      const cov = index.coverage(r.id);
-      const covered = new Set(cov.covered);
-      const entityItems = [...cov.covered.filter((id) => entityById.has(id) && !attributeById.has(id)), ...cov.entityGaps]
-        .filter((id) => entityById.has(id))
-        .sort((a, b) => compareText(entityName(a), entityName(b)) || compareText(a, b))
-        .map((id) => ({
-          entity: entityName(id),
-          entity_id: id,
-          state: covered.has(id) ? "covered" : cov.entityNotApproved.includes(id) ? "not_approved" : "not_mapped",
-          reason: covered.has(id) ? undefined : "entity_no_covered_attribute",
-        }));
-      const attributeItems = [...cov.covered.filter((id) => attributeById.has(id)), ...cov.notApproved, ...cov.notMapped]
-        .filter((id) => attributeById.has(id))
-        .sort(byAttribute)
-        .map((id) => {
-          const own = index.attributeCoverage(id);
-          const state = own === "not_mapped" && index.isDimensional(id) ? "not_fed" : own;
-          return { attribute: attributePath(id), attribute_id: id, state, reason: state === "not_approved" ? (index.gapReason(id) ?? undefined) : undefined };
-        });
       const parent = r.parent_id ? requirementById.get(r.parent_id) : undefined;
       return {
         key: r.key,
@@ -336,7 +291,6 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
         kind: r.kind,
         status: r.status,
         priority: r.priority,
-        owner: textOf(r.owner_name),
         external_ref: textOf(r.external_ref),
         part_of: parent?.key,
         part_of_id: parent?.id,
@@ -344,7 +298,6 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
         severity: usesSeverity(r.kind) ? (r.severity ?? undefined) : undefined,
         description: markdownOf(r.description_html, r.description_text),
         links: links.map((l) => l.row),
-        coverage: { covered: cov.covered.length, total: cov.total, done: cov.done, items: [...entityItems, ...attributeItems] },
       };
     });
 

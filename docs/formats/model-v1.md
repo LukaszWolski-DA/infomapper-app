@@ -15,10 +15,9 @@ AD-49 as proposed). Not documentation: InfoDocumenter writes that. Beside this f
   given a new meaning; no code of a closed list changes meaning; the order rules below do not change.
 - **A breaking change makes `model/v2`**, a new value of `infomapper` in the head.
 - **`format_revision`** counts the additive changes within v1: the changelog's last entry the writer knew.
-- Computed fields (a requirement's `coverage`, a mapping's `type_check`, InfoCube's `type_conflict`, outriggers and the
-  unknown member's defaults) follow the app's rules **of the day the file is written**. A rule change in the app may
-  change them without a change in the model; it is not a format change. A baseline's file is computed by today's rules
-  too, as a document from a baseline is.
+- **The model's own state only.** No value the app computes (a coverage, a type check, a derived reading), no person, and
+  no time but the head's `changed_at`: the file goes to git and to AI agents, and people's names stay in the app. What
+  is left out on purpose is listed below; each may come back later within v1 as an added optional field.
 
 ## Reading it
 
@@ -49,6 +48,24 @@ AD-49 as proposed). Not documentation: InfoDocumenter writes that. Beside this f
 - **Nothing presentational:** no canvases' layout, cards' places, frames, colours, notes or working labels. A project
   lists its canvases' names and what lies on them, by name.
 
+## Left out (possible later additions within v1)
+
+| Left out | Where it was proposed | Why | Possible later addition |
+| --- | --- | --- | --- |
+| A requirement's coverage (covered, total, done, each item's state and gap reason) | `requirements[].coverage` | Computed by the app's rules (D-31), not stored | `requirements[].coverage`, optional |
+| A mapping's type check (ok, the inputs that do not fit and why) | `mappings[].type_check` | Computed (D-31's type rule) | `mappings[].type_check`, optional |
+| A dimensional mapping's type conflict | `cube.mappings[].type_conflict` | Computed | `cube.mappings[].type_conflict`, optional |
+| Outriggers | `cube.dimensions[].outrigger_of` | Derived from the relationships, which the file holds | `cube.dimensions[].outrigger_of`, optional |
+| The unknown member's default values and whether a value fits its type | `cube.dimensions[].unknown_member.values` (defaults), `fits` | Computed from the attribute's type; the typed values are in `unknown_values` | `cube.dimensions[].unknown_defaults`, optional |
+| Who approved a mapping and when (`approved_by`, `approved_at`), both levels | `mappings[]`, `cube.mappings[]` | A person and an audit time; the status stays | none planned: people stay in the app |
+| A requirement's owner (`owner_name`) | `requirements[].owner` | Free text that may name a person | `requirements[].owner`, optional, if a decision allows it |
+| When a table, a column or a source key went missing or was retired (`missing_since`, `retired_since`) | `sources` | Import times; the `status` stays | `missing_since`, `retired_since`, optional |
+| Model checks and InfoCube's hints | – | Judgements (D-S4) | a `checks` section, optional |
+| Open changes to resolve, imports | – | Bookkeeping (D-S3) | `open_changes`, optional |
+| Canvases' layout, frames, notes, working labels, colours | – | Presentational or the working layer | – |
+| InfoCatalog's entries, InfoDocumenter's documents, people, roles, e-mails | – | Not the model | – |
+| `version`, `created_*`, `updated_*`, deleted rows | – | Storage | – |
+
 ## Order and bytes
 
 - Sections in a fixed order: `infomapper`, `format_revision`, `state`, `workspace`, `dictionaries`, `concepts`,
@@ -59,15 +76,15 @@ AD-49 as proposed). Not documentation: InfoDocumenter writes that. Beside this f
   children in their own order: an entity's attributes in the model's order, a table's columns by `ordinal`, inputs and a
   key's column pairs in theirs. Names compare by Unicode code points after NFC, case kept, never by a locale.
 - **Two exports of one state are the same bytes.** Nothing in the file says when it was downloaded: `state.changed_at` is
-  the newest change of what the file holds (live) or the baseline's time. Moving a card on a canvas changes nothing; a
+  the newest change of what the file holds (live) or the baseline's time, and it is the file's only time. Moving a card on a canvas changes nothing; a
   change touches its own lines.
 - UTF-8 without a byte order mark, LF, one final newline. JSON with two spaces. YAML 1.2 in block style, two spaces, no
   folded lines, no anchors, literal blocks (`|`) for texts with line breaks; **every string that YAML 1.1 or 1.2 would read
-  as something else is double-quoted** (`"no"`, `"on"`, `"2026-12-09"`, `"0123"`), so a YAML 1.1 reader (PyYAML) reads
+  as something else is double-quoted** (`"no"`, `"on"`, `"2026-12-09"`, `"0123"`, the head's `changed_at`), so a YAML 1.1 reader (PyYAML) reads
   the same strings as a 1.2 reader.
 
 ## Changelog
 
 | Revision | Date | Slice | What |
 | --- | --- | --- | --- |
-| 1 | 17 December 2026 | 61 | The format: head, dictionaries, concepts, entities, relationships, sources, mappings, requirements with coverage, projects, InfoCube's `cube`. |
+| 1 | 17 December 2026 | 61 | The format: head, dictionaries, concepts, entities, relationships, sources, mappings, requirements with their links, projects, InfoCube's `cube`; the model's own state only. |

@@ -22,7 +22,6 @@ const text = (what: string) => z.string().describe(what);
 const markdown = (what: string) => z.string().describe(`${what}: CommonMark of the editor's subset (the format's doc, "Rich text").`);
 const flag = (what: string, dflt: boolean) => z.boolean().meta({ description: what, default: dflt });
 const time = (what: string) => z.string().meta({ format: "date-time", description: `${what}, ISO 8601 in UTC.` });
-const count = (what: string) => z.number().int().nonnegative().describe(what);
 const open = <S extends z.ZodRawShape>(shape: S) => z.object(shape).loose();
 
 // ---- references: `{kind}` with its path and `{kind}_id` ----
@@ -171,8 +170,6 @@ export const Column = open({
   comment: text("The source's own comment.").optional(),
   note: markdown("The modeller's note").optional(),
   status: valueEnum("source_status", CORE_VALUES.source_status, { default: "present" }).optional(),
-  missing_since: time("Missing since").optional(),
-  retired_since: time("Retired since").optional(),
   not_needed: flag("The modeller decided it is not needed.", false).optional(),
   classifications: classifications.optional(),
 });
@@ -188,8 +185,6 @@ export const Table = open({
   comment: text("The source's own comment.").optional(),
   note: markdown("The modeller's note").optional(),
   status: valueEnum("source_status", CORE_VALUES.source_status, { default: "present" }).optional(),
-  missing_since: time("Missing since").optional(),
-  retired_since: time("Retired since").optional(),
   classifications: classifications.optional(),
   columns: z.array(Column).describe("In the table's order.").optional(),
 });
@@ -220,11 +215,6 @@ export const Sources = open({
 
 // ---- mappings ----
 
-const approval = {
-  approved_by: text("Who approved it (a display name).").optional(),
-  approved_at: time("When it was approved").optional(),
-};
-
 export const Mapping = open({
   id: id("The mapping"),
   target: path("The attribute it feeds, `Entity.attribute`"),
@@ -235,11 +225,6 @@ export const Mapping = open({
   inputs: z.array(ColumnRef).describe("The columns it reads, in order.").optional(),
   note: markdown("Its note").optional(),
   review_reason: text("Why an import sent it back to review.").optional(),
-  ...approval,
-  type_check: open({
-    ok: z.boolean().describe("Every input fits the target's type (a transformation with a rule always does)."),
-    problems: z.array(open({ column: path("The column"), column_id: id("The column"), message: text("Why it does not fit.") })).optional(),
-  }).describe("The app's type check (D-31), as the mapping's panel shows it."),
 });
 
 // ---- requirements ----
@@ -257,15 +242,6 @@ const LinkTarget = open({
   column_id: id("The column").optional(),
 }).describe("Exactly one target pair.");
 
-const CoverageItem = open({
-  entity: path("An entity item").optional(),
-  entity_id: id("The entity").optional(),
-  attribute: path("An attribute item").optional(),
-  attribute_id: id("The attribute").optional(),
-  state: valueEnum("coverage_state", CORE_VALUES.coverage_state),
-  reason: valueEnum("gap_reason", CORE_VALUES.gap_reason).optional(),
-});
-
 export const Requirement = open({
   key: text("Its key."),
   id: id("The requirement"),
@@ -273,7 +249,6 @@ export const Requirement = open({
   kind: valueEnum("requirement_kind", CORE_VALUES.requirement_kind),
   status: valueEnum("requirement_status", CORE_VALUES.requirement_status),
   priority: valueEnum("requirement_priority", CORE_VALUES.requirement_priority),
-  owner: text("Its owner, free text.").optional(),
   external_ref: text("A reference elsewhere (a ticket).").optional(),
   part_of: path("The key of the requirement it is part of").optional(),
   part_of_id: id("That requirement").optional(),
@@ -281,12 +256,6 @@ export const Requirement = open({
   severity: valueEnum("requirement_severity", CORE_VALUES.requirement_severity).optional(),
   description: markdown("Its description").optional(),
   links: z.array(LinkTarget).describe("What it is traced to, by path.").optional(),
-  coverage: open({
-    covered: count("Items covered."),
-    total: count("Items in its scope."),
-    done: z.boolean().describe("At least one item, and every item covered."),
-    items: z.array(CoverageItem).describe("Every item, entities first, then attributes in the model's order.").optional(),
-  }).describe("Coverage as the app computes it (D-31), with InfoCube's feeds while it is on."),
 });
 
 // ---- projects (D-S2 (b)) ----

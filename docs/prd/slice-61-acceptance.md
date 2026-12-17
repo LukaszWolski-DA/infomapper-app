@@ -815,3 +815,40 @@ there: its YAML 1.1 check parsed every string; a pre-filter for the shapes 1.1 c
 
 **Next (step 3):** the port's `latestOf`, the route `GET /w/{ws}/model-export` with the proxy's exception, the counts'
 server action, the dialog and the button on the Overview for every role and in the example, the specs in CI, a full run.
+
+## 14. Łukasz's corrections after step 2 (17 December 2026)
+
+Both keep the file to the model's own state:
+
+1. **Computed values out, as D-S4 (a):** a mapping's `type_check` and a requirement's `coverage` removed; a requirement's
+   links stay. Recorded in `docs/formats/model-v1.md`'s "Left out" table as possible later additions within v1.
+2. **No people or audit fields, as D-T9:** `approved_by` and `approved_at` removed; status stays; the head's `changed_at`
+   stays. The file goes to git and to AI agents; people's names stay in the app.
+
+**The whole format checked** (every field of `model-v1.ts` and InfoCube's section). **Removed:**
+
+| Field | Kind | Why |
+| --- | --- | --- |
+| `mappings[].type_check` | computed | correction 1 |
+| `requirements[].coverage` (and the lists `coverage_state`, `gap_reason` in `dictionaries.values`) | computed | correction 1 |
+| `mappings[].approved_by`, `approved_at` | a person, an audit time | correction 2 |
+| `cube.mappings[].approved_by`, `approved_at` | a person, an audit time | correction 2 |
+| `cube.mappings[].type_conflict` | computed | correction 1's rule: the dimensional twin of `type_check` |
+| `cube.dimensions[].outrigger_of` | derived | correction 1's rule: read from the relationships, which the file holds |
+| `cube.dimensions[].unknown_member.values` (the defaults for attributes without a typed value) and `fits` | computed | correction 1's rule; replaced by `unknown_member: false` when it is off (default on) and `unknown_values` with the **typed** values only (`cube_attribute`, stored) |
+| `requirements[].owner` | free text that may name a person | correction 2's rule ("people's names stay in the app") |
+| `missing_since`, `retired_since` on tables and columns | import times | correction 2's rule; `status` (present, missing, retired) stays |
+
+**Kept, checked:** `changed_at` (the head's, the file's only time; a test checks that no other date-time is in a file);
+`copy_of_deleted` and a lookup's `relationship_deleted` (states of the model, no person or time); a fact's `dimensions`
+(its stored relationships with their roles and stored key links); `review_reason` (the import's sentence, no person); a
+baseline's `name` and `note` (its own content). No field holds an e-mail or a display name: the writer no longer reads
+the snapshot's people (`ExportRefs.personName` removed), and a test looks for `approved_by`, `created_by`, `updated_at`,
+`owner`, `email`, `display_name` and the other keys, and for anything shaped like an e-mail, in the demo, the example (live
+and Stage 1 sign-off) and Performance test. The contract's `feeds` went with the coverage.
+
+**Why `owner`, the times and the derived rows went too, beyond the two named fields:** within v1 a field can be added
+later but never removed (§1.13). A field in doubt left out now can come back as an added optional field; one written now
+could never leave v1. Each is in the format's "Left out" table with its later addition.
+
+`docs/formats/` regenerated (`npm run formats:build`); the example's file is now 122 KB (124,781 bytes).

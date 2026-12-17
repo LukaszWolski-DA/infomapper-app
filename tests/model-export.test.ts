@@ -22,8 +22,6 @@ const VALUE_FIELDS = {
   kind: "",
   priority: "requirement_priority",
   severity: "requirement_severity",
-  state: "",
-  reason: "gap_reason",
   fact_type: "fact_type",
   history: "history",
   additivity: "additivity",
@@ -42,10 +40,9 @@ function everyCheck(file: Record<string, unknown>) {
     expect(values.mapping_status).toHaveProperty(m.status);
     expect(values.mapping_kind).toHaveProperty(m.kind);
   }
-  for (const r of (file.requirements as { status: string; kind: string; coverage: { items?: { state: string }[] } }[] | undefined) ?? []) {
+  for (const r of (file.requirements as { status: string; kind: string }[] | undefined) ?? []) {
     expect(values.requirement_status).toHaveProperty(r.status);
     expect(values.requirement_kind).toHaveProperty(r.kind);
-    for (const i of r.coverage.items ?? []) expect(values.coverage_state).toHaveProperty(i.state);
   }
 }
 
@@ -157,6 +154,19 @@ describe("model/v1 (slice 61)", () => {
     const file = modelExportFile(snapshotOf(db, DEMO_WS), LIVE);
     expect(file.cube).toBeUndefined();
     expect(Object.keys((file.dictionaries as { values: object }).values)).not.toContain("fact_type");
+  });
+
+  it("holds the model's own state only: no computed value, no person, no audit time (Łukasz, 17 December 2026)", () => {
+    const { live, stage1, stage1State } = exampleStates();
+    for (const file of [demo(), modelExportFile(live, LIVE), modelExportFile(stage1, stage1State), modelExportFile(snapshotOf(largeDb(), LARGE_WS), LIVE)]) {
+      const json = modelExportText(file, "json");
+      for (const key of ["type_check", "type_conflict", "coverage", "fits", "outrigger_of", "approved_by", "approved_at", "created_by", "created_at", "updated_by", "updated_at", "reviewed_by", "resolved_by", "missing_since", "retired_since", "owner", "email", "display_name"])
+        expect(json, key).not.toContain(`"${key}":`);
+      // the only time in a file is the head's changed_at
+      const times = json.match(/"\d{4}-\d{2}-\d{2}T[^"]*"/g) ?? [];
+      expect(times).toEqual([JSON.stringify((file.state as { changed_at: string }).changed_at)]);
+      expect(json).not.toMatch(/@[a-z0-9-]+\.[a-z]{2,}/i);
+    }
   });
 
   it("canonical refuses a field the description does not know", () => {

@@ -666,16 +666,6 @@
                       },
                       "default": "present"
                     },
-                    "missing_since": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "Missing since, ISO 8601 in UTC."
-                    },
-                    "retired_since": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "Retired since, ISO 8601 in UTC."
-                    },
                     "classifications": {
                       "type": "array",
                       "items": {
@@ -774,16 +764,6 @@
                               "retired": "Retired"
                             },
                             "default": "present"
-                          },
-                          "missing_since": {
-                            "type": "string",
-                            "format": "date-time",
-                            "description": "Missing since, ISO 8601 in UTC."
-                          },
-                          "retired_since": {
-                            "type": "string",
-                            "format": "date-time",
-                            "description": "Retired since, ISO 8601 in UTC."
                           },
                           "not_needed": {
                             "type": "boolean",
@@ -1012,56 +992,6 @@
           "review_reason": {
             "type": "string",
             "description": "Why an import sent it back to review."
-          },
-          "approved_by": {
-            "type": "string",
-            "description": "Who approved it (a display name)."
-          },
-          "approved_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When it was approved, ISO 8601 in UTC."
-          },
-          "type_check": {
-            "type": "object",
-            "properties": {
-              "ok": {
-                "type": "boolean",
-                "description": "Every input fits the target's type (a transformation with a rule always does)."
-              },
-              "problems": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "column": {
-                      "type": "string",
-                      "description": "The column, readable (for people and diffs); follow the id, never the name."
-                    },
-                    "column_id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "description": "The column's id: the app's UUID, stable for the object's life."
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "Why it does not fit."
-                    }
-                  },
-                  "required": [
-                    "column",
-                    "column_id",
-                    "message"
-                  ],
-                  "additionalProperties": {}
-                }
-              }
-            },
-            "required": [
-              "ok"
-            ],
-            "additionalProperties": {},
-            "description": "The app's type check (D-31), as the mapping's panel shows it."
           }
         },
         "required": [
@@ -1069,8 +999,7 @@
           "target",
           "target_id",
           "kind",
-          "status",
-          "type_check"
+          "status"
         ],
         "additionalProperties": {}
       },
@@ -1143,10 +1072,6 @@
               "could": "Could",
               "wont": "Won't"
             }
-          },
-          "owner": {
-            "type": "string",
-            "description": "Its owner, free text."
           },
           "external_ref": {
             "type": "string",
@@ -1236,99 +1161,6 @@
               "description": "Exactly one target pair."
             },
             "description": "What it is traced to, by path."
-          },
-          "coverage": {
-            "type": "object",
-            "properties": {
-              "covered": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "Items covered."
-              },
-              "total": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991,
-                "description": "Items in its scope."
-              },
-              "done": {
-                "type": "boolean",
-                "description": "At least one item, and every item covered."
-              },
-              "items": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "entity": {
-                      "type": "string",
-                      "description": "An entity item, readable (for people and diffs); follow the id, never the name."
-                    },
-                    "entity_id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "description": "The entity's id: the app's UUID, stable for the object's life."
-                    },
-                    "attribute": {
-                      "type": "string",
-                      "description": "An attribute item, readable (for people and diffs); follow the id, never the name."
-                    },
-                    "attribute_id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "description": "The attribute's id: the app's UUID, stable for the object's life."
-                    },
-                    "state": {
-                      "type": "string",
-                      "enum": [
-                        "covered",
-                        "not_approved",
-                        "not_mapped",
-                        "not_fed"
-                      ],
-                      "description": "One of `dictionaries.values.coverage_state`.",
-                      "x-labels": {
-                        "covered": "Covered",
-                        "not_approved": "Not approved",
-                        "not_mapped": "Not mapped",
-                        "not_fed": "Not fed"
-                      }
-                    },
-                    "reason": {
-                      "type": "string",
-                      "enum": [
-                        "logical_feed",
-                        "type_conflict",
-                        "calculation",
-                        "column_left",
-                        "entity_no_covered_attribute"
-                      ],
-                      "description": "One of `dictionaries.values.gap_reason`.",
-                      "x-labels": {
-                        "logical_feed": "Logical feed not covered",
-                        "type_conflict": "Type conflict",
-                        "calculation": "Calculation input not covered",
-                        "column_left": "Column left the source",
-                        "entity_no_covered_attribute": "No covered attribute"
-                      }
-                    }
-                  },
-                  "required": [
-                    "state"
-                  ],
-                  "additionalProperties": {}
-                },
-                "description": "Every item, entities first, then attributes in the model's order."
-              }
-            },
-            "required": [
-              "covered",
-              "total",
-              "done"
-            ],
-            "additionalProperties": {},
-            "description": "Coverage as the app computes it (D-31), with InfoCube's feeds while it is on."
           }
         },
         "required": [
@@ -1337,8 +1169,7 @@
           "name",
           "kind",
           "status",
-          "priority",
-          "coverage"
+          "priority"
         ],
         "additionalProperties": {}
       },
@@ -1825,71 +1656,38 @@
                 "type": "string",
                 "description": "For a snapshot: its period."
               },
-              "outrigger_of": {
+              "unknown_member": {
+                "type": "boolean",
+                "description": "Has an unknown member (the row a fact row gets when its key is empty or has no match).",
+                "default": true
+              },
+              "unknown_values": {
                 "type": "array",
                 "items": {
                   "type": "object",
                   "properties": {
-                    "dimension": {
+                    "attribute": {
                       "type": "string",
-                      "description": "A dimension it belongs to, readable (for people and diffs); follow the id, never the name."
+                      "description": "An attribute's name, readable (for people and diffs); follow the id, never the name."
                     },
-                    "dimension_id": {
+                    "attribute_id": {
                       "type": "string",
                       "format": "uuid",
-                      "description": "That dimension's id: the app's UUID, stable for the object's life."
+                      "description": "The attribute's id: the app's UUID, stable for the object's life."
+                    },
+                    "value": {
+                      "type": "string",
+                      "description": "The unknown member's value, as typed."
                     }
                   },
                   "required": [
-                    "dimension",
-                    "dimension_id"
+                    "attribute",
+                    "attribute_id",
+                    "value"
                   ],
                   "additionalProperties": {}
                 },
-                "description": "Derived: the dimensions that refer to it with one at its end."
-              },
-              "unknown_member": {
-                "type": "object",
-                "properties": {
-                  "values": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "attribute": {
-                          "type": "string",
-                          "description": "An attribute's name, readable (for people and diffs); follow the id, never the name."
-                        },
-                        "attribute_id": {
-                          "type": "string",
-                          "format": "uuid",
-                          "description": "The attribute's id: the app's UUID, stable for the object's life."
-                        },
-                        "value": {
-                          "type": "string",
-                          "description": "The unknown member's value: as typed, or the default for its type."
-                        },
-                        "fits": {
-                          "type": "boolean",
-                          "description": "The value fits the attribute's type.",
-                          "default": true
-                        }
-                      },
-                      "required": [
-                        "attribute",
-                        "attribute_id",
-                        "value"
-                      ],
-                      "additionalProperties": {}
-                    },
-                    "description": "Every attribute, in order."
-                  }
-                },
-                "required": [
-                  "values"
-                ],
-                "additionalProperties": {},
-                "description": "The row a fact row gets when its key is empty or has no match; absent when turned off."
+                "description": "The unknown member's values as typed, in the attributes' order; an attribute without one takes its type's default in the app."
               },
               "attributes": {
                 "type": "array",
@@ -2275,20 +2073,6 @@
               "note": {
                 "type": "string",
                 "description": "Its note, plain text."
-              },
-              "approved_by": {
-                "type": "string",
-                "description": "Who approved it (a display name)."
-              },
-              "approved_at": {
-                "type": "string",
-                "format": "date-time",
-                "description": "When it was approved."
-              },
-              "type_conflict": {
-                "type": "boolean",
-                "description": "An input's type differs from the target's, and no rule converts it.",
-                "default": false
               }
             },
             "required": [
