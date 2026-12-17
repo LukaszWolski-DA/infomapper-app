@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { STORE_SCHEMA } from "@/compose";
-import { modelExportCounts, modelExportFile, readModelExport } from "@/compose/model-export";
+import { MODEL_EXPORT_TABLES, modelExportCounts, modelExportFile, readModelExport } from "@/compose/model-export";
 import { addSeedDemoData } from "@/compose/seed";
 import { resetDevData } from "@/data/local/dev-data";
 import { createLocalDataStore } from "@/data/local/store";
@@ -44,7 +44,7 @@ describe("readModelExport over the local adapter (slice 61, step 3)", () => {
   it("the live model: the snapshot's file, its counts; changed_at from the rows while the log has no counting entry", async () => {
     const read = (await readModelExport(store(), await workspace(), "live"))!;
     expect(read.baseline).toBeNull();
-    const snapshot = (await store().snapshot(WS, ["cube_entity", "cube_measure", "cube_key", "cube_mapping", "cube_mapping_input", "cube_attribute"]))!;
+    const snapshot = (await store().snapshot(WS, MODEL_EXPORT_TABLES))!;
     const changedAt = (read.file.state as { changed_at: string }).changed_at;
     expect(read.file).toEqual(modelExportFile(snapshot, { kind: "live", changedAt }));
     expect(modelExportCounts(read.file).modules.facts).toBeGreaterThan(0);
