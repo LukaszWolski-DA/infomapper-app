@@ -7,9 +7,10 @@
 // included, 50 ms in Node on the synthetic model; the marks and counts have no bar in Node; in Chromium (`bench-checks-browser.ts`) a reference of 25 ms, not a gate
 // (slice 20's closing).
 // "Performance test" and the demo are reported without a bar.
-// Slice 63 (AC-9, D-S11): the synthetic model again with the preset «Data warehouse» and BK links (`synthetic({ naming:
-// true })`): the BK and naming groups' own time within 10 ms, and the home within 10 ms of the same model without the
-// rules and links, both in the same sitting; Performance test and the demo with the preset as a reference.
+// Slice 63 (AC-9, D-S11's outcome): the synthetic model again with the preset «Data warehouse» and BK links
+// (`synthetic({ naming: true })`), a worst case: the BK and naming groups' own time within 30 ms, the home within +40 ms
+// of the same model without the rules and links and under 100 ms, in one sitting; Performance test and the demo with
+// the preset as reference figures.
 // Run: npx tsx scripts/bench-checks.ts
 
 import { performance } from "node:perf_hooks";
@@ -25,9 +26,14 @@ import { synthetic, SYNTHETIC_WS } from "./lib/synthetic-checks";
 const ROUNDS = 9;
 /** The project home's whole computation, lines included, in Node (Łukasz, step 2's second round); the marks' bar is the browser's. */
 const HOME_BAR = 50;
-/** Slice 63 (D-S11): the two groups' own time, and the home with the rules against the same model without them, in one sitting. */
-const GROUPS_BAR = 10;
-const HOME_DELTA_BAR = 10;
+/**
+ * Slice 63 (D-S11's outcome, Łukasz): regression guards on the synthetic model, a worst case (a quarter of its names
+ * broken), measured in one sitting with and without the rules: the two groups' own time within 30 ms; the home within
+ * +40 ms of the same model without them and under 100 ms in total.
+ */
+const GROUPS_BAR = 30;
+const HOME_DELTA_BAR = 40;
+const HOME_TOTAL_BAR = 100;
 const ms = (v: number) => `${v.toFixed(1)} ms`;
 
 function time(label: string, bar: number | null, run: () => unknown): void {
@@ -67,9 +73,8 @@ report("Synthetic with naming rules and BK links", named, SYNTHETIC_WS, null, 20
 groupsShare(named, SYNTHETIC_WS);
 
 /**
- * Slice 63 (D-S11): on the same model in the same sitting, with and without the rules and the BK links. Bars: the two
- * groups' own time (InfoMapper's groups with them less without) within 10 ms; the whole home, lines included, within
- * 10 ms of the home without them.
+ * Slice 63 (D-S11): on the same model in the same sitting, with and without the rules and the BK links: the two groups'
+ * own time (InfoMapper's groups with them less without) and the whole home, lines included, against the home without.
  */
 function groupsShare(db: ChecksDb, ws: string) {
   const p = prepare(db, ws);
@@ -92,6 +97,7 @@ function groupsShare(db: ChecksDb, ws: string) {
   const g = gWith - gWithout, h = hWith - hWithout;
   console.log(`  the BK and naming groups' own time (InfoMapper's groups ${ms(gWith)} with, ${ms(gWithout)} without): ${ms(g)}; bar ${ms(GROUPS_BAR)} ${g <= GROUPS_BAR ? "met" : "MISSED"}`);
   console.log(`  the home with the rules against without (${ms(hWith)} against ${ms(hWithout)}): +${ms(h)}; bar +${ms(HOME_DELTA_BAR)} ${h <= HOME_DELTA_BAR ? "met" : "MISSED"}`);
+  console.log(`  the home with the rules in total: ${ms(hWith)}; bar ${ms(HOME_TOTAL_BAR)} ${hWith < HOME_TOTAL_BAR ? "met" : "MISSED"}`);
 }
 
 const large = buildSeed() as ChecksDb;
