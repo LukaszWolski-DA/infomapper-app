@@ -5,10 +5,12 @@
 // in a scrolling monospaced box, the line "{lines} lines · {size} KB · {file}", Copy (a toast once the browser took the
 // text) and Download. Its texts and test ids are the caller's, so InfoDocumenter's dialog keeps its own. Slice 41 adds a
 // cut preview (`previewLimit`: the first characters, with the approved line under it), a copied text apart from the
-// file's (CSV's without its byte order mark) and the file's type.
+// file's (CSV's without its byte order mark) and the file's type. fix/dialog-answers-inside (slice 62's D-107 rule): Copy's
+// answer is a line inside the dialog (`role="status"`, test id `{text}-copy-answer`), never a toast, which lies under
+// the modal and is hidden from screen readers while it is open.
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/ui/components/dialog"
-import { useToast } from "@/ui/components/toast"
+import { useState } from "react"
 import { cn } from "@/ui/lib/utils"
 import { buttonVariants } from "@/ui/components/button"
 
@@ -52,11 +54,11 @@ const btnClass = cn(buttonVariants({ size: "sm" }), "inline-flex items-center px
 const primaryClass = cn(buttonVariants({ variant: "primary", size: "sm" }), "inline-flex items-center px-[9px] text-xs")
 
 export function ExportDialog({ title, sentence, text, preparing = "Preparing…", file, type, downloadLabel, copyLabel = "Copy", copiedText, copyText, lines, previewLimit, testIds, onClose }: ExportDialogProps) {
-  const toast = useToast()
+  const [answer, setAnswer] = useState<{ text: string; refused: boolean } | null>(null)
   const cut = text !== null && previewLimit !== undefined && text.length > previewLimit
   const copy = () => {
-    const done = () => toast(copiedText)
-    const refused = () => toast(cut ? COPY_REFUSED_CUT : COPY_REFUSED, "refusal")
+    const done = () => setAnswer({ text: copiedText, refused: false })
+    const refused = () => setAnswer({ text: cut ? COPY_REFUSED_CUT : COPY_REFUSED, refused: true })
     try {
       if (!navigator.clipboard) return refused()
       void navigator.clipboard.writeText(copyText ?? text ?? "").then(done, refused)
@@ -106,7 +108,12 @@ export function ExportDialog({ title, sentence, text, preparing = "Preparing…"
             </p>
           </>
         )}
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="mt-4 flex items-center justify-end gap-2">
+          {answer && (
+            <p role="status" data-testid={`${testIds.text}-copy-answer`} data-refused={answer.refused} className={cn("mr-auto text-[12px]", answer.refused ? "text-im-warn" : "text-im-ink-2")}>
+              {answer.text}
+            </p>
+          )}
           <button type="button" data-testid={testIds.copy} className={btnClass} disabled={text === null} onClick={copy}>
             {copyLabel}
           </button>

@@ -48,7 +48,8 @@ test("S41-04: the lineage table as CSV: the byte order mark, semicolons, CRLF, e
   expect(text).not.toMatch(/(^|;)–(;|\r)/m);
   expect(text).toContain(";'=LOWER(email_addr);");
   await page.getByTestId("button-export-copy").click();
-  await expect(page.getByTestId("toast").filter({ hasText: "CSV copied." })).toBeVisible();
+  // fix/dialog-answers-inside: the answer is inside the dialog
+  await expect(page.getByTestId("text-export-copy-answer")).toHaveText("CSV copied.");
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied.charCodeAt(0)).not.toBe(0xfeff);
   expect(copied.startsWith("Source table;")).toBe(true);
