@@ -31,7 +31,8 @@
     "pg:backup": "tsx scripts/pg-kb.ts --backup",
     "pg:restore": "tsx scripts/pg-kb.ts --restore",
     "pg:licence": "tsx scripts/pg-licence.ts",
-    "example:build": "tsx scripts/example-build.ts"
+    "example:build": "tsx scripts/example-build.ts",
+    "formats:build": "tsx scripts/formats-build.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -55,6 +56,7 @@
     "radix-ui": "^1.6.7",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -71,6 +73,7 @@
     "mermaid-v10": "npm:mermaid@10.9.5",
     "mermaid-v12": "npm:mermaid@12.3.0",
     "mermaid-v9": "npm:mermaid@9.4.3",
+    "micromark": "4.0.3",
     "shadcn": "^4.21.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
