@@ -139,6 +139,7 @@ export function CanvasProvider({ children, userId = "" }: { children: ReactNode;
       deleteFrame: (frameId) => handle.current?.deleteFrame(frameId),
       fitFrame: (frameId) => handle.current?.fitFrame(frameId),
       zoomToFrame: (frameId) => handle.current?.zoomToFrame(frameId),
+      showRect: (rect) => handle.current?.showRect(rect),
       selectFrameCards: (frameId) => handle.current?.selectFrameCards(frameId),
       setFrameCollapsed: (frameId, collapsed) => handle.current?.setFrameCollapsed(frameId, collapsed),
       setAllFramesCollapsed: (collapsed) => handle.current?.setAllFramesCollapsed(collapsed),

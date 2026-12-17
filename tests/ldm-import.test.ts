@@ -53,10 +53,16 @@ describe("a model/v1 export imports as ldm/v1 (AD-49)", () => {
       expect(planned).toEqual(expect.arrayContaining(copiesInFile));
       const standing = new Set(yaml.keyCopies.filter((k) => k.existing).map((k) => `${yaml.entities.find((e) => e.key === k.many)!.name}.${k.name}`));
       for (const path of planned.filter((x) => !copiesInFile.includes(x))) expect(standing).toContain(path);
-      // and its own names come back as they were (the workspace has none of them)
-      expect(yaml.renames).toEqual([]);
+      // and its concepts' and entities' names come back as they were (the workspace has none of them)
+      expect(yaml.renames.filter((r) => r.kind !== "attribute")).toEqual([]);
     });
   }
+
+  it("the demo's review names the key it makes a copy and the attribute it renames (Łukasz, step 2)", () => {
+    const p = planLdm(readLdm(modelExportText(modelExportFile(snapshotOf(demoDb(), DEMO_WS), LIVE), "yaml")), { concepts: [], entities: [], stereotypes: builtins });
+    expect(p.warnings.map((w) => w.message)).toContain("Customer Address.country_code stands for the copied key Country.country_code: it becomes its copy.");
+    expect(p.renames).toEqual([{ kind: "attribute", from: "Product.Product_Name", to: "Product.Product_Name_IMP" }]);
+  });
 
   it("the workspace's own names get _IMP when it is imported into itself", () => {
     const snapshot = snapshotOf(demoDb(), DEMO_WS);
@@ -64,8 +70,9 @@ describe("a model/v1 export imports as ldm/v1 (AD-49)", () => {
     const file = logicalOf(exported);
     const ws: LdmWorkspace = { concepts: (file.concepts ?? []).map((c) => c.name), entities: (file.entities ?? []).map((e) => e.name), stereotypes: builtins };
     const p = planLdm(readLdm(modelExportText(exported, "yaml")), ws);
-    expect(p.renames.length).toBe((file.concepts ?? []).length + (file.entities ?? []).length);
-    expect(p.renames.every((r) => r.to === `${r.from}_IMP`)).toBe(true);
+    const own = p.renames.filter((r) => r.kind !== "attribute");
+    expect(own.length).toBe((file.concepts ?? []).length + (file.entities ?? []).length);
+    expect(own.every((r) => r.to === `${r.from}_IMP`)).toBe(true);
   });
 });
 

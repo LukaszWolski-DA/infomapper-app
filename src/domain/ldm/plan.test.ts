@@ -145,7 +145,24 @@ describe("the plan's rules", () => {
     expect(p.counts.keyCopies).toBe(0);
     expect(entity(p, "B").attributes.map((a) => a.name)).toEqual(["b_id", "a_id"]);
     expect(entity(p, "B").attributes[1]).toMatchObject({ foreignKey: true, type: { data_type: "integer" }, copyOf: entity(p, "A").attributes[0]!.key });
-    expect(messages(p, "warnings")).toEqual(["B.a_id stands for the copied key A.a_id: it becomes its copy, with that one's type and personal data."]);
+    expect(messages(p, "warnings")).toEqual(["B.a_id stands for the copied key A.a_id: it becomes its copy, and takes that one's type and personal data."]);
+    expect(p.keyCopies[0]).toMatchObject({ existing: true, converted: true });
+  });
+
+  it("names every attribute it turns into a key copy, also when its type stays (Łukasz, step 2)", () => {
+    const p = plan(
+      file(
+        "  - { name: A, concept: C, attributes: [{ name: a_id, type: integer, primary_key: true }] }\n  - { name: B, concept: C, attributes: [{ name: a_id, type: integer, foreign_key: true }] }",
+        '  - { from: A, to: B, from_cardinality: "1", to_cardinality: 0..n }',
+      ),
+    );
+    expect(messages(p, "warnings")).toEqual(["B.a_id stands for the copied key A.a_id: it becomes its copy."]);
+  });
+
+  it("lists an attribute's _IMP inside its entity among the renames (D-S7)", () => {
+    const p = plan(file("  - { name: A, concept: C, attributes: [{ id: x1, name: code, type: string }, { id: x2, name: Code, type: string }] }"));
+    expect(p.renames).toEqual([{ kind: "attribute", from: "A.Code", to: "A.Code_IMP" }]);
+    expect(messages(p, "warnings")).toEqual(["A.Code is in the file twice, both with ids: the second is imported as Code_IMP."]);
   });
 
   it("names a second copy of the same key {entity}_{key}, after the entity's keys (D-T9)", () => {

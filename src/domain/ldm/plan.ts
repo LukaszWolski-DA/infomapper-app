@@ -84,6 +84,8 @@ export interface KeyCopy {
   attribute: string;
   name: string;
   existing: boolean;
+  /** An attribute of the file that was no copy and became this key's copy (D-S6): the review names it (Łukasz, step 2). */
+  converted: boolean;
 }
 
 export interface LdmPlan {
@@ -93,7 +95,8 @@ export interface LdmPlan {
   entities: PlannedEntity[];
   relationships: PlannedRelationship[];
   keyCopies: KeyCopy[];
-  renames: { kind: "concept" | "entity"; from: string; to: string }[];
+  /** Every name `_IMP` changed: a concept's or an entity's (L1, D-S7), an attribute's twice in its entity (D-S7), by path. */
+  renames: { kind: "concept" | "entity" | "attribute"; from: string; to: string }[];
   /** Concept keys in the canvas's order (L2). */
   order: string[];
   counts: { concepts: number; entities: number; attributes: number; relationships: number; keyCopies: number };
@@ -125,7 +128,8 @@ export const PLAN_TEXTS = {
   calcCycle: (path: string) => `The calculation of ${path} reads its own result through other attributes (a cycle).`,
   manyToMany: (rels: string[]) => `Many to many, so no key is copied (${namedList(rels)}): an associative entity between them would carry both keys.`,
   noPrimaryKey: (rels: string[]) => `The one side has no primary key, so nothing is copied onto the many side (${namedList(rels)}).`,
-  existingKey: (path: string, of: string) => `${path} stands for the copied key ${of}: it becomes its copy, with that one's type and personal data.`,
+  existingKey: (path: string, of: string, changes: boolean) =>
+    `${path} stands for the copied key ${of}: it becomes its copy${changes ? ", and takes that one's type and personal data" : ""}.`,
   lostText: (labels: string[]) => `Definitions with text Markdown does not keep, a tag or a heading level (${namedList(labels)}): check ${labels.length === 1 ? "it" : "them"} after the import.`,
 } as const;
 
@@ -295,7 +299,10 @@ export function planLdm(read: LdmRead, ws: LdmWorkspace): LdmPlan {
       if (before && (a.id === null || before.id === null)) return warn(PLAN_TEXTS.attributeTwice(`${e.name}.${a.name}`), a.at);
       seen.set(k, a);
       const aname = attributeRename(a.name);
-      if (aname !== a.name) warn(PLAN_TEXTS.attributeTwiceKept(`${e.name}.${a.name}`, aname), a.at);
+      if (aname !== a.name) {
+        warn(PLAN_TEXTS.attributeTwiceKept(`${e.name}.${a.name}`, aname), a.at);
+        renames.push({ kind: "attribute", from: `${name}.${a.name}`, to: `${name}.${aname}` });
+      }
       const akey = `${key}.a${j}`;
       const type: AttributeType = a.type
         ? { data_type: a.type.type, custom_type: a.type.customType, type_length: a.type.length, type_precision: a.type.precision, type_scale: a.type.scale }
@@ -496,14 +503,16 @@ export function planLdm(read: LdmRead, ws: LdmWorkspace): LdmPlan {
         );
       if (existing) {
         claimed.add(existing.key);
-        if (existing.copyOf === null) {
-          if (!sameType(existing.type, pk.type) || existing.personalData !== pk.personalData) warn(PLAN_TEXTS.existingKey(`${manyEntity.name}.${existing.name}`, `${oneEntity.name}.${pk.name}`), attributeOf.get(existing.key)?.read.at ?? null);
+        const converted = existing.copyOf === null;
+        if (converted) {
+          // always named in the review, also when nothing of its type changes (Łukasz, step 2)
+          warn(PLAN_TEXTS.existingKey(`${manyEntity.name}.${existing.name}`, `${oneEntity.name}.${pk.name}`, !sameType(existing.type, pk.type) || existing.personalData !== pk.personalData), attributeOf.get(existing.key)?.read.at ?? null);
           existing.copyOf = pk.key;
           existing.foreignKey = true;
           existing.type = { ...pk.type };
           existing.personalData = pk.personalData;
         }
-        keyCopies.push({ relationship: r.key, one, many, original: pk.key, attribute: existing.key, name: existing.name, existing: true });
+        keyCopies.push({ relationship: r.key, one, many, original: pk.key, attribute: existing.key, name: existing.name, existing: true, converted });
         continue;
       }
       // a new copy: the key's name, else {entity}_{key}, then _2, _3 (D-T9), after the entity's keys
@@ -529,7 +538,7 @@ export function planLdm(read: LdmRead, ws: LdmWorkspace): LdmPlan {
       const lastKey = manyEntity.attributes.reduce((last, a, i) => (a.primaryKey || a.foreignKey ? i : last), -1);
       manyEntity.attributes.splice(lastKey + 1, 0, copy);
       claimed.add(copy.key);
-      keyCopies.push({ relationship: r.key, one, many, original: pk.key, attribute: copy.key, name, existing: false });
+      keyCopies.push({ relationship: r.key, one, many, original: pk.key, attribute: copy.key, name, existing: false, converted: false });
     }
   }
   if (manyToMany.length) warn(PLAN_TEXTS.manyToMany(manyToMany.map((m) => m.label)), manyToMany[0]!.at);

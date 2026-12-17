@@ -44,6 +44,7 @@ import { useToast } from "@/ui/components/toast";
 import { cn } from "@/ui/lib/utils";
 import { DeleteConceptDialog } from "./delete-concept-dialog";
 import { ImportWizard } from "./import/import-wizard";
+import { ModelImportDialog } from "./model-import/model-import-dialog";
 import type { ImportData } from "./import/wizard-model";
 import { NewSourceTableDialog } from "./new-source-table-dialog";
 import { useImported } from "./import/use-imported";
@@ -118,6 +119,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
   const definingConcept = defining ? (tree.concepts.find((c) => c.id === defining) ?? null) : null;
   const [addingTable, setAddingTable] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [importingModel, setImportingModel] = useState(false);
 
   useEffect(() => {
     // Read once after mount: localStorage is not available on the server.
@@ -249,6 +251,14 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
     if (!groups.length && !(editable && !searching)) return null;
     return (
       <>
+        {/* «Import model…» at the top of the Model tab, as «Import sources…» on the Sources tab (slice 62, L6, AC-1) */}
+        {editable && !searching && importData && (
+          <div className="px-2 pt-2.5">
+            <button type="button" className={smallButton} data-testid="button-import-model" onClick={() => setImportingModel(true)}>
+              Import model…
+            </button>
+          </div>
+        )}
         {groups.map(({ concept: c, items }) => {
           const key = conceptGroup(c.id);
           const opened = isOpen(shut, key, q);
@@ -772,6 +782,9 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
       )}
       {addingTable && <NewSourceTableDialog workspaceId={workspaceId} systems={tree.systems.map((s) => s.name)} onClose={() => setAddingTable(false)} />}
       {TabDialog && <TabDialog workspaceId={workspaceId} openEntity={openEntity} openRelationship={openRelationship} onClose={closeTabDialog} />}
+      {importingModel && importData && (
+        <ModelImportDialog workspaceId={workspaceId} canvasId={canvasId} canvasName={importData.canvasNames[canvasId] ?? ""} model={importData.model} onClose={() => setImportingModel(false)} />
+      )}
       {importing && importData && <ImportWizard workspaceId={workspaceId} data={importData} onClose={() => setImporting(false)} onImported={imported} />}
       {definingConcept && (
         <RichTextEditDialog
