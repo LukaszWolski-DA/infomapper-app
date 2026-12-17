@@ -662,3 +662,14 @@ chooses, not KB unless he decides so):
 9. `/infolabs`: InfoMapper's Today has the import; "What comes next" starts with «Re-import a changed file».
 10. D-S13 (b), measured on `dev`'s preview after the merge (the demo account, a canvas of its own, deleted afterwards):
     Performance test's export imported from the click to the toast under 5 s.
+
+## 24. Łukasz's approval, the merge and the tag (17 December 2026)
+
+- **Approved** by Łukasz on 17 December 2026 at 14:38: **D-107**, **AD-50**, **D-T1 to D-T18** (D-T5 replacing slice 61's
+  D-T15) and the notes of slice 62 under **D-55**, **D-63** and **D-79**, as written in `docs/decisions.md`.
+- **The merge:** PR [#182](https://github.com/LukaszWolski-DA/infomapper-app/pull/182) merged into `dev` as
+  `09618bfef472af181ab426acac65df027ff7afbd` (a merge commit), on CI and Schema green on its last commit `edd3d434` and
+  the closing full run 50063007624 on `8316f075` (`git diff --stat 8316f075..edd3d434`: this document only).
+- **Łukasz's check on `dev`** (17 December 2026): fine. **D-S13 (b)**, Performance test's export imported from the
+  click to the toast on `dev`'s preview, checked by hand: **under 5 s**.
+- **The tag:** annotated `slice-62` on `09618bfef472af181ab426acac65df027ff7afbd`.
