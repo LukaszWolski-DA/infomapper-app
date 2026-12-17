@@ -49,8 +49,8 @@ const noOtherModuleParts = {
   regex: "^(@/(data|app|ui|canvas|compose)|@/modules/[^/]+/(data|app|ui|canvas)|(\\.\\./)+(data|app|ui|canvas))(/|$)",
   message: "A module's domain part imports nothing from the other layers or parts (AD-19, AD-33).",
 };
-const SAMPLES = "Import samples are for tests only (slice 7a, P10: no samples in the app).";
-const noSamples = { group: ["**/import/samples", "**/import/samples/**"], message: SAMPLES };
+const SAMPLES = "Import samples are for tests only (slice 7a, P10: no samples in the app; slice 62, D-S9: the model import's too).";
+const noSamples = { group: ["**/import/samples", "**/import/samples/**", "**/ldm/samples", "**/ldm/samples/**"], message: SAMPLES };
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -97,8 +97,8 @@ const eslintConfig = defineConfig([
       "no-restricted-imports": ["error", { patterns: [noSamples] }],
       "no-restricted-syntax": [
         "error",
-        { selector: "Literal[value=/import[\\\\/]samples/]", message: SAMPLES },
-        { selector: "TemplateElement[value.raw=/import[\\\\/]samples/]", message: SAMPLES },
+        { selector: "Literal[value=/(import|ldm)[\\\\/]samples/]", message: SAMPLES },
+        { selector: "TemplateElement[value.raw=/(import|ldm)[\\\\/]samples/]", message: SAMPLES },
       ],
     },
   },

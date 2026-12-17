@@ -67,8 +67,9 @@ test("S54-01: with the licence the start page shows the flow, the platform band 
     await expect(card.locator("b")).toHaveText(n.title);
     await expect(card).toContainText(n.text);
   }
-  await expect(nextCards(page).nth(0)).toContainText("Designed");
-  await expect(nextCards(page).nth(0).locator("b")).toHaveText("Import a model from a file");
+  // slice 62: the import is live; its card gave way to «Re-import a changed file» (Łukasz, D-S15)
+  await expect(nextCards(page).nth(0)).toContainText("Idea");
+  await expect(nextCards(page).nth(0).locator("b")).toHaveText("Re-import a changed file");
 });
 
 test("S54-01: the InfoMapper card in the accent with the accent's own text colour, in light and in dark", async ({ page }) => {

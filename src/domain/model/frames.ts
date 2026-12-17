@@ -242,7 +242,7 @@ export function conceptQuestions(
 
 // ---- Arrange into frames (prototype arrangeLayout) ----
 
-const ARRANGE = { gap: 32, frameGap: 96, conceptsLeft: 240 } as const;
+export const ARRANGE = { gap: 32, frameGap: 96, conceptsLeft: 240 } as const;
 const GRID = 8;
 const up = (v: number) => Math.ceil(v / GRID) * GRID;
 

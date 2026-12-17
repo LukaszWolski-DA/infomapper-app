@@ -247,6 +247,14 @@ every member (an archived workspace and the example too), a dialog with `Model s
 (every object with its id, references by name and id, statuses kept; no computed value, no person, no time but the head's
 `changed_at`), rich text as CommonMark, the same bytes for the same state; its rules and changelog are
 `docs/formats/model-v1.md`. Chapter A's guide «Export the model». No migration.
+Slice 62 (D-107, AD-50) is the logical model's import: «Import model…» at the top of the Model tab (Owners, Admins,
+Modelers), a dialog «Import a model onto {canvas}» with File (the template, the instructions for an AI agent with Copy,
+the JSON Schema, all made for the workspace; a file dropped or pasted, every error with its line) and Review (counts,
+`_IMP` renames, key copies, keys that become copies, warnings, a fold per concept); the file `ldm/v1` is model/v1's
+logical part with ids optional (a model/v1 export imports too; older draft names read with a warning,
+`docs/formats/ldm-v1.md`); everything new in one undo step, the one side's key copied onto the many side as paste copies
+(D-63), one concept frame per concept in a row right of the canvas's content; every answer inside the dialog. Chapter
+C's guide «Import a model from a file». No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -877,6 +885,17 @@ list up to date in each sub-slice):
   `docs/formats/model-v1.schema.json` or `model-v1.example.yaml` differs); **a later module's section** is a contribution
   under its own key; **a later table the file holds** joins `changedAtTables` and, if it is canvas-like, `changedAtCounts`'
   membership rule (and its SQL twin in `src/data/postgres/store.ts`).
+- **The model import** (slice 62, D-107, AD-50): the format, reader, plan, layout and files are InfoMapper's domain,
+  `src/domain/ldm/` (`format.ts` the shapes derived from model/v1's, `tolerated.ts` the draft forms (`TOLERATED_FORMS`,
+  listed in `docs/formats/model-v1.md`), `read.ts` (`readLdm`: `yaml`'s `parseDocument` for YAML and JSON, problems with
+  line and column), `plan.ts` (`planLdm`, `conceptOrder`), `layout.ts` (`ldmLayout`), `files.ts` (`ldmTemplate`,
+  `ldmInstructions`, `ldmSchema`), `rich.ts` (`ldmRich`: micromark, then `sanitizeRich`), `words.ts` (what the dialog
+  loads at once)); the command `importModel` (`src/domain/commands/model-import.ts`, one undo step, `labelNothing`); the
+  route `src/app/w/[workspaceId]/model-import/route.ts` (GET the files, a fetched resource `MODEL_IMPORT_PATH`; POST the
+  gzipped upload, `runModelImport` in `src/app/_lib/model-import.ts`); the dialog `src/app/_panels/model-import/` (the
+  reader through `import("./plan-file")`); the canvas handle's `showRect`. Samples in `src/domain/ldm/samples/`, tests
+  only. **A later field of model/v1's logical part** is read by the import once the shapes have it; decide in the plan
+  whether it is imported. **A later dialog** draws its answers inside itself while it is open (D-107).
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).
@@ -1268,6 +1287,7 @@ npm run demo             # the demo data with the Sales star in .data/demo-db.js
 npx tsx scripts/licence.ts grant "<organization name>" infocube|infodoc [--file <db>]   # slice 15a (infodoc: slice 25): a module's licence in a local file (development only)
 npm run seed:large       # add the workspace "Performance test" (the spike's 100 cards, labels and notes; slice 4b-2: a second canvas with 12 requirement cards) to .data/dev-db.json; works on a file with module rows (the seed's star); on Łukasz's test model only on his command, after a backup (INFOMAPPER_DEV_DB points it elsewhere)
 npm run formats:build    # slice 61: rewrite docs/formats/model-v1.schema.json and model-v1.example.yaml from the code (commit them with the format's change)
+npx tsx scripts/bench-model-import.ts   # slice 62: the logical model's import (read, plan, write set) on the demo's and Performance test's exports and a file of 500 entities and 10,000 attributes (bars 300 ms and 1.5 s)
 npx tsx scripts/bench-model-export.ts   # slice 61: the model export from a snapshot to its text on the demo, the example and Performance test (bar 500 ms on Performance test)
 MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S61-measure.spec.ts   # slice 61: the demo's export on Postgres, live and its baseline, YAML and JSON (bar 2 s), the demo account only
 npm run example:build    # slice 48: rebuild the help's example seed src/data/example/example-db.json (commit it with the seed's change; npx tsx scripts/example-gaps.ts prints its gaps)

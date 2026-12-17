@@ -19,7 +19,7 @@ describe("the portfolio (slice 54)", () => {
     expect(PORTFOLIO.outputs.map((c) => c.label)).toEqual(["InfoDocumenter", "InfoCatalog"]);
     expect(PORTFOLIO.platform.chips).toHaveLength(8);
     expect(PORTFOLIO.next.map((n) => [n.status, n.title])).toEqual([
-      ["designed", "Import a model from a file"],
+      ["idea", "Re-import a changed file"],
       ["idea", "Your own AI agent"],
       ["idea", "Working together, live"],
       ["idea", "Installed at the client"],

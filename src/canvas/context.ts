@@ -201,6 +201,8 @@ export interface CanvasHandle {
   deleteFrame: (frameId: Uuid) => void;
   fitFrame: (frameId: Uuid) => void;
   zoomToFrame: (frameId: Uuid) => void;
+  /** Brings a rectangle of the canvas into view (slice 62: what an import placed, AC-6), through `showBounds`. */
+  showRect: (rect: { x: number; y: number; width: number; height: number }) => void;
   /** Selects the frame's cards (toolbox “Select its cards”). */
   selectFrameCards: (frameId: Uuid) => void;
   /**
@@ -547,6 +549,7 @@ export const CanvasUiCtx = createContext<CanvasUiApi>({
   deleteFrame: noop,
   fitFrame: noop,
   zoomToFrame: noop,
+  showRect: noop,
   selectFrameCards: noop,
   setFrameCollapsed: noop,
   setAllFramesCollapsed: noop,

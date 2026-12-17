@@ -187,7 +187,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (94: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4, slice 60's 1, slice 61's 1)
+## The active topics (95: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4, slice 60's 1, slice 61's 1, slice 62's 1)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -249,6 +249,7 @@ and its topics too, or put the label back.
 | C. The logical model | A Context entity | term | `c_context` |
 | C. The logical model | An Informative entity (a report) | term | `c_informative` |
 | C. The logical model | Metadata conventions | guide | `c_conventions` |
+| C. The logical model | Import a model from a file | guide | `c_import_model` |
 | G. InfoCube | Create a dimension from an entity | term | `g_createdim` |
 | G. InfoCube | Dimensional mappings and "fed" | term | `g_feeds` |
 | G. InfoCube | Lookups | term | `g_lookups` |
@@ -298,6 +299,11 @@ Data Vault reading of a table», D-K2).
 
 ### Notes for later help slices
 
+- **Done in slice 62 (Import a model from a file, AC-7):** chapter C's guide «Import a model from a file»
+  (`c_import_model`), last in the chapter, on the example's canvas Topic: Concepts without a selection: the example is
+  read-only, so the walk shows the Model tab without the button and sends the reader to their own workspace (and to the
+  example's own model/v1 export, which imports too). The "?" by the dialog's title (`modelImport`, a prefix label «Import
+  a model onto » with the canvas's name); the dialog closes when the help page opens. No seed change.
 - **Done in slice 61 (Export the model, D-S9):** chapter A's guide «Export the model» (`a_export`), after «Show on canvas
   and model checks», on the example's workspace home (shared with Organizations and workspaces: the button is on its
   Overview), its walk-through exporting the live model and the baseline Stage 1 sign-off; the "?" by the dialog's title

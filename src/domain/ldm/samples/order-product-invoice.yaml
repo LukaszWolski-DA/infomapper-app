@@ -1,0 +1,112 @@
+# InfoMapper logical model, format ldm/v1
+# A small example: orders, products and invoices.
+# No foreign key attributes: the import adds them as copies from the relationships (decision b).
+
+infomapper: ldm/v1
+model: Order, Product, Invoice
+
+concepts:
+  - name: Sales
+    definition: What customers order from us.
+  - name: Product
+    definition: What we sell.
+  - name: Billing
+    definition: What we charge customers for their orders.
+
+entities:
+  - name: Order
+    concept: Sales
+    stereotype: Object
+    definition: A customer's request to buy one or more products, placed at one moment.
+    attributes:
+      - name: order_id
+        type: Integer
+        pk: true
+      - name: order_number
+        type: String(20)
+        business_key: true
+        nullable: false
+        definition: The number printed on the order confirmation.
+      - name: order_date
+        type: Date
+        nullable: false
+      - name: status_code
+        type: String(10)
+        definition: Placed, shipped, delivered or cancelled.
+      - name: currency_code
+        type: String(3)
+        definition: ISO 4217 code, e.g. EUR.
+
+  - name: Order Line
+    concept: Sales
+    stereotype: Link
+    definition: One product on one order, with its quantity and price.
+    attributes:
+      - name: order_line_id
+        type: Integer
+        pk: true
+      - name: line_number
+        type: Integer
+        nullable: false
+      - name: quantity
+        type: Integer
+        nullable: false
+      - name: unit_price
+        type: Decimal(12,2)
+        definition: The price per unit at the time of the order.
+
+  - name: Product
+    concept: Product
+    stereotype: Object
+    definition: An item in our catalogue that customers can order.
+    attributes:
+      - name: product_id
+        type: Integer
+        pk: true
+      - name: sku
+        type: String(30)
+        business_key: true
+        nullable: false
+        definition: Stock keeping unit, unique per product.
+      - name: product_name
+        type: String(120)
+      - name: list_price
+        type: Decimal(12,2)
+
+  - name: Invoice
+    concept: Billing
+    stereotype: Object
+    definition: A request for payment for one order.
+    attributes:
+      - name: invoice_id
+        type: Integer
+        pk: true
+      - name: invoice_number
+        type: String(20)
+        business_key: true
+        nullable: false
+      - name: invoice_date
+        type: Date
+        nullable: false
+      - name: due_date
+        type: Date
+      - name: total_amount
+        type: Decimal(12,2)
+        definition: The amount to pay, taxes included.
+
+relationships:
+  - from: Order
+    to: Order Line
+    label: contains
+    from_card: "1"
+    to_card: "1..*"
+  - from: Product
+    to: Order Line
+    label: is ordered in
+    from_card: "1"
+    to_card: "0..*"
+  - from: Order
+    to: Invoice
+    label: is billed by
+    from_card: "1"
+    to_card: "0..*"

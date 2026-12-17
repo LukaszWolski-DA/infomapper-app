@@ -50,12 +50,18 @@ const HELP_FIGURE_PATH = /^\/help\/figure\/[^/]+$/;
 /** Slice 61: the model export (`/w/{workspaceId}/model-export`), a file the dialog fetches (the same rule). */
 const MODEL_EXPORT_PATH = /^\/w\/[^/]+\/model-export$/;
 
+/**
+ * Slice 62: the model import's files (`GET /w/{workspaceId}/model-import`), fetched by its dialog (the same rule); its
+ * upload (POST, the same path) goes through as the source import's does.
+ */
+const MODEL_IMPORT_PATH = /^\/w\/[^/]+\/model-import$/;
+
 export async function proxy(request: NextRequest) {
   if (isMeasurementBuild() && !isLocalHost(request.headers.get("host"))) return new NextResponse("Not found", { status: 404 });
   const { pathname } = request.nextUrl;
   if (pathname === "/sign-in" || LINK_PATH.test(pathname)) return NextResponse.next();
   // a resource the page fetches: 401 without a session, never the sign-in page; no preference cookies
-  const thumbnail = THUMBNAIL_PATH.test(pathname) || EXPORT_PATH.test(pathname) || HELP_FIGURE_PATH.test(pathname) || MODEL_EXPORT_PATH.test(pathname);
+  const thumbnail = THUMBNAIL_PATH.test(pathname) || EXPORT_PATH.test(pathname) || HELP_FIGURE_PATH.test(pathname) || MODEL_EXPORT_PATH.test(pathname) || (MODEL_IMPORT_PATH.test(pathname) && request.method === "GET");
   if (isPostgresMode()) return postgresProxy(request, thumbnail);
   if (!request.cookies.has(DEV_SESSION_COOKIE)) return thumbnail ? new NextResponse(null, { status: 401 }) : NextResponse.redirect(new URL("/sign-in", request.url));
   return withPreferences(request, NextResponse.next(), thumbnail);

@@ -48,8 +48,9 @@ test("S48-03: Help in the top bar: the chapters, the active and greyed topics, e
   // from a baseline and changes since it in chapters H and I), and the first greyed is chapter J's, "Help 5"; slice 58:
   // chapter J (88 topics, 89 buttons), the first greyed chapter K's «Roles», "Help 5b"; «Proposals» is no longer promised;
   // slice 59: chapter K (92 topics, 93 buttons), nothing greyed: nothing is still to come; slice 60: 93 topics; slice 61:
-  // chapter A's «Export the model» (94 topics, 95 buttons)
-  await expect(page.getByTestId("help-topic")).toHaveCount(95);
+  // chapter A's «Export the model» (94 topics, 95 buttons); slice 62: chapter C's «Import a model from a file» (95 topics, 96
+  // buttons)
+  await expect(page.getByTestId("help-topic")).toHaveCount(96);
   await expect(page.getByTestId("help-soon")).toHaveCount(0);
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();
   // fix/help-1-content: a guide's sections in the richer form (no rules)

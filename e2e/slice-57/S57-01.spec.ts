@@ -14,7 +14,7 @@ test("S57-01: chapter H in its order, each a guide's sections, the seventh in ch
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(95); // slice 61: + chapter A's «Export the model»
+  await expect(page.getByTestId("help-topic")).toHaveCount(96); // slice 62: + chapter C's «Import a model from a file»; slice 61: + chapter A's «Export the model»
   await expect(page.getByTestId("help-soon")).toHaveCount(0); // slice 59: nothing is still to come
   await expect(page.locator("[data-testid=help-chapter][data-chapter=H] [data-testid=help-soon]")).toHaveCount(0);
 

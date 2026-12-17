@@ -14243,7 +14243,29 @@ function parse(text, fileName) {
     if (!f || !t) { out.errors.push(`The relationship ${lbl} names ${!f ? `“${r.from ?? ""}”` : `“${r.to ?? ""}”`}, which is not an entity in the file.`); return; }
     const fc = readCard(r.from_card ?? "1"), tc = readCard(r.to_card ?? "0..*");
     if (!fc || !tc) { out.errors.push(`The relationship ${lbl}: cardinality “${!fc ? r.from_card : r.to_card}” is not one of ${CARDS.join(", ")}.`); return; }
-    out.relationships.push({from:f, to:t, label:String(r.label ?? "").trim(), fc, tc, fromCard:String(r.from_card ?? "1"), toCard:String(r.to_card ?? "0..*")});
+    const role = String(r.role ?? "").trim();
+    if (f === t && !role) { out.errors.push(`The relationship ${lbl} relates ${f.name} to itself: give it a role (for example role: referred_by), the name of the copied key.`); return; }
+    out.relationships.push({from:f, to:t, label:String(r.label ?? "").trim(), role, fc, tc, fromCard:String(r.from_card ?? "1"), toCard:String(r.to_card ?? "0..*")});
+  });
+  // round L, L4 (16 December 2026): the import copies the one side's primary key onto the many side, as copy-and-paste
+  // does (D-63): the PK's name, or {entity}_{pk} when that name is taken; a relationship to itself takes its role's name.
+  out.fks = [];
+  const snakeName = v => String(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const used = new Map(out.entities.map(e => [e, new Set(e.attributes.map(a => nk(a.name)))]));
+  out.relationships.forEach(r => {
+    const f1 = r.fc[1] === 1, t1 = r.tc[1] === 1, lbl = `${r.from.name} ${r.label || "–"} ${r.to.name}`;
+    if (!f1 && !t1) { out.warnings.push(`${lbl}: many to many, so no key is copied; an associative entity between them would carry both keys.`); return; }
+    const one = f1 ? r.from : r.to, many = f1 ? r.to : r.from, pks = one.attributes.filter(a => a.pk);
+    if (!pks.length) { out.warnings.push(`${lbl}: ${one.name} has no primary key, so nothing is copied onto ${many.name}.`); return; }
+    const set = used.get(many), oneMin = f1 ? r.fc[0] : r.tc[0];
+    pks.forEach(pk => {
+      let name;
+      if (one === many) name = pks.length === 1 ? snakeName(r.role) : `${snakeName(r.role)}_${pk.name}`;
+      else name = set.has(nk(pk.name)) ? `${snakeName(one.name)}_${pk.name}` : pk.name;
+      let n = 2; const base = name; while (set.has(nk(name))) name = `${base}_${n++}`;
+      set.add(nk(name));
+      out.fks.push({rel:r, one, many, pk, name, nullable:oneMin === 0});
+    });
   });
   // names already in the workspace: "_IMP", then "_IMP2", "_IMP3", …
   const taken = (list, getName) => new Set(list.map(x => nk(getName(x))));
@@ -14253,6 +14275,34 @@ function parse(text, fileName) {
     x.finalName = nm; set.add(nk(nm)); out.renamed.push({kind, from:x.name, to:nm}); };
   out.concepts.forEach(c => rename(c, cTaken, "Concept")); out.entities.forEach(e => rename(e, eTaken, "Entity"));
   return out;
+}
+
+/* ---------- L2 (16 December 2026): the concepts' order by their relationships ----------
+   Related frames side by side: the order with the fewest frames between related concepts (each relationship counts the
+   frames its line passes), tried in full up to 7 concepts; beyond that, the most related concept first and then always
+   the concept most related to those already placed. Ties keep the file's order. */
+function conceptOrder(P) {
+  const n = P.concepts.length, ix = new Map(P.concepts.map((c, i) => [c, i]));
+  const w = Array.from({length:n}, () => new Array(n).fill(0));
+  P.relationships.forEach(r => { const a = ix.get(r.from.concept), b = ix.get(r.to.concept); if (a !== b) { w[a][b]++; w[b][a]++; } });
+  const cost = perm => { let s = 0; for (let i = 0; i < perm.length; i++) for (let j = i + 2; j < perm.length; j++) s += w[perm[i]][perm[j]] * (j - i - 1); return s; };
+  if (n <= 7) {
+    let best = null, bestCost = Infinity;
+    const used = new Array(n).fill(false), cur = [];
+    const go = () => {
+      if (cur.length === n) { const c = cost(cur); if (c < bestCost) { bestCost = c; best = cur.slice(); } return; }
+      for (let i = 0; i < n; i++) if (!used[i]) { used[i] = true; cur.push(i); go(); cur.pop(); used[i] = false; }
+    };
+    go();
+    return best.map(i => P.concepts[i]);
+  }
+  const deg = i => w[i].reduce((a, b) => a + b, 0), left = P.concepts.map((_, i) => i), out = [];
+  while (left.length) {
+    const score = i => out.reduce((s, o) => s + w[o][i], 0);
+    const next = left.reduce((b, i) => (out.length ? score(i) > score(b) : deg(i) > deg(b)) ? i : b, left[0]);
+    out.push(next); left.splice(left.indexOf(next), 1);
+  }
+  return out.map(i => P.concepts[i]);
 }
 
 /* ---------- applying: one undo step, cards on the active canvas ---------- */
@@ -14269,11 +14319,20 @@ function apply() {
       S.entities.push({id, conceptId:cIds.get(e.concept), name:e.finalName, stereotype:e.stereotype, description:e.definition, ...(e.alias ? {alias:e.alias} : {})});
       e.attributes.forEach((a, i) => S.attributes.push({id:uid("latr"), entityId:id, name:a.name, dataType:a.type, ...(a.length ? {length:a.length} : {}),
         isPrimaryKey:a.pk, isForeignKey:false, isPII:a.pii, isNullable:a.nullable, description:a.definition, order:i, ...(a.bk ? {bk:true} : {}), ...(a.alias ? {alias:a.alias} : {})})); });
+    const aIds = new Map();
+    P.entities.forEach(e => e.attributes.forEach(a => aIds.set(a, S.attributes.find(x => x.entityId === eIds.get(e) && x.name === a.name)?.id)));
     P.relationships.forEach(r => S.relationships.push({id:uid("rel"), from:eIds.get(r.from), to:eIds.get(r.to), label:r.label, fromMin:r.fc[0], fromMax:r.fc[1], toMin:r.tc[0], toMax:r.tc[1]}));
+    // the foreign key copies (L4): after the many side's keys, as copies of the one side's primary key
+    P.fks.forEach(k => { const eid = eIds.get(k.many), at = S.attributes.filter(a => a.entityId === eid).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      const keys = at.filter(a => a.isPrimaryKey || a.isForeignKey), after = keys.length ? keys[keys.length - 1].order ?? 0 : -1;
+      S.attributes.push({id:uid("latr"), entityId:eid, name:k.name, dataType:k.pk.type, ...(k.pk.length ? {length:k.pk.length} : {}), isPrimaryKey:false, isForeignKey:true,
+        isPII:k.pk.pii, isNullable:k.nullable, description:"", order:after + 0.5, copyOf:aIds.get(k.pk), copyLabel:`${k.one.finalName}.${k.pk.name}`});
+      S.attributes.filter(a => a.entityId === eid).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).forEach((a, j) => a.order = j); });
     idx();
-    // one column per concept, in the file's order, each in a concept frame; entities stacked in it
+    // L2: one concept frame per concept, in one row to the right, ordered by their relationships (related frames side by side)
+    const order = conceptOrder(P);
     let x = x0; const frames = cv.frames ||= [];
-    P.concepts.forEach(c => { const ents = P.entities.filter(e => e.concept === c); if (!ents.length) return;
+    order.forEach(c => { const ents = P.entities.filter(e => e.concept === c); if (!ents.length) return;
       const f = {id:uid("frm"), name:c.finalName, kind:"concept", ref:cIds.get(c), x:0, y:0, w:0, h:0}; frames.push(f);
       let y = y0;
       ents.forEach(e => { const id = eIds.get(e); cv.ent[id] = {x, y, f:"all", c:false, fr:f.id}; y += cardH("ent", id) + 48; });
@@ -14283,7 +14342,7 @@ function apply() {
     V.sel = null;
   });
   const n = P.renamed.length;
-  toast(`Imported ${plural(P.concepts.length, "concept")}, ${plural(P.entities.length, "entity", "entities")}, ${plural(P.attrs, "attribute")} and ${plural(P.relationships.length, "relationship")} onto ${CV().name}.${n ? ` ${plural(n, "name")} got _IMP.` : ""}`, true);
+  toast(`Imported ${plural(P.concepts.length, "concept")}, ${plural(P.entities.length, "entity", "entities")}, ${plural(P.attrs, "attribute")} and ${plural(P.relationships.length, "relationship")} onto ${CV().name}${P.fks.length ? `, with ${plural(P.fks.length, "foreign key copy", "foreign key copies")}` : ""}.${n ? ` ${plural(n, "name")} got _IMP.` : ""}`, true);
   dlgL.close();
   if (box) requestAnimationFrame(() => fitRect({x:box.x0, y:box.y0, w:box.x1 - box.x0, h:box.y1 - box.y0}, true));
 }
@@ -14302,6 +14361,7 @@ function template() {
 #   Model tab → Import model…  Everything in the file is created new on the active canvas.
 # A name that already exists in the workspace gets the suffix _IMP (then _IMP2, _IMP3).
 # References (an entity's concept, a relationship's ends) use names from this file.
+# Do not write foreign keys: the import copies the one side's primary key onto the many side of every relationship.
 ${f.naming ? `#\n# This workspace's naming conventions:\n${f.naming.split(/\r?\n/).map(l => "#   " + l).join("\n")}\n` : ""}
 infomapper: ${FORMAT}            # required, keep as it is
 
@@ -14331,6 +14391,7 @@ relationships:
   - from: Customer               # an entity above
     to: Customer                 # an entity above (the same entity: a relationship to itself)
     label: refers                # optional: a verb, read "from label to"
+    role: referred_by            # required for a relationship to itself: the name of the copied key
     from_card: "0..1"            # how many "from" one "to" has: ${CARDS.join(", ")} (default 1)
     to_card: "0..*"              # how many "to" one "from" has: ${CARDS.join(", ")} (default 0..*)
 `;
@@ -14357,7 +14418,7 @@ ${f.naming ? `- Naming conventions of this workspace (follow them):\n${f.naming.
 infomapper: ${FORMAT}
 concepts:      [ {name, definition} ]
 entities:      [ {name, concept, stereotype, definition, alias, attributes: [ {name, type, pk, business_key, personal_data, nullable, definition, alias} ]} ]
-relationships: [ {from, to, label, from_card, to_card} ]
+relationships: [ {from, to, label, role, from_card, to_card} ]
 \`\`\`
 
 ## Rules
@@ -14371,7 +14432,8 @@ ${f.st.map(s => `   - ${s.name}${s.def ? `: ${s.def}` : ""}`).join("\n")}
 7. Every entity has a primary key (pk: true). Mark personal data (personal_data: true) on anything that identifies a person.
 8. A relationship reads "from label to"; from_card is how many "from" one "to" has, to_card how many "to" one "from" has.
    Allowed: ${CARDS.join(", ")}. Example: Customer places Order → from: Customer, to: Order, label: places, from_card: "1", to_card: "0..*".
-9. Do not add foreign key attributes for relationships: InfoMapper adds them as copies later.
+9. Do not add foreign key attributes for relationships: the import copies the one side's primary key onto the many side.
+   A relationship from an entity to itself needs \`role:\` (for example referred_by): it becomes the copied key's name.
 10. Write a definition for every concept and entity, and for attributes whose meaning is not obvious.
 11. Quote values with ":", "#" or "," in them (a type with a scale inside { }: type: "Decimal(12,2)"), and every cardinality ("0..1").
 
@@ -14398,7 +14460,7 @@ function schema() {
         attributes:{type:"array", items:{type:"object", required:["name", "type"], additionalProperties:false, properties:{name:str,
           type:{type:"string", pattern:`^(${f.types.join("|")})(\\(\\d+(,\\d+)?\\))?$`}, pk:{type:"boolean"}, business_key:{type:"boolean"}, personal_data:{type:"boolean"},
           nullable:{type:"boolean"}, definition:str, alias:str}}}}}},
-      relationships:{type:"array", items:{type:"object", required:["from", "to"], additionalProperties:false, properties:{from:str, to:str, label:str, from_card:card, to_card:card}}}}}, null, 2);
+      relationships:{type:"array", items:{type:"object", required:["from", "to"], additionalProperties:false, properties:{from:str, to:str, label:str, role:str, from_card:card, to_card:card}}}}}, null, 2);
 }
 const fileBase = () => "ldm-" + curWs().name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 function download(name, text, type) {
@@ -14472,7 +14534,7 @@ relationships:
   - { from: Bike, to: Rental, label: is used in, from_card: "1", to_card: "0..*" }
   - { from: Bike Model, to: Bike, label: describes, from_card: "1", to_card: "0..*" }
   - { from: Station, to: Rental, label: starts, from_card: "1", to_card: "0..*" }
-  - { from: Customer, to: Customer, label: refers, from_card: "0..1", to_card: "0..*" }
+  - { from: Customer, to: Customer, label: refers, role: referred_by, from_card: "0..1", to_card: "0..*" }
 `;
 const SAMPLE_BAD = `infomapper: ldm/v1
 concepts:
@@ -14490,6 +14552,7 @@ entities:
       - { name: amount, type: Money }   # not a type: a warning
 relationships:
   - { from: Order, to: Customer, from_card: "many" }
+  - { from: Order, to: Order, label: replaces }   # to itself without a role: an error
 `;
 
 /* ---------- the dialog ---------- */
@@ -14521,7 +14584,7 @@ function stepFile() {
   const ic = d => `<svg class="i" viewBox="0 0 16 16">${d}</svg>`;
   const state = p ? (p.errors.length
       ? `<div class="err"><b>The file can’t be imported.</b><ul class="ldm-ul">${p.errors.map(e => `<li>${esc(e)}</li>`).join("")}</ul>${p.warnings.length ? `<p class="hint" style="margin-top:8px">And ${plural(p.warnings.length, "warning")}, which do not stop the import:</p><ul class="ldm-ul ldm-w">${p.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}<p><button class="btn small" data-lclear>Choose another</button></p></div>`
-      : `<div class="loaded">${ic('<path d="M3 8.5l3 3 7-7"/>')}<span class="lname"><b>${esc(p.fileName)}</b><span>${plural(p.concepts.length, "concept")}, ${plural(p.entities.length, "entity", "entities")}, ${plural(p.attrs, "attribute")}, ${plural(p.relationships.length, "relationship")}${p.warnings.length ? `, ${plural(p.warnings.length, "warning")}` : ""}${p.renamed.length ? `, ${plural(p.renamed.length, "name")} to get _IMP` : ""}</span></span><button class="btn small" data-lclear>Choose another</button></div>`)
+      : `<div class="loaded">${ic('<path d="M3 8.5l3 3 7-7"/>')}<span class="lname"><b>${esc(p.fileName)}</b><span>${plural(p.concepts.length, "concept")}, ${plural(p.entities.length, "entity", "entities")}, ${plural(p.attrs, "attribute")}, ${plural(p.relationships.length, "relationship")}${p.warnings.length ? `, ${plural(p.warnings.length, "warning")}` : ""}${p.fks.length ? `, ${plural(p.fks.length, "key copy", "key copies")}` : ""}${p.renamed.length ? `, ${plural(p.renamed.length, "name")} to get _IMP` : ""}</span></span><button class="btn small" data-lclear>Choose another</button></div>`)
     : LW.paste ? `<div class="codebox"><div class="codehead"><span class="muted">Paste the YAML or JSON</span><span class="sp"></span><button class="btn small" data-lpasteread>Read it</button></div>
         <textarea class="code" id="ldmPaste" wrap="off" spellcheck="false" rows="10" placeholder="infomapper: ldm/v1" aria-label="The model as YAML or JSON"></textarea></div>`
     : `<label class="drop" id="ldmDrop">${ic('<path d="M8 10.5v-8M4.5 6L8 2.5 11.5 6M2.5 10.5v3h11v-3"/>').replace('class="i"', 'class="i" style="width:22px;height:22px"')}
@@ -14545,7 +14608,7 @@ function stepFile() {
     <tr><td class="mono">attributes</td><td class="mono">name, type, pk, business_key, personal_data, nullable, definition, alias</td><td>Type one of ${esc(f.types.join(", "))}, with a length: String(100).</td></tr>
     <tr><td class="mono">relationships</td><td class="mono">from, to, label, from_card, to_card</td><td>Ends by entity name; cardinality ${CARDS.join(", ")}.</td></tr>
     </tbody></table></div>
-    <p class="hint">Not in this version: source tables, mappings, requirements, foreign key copies. Everything is created new; a name already in the workspace gets _IMP.</p></details></div>`;
+    <p class="hint">Not in this version: source tables, mappings, requirements, InfoCube's facts and dimensions. Everything is created new; a name already in the workspace gets _IMP. Foreign key copies are added by the import.</p></details></div>`;
 }
 function stepReview() {
   const p = LW.parsed, card = (mn, mx) => mn === 1 && mx === 1 ? "1" : `${mn}..${mx === "N" ? "*" : mx}`;
@@ -14556,10 +14619,11 @@ function stepReview() {
       ${ents.map(e => `<div class="ldm-ent"><div class="ldm-eh"><b>${esc(e.finalName)}</b>${e.finalName !== e.name ? ` <span class="tag rename">was ${esc(e.name)}</span>` : ""} <span class="muted">${esc(stName(e.stereotype))}${e.alias ? ` · alias ${esc(e.alias)}` : ""} · ${plural(e.attributes.length, "attribute")}</span></div>
         <div class="ldm-attrs">${e.attributes.map(a => `<span class="ldm-a"><span class="mono">${esc(a.name)}</span> <span class="muted">${esc(a.type)}${a.length ? `(${esc(a.length)})` : ""}</span>${a.pk ? ' <span class="k">PK</span>' : ""}${a.bk ? ' <span class="k">BK</span>' : ""}${a.pii ? ' <span class="k ldm-pii">PII</span>' : ""}</span>`).join("")}</div></div>`).join("") || `<div class="ldm-ent muted">No entities: the concept is created without a frame.</div>`}</div>`; }).join("");
   const rels = p.relationships.length ? `<h4 class="sub">Relationships</h4><ul class="ldm-rels">${p.relationships.map(r => `<li><b>${esc(r.from.finalName)}</b> <span class="muted">${esc(card(r.fc[0], r.fc[1]))}</span> ${esc(r.label || "—")} <span class="muted">${esc(card(r.tc[0], r.tc[1]))}</span> <b>${esc(r.to.finalName)}</b></li>`).join("")}</ul>` : "";
-  return `<div class="counts"><span class="ldm-c"><b>${p.concepts.length}</b> concepts</span><span class="ldm-c"><b>${p.entities.length}</b> entities</span><span class="ldm-c"><b>${p.attrs}</b> attributes</span><span class="ldm-c"><b>${p.relationships.length}</b> relationships</span></div>
+  return `<div class="counts"><span class="ldm-c"><b>${p.concepts.length}</b> concepts</span><span class="ldm-c"><b>${p.entities.length}</b> entities</span><span class="ldm-c"><b>${p.attrs}</b> attributes</span><span class="ldm-c"><b>${p.relationships.length}</b> relationships</span><span class="ldm-c"><b>${p.fks.length}</b> key copies</span></div>
     ${p.renamed.length ? `<div class="callout"><b>${plural(p.renamed.length, "name")} changed to avoid a conflict</b> with the workspace: ${p.renamed.map(r => `${r.kind.toLowerCase()} ${esc(r.from)} → <b>${esc(r.to)}</b>`).join(", ")}. Rename them after the import if you like.</div>` : ""}
+    ${p.fks.length ? `<div class="callout"><b>${plural(p.fks.length, "foreign key copy", "foreign key copies")} will be added</b>, the one side's key on the many side: ${p.fks.map(k => `<b>${esc(k.many.finalName)}.${esc(k.name)}</b> <span class="muted">(copy of ${esc(k.one.finalName)}.${esc(k.pk.name)}${k.one === k.many ? `, role ${esc(k.rel.role)}` : ""})</span>`).join(", ")}.</div>` : ""}
     ${p.warnings.length ? `<div class="callout warn"><b>${plural(p.warnings.length, "warning")}.</b> The import goes ahead with them.<ul class="ldm-ul">${p.warnings.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
-    <p class="ldm-p">Everything below is created new on <b>${esc(CV().name)}</b>, to the right of what is there, one frame per concept.</p>
+    <p class="ldm-p">Everything below is created new on <b>${esc(CV().name)}</b>, to the right of what is there, one frame per concept, related concepts side by side.</p>
     ${groups}${rels}`;
 }
 dlgL.addEventListener("cancel", e => { e.preventDefault(); dlgL.close(); });
@@ -14578,8 +14642,15 @@ dlgL.addEventListener("click", ev => {
     else if (k === "ins") download(fileBase() + "-instructions.md", instructions(), "text/markdown");
     else download(fileBase() + ".schema.json", schema(), "application/json"); return; }
   if (t.closest("[data-lcopy]")) { const txt = instructions();
-    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Instructions copied. Paste them to your AI agent with a description of the business."),
-      () => toast("The browser did not allow copying. Download the instructions as a file instead.")); return; }
+    /* 16 December 2026: the toast lies under the modal dialog, so the answer is shown in the dialog itself; where the
+       clipboard is refused (a file preview, a sandboxed frame), the old way is tried, then the text is shown to select. */
+    const box = t.closest("[data-lcopy]").parentElement;
+    let note = dlgL.querySelector("#ldmCopyNote"); if (!note) { note = document.createElement("div"); note.id = "ldmCopyNote"; note.className = "callout"; note.style.marginTop = "10px"; box.after(note); }
+    const done = () => { note.innerHTML = "<b>Instructions copied.</b> Paste them to your AI agent (Claude, ChatGPT…) with a description of the business, or upload a document with them. Then paste its answer here with «Paste the text instead»."; };
+    const manual = () => { note.innerHTML = '<b>The browser did not allow copying here.</b> Select the text below (Ctrl+A in the box, then Ctrl+C), or download the instructions as a file.<textarea readonly style="display:block;width:100%;height:180px;margin-top:8px;font:12px/1.45 var(--mono, monospace)"></textarea>';
+      const ta = note.querySelector("textarea"); ta.value = txt; ta.focus(); ta.select(); };
+    const legacy = () => { try { const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; dlgL.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch (e) { return false; } };
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(done, () => (legacy() ? done() : manual())); return; }
 });
 dlgL.addEventListener("change", ev => { if (ev.target.id !== "ldmFile") return; const f = ev.target.files[0]; if (!f) return;
   f.text().then(tx => { readText(tx, f.name); render(); }); });
@@ -14587,7 +14658,7 @@ dlgL.addEventListener("dragover", ev => { const d = ev.target.closest?.("#ldmDro
 dlgL.addEventListener("dragleave", ev => { ev.target.closest?.("#ldmDrop")?.classList.remove("over"); });
 dlgL.addEventListener("drop", ev => { const d = ev.target.closest?.("#ldmDrop"); if (!d) return; ev.preventDefault(); const f = ev.dataTransfer.files[0]; if (!f) return;
   f.text().then(tx => { readText(tx, f.name); render(); }); });
-return {open, parse, yamlRead, template, instructions, schema, SAMPLE_OK, SAMPLE_BAD, _state:LW};
+return {open, parse, yamlRead, template, instructions, schema, conceptOrder, SAMPLE_OK, SAMPLE_BAD, _state:LW};
 })();
 $("#tree").addEventListener("click", ev => { const b = ev.target.closest("[data-ldmimport]"); if (b) { ev.stopImmediatePropagation(); LDM.open(); } }, true);
 

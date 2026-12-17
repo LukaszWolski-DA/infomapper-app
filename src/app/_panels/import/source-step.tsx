@@ -79,7 +79,7 @@ function CodeBox({ head, children }: { head: ReactNode; children: ReactNode }) {
 }
 
 /** A drop zone with its hidden file input (prototype `.drop`). */
-function Drop({ onFile, accept, slim, testId, children }: { onFile: (file: File) => void; accept: string; slim?: boolean; testId: string; children: ReactNode }) {
+export function Drop({ onFile, accept, slim, testId, children }: { onFile: (file: File) => void; accept: string; slim?: boolean; testId: string; children: ReactNode }) {
   const [over, setOver] = useState(false);
   return (
     <label

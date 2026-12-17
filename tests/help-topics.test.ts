@@ -17,10 +17,10 @@ const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
 describe("the help's topics", () => {
   it("are 81, with unique ids: 19 guides, 56 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2; slice 56: chapter F's 9; slice 57: chapter H's 7; slice 58: chapter J's 7; slice 59: chapter K's 4; slice 60: chapter F's guide; slice 61: chapter A's guide)", () => {
-    expect(HELP_TOPICS).toHaveLength(94);
-    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(94);
+    expect(HELP_TOPICS).toHaveLength(95);
+    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(95);
     const count = (k: string) => HELP_TOPICS.filter((t) => t.kind === k).length;
-    expect([count("guide"), count("term"), count("module")]).toEqual([32, 56, 6]);
+    expect([count("guide"), count("term"), count("module")]).toEqual([33, 56, 6]);
     // slice 61 (D-S9): chapter A's guide «Export the model», after «Show on canvas and model checks»
     expect(HELP_TOPICS.filter((t) => t.chapter === "A").map((t) => t.id)).toEqual(["a_orgs", "a_projects", "a_panels", "a_nav", "a_show", "a_export", "a_help"]);
     // slice 59 (Help 5b, D-K1, D-K2, D-T1): chapter K's four guides on the example's workspace home, its tabs or its
@@ -55,7 +55,7 @@ describe("the help's topics", () => {
     expect(HELP_TOPICS.filter((t) => t.chapter === "D").map((t) => t.id)).toEqual(["direct", "transform", "d_combined", "inputs", "d_statuses", "d_typecheck", "d_sentback", "d_notes", "m_foureyes"]);
     expect(HELP_TOPICS.filter((t) => t.chapter === "B").map((t) => t.id)).toEqual(["b_systems", "b_import", "b_changes", "b_states", "b_rels", "b_class", "b_notes", "b_dvread"]);
     // slice 51 (D-C8): the chapter's order, Help 1's Keys and Calculated slotted in
-    expect(HELP_TOPICS.filter((t) => t.chapter === "C").map((t) => t.id)).toEqual(["c_concepts", "c_entities", "c_attrs", "keys", "c_copy", "calc", "c_aliases", "c_rels", "c_roles", "c_self", "c_context", "c_informative", "c_conventions"]);
+    expect(HELP_TOPICS.filter((t) => t.chapter === "C").map((t) => t.id)).toEqual(["c_concepts", "c_entities", "c_attrs", "keys", "c_copy", "calc", "c_aliases", "c_rels", "c_roles", "c_self", "c_context", "c_informative", "c_conventions", "c_import_model"]);
     expect(byId[FIRST_HELP_TOPIC]!.title).toBe("Organizations and workspaces");
   });
 
@@ -212,7 +212,7 @@ describe("Open in example", () => {
   // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(94);
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(95);
     // slice 55 (the PRD, D-R3; Łukasz, 12 December 2026): Creating a baseline opens the Baselines tab, as the module
     // Baselines has since Help 1: the one place two topics share, as a guide whose reader cannot create a baseline in the
     // read-only example has nothing else to open
@@ -227,7 +227,7 @@ describe("Open in example", () => {
     const SHARED: Record<string, string> = { i_create: "m_baselines", h_documents: "m_infodoc", j_entry: "m_infocatalog", k_archive: "a_orgs", f_window: "k_theme", a_export: "a_orgs" };
     for (const [t, other] of Object.entries(SHARED)) expect(places[t]!.href, t).toBe(places[other]!.href);
     const hrefs = HELP_TOPICS.filter((t) => !SHARED[t.id]).map((t) => places[t.id]!.href);
-    expect(new Set(hrefs).size, "no two topics share a place").toBe(88);
+    expect(new Set(hrefs).size, "no two topics share a place").toBe(89);
     expect(Object.fromEntries(HELP_TOPICS.map((t) => [t.id, places[t.id]!.where]))).toEqual(PLACE_WORDS);
     expect(places[EXAMPLE_OVERVIEW_PLACE]).toEqual({ href: expect.stringContaining(exampleId("canvas:overview")), where: "on its overview" });
   });
@@ -380,6 +380,7 @@ const PLACE_WORDS: Record<string, string> = {
   c_context: "on the canvas Topic: Context entity, with Weather selected",
   c_informative: "on the canvas Topic: Informative entity, with City Mobility Report selected",
   c_conventions: "on its Metadata conventions tab",
+  c_import_model: "on the canvas Topic: Concepts",
   direct: "on the canvas Topic: Direct copy, with CUSTOMER.EMAIL → Customer.email selected",
   transform: "on the canvas Topic: Transformation, with RENTAL.STATUS_CD → Rental.status selected",
   inputs: "on the canvas Topic: Several inputs, with the mapping into Dim Customer.full_name selected",
