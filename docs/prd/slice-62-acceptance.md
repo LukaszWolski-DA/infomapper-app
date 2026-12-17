@@ -646,8 +646,9 @@ chooses, not KB unless he decides so):
    get `_IMP`.
 6. **The example of 11 December** (`ldm-example-order-product-invoice.yaml`, also in `src/domain/ldm/samples/`): one
    warning per older form (`model:`, `pk`, `String(20)`, capitalised types, `from_card`, `0..*`), 3 key copies
-   (Order Line.order_id, Order Line.product_id, Invoice.order_id), 4 entities in 3 frames, Product between Sales and
-   Billing… in L2's order: Product, Sales, Billing.
+   (Order Line.order_id, Order Line.product_id, Invoice.order_id), 4 entities in 3 frames in L2's order: Product, Sales,
+   Billing (Sales between the two it relates to). Names a test workspace already has (Product, Order Line in the demo) get
+   `_IMP`.
 7. A file with mistakes (any of the above with a concept removed, a cardinality `many`): every error with its line, Next
    disabled, nothing written.
 8. The "?" by the dialog's title and «See example →»: the dialog closes, the guide «Import a model from a file» opens.
