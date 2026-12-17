@@ -877,3 +877,16 @@ ESLint's and reads no draft 2020-12).
 
 **The dialog's lead line** (new words, not in the PRD): "One file of the model's own state for AI agents, git and dbt:
 every object with its id, every reference by name and id. Not documentation." For Łukasz's review with the dialog.
+
+**Runs (17 December 2026):**
+
+- **Full run** [E2E 50007048178](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50007048178) on
+  `4cf82a3`: 1,288 passed, 0 failed, 0 flaky, 17 skipped (the run's own skips); 22 minutes wall-clock (08:08 to 08:30
+  UTC), the tests 18.6 minutes. S61-01 (both tests), S61-02, S61-03 and S61-04 passed. `e2e/slice-61` joined part 24
+  (from `slice-54`): 6.2 minutes, **heap peak 1,812 MB**, above 1,700 MB and under 1,900 MB. The heap rule's first run
+  above 1,700 MB for this part: if the closing's full run is above it too, part 24 is cut in two on a `chore/` branch.
+- **CI and Schema on `4cf82a3` failed** on a type error in the new unit test (`tests/model-export-read.test.ts`: a
+  snapshot asked for a literal list of tables where the export's `MODEL_EXPORT_TABLES` was needed); the local typecheck
+  had run before that file was written. Fixed in `316f4e3`, a test file only: **CI and Schema pass on `316f4e3`** (CI's
+  `check`; Schema's `migrations` with both contract suites, `latestOf` on Postgres equal to the local adapter's, and
+  `smoke`). The full run's application code is `316f4e3`'s; the closing's full run covers the final commit.
