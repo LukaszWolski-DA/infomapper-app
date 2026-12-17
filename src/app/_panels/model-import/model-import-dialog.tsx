@@ -95,8 +95,12 @@ export function ModelImportDialog({
     let gone = false;
     fetch(filesUrl(workspaceId, "instructions"))
       .then((r) => (r.ok ? r.text() : null))
-      .then((t) => !gone && setInstructions(t))
-      .catch(() => !gone && setInstructions(null));
+      .then((t) => {
+        if (gone) return;
+        setInstructions(t);
+        if (t === null) setFileError(MODEL_IMPORT_TEXTS.fileFailed);
+      })
+      .catch(() => !gone && setFileError(MODEL_IMPORT_TEXTS.fileFailed));
     return () => {
       gone = true;
     };
@@ -261,9 +265,16 @@ export function ModelImportDialog({
                     <b>Download the template</b>
                     <small className="text-[12px] font-normal text-im-ink-3">a YAML file with a comment on every field and one example</small>
                   </button>
-                  <button type="button" className={cn(buttonVariants(), "h-auto flex-col items-start gap-0.5 px-3 py-2 text-left")} onClick={copyInstructions} data-testid="button-ldm-copy">
+                  {/* enabled once the instructions are here, so the click writes the clipboard in its own gesture (§9) */}
+                  <button
+                    type="button"
+                    className={cn(buttonVariants(), "h-auto flex-col items-start gap-0.5 px-3 py-2 text-left")}
+                    disabled={instructions === null}
+                    onClick={copyInstructions}
+                    data-testid="button-ldm-copy"
+                  >
                     <b>Copy the instructions for AI</b>
-                    <small className="text-[12px] font-normal text-im-ink-3">the rules, this workspace’s values, a check list and an example</small>
+                    <small className="text-[12px] font-normal text-im-ink-3">{instructions === null ? "Preparing…" : "the rules, this workspace’s values, a check list and an example"}</small>
                   </button>
                 </div>
                 {copy === "copied" && (

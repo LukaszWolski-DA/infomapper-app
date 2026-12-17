@@ -28,6 +28,8 @@ test("S62-01: the button for editors only, the dialog's steps, the three files f
   expect(yaml).not.toMatch(/\bpk:|from_card:|String\(/);
 
   // Copy: the answer is in the dialog (D-T14), and the clipboard holds the instructions
+  // enabled once the instructions are here (fetched when the dialog opens)
+  await expect(d.getByTestId("button-ldm-copy")).toBeEnabled();
   await d.getByTestId("button-ldm-copy").click();
   await expect(d.getByTestId("text-ldm-copy")).toContainText("Instructions copied.");
   const copied = await page.evaluate(() => navigator.clipboard.readText());
