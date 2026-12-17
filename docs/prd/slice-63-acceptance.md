@@ -1,0 +1,435 @@
+# Slice 63 – Naming rules, the business key check and Ctrl+click: acceptance
+
+Step 1 (reconnaissance), 17 December 2026, on `slice/63-naming-rules` from `dev` at `4aa4291` (the tag `slice-62` is in
+it). No application code. This document is the PRD (`docs/prd/slice-63-naming-rules.md`) checked against the code,
+`docs/decisions.md` (D-15, D-16, D-19, D-57, D-68, D-75, D-78, D-79, D-97, D-106, D-107, AD-18, AD-28, AD-33, AD-49,
+AD-50), slice 20's and slice 62's acceptance docs and the prototype iteration 20. Łukasz answers before step 2.
+
+## 0. The files
+
+| File | SHA-256 (expected = found) | `cmp` |
+| --- | --- | --- |
+| `docs/prd/slice-63-naming-rules.md` (from `Downloads/slice-63-naming-rules.md`) | `59ff6efdf7dcd26f567d28f2656d76fd0b4ffd67d9cc82f42585fd79d0d40b32` | equal |
+| `docs/prototype/infomapper-prototype-with-sources.html` (from `Downloads/infomapper-infocatalog-prototype.html`, iteration 20) | `78df8d19ef6765dfebb9231f3122f40d09c2f9e8c3442217bd35d04e6c8768d7` | equal |
+
+The prototype's change against the one in `dev` is 152 lines added and 11 removed: the CSS of the box and the lines
+(`.nr-*`), Ctrl+click in `pick`, the naming rules (`NR`, about 125 lines: styles, `fits`, `styled`, `judge`, `lines`,
+`fix`, the preset, the box, `importWarnings`, `plain`), the two groups in `modelChecks`, «Rename to …» in `chkSection` and
+`checksHtml`, `CHK_SHORT`'s two labels, the box in the conventions tab with the naming text's new hint, the import's
+warnings and the AI instructions, and the portfolio's line. The help topic, the model export dialog (AC-7) and the
+template (AC-5) are not in the prototype.
+
+## 1. The six findings that change the PRD
+
+1. **No rename command refuses a taken name** (N6, AC-4, the technical call «their uniqueness refusals are the ones
+   shown»). Entities warn only (`duplicateNameWarning`, B-25, `entity.ts` l. 23–31, compared within a level); attributes
+   may share a name (D-75's «Duplicate attribute names» is a check because the app allows it; `updateAttribute` has no
+   name rule); `renameConcept` (`concept.ts` l. 92) and a relationship's `label` (`updateRelationship`) have none. The
+   only unique names in the app are classifications' and stereotypes'. So «refused when the name is taken» is a **new
+   rule**, owned by «Rename to …» only (Q4, D-S2).
+2. **The BK check half exists.** AD-28's note in the attribute panel (`note-bk-suggestion`: «{column} is marked as a
+   business key in the source. Is {attribute} a business key too?» with «Mark as business key»; `suggestsBusinessKey` in
+   `mapping-rules.ts` l. 99, `businessKeyHint` in `src/app/_panels/model-index.ts` l. 102) reads the same code `BK`. It does
+   not leave out primary keys (N4 c) and counts retired inputs. The prototype has no such note, so the prototype does not
+   show what the app would: the note and the line one above the other (Q5, D-S3).
+3. **The plain e2e seed has the two BK lines.** `Customer.customer_number` (from `customers.cust_no`) and
+   `Sales Order.order_number` (from `ordhdr.ord_no`) are in slice 0's seed (`seed-model.ts` l. 187, 195), not only in the
+   demo. Slice 20 kept that seed free of check lines on purpose (its F1; CLAUDE.md: «the plain e2e seed has no check
+   line»). Every earlier spec's page now gets two Normal lines, two «!» marks on rows, a status bar count and a non-empty
+   home section (Q8, D-S4).
+4. **The canvas selection has no help topic.** No topic mentions Shift+click or the lasso (`topics.ts`; `a_panels`,
+   `a_nav`, `a_show` are the nearest). N10's «Ctrl+click in the canvas selection topic» needs a place (Q8, D-S8).
+5. **Facts and dimensions are InfoCube's.** A rule «per kind» with `fact` and `dimension` puts a module's kinds into a
+   core table and core code; InfoMapper's checks never name a module (AD-33, `checks.ts` l. 4–5). It needs an extension
+   point (Q1, Q3, D-T3).
+6. **The example's only breaks are composite primary keys** (§ 10): with the preset, four attributes that are parts of a
+   two-attribute primary key (`Weather.obs_date`, `Weather.district`, `City Mobility Report.month`, `Station
+   Status.observed_at`) «should end with `_id`». The prototype's rule would propose `obs_date_id`, `month_id`: wrong
+   names. The demo has the same shape nowhere, but KB may. D-S5 decides the rule for composite keys.
+
+Smaller ones: AC-6's «same bytes» cannot hold for `format_revision` (head) and holds for `dictionaries.values` only if the
+two new closed lists are written only with rules (Q1); the InfoDocumenter section «Model readiness» prints every model
+check group, so documents change (Q3); the PRD's AC-9 bar on Performance test is meaningless at its size (§ 11).
+
+## 2. Q1 – The rules' storage
+
+**A table, `naming_rule`, one row per workspace and kind, made when a kind is first set** (the PRD's proposal, kept). Why:
+
+- The workspace row is outside undo (`undo.ts` l. 85–92: «workspace settings»; D-78 put the naming text there for that
+  reason). AC-3 wants each change one undo step, so the rules cannot be workspace columns.
+- One row per kind gives each select and field its own row on the save chain (D-59, `saveRow` with the row's version):
+  two people changing two kinds never refuse each other. A single row with 14 columns would serialise every field.
+- Rows made on first use, never at a workspace's creation: no data migration, no ids made by the database (AD-10), KB
+  untouched until Łukasz sets a rule, every creation path (`createWorkspace`, the seeds, the example, `pg:seed`)
+  unchanged. A kind without a row is «Any».
+
+**Columns:** `id`, `workspace_id`, `kind` (text, CHECK `concept`, `entity`, `attribute`, `relationship`, `fact`,
+`dimension`), `style` (text, CHECK `any`, `title`, `snake`, `camel`, `pascal`, `upper_snake`, `lower`), `max_length`
+(integer null, CHECK 1–200), `pk_suffix` (text null), `bk_suffixes` (text null, the suffixes joined by `, `: AD-18 has no
+arrays; at most 5, each letters, digits and `_`, 1–20 characters, normalised by the domain), the standard columns
+(`version`, `created_*`, `updated_*`, `deleted_at`). CHECK: `pk_suffix` and `bk_suffixes` null unless `kind =
+'attribute'`. A partial unique index on `(workspace_id, kind) where deleted_at is null`; the local adapter's rule the same
+(`schema.ts`). RLS on, no policy.
+
+**Undo:** in `UNDO_TABLES` (no parent: a workspace's own rows, as `stereotype`). Three commands, one change group each:
+`setNamingRule` (a kind's style, its length or a suffix; insert or update; label «Change the naming rule for {kind}»),
+`useNamingPreset` (the six rows written or updated, label «Use the naming preset Data warehouse»), `clearNamingRules`
+(every live row soft-deleted, label «Clear the naming rules»). Rights `model.edit` (owners, admins, modelers; not in an
+archived workspace: D-57's and D-79's rule). A second insert of a kind (two editors at once) is refused by the unique
+index as a stale version: the field shows D-66's line with the other value.
+
+**Baseline flag «in»:** a baseline holds the rules of its moment, so a document from a baseline («Model readiness») and
+its model/v1 export judge names as they were then. Cost the PRD misses: `WorkspaceModel` gets `namingRules` (below), and
+`CONTENT_TABLES` (`src/domain/baseline/content.ts` l. 55–70) must name it; older contents have no such key, so
+`SNAPSHOT_SCHEMA` goes 1 → 2 with a step `model.namingRules ??= []`, its fixture and `tests/baseline-shape.test.ts`
+(CLAUDE.md, «A later table»).
+
+**Where the pages read them:** in `WorkspaceModel` (`model.load` and `workspaceModelOf`, both adapters, a case in
+`tests/contract/reads.test.ts`), so the canvas page, both homes, the import, the export, the documents and the
+snapshot get them with no read of their own.
+
+**The local file:** format 18 → 19, `naming_rule` empty (no change events, no log line). `pg:backup`, `pg:restore` and
+`pg:kb` copy by `workspace_id` (`organization-rows.ts`), so the table joins them by the schema; the backup before the
+migration runs from `dev`'s code (CLAUDE.md, «Łukasz's test model»).
+
+**model/v1 (N9, AC-6):** `dictionaries.naming_rules`, optional, absent when the workspace has no live row: a list in
+kind order, each `{ kind, style, max_length?, primary_key_suffix?, business_key_suffixes? }` (the suffixes a list in the
+file; a list is no array column). `FORMAT_REVISION` 2, a changelog line, `npm run formats:build`. **AC-6 as written
+cannot hold in full:** `format_revision` is in the head, so every file's bytes change in that line (the PRD allows
+this). The two new closed lists (`naming_kind`, `naming_style`) would go into `dictionaries.values`, which is written
+from `CORE_VALUES` for every file (`write.ts` l. 334): proposal, they are written only when `naming_rules` is present
+(D-T5), so a workspace without rules differs in `format_revision` alone. `changedAtTables` gets `naming_rule` (and its
+SQL twin in `src/data/postgres/store.ts`). The import (`ldm/v1`) ignores `dictionaries.naming_rules` without a warning,
+as every other dictionary but `stereotypes` (`format.ts` l. 63–67: «only `stereotypes` is read»).
+
+**AD-51:** not needed. The table follows AD-18 and the stereotypes' pattern; the only architectural point is the module
+kinds (D-T3), a note under AD-33.
+
+## 3. Q2 – The naming functions (`src/domain/model/naming.ts`)
+
+The prototype's `fits` and `styled` use `[A-Za-z]`: a Polish or German name (`Zamówienie`, `Straße`) breaks Title
+Case and its proposal is itself. Proposal (D-T1):
+
+- **Letters** are Unicode letters (`\p{L}`, upper `\p{Lu}`, lower `\p{Ll}`), **digits** `\p{Nd}`.
+- **Title Case:** words separated by one space; each word starts with an upper-case letter or a digit, the rest
+  letters or digits. Acronyms pass (`CRM Customer`, `Dim SKU`). Small words do not get an exception: `Date of Birth`
+  breaks it (proposal `Date Of Birth`); D-S6 asks.
+- **snake_case:** lower-case letters and digits in words joined by one `_` (`address_line2`, `kwota_netto`).
+- **UPPER_SNAKE:** the same in upper case. **camelCase:** a lower-case letter first, then letters and digits.
+  **PascalCase:** an upper-case letter first, then letters and digits. **lower case:** no upper-case letter; any other
+  character allowed (labels such as `places`, `belongs to`).
+- **Words** for a proposal: split at spaces, `_`, `-`, every other character that is not a letter or a digit, a lower
+  case letter or digit before an upper-case one, and an acronym before a capitalised word (`CRMCustomer` → `CRM`,
+  `Customer`). Title and Pascal keep an acronym of two or more capitals as it is; snake, camel and lower lower-case it.
+  Characters that are neither letters nor digits are dropped by the proposal (`Customer & Orders` → `Customer Orders`):
+  the person decides, nothing is renamed by itself.
+- **Key suffixes** (attributes, logical level only, N4 a): compared ignoring case (`Customer_ID` under UPPER_SNAKE meets
+  `_id`), written in the style's case in a proposal. A primary key passes when it ends with the primary key suffix or
+  with a business key suffix (N4 b). The proposal replaces a trailing `_id`, `_key`, `id` or `key` with the suffix,
+  otherwise appends it; a business key gets the first business key suffix appended.
+- **Maximum length** in characters (code points), the name as stored (trimmed). A name over it gets no proposal unless
+  the style proposal is within it.
+- **The proposal is offered only when it differs from the name and passes every rule of its kind** (style, suffixes,
+  length). Otherwise the line says what is wrong with no «e.g.» and no button (the prototype's `to: null`). This also
+  covers a suffix that cannot fit the style (`_id` under PascalCase): no proposal, the line still shows. The box could
+  warn about such a pair; not in the PRD, so not built (an idea).
+- **Names only, never aliases** (D-64): an alias is free text for another audience.
+
+## 4. Q3 – The checks
+
+**Where:** two groups after `nokey` in `infoMapperGroups` (`checks.ts` l. 349–350), both Normal: `bk` «Business keys in
+the source, not in the model» and `names` «Names that break the naming rules», with `CHECK_TEXTS` entries (title, short
+«business key» / «naming rule», hint as the prototype's) and the detail texts built in `text()`. `CHECK_TEXTS.intro`
+becomes «names, naming rules, business keys, calculations, copied keys» (the prototype's). Order on the home: High
+first, then InfoMapper's Normal groups in this order, then InfoCube's.
+
+**What `CheckInput` needs more:** the concepts, the classification index (`classificationIndex`, built once by the
+caller: the canvas page's `ModulesProvider` from the page's model, the homes on the server) and the rules
+(`model.namingRules`). `CheckModel`'s `Pick` grows by `concepts`, `classifications`, `classificationLinks`,
+`namingRules`; all four callers (`pageCheckIndex`, `projectModelChecks`, InfoDocumenter's readiness, `example-gaps.ts`)
+already hold a whole `WorkspaceModel`.
+
+**Which names, at which level:**
+
+| Kind | Judged by | Opens (`go`), panels, marks |
+| --- | --- | --- |
+| Concept | its rule, when one of its entities is in scope | its first entity in scope (no concept place exists); no panel, no mark; «Concept {name}» as the line's name |
+| Logical entity | `entity` | the entity; its panel; the header's «!» |
+| Fact, dimension | `fact`, `dimension` (through the module, D-T3) | the same |
+| Logical attribute | `attribute`: style, suffixes, length | the attribute; its panel; the row's «!» |
+| A fact's or a dimension's attribute | `attribute`: style and length only (N4 a) | the same |
+| Relationship label | `relationship`, every level, when either end is in scope | the relationship; its panel; no mark (D-75: lines carry no mark) |
+
+**Roles (D-68) out:** a role is the name an entity has in one relationship («Ship date»), shown on the pill; it is
+neither a label nor an entity name, and the prototype does not judge it. A later rule could (an idea).
+
+**Business key for the suffix rule:** `is_business_key` true and `is_primary_key` false. Foreign keys and copies are
+judged by style and length only: a copy carries its original's name by design (D-63), and a suffix rule on it would
+ask to rename the copy away from its key.
+
+**Cost:** one pass over the scope's names with a few regular expressions each; on the synthetic model 23,000 attributes.
+See § 11. Lines' words only in `text()`.
+
+**Documents (cost the PRD misses):** InfoDocumenter's «Model readiness» lists every model check group
+(`readiness.ts` l. 83–89). With the demo's two BK lines its documents change; the demo documents' Markdown and HTML hashes
+(`tests/document-markdown-bytes.test.ts`) and `.data/ui-check/documents-before` move with the reason. A document from a
+baseline judges its names by the baseline's rules (§ 2).
+
+## 5. Q4 – «Rename to …»
+
+**Commands:** the existing ones build the write: `updateEntity` (name), `updateAttribute` (name), `renameConcept`,
+`updateRelationship` (label). Their rules stay as they are (an entity's duplicate warning, no attribute rule). **The new
+part is a thin command `renameToProposal`** (D-T2) that the four line kinds call through one server action:
+
+1. It reads the object, its kind's rules and its version (`expectedVersion` from the line: the page's row).
+2. It computes the proposal again on the server from the stored name and rules, and refuses when it differs from the
+   one the person saw («The name or the rules changed meanwhile.», a stale refusal that brings the fresh page, D-66).
+3. It refuses a taken name (finding 1), compared as each kind's duplicates already are: an entity against live
+   entities of its **level** (`hasDuplicate`'s rule, B-25), an attribute against its entity's live attributes
+   (`nameKey`, D-75's rule), a concept against the workspace's live concepts (`nameKey`); a label is never refused.
+   Words (the prototype's): «“{to}” is taken by another entity. Rename {name} by hand.», «{entity} already has {to}.
+   Rename {name} by hand.», «“{to}” is taken by another concept. Rename {name} by hand.»
+4. It then calls the existing command's function with that name, one write set, one change group, one undo step,
+   labelled by that command («Rename …» as today). The toast «Renamed {old} to {new}.» with Undo.
+
+So no second write path for names, and the refusal is the rename-to's own (it never changes what the panels' name
+fields allow).
+
+**Who sees the button:** owners, admins and modelers, not in an archived workspace, not in the help's example (the
+prototype's `wsPerm() === "full" && !archived`). Reviewers and readers see the line without it.
+
+**Where:** the project home (the line and the button beside it, `.nr-line`; the home line carries `fix: { kind, id,
+version, to }`, built on the server with the line; the fresh page after the rename removes the line), the details
+panel's «Model checks» group of the canvas (nothing selected) and every element panel's box (the button under the line,
+`.nr-fix`). The status bar only counts. The workspace home's conventions box shows the count of names breaking the rules
+over the whole model (the prototype's sentence), computed on the server with the same function.
+
+**A risk to say in the help:** renaming a primary key may raise «Relationships without a copied key» lines where a
+plain foreign key matched it by name (D-75's reading of a key by its name, `checks.ts` l. 12–14). The check is right,
+the person sees it at once; the topic's «Watch out» names it.
+
+## 6. Q5 – The BK check
+
+- **The index:** `classificationIndex(model.classifications, model.classificationLinks).has(columnId, "BK")`: a
+  built-in code (D-57), so a renamed BK keeps working and a removed one gives no line. `WHAT_STOPS.BK`
+  (`classifications.ts` l. 332) gets «flags attributes mapped from business key columns that are not business keys»
+  (D-57's rule: every rule on a classification adds its «what stops» text).
+- **Which attributes:** logical, live, `is_business_key` false, `is_primary_key` false (N4 c), with a live mapping of any
+  status (N2) whose live input reads a column with BK that is **not retired** (`retired_since` null). A retired input is
+  historical (D-56, `isHistorical`; the type check reads live inputs the same way, `typeCheckOf`). A column that left the
+  source but is not retired yet still counts: the mapping still reads it.
+- **Foreign keys:** see D-S1. In the example a foreign key (`Maintenance Visit.station_id`) is mapped from
+  `VISIT.STATION_CD`, which is BK in its source table: in Data Vault terms the referenced hub's business key appearing in
+  a link's source, not a gap.
+- **A calculated attribute:** only its own mappings count; its inputs' mappings do not (the check is about the
+  attribute's own flag, unlike coverage's D-73 rule).
+- **The detail** (the prototype's): «mapped from {table}.{column}, a business key in the source (BK), but not a business
+  key here»; the first such column by mapping order, then input order.
+- **AD-28's note:** D-S3.
+- **The demo:** `Customer.customer_number` (from `customers.cust_no`) and `Sales Order.order_number` (from
+  `ordhdr.ord_no`), as AC-2 says; checked on a copy of the demo file (`.data/preview-58.json`, InfoMate and Retail Co).
+  Both are in slice 0's plain seed too (finding 3).
+
+## 7. Q6 – Ctrl+click
+
+**Today** Shift is read for the selection in six places, each its own test of `e.shiftKey`:
+
+| Where | File | What Shift does |
+| --- | --- | --- |
+| An entity or table card (and its rows) | `src/canvas/CardNode.tsx` l. 178 | toggles the card |
+| A requirement card | `src/canvas/RequirementCardNode.tsx` l. 42 | toggles it |
+| A note | `src/canvas/useNotes.ts` l. 506 | toggles it |
+| A frame's name; a frame's body (a click toggles, a drag lassos and adds) | `src/canvas/ModelCanvas.tsx` l. 1989, 1995 | toggles / lasso adds (D-15) |
+| The lasso on the empty canvas | `src/canvas/Lasso.ts` l. 50 (`add: e.shiftKey`) | adds to the selection |
+| The empty canvas's click; the text selection guard | `ModelCanvas.tsx` l. 2767, 2751 | keeps the selection; no text selection |
+
+**Proposal (D-T4):** one pure predicate `addsToSelection(e, mac)` in `src/domain/canvas/` (`e.shiftKey || (mac ?
+e.metaKey : e.ctrlKey)`) and `isMacPlatform()` in `src/ui/platform.ts` (`navigator.userAgentData?.platform` first, then
+`/Mac|iPhone|iPad/` on `navigator.platform`), read once; the six places call it. So Ctrl+click (Cmd+click) does
+everything Shift+click does, the frame body's press and the lasso included, as in Windows Explorer. On a Mac Ctrl+click
+is untouched: the browser fires `contextmenu`, which `CanvasModes` already turns into the toolbox (D-19; the app has no
+Mac test today, the toolbox comes from the browser's event). React Flow plays no part: `elementsSelectable={false}`
+(l. 2771). Keyboard shortcuts with Ctrl (Ctrl+A, Ctrl+↑↓, Ctrl+Enter) are keys, not clicks: unchanged.
+
+**Tests:** the predicate unit-tested both ways (Mac and not); e2e on CI's Linux with `modifiers: ["Control"]` on a card
+and a frame's name, then Delete (D-97: removes the selected cards from the canvas). The Mac branch has no e2e (no Mac
+runner); its unit test is the proof.
+
+## 8. Q7 – The import and the instructions
+
+One function in `naming.ts` judges a name (`judgeName(kind, name, key?)`: what is wrong, the proposal), used by the
+check, by the import's plan and by `namingRulesInWords(rules, cubeOn)` for the plain words. So the three never differ.
+
+- **The review's warnings** (`planLdm`, `src/domain/ldm/plan.ts`): `LdmWorkspace` (`ldmWorkspaceOf`) gets the rules;
+  one warning per kind and broken rule with its count and the first three names, the prototype's words: «{n} attribute
+  names: breaks snake_case (customerName, OrderDate, …). They are imported as written; Model checks then offer “Rename
+  to …”.» Concepts, entities, attributes (with N4's key rules, from the file's `primary_key` and `business_key`) and
+  relationship labels (the prototype leaves labels out; the file has `label`, so D-T6 adds them). Judged as written in the
+  file, before `_IMP` (the `_IMP` names are the import's own and are listed apart). The server plans again; its
+  warnings are not shown (it writes).
+- **The instructions and the template** (`ldmInstructions`, `ldmTemplate` in `src/domain/ldm/files.ts`;
+  `ldmFactsOf` gets the rules): «- Naming rules the app checks (follow them exactly):» with one line per kind, before
+  the naming text. When there are rules and no text, the default sentence «No naming conventions are set: use snake_case…»
+  goes (the prototype's). **The prototype puts the rules in the instructions only;** AC-5 says the template too: the
+  template's head comment gets the same lines (D-T6). Slice 62's test that reads the template and the instructions'
+  example back with no warning must still pass: the example of the instructions is the workspace's own example, so with
+  rules it must follow them, or the test reads it with the rules off (step 2 decides by what the example contains).
+
+## 9. Q8 – The prototype 20 against the app
+
+| Part | Prototype 20 | App today | Slice 63 |
+| --- | --- | --- | --- |
+| Conventions tab, naming text's hint | «…what the rules below cannot say (singular names, abbreviations, units)…» | `NAMING_HINT` «…nothing checks names against them yet.» | the prototype's words; D-78's note |
+| «Naming rules» box | after Naming conventions: table «Names of / Style / Keys / Max. length», an example by the style (`Sales Order`), «Use a preset: Data warehouse» with its sentence, «Clear the rules» only with rules, the count of names breaking them | none | built with `Select`, `Input` (D-89); fact and dimension rows only while InfoCube is on; disabled controls when read only |
+| Its «?» | a toast | – | opens the guide (`HELP_MODULES`, `HelpTerm`) |
+| Model checks' intro | «names, naming rules, business keys, calculations, copied keys» | «names, calculations, copied keys» | the prototype's |
+| A line with a fix | the line and «Rename to {name}» beside it (home), under it (panels) | lines are links only | built |
+| Panels' group labels | «naming rule», «business key» | – | `CHECK_TEXTS[*].short` |
+| `fix` for an entity | refused when any entity has the name | duplicates are allowed, compared within a level | within a level (§ 5) |
+| The BK check | logical, not BK, not PK, any mapping by a column tagged BK | AD-28's note in the attribute panel | the line; D-S3 for the note |
+| The import's warnings | concepts, entities, attributes | – | and labels (D-T6) |
+| The instructions | rules before the text | text only | built; the template too |
+| Ctrl+click | `pick`: Shift, Meta, or Ctrl off a Mac | Shift only | all six places (§ 7) |
+| Portfolio | «Naming rules the app checks, with “Rename to …”» in InfoMapper's Today | – | the line, `asOf` |
+| Model export dialog's refusal | – | a toast (D-106) | inside the dialog (AC-7, D-107's rule) |
+
+**AC-7** (`src/app/w/[workspaceId]/_components/model-export.tsx` l. 106, 108, 123, 126): four `toast(…, "refusal")`
+calls (the counts' read and the download). They become a line in the dialog (`role="alert"`, as slice 62's import
+dialog and `fix/dialog-answers-inside` drew theirs), cleared on the next choice; the toast goes. A note under D-106.
+
+**The help (N10, AC-8):** a guide «Naming rules» in chapter C, `c_naming`, after «Metadata conventions» (`c_conventions`)
+and before «Import a model from a file» (which stays last, slice 62); the «?» by the box's title (`HELP_MODULES`); the
+BK check and the naming group named in «Show on canvas and model checks» (`a_show`); `c_conventions` loses «nothing
+checks names against it yet» (`topics.ts` l. 1230); `c_import_model` names the warnings; Ctrl+click: D-S8. Its «Open in
+example»: the example's workspace home on `?tab=conventions` (an existing kind of place).
+
+**Earlier specs** (finding 3, to verify in step 2): `e2e/slice-20` (S20-02 to S20-06: the home's groups and counts, the
+status bar's count, the panels' box), `S22-05`, `S26-04` (readiness), `S47-04`, `S53-04`; `S7C-02` and `S7C-06` if
+AD-28's note changes (D-S3). `S20-layers` is MEASURE-only. The specs that read the conventions tab's hint (slice 23)
+change with the words.
+
+**The path:** full (a table, a migration, the local file's format, baseline content's schema). The full run's parts:
+`slice-63` joins part 25 (from `slice-58`); its heap is read in step 3's run (the heap rule applies).
+
+## 10. The example (Bike rental) against «Data warehouse»
+
+Read from `src/data/example/example-db.json` by a throw-away script with § 3's functions (Unicode letters):
+4 concepts, 20 entities (10 logical, 10 facts and dimensions), 117 attributes, 28 labelled relationships.
+
+| Name | Breaks | Prototype's proposal | Proposal for the seed |
+| --- | --- | --- | --- |
+| `Weather.obs_date` | a primary key ends with `_id` | `obs_date_id` | part of the two-attribute key (`obs_date`, `district`): D-S5 (a) leaves it out |
+| `Weather.district` | the same | `district_id` | the same |
+| `City Mobility Report.month` | the same | `month_id` | key `station_id` + `month`: the same |
+| `Station Status.observed_at` | the same | `observed_at_id` | key `station_id` + `observed_at`: the same |
+| BK: `City Mobility Report.station_code` | mapped from `STATION.STATION_CD` (BK), not a business key | – | **a deliberate gap**, named in `a_show`: the report repeats the station's code, a business key of another entity; the check shows what it does |
+| BK: `Maintenance Visit.station_id` | mapped from `VISIT.STATION_CD` (BK); a foreign key | – | D-S1 (a) leaves foreign keys out: no line |
+
+Every concept (Title Case), entity, fact and dimension (`Fact Rental`, `Dim Rental Flags`), every other attribute
+(snake_case, units as suffixes, `_id` keys) and every label (lower case) fits. So with D-S5 (a) and D-S1 (a) the
+example's names all fit the preset and one BK line stays, deliberate. `tests/example-seed.test.ts` («exactly the
+deliberate gaps») and `scripts/example-gaps.ts` add it; the seed gets the preset (six `naming_rule` rows) at the
+sign-off, through the app's command in the builder.
+
+With D-S5 (b) (the prototype's rule), the four would be deliberate gaps or renamed; renaming a key part in the seed
+touches mappings' texts in the story, its figures and `tests/example-story.test.ts`: not recommended.
+
+## 11. AC-9 – the bar
+
+D-75's way: a page computes marks and counts in the browser once per data version; the home builds lines on the server.
+Today's figures (`npx tsx scripts/bench-checks.ts` on `dev`, the laptop, 17 December 2026, 9 rounds, median):
+
+| Model | Size | Marks and counts | The home, every entity, lines |
+| --- | --- | --- | --- |
+| Synthetic (slice 20) | 2,000 entities, 23,000 attributes, 2,400 relationships | 60.1 ms | 49.2 ms (bar 50 ms, met by 0.8 ms) |
+| Performance test | 41 entities, 779 attributes, 40 relationships | 0.8 ms | 0.7 ms |
+| Demo | 13 entities, 72 attributes | 0.3 ms | 0.5 ms |
+
+**Performance test is too small to gate anything** (under 1 ms today). The gate that means something is the synthetic
+model, and it is already at its bar. **Proposal (D-S9):** the bench adds a run with the preset and BK links on the
+synthetic model (every fifth column BK, names in mixed styles so that about a third break a rule) and reports the two
+new groups apart. Bars: (1) the two groups' own time, lines included, **within 10 ms** on the synthetic model; (2) the
+home's whole computation with them **within 60 ms** (D-75's 50 ms raised by the new groups' share); (3) Performance test
+and the demo reported with the preset, as a reference, expected under 2 ms. Without (2) the old 50 ms bar would be
+missed by noise alone.
+
+## 12. Risks
+
+- **The plain seed's two BK lines** (finding 3): more earlier specs than listed may read counts; step 2 runs them.
+- **Module kinds in a core table** (D-T3): the cleanest way still writes `fact` and `dimension` into a core CHECK.
+- **Baseline content's schema step** (§ 2): the first content upgrade since slice 35; its fixture test is new ground.
+- **Renaming a key** can raise «no copied key» lines (§ 5).
+- **Synthetic bench at its bar** (§ 11).
+- **Readiness documents** change bytes (§ 4): the document hash test moves in the same PR with the reason.
+- **KB:** no rules until Łukasz sets them; the BK check needs none and will show KB's BK gaps at once after the merge
+  (not counted: KB is never opened; a count from a copy of a backup only on his command).
+- **`format_revision` 2** is the first additive change of model/v1: a reader that compared revisions strictly would
+  notice; the format says a newer file may hold fields an older reader ignores.
+
+## 13. D-S questions (business; Łukasz decides)
+
+- **D-S1 Foreign keys in the BK check.** (a) **Recommended:** a foreign key (`is_foreign_key`, or a copy) mapped from a
+  BK column gives no line: the column is the referenced entity's business key appearing where it is referenced (a link's
+  source in Data Vault), not this entity's. (b) As the PRD: every attribute that is neither BK nor PK.
+- **D-S2 «Taken» for «Rename to …».** (a) **Recommended:** refused as § 5 compares (entities within their level,
+  attributes within their entity, concepts in the workspace, labels never), by «Rename to …» only; the panels' name
+  fields keep today's rules. (b) The prototype's: an entity against every entity, any level.
+- **D-S3 AD-28's note and the BK line.** (a) **Recommended:** one rule for both (`businessKeyGap`: N4 c and D-S1 apply to
+  the note too, retired inputs out); the panel shows the box's line and keeps the note with «Mark as business key»
+  under it (the note acts, the line counts). (b) The note goes; the line gets a fix button «Mark as business key», as
+  «Rename to …» (more scope). (c) Both as today, two rules.
+- **D-S4 The plain seed's BK lines.** (a) **Recommended:** keep them (they are true; AC-2 names the same two on the
+  demo) and update the earlier specs that read counts, listed in step 2. (b) Make both business keys in slice 0's seed
+  and unflag them in the demo's checks step, as slice 20's F1 did: the plain seed stays clean, but `S7C-02` and `S7C-06`
+  (AD-28's note on `customer_number`) and the dictionary documents' BK column change instead.
+- **D-S5 Composite primary keys and the suffix.** (a) **Recommended:** the primary key suffix applies to an entity's
+  only primary key attribute; the parts of a key of two or more attributes are judged by style and length (a date and a
+  district are not ids). (b) The prototype's: every primary key attribute.
+- **D-S6 Title Case and small words.** (a) **Recommended:** strict: every word starts with a capital or a digit
+  (`Date Of Birth`); a team that writes `Date of Birth` keeps «Any» for that kind or writes it in the text. (b) A fixed
+  list of small words per documentation language (of, and, per; z, i, na; von, und) may stay lower case.
+- **D-S7 The facts' and dimensions' rows.** (a) **Recommended:** shown only while InfoCube is on; the preset writes
+  their rows always, so turning InfoCube on later finds them set. (b) Written only while InfoCube is on.
+- **D-S8 Ctrl+click in the help.** (a) **Recommended:** one sentence in «The panels and the object browser»
+  (`a_panels`): «Shift+click or Ctrl+click (Cmd+click on a Mac) adds a card, a frame, a note or a requirement card to
+  the selection or takes it out; drag on the empty canvas to lasso.» (b) A new guide «Selecting on the canvas» in
+  chapter F (a whole topic, its place in the example).
+- **D-S9 AC-9's bar:** § 11's three (10 ms, 60 ms, Performance test reported), or another.
+- **D-S10 Documents.** The rules are not printed: «Model readiness» shows the names lines as any check, and the
+  conventions section prints the text only. (a) **Recommended:** as said, no change to sections. (b) The conventions
+  section prints the rules in words too (InfoDocumenter's change, more specs).
+
+## 14. D-T proposals (technical; quoted at the closing)
+
+- **D-T1** The naming functions (§ 3): Unicode letters and digits; the five styles and «lower case» as defined there;
+  words split at separators, case changes and acronyms; key suffixes compared ignoring case; a proposal offered only
+  when it differs and passes every rule of its kind; names only, never aliases. One module, `src/domain/model/naming.ts`.
+- **D-T2** «Rename to …» is `renameToProposal`: the proposal computed again on the server, refused when it changed
+  meanwhile (stale) or when taken (D-S2), then the existing command (`updateEntity`, `updateAttribute`, `renameConcept`,
+  `updateRelationship`) in one change group. One server action; the home and the panels call it.
+- **D-T3** The kinds: InfoMapper's naming code knows `concept`, `entity`, `attribute`, `relationship`; a module adds
+  kinds through the composition root (`NamingKinds`: its kinds' labels and `kindOf(entity)`; InfoCube's `fact` and
+  `dimension`), and InfoMapper's group asks `kindOf` for a dimensional entity. The SQL CHECK and the local rule list all
+  six (a stored value); the domain validates a kind against the composed list. A note under AD-33.
+- **D-T4** Ctrl+click is `addsToSelection(e, mac)` (pure, `src/domain/canvas/`) and `isMacPlatform()`
+  (`src/ui/platform.ts`), read by the six places of § 7.
+- **D-T5** model/v1: `dictionaries.naming_rules` only with rules, `naming_kind` and `naming_style` in `values` only then;
+  `format_revision` 2; `changedAtTables` and its SQL twin; the import ignores the field.
+- **D-T6** The import: one warning per kind and broken rule (count, three names), labels included, judged as written;
+  the instructions' and the template's rules from `namingRulesInWords`.
+- **D-T7** Storage (§ 2): `naming_rule`, rows made on first use, in undo, baseline «in» with content schema 2, in
+  `WorkspaceModel`, local format 19, one migration `YYYYMMDDHHMMSS_naming_rules.sql`.
+- **D-T8** The BK check (§ 6): the classification index's `has(column, "BK")`, live non-retired inputs, any status, the
+  attribute's own mappings; `WHAT_STOPS.BK` extended.
+
+## 15. Ideas (for `docs/ideas.md` at the closing, not built)
+
+- The box warns when a key suffix cannot fit the attributes' style (`_id` under PascalCase).
+- Rules for relationship roles (D-68).
+- «Fix all» (the PRD's «later»), an organization's default rules (D-78's «later»), rules per stereotype (D-79's
+  «later»).
+
+## 16. Outside this slice
+
+Regular expressions; singular names; source tables and columns; a rename that also renames copies or mapping texts; the
+documents printing the rules (D-S10 b).
