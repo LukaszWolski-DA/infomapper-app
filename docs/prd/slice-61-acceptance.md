@@ -991,3 +991,18 @@ same words where they fit (its short line and its problem).
   on a measuring workflow. The laptop's bar (Performance test under 500 ms) passed (155 ms, §16).
 - **S41-02's timeout** is recorded in `docs/known-limitations.md` ("S41-02's large lineage table can pass the test's 60 s
   on a slow runner"); its own `fix/` branch only if it recurs.
+
+## 19. Łukasz's acceptance and the tag (17 December 2026)
+
+Quoted word for word:
+
+> Slice 61 checked on dev by Łukasz (17 December 2026): fine; the 2-second bar checked by hand on the example: under 2 s.
+
+- **The manual review** (§16's steps, on `dev`): done by Łukasz; fine.
+- **The 2-second bar on `dev`'s preview (D-S8):** checked by hand by Łukasz on the help's example: **under 2 s**, the bar
+  met. §18's «not measured yet» is replaced by this hand check; `e2e/slice-29/S61-measure.spec.ts` was not run (no CI
+  workflow reaches the preview, and it is not run from the laptop).
+
+The annotated tag `slice-61` (tag object `377958c035ce0c2dead98407d755c6ee9be07d5a`) is on the slice's merge commit into
+`dev`, `6be6ff8b73288606aa0162a0fe1cea5e8062c23d`, with the message «Slice 61 – Export the full model (model/v1) (D-106,
+AD-49)».
