@@ -594,3 +594,63 @@ workspace's stereotype name (Object, Link), not the code. Built: `Review`'s `ste
   got a «·» after «was …».
 
 **The D-T list** is quoted in full in `docs/decisions.md` under AD-50 (D-T1 to D-T18), for Łukasz's approval.
+
+**Earlier specs changed in step 4 (beyond S54-01 named above):** the closing's first full run
+([50054332941](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50054332941) on `e5bbfe16`: 1,286 passed,
+11 failed) found the help's topic count in ten specs (S48-03, S50-01, S51-01, S52-01, S53-01, S55-01, S56-01, S57-01,
+S58-01, S59-03: 95 buttons, now 96) and S48-01's registry list (the dialog's `modelImport`, shown by S62-05): the same
+mechanical changes slice 61 made for its guide (`ab674328`), made in `8d24b045`. No behaviour of theirs changed.
+
+**The heap rule (Łukasz's instruction):** part 24 was above 1,700 MB in two full runs in a row (1,801 MB in
+50046393821, 1,719 MB in 50054332941; its heap grows most at `slice-58`, 667 → 1,186 and 699 → 1,328 MB at the folder's
+first test). It was cut at `slice-58` on its own branch from `dev`, `chore/e2e-part-24-heap`
+([LukaszWolski-DA/infomapper-app#183](https://github.com/LukaszWolski-DA/infomapper-app/pull/183): `e2e/parts.ts`, its
+test, `scripts/e2e.ts`, CLAUDE.md; twenty-five parts), whose full run
+([50057805177](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50057805177) on `b0d8f005`: 1,289 passed,
+0 failed; part 24 1,162 MB, part 25 1,178 MB) and CI passed, and merged into `dev` (`153015a2`) under the rule's
+standing permission. Part 2 (1,709 MB, then 1,669 MB, then 1,670 MB) was above 1,700 MB once only: not cut. `dev` was
+merged into this branch (`767e5bdb`).
+
+**Full runs on this branch in step 4:**
+- [50057461232](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50057461232) on `8d24b045` (twenty-four
+  parts, before `dev`'s cut): **1,297 passed, 0 failed, 0 flaky, 17 skipped**, 16 minutes (12:53 to 13:09 UTC). Parts
+  (minutes, heap peak MB): 1: 12.3, 1,443; 2: 8.8, 1,670; 3: 4.4, 1,328; 4: 5.7, 1,457; 5: 3.7, 1,013; 6: 5.2, 1,443; 7:
+  5.1, 1,546; 8: 2.5, 1,068; 9: 6.0, 1,496; 10: 2.7, 1,104; 11: 6.1, 1,470; 12: 3.9, 1,233; 13: 4.9, 1,381; 14: 4.3,
+  1,197; 15: 3.3, 1,343; 16: 4.5, 1,638; 17: 7.6, 1,314; 18: 1.8, 766; 19: 5.6, 1,566; 20: 7.1, 1,316; 21: 2.3, 829; 22:
+  2.5, 1,002; 23: 10.7, 1,572; 24: 7.2, 1,753 (the part the cut splits).
+- The closing full run on the final commit, with `dev`'s head and the twenty-five parts: §23.
+
+## 23. The closing
+
+**Decisions for Łukasz's approval** (quoted in full in `docs/decisions.md`): **D-107** (the model import), **AD-50**
+(the format `ldm/v1` and its import as InfoMapper's domain) with **D-T1 to D-T18** as its note, and the notes of slice 62
+under **D-55**, **D-63** and **D-79**. AD-49's slice 61 D-T15 (micromark a dev dependency only) is replaced by D-T5
+(a runtime dependency, loaded on demand).
+
+**Data model:** none; no migration, no local file format, no baseline flag, no table. `pg:migrate` is not needed.
+
+**Manual review steps** (Łukasz, on `dev`'s preview after the merge, with an account of his own, in a workspace he
+chooses, not KB unless he decides so):
+1. On a new canvas of a test workspace, the Model tab: «Import model…» at the top. A Reviewer or Reader sees none.
+2. «Download the template»: `ldm-{workspace}.yaml`, the workspace's stereotypes (codes and names), its language and
+   naming conventions in its first lines, model/v1's names only. «Copy the instructions for AI»: «Instructions copied.»
+   inside the dialog; the JSON Schema and the instructions as a file.
+3. Give the instructions and a short description of a business to an AI agent; paste its answer («Paste the text
+   instead», «Read it»), Next: the review's counts, renames, key copies, warnings, the concepts' folds.
+4. «Import onto {canvas}»: the toast with Undo, the frames in one row to the right, the view on them. Undo: everything
+   gone. Import again: the same.
+5. **The example's own export:** on the example's workspace home, «Export model…», YAML, Download; import that file onto
+   a canvas of the test workspace: 4 concepts, 10 entities, 60 attributes, 10 relationships; its copies kept
+   («attributes of the file become key copies» only for keys that were written without a copy); warnings that its
+   sources, mappings, requirements, projects and InfoCube's part are not imported. Names the test workspace already has
+   get `_IMP`.
+6. **The example of 11 December** (`ldm-example-order-product-invoice.yaml`, also in `src/domain/ldm/samples/`): one
+   warning per older form (`model:`, `pk`, `String(20)`, capitalised types, `from_card`, `0..*`), 3 key copies
+   (Order Line.order_id, Order Line.product_id, Invoice.order_id), 4 entities in 3 frames, Product between Sales and
+   Billing… in L2's order: Product, Sales, Billing.
+7. A file with mistakes (any of the above with a concept removed, a cardinality `many`): every error with its line, Next
+   disabled, nothing written.
+8. The "?" by the dialog's title and «See example →»: the dialog closes, the guide «Import a model from a file» opens.
+9. `/infolabs`: InfoMapper's Today has the import; "What comes next" starts with «Re-import a changed file».
+10. D-S13 (b), measured on `dev`'s preview after the merge (the demo account, a canvas of its own, deleted afterwards):
+    Performance test's export imported from the click to the toast under 5 s.
