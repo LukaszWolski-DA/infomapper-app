@@ -618,7 +618,14 @@ merged into this branch (`767e5bdb`).
   5.1, 1,546; 8: 2.5, 1,068; 9: 6.0, 1,496; 10: 2.7, 1,104; 11: 6.1, 1,470; 12: 3.9, 1,233; 13: 4.9, 1,381; 14: 4.3,
   1,197; 15: 3.3, 1,343; 16: 4.5, 1,638; 17: 7.6, 1,314; 18: 1.8, 766; 19: 5.6, 1,566; 20: 7.1, 1,316; 21: 2.3, 829; 22:
   2.5, 1,002; 23: 10.7, 1,572; 24: 7.2, 1,753 (the part the cut splits).
-- The closing full run on the final commit, with `dev`'s head and the twenty-five parts: §23.
+- **The closing full run** [50063007624](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50063007624) on
+  `8316f075` (with `dev`'s head `153015a2`, twenty-five parts): **1,297 passed, 0 failed, 0 flaky, 17 skipped**, 13
+  minutes (13:23 to 13:36 UTC), the tests 11 minutes. Parts (minutes, heap peak MB): 1: 10.2, 1,444; 2: 11.1, 1,431; 3:
+  4.6, 1,283; 4: 7.7, 1,144; 5: 3.5, 1,004; 6: 5.3, 1,485; 7: 6.2, 1,439; 8: 4.0, 878; 9: 6.1, 1,574; 10: 2.7, 1,049;
+  11: 8.6, 1,238; 12: 6.1, 1,335; 13: 6.2, 1,209; 14: 4.1, 1,241; 15: 4.0, 1,358; 16: 5.8, 1,342; 17: 7.6, 1,305; 18:
+  1.8, 890; 19: 8.2, 1,457; 20: 7.1, 1,535; 21: 2.7, 1,029; 22: 2.8, 961; 23: 8.0, 1,552; 24: 4.2, 1,475; 25: 5.2,
+  1,264. **Every part under 1,700 MB.** CI (`check`) and Schema (`migrations`, `smoke`) pass on `8316f075`. A later
+  commit of Markdown in `docs/` only keeps this run valid (`git diff --stat 8316f075..HEAD`).
 
 ## 23. The closing
 
