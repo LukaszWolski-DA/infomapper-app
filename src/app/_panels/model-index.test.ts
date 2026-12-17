@@ -13,7 +13,7 @@ import {
   sourceTable,
 } from "@/domain/__fixtures__/domain";
 import type { WorkspaceModel } from "@/domain/types";
-import { attributeLabel, attributeOptions, businessKeyHint, fedEntities, mappingsOfColumn, columnLabel, columnOptions, feedingSources, indexModel, inputsLabel, targetPosition, typeCheckOf } from "./model-index";
+import { attributeLabel, attributeOptions, fedEntities, mappingsOfColumn, columnLabel, columnOptions, feedingSources, indexModel, inputsLabel, targetPosition, typeCheckOf } from "./model-index";
 
 // Customer.email ← customer.email (fits); Customer.customer_id ← customer.cust_id (BK column) and customer.first_name
 // as a transform without a rule: first_name varchar(50) does not fit integer.
@@ -57,12 +57,6 @@ describe("the panel's model index", () => {
     expect(verdict.ok).toBe(false);
     expect(verdict.message).toContain("varchar(50) does not fit integer");
     expect(typeCheckOf(ix, { ...model.mappings[1]!, rule_expression: "CAST(cust_id AS int)" }).ok).toBe(true);
-  });
-
-  it("suggests the business key from a BK input column, until the attribute has it (AD-28)", () => {
-    expect(businessKeyHint(ix, ix.attribute.get(ids.customerId)!).map((c) => c.name)).toEqual(["cust_id"]);
-    expect(businessKeyHint(ix, { ...ix.attribute.get(ids.customerId)!, is_business_key: true })).toEqual([]);
-    expect(businessKeyHint(ix, ix.attribute.get(ids.email)!)).toEqual([]);
   });
 
   it("counts the mappings each source table feeds into an entity", () => {

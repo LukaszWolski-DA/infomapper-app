@@ -30,7 +30,7 @@ import { inputVariants } from "@/ui/components/input";
 import { usePanel } from "./inspector";
 import { ItemLabels } from "./item-labels";
 import { useMoveAttribute } from "./move-attribute";
-import { attributeLabel, businessKeyHint, columnLabel, columnOptions, inputColumns, inputsLabel, typeCheckOf } from "./model-index";
+import { attributeLabel, columnLabel, columnOptions, inputColumns, inputsLabel, typeCheckOf } from "./model-index";
 import { usePanels } from "./panels-context";
 import { RequirementsSection } from "./requirements-section";
 import { ChecksBox } from "./checks-box";
@@ -79,7 +79,6 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
   const ix = p.ix;
   const entity = ix.entity.get(a.entity_id);
   const mappings = ix.mappingsOf.get(a.id) ?? [];
-  const bkColumns = businessKeyHint(ix, a);
   const mappedColumns = new Set(mappings.flatMap((m) => inputColumns(ix, m.id).map((c) => c.id)));
   // slice 10c: the original it was copied from, live or deleted (F6), and its own copies
   const originalId = a.copied_from_attribute_id;
@@ -253,19 +252,7 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
           )}
         </div>
       </Field>
-      {bkColumns.length > 0 && (
-        <Note testId="note-bk-suggestion">
-          {bkColumns.map((c) => columnLabel(ix, c.id)).join(", ")} {bkColumns.length === 1 ? "is" : "are"} marked as a business key in the
-          source. Is {a.name} a business key too?
-          {p.editable && (
-            <div className="mt-2">
-              <button type="button" className={buttonVariants({ size: "sm" })} onClick={() => void save({ isBusinessKey: true })} data-testid="button-accept-bk">
-                Mark as business key
-              </button>
-            </div>
-          )}
-        </Note>
-      )}
+      {/* slice 63 (D-S3 b): AD-28's separate note went; the BK line of Model checks above carries «Mark as business key» */}
 
       {/* the modules' sections (slice 15b): a fact's attribute's "Carries" and Measure */}
       {PANEL_SECTIONS.attribute.map((S, i) => (

@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BUILTIN_CLASSIFICATIONS, indexOf } from "@/domain/model/classifications";
-import { suggestsBusinessKey } from "@/domain/model/mapping-rules";
 import type { ChangeEvent } from "@/domain/types";
 import { readDb } from "./file";
 import { DEV_DB_FORMAT, findViolation } from "./schema";
@@ -93,8 +92,6 @@ describe("the upgrade to format 8 (slice 7c)", () => {
     expect(classes.has(col("customers.fname"), "PII")).toBe(true);
     expect(classes.has(col("customers.segment"), "PII")).toBe(false);
     // (the canvas's BK badge and Keys filter read the same index: src/canvas/canvas.test.ts)
-    const customerNumber = model.attributes.find((a) => a.name === "customer_number")!;
-    expect(suggestsBusinessKey(customerNumber, [col("customers.cust_no")], classes)).toBe(true);
   });
 
   it("moves the column comments no import wrote into empty notes, as change events, and lists the columns only (P9, Q4)", async () => {

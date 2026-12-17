@@ -14,6 +14,7 @@ import { CHECK_TEXTS, lineOf, type CheckRef } from "@/domain/model/checks";
 import { useChecks } from "../_components/modules";
 import { usePanel } from "./inspector";
 import { checkTarget, useShowJump } from "./show-on-canvas";
+import { CheckFixButton } from "./check-fix";
 
 export function ChecksBox({ of }: { of: CheckRef }) {
   const index = useChecks();
@@ -49,14 +50,21 @@ export function ChecksBox({ of }: { of: CheckRef }) {
           const own = of.t === "attribute" && line.go.t === "attribute" && line.go.id === of.id;
           const text = own ? line.detail : `${line.name}: ${line.detail}`;
           const cls = `block w-full rounded px-2 py-1 text-left text-xs ${x.group.high ? "bg-im-warn-soft" : "bg-im-hover"}`;
-          return self ? (
-            <div key={`${x.group.id}:${line.name}`} className={cls} data-testid="item-model-check" data-group={x.group.id}>
+          const item = self ? (
+            <div className={cls} data-testid="item-model-check" data-group={x.group.id}>
               <b className="font-semibold">{x.group.title}.</b> {text}
             </div>
           ) : (
-            <button key={`${x.group.id}:${line.name}`} type="button" className={`${cls} hover:underline`} onClick={() => go(line.go)} data-testid="item-model-check" data-group={x.group.id}>
+            <button type="button" className={`${cls} hover:underline`} onClick={() => go(line.go)} data-testid="item-model-check" data-group={x.group.id}>
               <b className="font-semibold">{x.group.title}.</b> {text}
             </button>
+          );
+          // slice 63 (prototype 20's `chkSection`): the line's button under it, for those who may edit
+          return (
+            <div key={`${x.group.id}:${line.name}`} className="flex flex-col items-start gap-1">
+              {item}
+              {line.fix && p.editable && <CheckFixButton fix={line.fix} workspaceId={p.workspaceId} name={line.name} className="mb-1" />}
+            </div>
           );
         })}
         {hints > 0 && (

@@ -197,6 +197,7 @@ export const CHECK_TEXTS = {
   // the lines' buttons (slice 63)
   renameTo: (to: string) => `Rename to ${to}`,
   markBusinessKey: "Mark as business key",
+  businessKeyMarked: (name: string) => `${name} is a business key now.`,
   // "not yet covered", one per input (F12, answer 8), in this order
   leftSource: (a: string) => `${a} reads a column that left the source`,
   approvedConflict: (a: string) => `${a}'s approved source mapping has a type conflict`,
