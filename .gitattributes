@@ -4,3 +4,5 @@
 *.woff2 binary
 # Import samples are test files whose bytes matter (line ends, BOM): keep them as written (slice 7a).
 src/domain/import/samples/** -text
+# The model import's samples (slice 62): test files, kept as written.
+src/domain/ldm/samples/** -text

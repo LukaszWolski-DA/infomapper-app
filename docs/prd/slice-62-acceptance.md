@@ -444,3 +444,51 @@ laptop, and gzips to 44 KB as YAML, 47 KB as JSON.
 - **D-S15:** the new "What comes next" card is «Re-import a changed file: see what changed and decide».
 - **The toasts under modals:** §18, after slice 62's tag.
 - **Heap:** Claude applies the heap rule itself if part 24 goes above 1,700 MB in two full runs in a row.
+
+## 20. Step 2: the domain (17 December 2026)
+
+**What is built** (`src/domain/ldm/`, pure, no module named):
+
+| File | What |
+| --- | --- |
+| `format.ts` | `ldm/v1`'s shapes from model/v1's (`LdmConcept`, `LdmEntity`, `LdmAttribute`, `LdmRelationship`, `LdmV1`): every `id` and `_id` optional, references by name, the head `infomapper` (`ldm/v1` or `model/v1`, D-S2) with an optional `dictionaries`; the writer's words for ids, references, definitions, types and cardinalities; `LDM_KEYS` (what the reader knows), `LDM_MAX_TEXT` (10 MB, D-S14) |
+| `tolerated.ts` | the one table of draft forms (`TOLERATED_FORMS`, nine kinds), their one warning each (`toleratedWarning`), the readings of flags and cardinalities, `toleratedTable()` for `docs/formats/model-v1.md` |
+| `read.ts` | `readLdm`: `parseDocument` (YAML 1.2, a key twice an error, aliases capped at 100) for YAML and JSON, every problem with line and column; the head, the other sections of a model/v1 file (D-S4), unknown keys once per path, types with their parameters, flags, cardinalities |
+| `rich.ts` | `ldmRich`: micromark (raw inline HTML) then `sanitizeRich`; `lostText` for D-T13 |
+| `plan.ts` | `planLdm(read, workspace)`: ids (D-S3), names and `_IMP` (L1, D-S7), concepts, stereotypes (a code, a model/v1 dictionary's name, a name), defaults (D-S12), copies in the file, calculations (D-S5), relationships with the one end's role (D-T10), key copies (L4, D-S6, D-S11, D-T9), L2's `conceptOrder`, the counts |
+| `files.ts` | `ldmTemplate`, `ldmInstructions`, `ldmSchema`/`ldmSchemaText`, `ldmFileNames`, all from the shapes' descriptions and one example |
+| `samples/` | the prototype's two samples and the 11 December example (unchanged, its SHA-256 in the test), read only by tests (the ESLint rule of `import/samples` extended to `ldm/samples`; `.gitattributes` keeps them as written) |
+
+Also: `Stereotype` exported from `model-v1.ts` (no change to the schema it writes); micromark 4.0.3 moved to
+`dependencies`; `docs/formats/model-v1.md` "Accepted on import, never written"; `docs/formats/ldm-v1.md` and
+`ldm-v1.schema.json` (`npm run formats:build`).
+
+**Tests:** `src/domain/ldm/*.test.ts` (the reader, the plan over the three samples and a generated file of 500
+entities and 10,000 attributes, rich text, the three files) and `tests/ldm-import.test.ts` (the demo's, the example's
+and Performance test's model/v1 exports, YAML and JSON, plan with no error and their logical counts; imported into
+itself every name gets `_IMP`; the docs equal to the code).
+
+**Calls made in step 2, for Łukasz's review:**
+
+1. **Cardinalities stay required** (§4 row 18): the prototype's defaults (`1`, `0..*`) are not read. The file with
+   mistakes therefore lists two cardinality errors per relationship, and its self-relationship still gets its role error
+   (a relationship with unreadable cardinalities is checked for its ends and its role, so every error shows at once).
+2. **An attribute name twice in an entity with ids on both** (a model/v1 export: the demo's `Product.Product_Name` and
+   `product_name`, slice 20) is kept as `_IMP`, D-S7's rule, with a warning; without ids the second is skipped (L3).
+3. **D-S6 and the many side's own key:** a hand-written attribute of the key's name stands for the copy, but the many
+   side's own primary key only when it is part of a composite key (an identifying relationship). Otherwise a key named
+   `id` on both sides would make the many side's own key a copy.
+4. **D-S6 on a model/v1 export:** the demo's `Customer Address.country_code` (a key on purpose without a copy, slice 20's
+   check demo) becomes a copy of `Country.country_code` on import. That is D-S6 as decided; the model check «copied keys
+   without a relationship» no longer sees it in the imported model.
+5. **Many to many and a one side without a key** are one warning each, listing the relationships (not one per
+   relationship): 500 entities would give long lists.
+6. **The tolerated warnings** come in the table's order, after the reading warnings (types, unknown keys).
+7. **The template's example is English** in every documentation language (§10 proposed Polish and German examples):
+   the template's first lines say which language to write in. A translated example is a later addition.
+8. **micromark runs in the browser too:** the plan converts the definitions to give D-T13's warning in the review, so
+   the dialog's chunk (loaded on demand) holds `yaml` (30 KB gzipped) and micromark (16 KB). D-T5's "server only" is
+   replaced by "on demand in the browser, and on the server".
+
+**Figures (reference, not the bar):** the 500-entity, 10,000-attribute file read and planned in about 0.6 s in Node
+on the laptop (one run); Performance test's export in about 0.3 s, the demo's in about 0.1 s.

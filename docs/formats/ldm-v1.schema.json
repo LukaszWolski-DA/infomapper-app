@@ -1,0 +1,367 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "infomapper:ldm/v1",
+  "title": "InfoMapper logical model (ldm/v1)",
+  "description": "A logical model to import into InfoMapper (docs/formats/ldm-v1.md): concepts, entities with their attributes, relationships.",
+  "type": "object",
+  "properties": {
+    "infomapper": {
+      "type": "string",
+      "enum": [
+        "ldm/v1",
+        "model/v1"
+      ],
+      "description": "The format: `ldm/v1` (or `model/v1`, a whole model's export)."
+    },
+    "dictionaries": {
+      "type": "object",
+      "properties": {
+        "stereotypes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "What entities keep: never changes."
+              },
+              "name": {
+                "type": "string",
+                "description": "Its name in the workspace."
+              },
+              "definition": {
+                "type": "string",
+                "description": "What it means, plain text."
+              },
+              "origin": {
+                "type": "string",
+                "enum": [
+                  "builtin",
+                  "own"
+                ],
+                "description": "One of `dictionaries.values.stereotype_origin`.",
+                "x-labels": {
+                  "builtin": "Built in",
+                  "own": "This workspace"
+                }
+              }
+            },
+            "required": [
+              "code",
+              "name",
+              "origin"
+            ],
+            "additionalProperties": {}
+          },
+          "description": "A `model/v1` file's stereotypes: a code the workspace lacks is matched by its name here."
+        }
+      },
+      "additionalProperties": {},
+      "description": "Optional; only `stereotypes` is read."
+    },
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "id": {
+            "type": "string",
+            "description": "Optional: The concept's id in this file, any text, unique in the file. Only references inside the file use it; the import gives every object a new id."
+          },
+          "definition": {
+            "type": "string",
+            "description": "Its definition: plain text, or Markdown (paragraphs, bold, italic, lists, links)."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": {}
+      },
+      "description": "At least one; every entity belongs to a concept of the file."
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "id": {
+            "type": "string",
+            "description": "Optional: The entity's id in this file, any text, unique in the file. Only references inside the file use it; the import gives every object a new id."
+          },
+          "alias": {
+            "type": "string",
+            "description": "Its alias."
+          },
+          "concept": {
+            "type": "string",
+            "description": "Its concept, by its name in this file."
+          },
+          "concept_id": {
+            "type": "string",
+            "description": "Optional: Its concept's `id` in this file; when given it wins over the name."
+          },
+          "stereotype": {
+            "type": "string",
+            "description": "A stereotype's code of the workspace. Absent: the workspace's first."
+          },
+          "definition": {
+            "type": "string",
+            "description": "Its definition: plain text, or Markdown (paragraphs, bold, italic, lists, links)."
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Its name."
+                },
+                "id": {
+                  "type": "string",
+                  "description": "Optional: The attribute's id in this file, any text, unique in the file. Only references inside the file use it; the import gives every object a new id."
+                },
+                "alias": {
+                  "type": "string",
+                  "description": "Its alias."
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "string",
+                    "integer",
+                    "decimal",
+                    "boolean",
+                    "date",
+                    "datetime",
+                    "json",
+                    "custom"
+                  ],
+                  "description": "Its data type; `length` for a string, `precision` and `scale` for a decimal, `custom_type` for a custom one.",
+                  "x-labels": {
+                    "string": "String",
+                    "integer": "Integer",
+                    "decimal": "Decimal",
+                    "boolean": "Boolean",
+                    "date": "Date",
+                    "datetime": "Date and time",
+                    "json": "Json",
+                    "custom": "Custom"
+                  }
+                },
+                "custom_type": {
+                  "type": "string",
+                  "description": "A platform's own type, for `custom`."
+                },
+                "length": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Its length."
+                },
+                "precision": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Its precision."
+                },
+                "scale": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Its scale."
+                },
+                "primary_key": {
+                  "type": "boolean",
+                  "description": "Part of the primary key.",
+                  "default": false
+                },
+                "foreign_key": {
+                  "type": "boolean",
+                  "description": "A foreign key.",
+                  "default": false
+                },
+                "business_key": {
+                  "type": "boolean",
+                  "description": "A business key.",
+                  "default": false
+                },
+                "personal_data": {
+                  "type": "boolean",
+                  "description": "Holds personal data (a flag only; the model holds no values).",
+                  "default": false
+                },
+                "nullable": {
+                  "type": "boolean",
+                  "description": "May be empty. Absent: true, but false for a primary key.",
+                  "default": true
+                },
+                "definition": {
+                  "type": "string",
+                  "description": "Its definition: plain text, or Markdown (paragraphs, bold, italic, lists, links)."
+                },
+                "copy_of": {
+                  "type": "string",
+                  "description": "The attribute it is a copy of, `Entity.attribute`; it follows that one's type and personal data, by its name in this file."
+                },
+                "copy_of_id": {
+                  "type": "string",
+                  "description": "Optional: That attribute's `id` in this file; when given it wins over the name."
+                },
+                "copy_of_deleted": {
+                  "type": "boolean",
+                  "description": "The original is deleted.",
+                  "default": false
+                },
+                "calculated": {
+                  "type": "object",
+                  "properties": {
+                    "rule": {
+                      "type": "string",
+                      "description": "The rule, plain text."
+                    },
+                    "inputs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "attribute": {
+                            "type": "string",
+                            "description": "An attribute of the same entity, readable (for people and diffs); follow the id, never the name."
+                          },
+                          "attribute_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "The input's id: the app's UUID, stable for the object's life."
+                          }
+                        },
+                        "required": [
+                          "attribute",
+                          "attribute_id"
+                        ],
+                        "additionalProperties": {}
+                      },
+                      "description": "Its inputs, in order."
+                    }
+                  },
+                  "additionalProperties": {},
+                  "description": "Calculated from other attributes of its entity."
+                }
+              },
+              "required": [
+                "name",
+                "type"
+              ],
+              "additionalProperties": {}
+            },
+            "description": "In the order they are listed. Write no foreign keys: the import copies them from the relationships."
+          }
+        },
+        "required": [
+          "name",
+          "concept"
+        ],
+        "additionalProperties": {}
+      },
+      "description": "The logical model's entities."
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Optional: The relationship's id in this file, any text, unique in the file. Only references inside the file use it; the import gives every object a new id."
+          },
+          "from": {
+            "type": "string",
+            "description": "The entity at its from end, by its name in this file."
+          },
+          "from_id": {
+            "type": "string",
+            "description": "Optional: That entity's `id` in this file; when given it wins over the name."
+          },
+          "to": {
+            "type": "string",
+            "description": "The entity at its to end, by its name in this file."
+          },
+          "to_id": {
+            "type": "string",
+            "description": "Optional: That entity's `id` in this file; when given it wins over the name."
+          },
+          "label": {
+            "type": "string",
+            "description": "Its label."
+          },
+          "from_cardinality": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0..1",
+              "0..n",
+              "1..n"
+            ],
+            "description": "How many of the from entity one of the to entity has.",
+            "x-labels": {
+              "1": "Exactly one",
+              "0..1": "Zero or one",
+              "0..n": "Zero or many",
+              "1..n": "One or many"
+            }
+          },
+          "to_cardinality": {
+            "type": "string",
+            "enum": [
+              "1",
+              "0..1",
+              "0..n",
+              "1..n"
+            ],
+            "description": "How many of the to entity one of the from entity has.",
+            "x-labels": {
+              "1": "Exactly one",
+              "0..1": "Zero or one",
+              "0..n": "Zero or many",
+              "1..n": "One or many"
+            }
+          },
+          "from_role": {
+            "type": "string",
+            "description": "The role of the entity at the from end; for a relationship to itself, the one end's role names the copied key."
+          },
+          "to_role": {
+            "type": "string",
+            "description": "The role of the entity at the to end."
+          },
+          "description": {
+            "type": "string",
+            "description": "Its description, plain text."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "from_cardinality",
+          "to_cardinality"
+        ],
+        "additionalProperties": {}
+      },
+      "description": "Between entities of the file."
+    }
+  },
+  "required": [
+    "infomapper",
+    "concepts"
+  ],
+  "additionalProperties": {}
+}

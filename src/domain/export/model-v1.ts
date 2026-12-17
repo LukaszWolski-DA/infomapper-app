@@ -60,7 +60,7 @@ const Head = {
 
 // ---- dictionaries ----
 
-const Stereotype = open({
+export const Stereotype = open({
   code: z.string().describe("What entities keep: never changes."),
   name: text("Its name in the workspace."),
   definition: text("What it means, plain text.").optional(),

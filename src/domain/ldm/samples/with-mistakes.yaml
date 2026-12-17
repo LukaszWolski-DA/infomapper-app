@@ -1,0 +1,17 @@
+infomapper: ldm/v1
+concepts:
+  - name: Order
+entities:
+  - name: Invoice
+    concept: Billing              # not a concept of the file: an error
+    attributes:
+      - { name: invoice_id, type: Integer, pk: true }
+  - name: Order
+    concept: Order
+    stereotype: Hub               # not a stereotype of this workspace: a warning
+    attributes:
+      - { name: order_id, type: Integer, pk: true }
+      - { name: amount, type: Money }   # not a type: a warning
+relationships:
+  - { from: Order, to: Customer, from_card: "many" }
+  - { from: Order, to: Order, label: replaces }   # to itself without a role: an error

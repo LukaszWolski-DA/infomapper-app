@@ -1,0 +1,65 @@
+infomapper: ldm/v1
+model: Bike rental
+
+concepts:
+  - name: Customer
+    definition: Everyone who rents a bike, with an account.
+  - name: Rental
+    definition: One ride from a pick-up to a return.
+  - name: Fleet
+    definition: The bikes and their models.
+  - name: Station
+    definition: A place where bikes are picked up and returned.
+
+entities:
+  - name: Customer
+    concept: Customer
+    stereotype: Object
+    definition: A person with an account who rents bikes.
+    alias: Rider
+    attributes:
+      - { name: customer_id, type: Integer, pk: true }
+      - { name: email, type: String(100), business_key: true, personal_data: true, nullable: false }
+      - { name: first_name, type: String(50), personal_data: true }
+      - { name: last_name, type: String(50), personal_data: true }
+      - { name: phone, type: String(20), personal_data: true }
+      - { name: registered_on, type: Date, nullable: false }
+  - name: Rental
+    concept: Rental
+    stereotype: Link
+    definition: One ride of one customer on one bike, from one station to another.
+    attributes:
+      - { name: rental_id, type: Integer, pk: true }
+      - { name: rental_number, type: String(12), business_key: true }
+      - { name: started_at, type: Date, nullable: false }
+      - { name: ended_at, type: Date }
+      - { name: duration_min, type: Integer, alias: "Ride time (min)" }
+      - { name: price, type: "Decimal(8,2)" }
+  - name: Bike
+    concept: Fleet
+    definition: One bike of the fleet.
+    attributes:
+      - { name: bike_id, type: Integer, pk: true }
+      - { name: serial_number, type: String(20), business_key: true }
+      - { name: in_service, type: Boolean }
+  - name: Bike Model
+    concept: Fleet
+    stereotype: Dictionary
+    attributes:
+      - { name: model_code, type: String(10), pk: true }
+      - { name: model_name, type: String(60) }
+  - name: Station
+    concept: Station
+    alias: Dock
+    attributes:
+      - { name: station_id, type: Integer, pk: true }
+      - { name: station_code, type: String(8), business_key: true }
+      - { name: station_name, type: String(80) }
+      - { name: capacity, type: Integer }
+
+relationships:
+  - { from: Customer, to: Rental, label: rents, from_card: "1", to_card: "0..*" }
+  - { from: Bike, to: Rental, label: is used in, from_card: "1", to_card: "0..*" }
+  - { from: Bike Model, to: Bike, label: describes, from_card: "1", to_card: "0..*" }
+  - { from: Station, to: Rental, label: starts, from_card: "1", to_card: "0..*" }
+  - { from: Customer, to: Customer, label: refers, role: referred_by, from_card: "0..1", to_card: "0..*" }

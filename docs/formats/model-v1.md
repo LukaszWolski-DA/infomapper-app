@@ -83,6 +83,26 @@ AD-49 as proposed). Not documentation: InfoDocumenter writes that. Beside this f
   as something else is double-quoted** (`"no"`, `"on"`, `"2026-12-09"`, `"0123"`, the head's `changed_at`), so a YAML 1.1 reader (PyYAML) reads
   the same strings as a 1.2 reader.
 
+## Accepted on import, never written
+
+The import of a logical model (slice 62, `ldm/v1`, `docs/formats/ldm-v1.md`) reads a `model/v1` file's logical part, and
+also the older draft forms of the first template (prototype 19, the example of 11 December 2026), each kind with one
+warning in the review. **The export never writes them**, and the template, the instructions and the schema the import's
+dialog gives use the names above only. The one table is `TOLERATED_FORMS` (`src/domain/ldm/tolerated.ts`); a test keeps
+this list equal to it.
+
+| Where | Written as | Read as |
+| --- | --- | --- |
+| the head | `model: <title>` | nothing, it is ignored (an export names its workspace in `workspace.name`) |
+| an attribute | `pk` | `primary_key` |
+| an attribute | `type: String(20)`, `type: Decimal(12,2)` | `type: string` with `length: 20`; `type: decimal` with `precision: 12`, `scale: 2` |
+| an attribute | `type: Integer`, `String`, `JSON` (any case) | the code in lower case: `integer`, `string`, `json` |
+| a flag (`primary_key`, `business_key`, `personal_data`, `nullable`, …) | `yes`, `no`, `y`, `n`, `x`, `1`, `0`, `"true"`, `"false"` | `true` or `false` |
+| a relationship | `from_card`, `to_card` | `from_cardinality`, `to_cardinality` |
+| a relationship | `1..1`, `0..*`, `*`, `1..*`, `0..N`, `1..N` | `1`, `0..n`, `0..n`, `1..n`, `0..n`, `1..n` |
+| a relationship | `role` | the role of its one end (`from_role` when the from end is the one side, else `to_role`) |
+| an entity | `stereotype: Object` (a stereotype's name) | that stereotype's code (`object`) |
+
 ## Changelog
 
 | Revision | Date | Slice | What |
