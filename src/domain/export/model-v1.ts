@@ -5,11 +5,11 @@
 // or nothing. Keys in the order given here are the order in the file. Pure.
 
 import { z } from "zod";
-import { CORE_VALUES, type ValueList } from "./values";
+import { CORE_VALUES, NAMING_VALUES, type ValueList } from "./values";
 
 export const FORMAT = "model/v1";
 /** The changelog's last entry this writer knows (`docs/formats/model-v1.md`): additive changes within v1. */
-export const FORMAT_REVISION = 1;
+export const FORMAT_REVISION = 2;
 
 const codes = (list: ValueList) => Object.keys(list) as [string, ...string[]];
 /** A closed list as an enum, its words in the schema. */
@@ -78,8 +78,21 @@ const Classification = open({
 
 const ValueWordSchema = open({ label: text("Its label."), meaning: text("What it means.") });
 
+/** Slice 63 (revision 2): a kind's naming rule; a kind without one is «Any». */
+const NamingRuleV1 = open({
+  kind: valueEnum("naming_kind", NAMING_VALUES.naming_kind),
+  style: valueEnum("naming_style", NAMING_VALUES.naming_style),
+  max_length: z.number().int().describe("At most this many characters.").optional(),
+  primary_key_suffix: text("Attributes: what a primary key of one attribute ends with (compared ignoring case).").optional(),
+  business_key_suffixes: z.array(z.string()).describe("Attributes: what a business key ends with, one of these (compared ignoring case).").optional(),
+});
+
 export const Dictionaries = open({
   naming_conventions: text("The workspace's naming conventions, plain text.").optional(),
+  naming_rules: z
+    .array(NamingRuleV1)
+    .describe("Revision 2: the naming rules the app checks, one per kind, in the kinds' order; absent when the workspace has none. The import reads none.")
+    .optional(),
   stereotypes: z.array(Stereotype).describe("The workspace's entity stereotypes, by name."),
   classifications: z.array(Classification).describe("The workspace's classifications, by scope, then name."),
   values: z

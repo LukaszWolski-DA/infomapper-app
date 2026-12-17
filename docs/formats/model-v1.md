@@ -33,6 +33,10 @@ AD-49 as proposed). Not documentation: InfoDocumenter writes that. Beside this f
   `primary_key: false`, `status: present`, …). An absent optional field never means "unknown".
 - **Every code is defined in the file.** Stereotype codes and classifications in `dictionaries`; every closed list's
   codes with their label and meaning in `dictionaries.values` (English, the format's words).
+- **Naming rules** (revision 2): `dictionaries.naming_rules`, one entry per kind of name with a rule (concepts,
+  entities, attributes, relationship labels, and InfoCube's facts and dimensions), in that order: its `style`, an
+  optional `max_length`, and for attributes the optional `primary_key_suffix` (a primary key of one attribute) and
+  `business_key_suffixes` (a list), both compared ignoring case. A workspace without rules has no such key.
 - **The levels are apart.** `entities` and `relationships` are the logical model; facts, dimensions and their
   relationships are in `cube` (InfoCube, while it is on in the state). A requirement's links and a project's entities may
   point to either: their ids resolve in `entities` or in `cube`.
@@ -108,3 +112,4 @@ this list equal to it.
 | Revision | Date | Slice | What |
 | --- | --- | --- | --- |
 | 1 | 17 December 2026 | 61 | The format: head, dictionaries, concepts, entities, relationships, sources, mappings, requirements with their links, projects, InfoCube's `cube`; the model's own state only. |
+| 2 | 17 December 2026 | 63 | `dictionaries.naming_rules`: the naming rules the app checks, one per kind (`kind`, `style`, `max_length`, `primary_key_suffix`, `business_key_suffixes`), absent without rules; its lists `naming_kind` and `naming_style` in `dictionaries.values` only then. The import (`ldm/v1`) reads none. |

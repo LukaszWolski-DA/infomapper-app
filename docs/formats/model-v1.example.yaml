@@ -1,5 +1,5 @@
 infomapper: model/v1
-format_revision: 1
+format_revision: 2
 state:
   kind: live
   changed_at: "2026-12-09T12:00:00.000Z"
