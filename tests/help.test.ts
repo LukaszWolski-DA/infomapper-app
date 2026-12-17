@@ -96,8 +96,10 @@ describe("the help's label registry", () => {
       "Export the model of ",
       // slice 62 (AC-7): the model import dialog's title, a prefix led by chapter C's guide
       "Import a model onto ",
+      // slice 63 (N10): the conventions tab's box, led by its guide
+      "Naming rules",
     ]);
-    const GUIDE_LED: readonly string[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness", "personRole", "workspaceLanguage", "modelExport", "modelImport"];
+    const GUIDE_LED: readonly string[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness", "personRole", "workspaceLanguage", "modelExport", "modelImport", "namingRules"];
     for (const k of TERM_KEYS) {
       expect(HELP_TERMS[k].topics.length, k).toBeGreaterThan(0);
       expect(HELP_TOPICS.find((t) => t.id === HELP_TERMS[k].topics[0])?.kind, k).toBe(GUIDE_LED.includes(k) ? "guide" : "term");

@@ -15,6 +15,7 @@ import { KIND_LABELS, PRESET_SENTENCE, ruleSaysSomething, STYLE_EXAMPLES, STYLE_
 import { NAMING_STYLES, type NamingRule, type NamingRuleKind, type NamingStyle } from "@/domain/types";
 import { buttonVariants } from "@/ui/components/button";
 import { Select } from "@/ui/components/select";
+import { HelpTerm } from "@/ui/help-term";
 
 export const NAMING_RULES_TITLE = "Naming rules";
 export const NAMING_RULES_HINT =
@@ -45,7 +46,10 @@ export function NamingRulesBox(p: NamingRulesBoxProps) {
   const clear = () => void run(() => clearNamingRulesAction(p.workspaceId), NAMING_RULES_CLEARED, { undoable: true });
   return (
     <section className={boxClass} data-testid="box-naming-rules">
-      <h3 className="m-0 mb-1 text-[15px] font-semibold">{NAMING_RULES_TITLE}</h3>
+      <h3 className="m-0 mb-1 flex items-center gap-1 text-[15px] font-semibold">
+        Naming rules
+        <HelpTerm term="namingRules" label="Naming rules" />
+      </h3>
       <p className={hintClass}>{NAMING_RULES_HINT}</p>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-[13px]" data-testid="table-naming-rules">
