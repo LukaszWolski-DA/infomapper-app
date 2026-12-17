@@ -592,3 +592,47 @@ S47-04, S49-04, S53-04, S4A-04, S4A-05, `fixes/show-during-animation`, S61-02, S
 
 No part passed 1,700 MB, so the heap rule asks for no cut. Parts' times in the second run: 1: 18, 2: 20, 23: 12, 4, 6
 and 19: 10, the others 4 to 9 minutes (parts 1 and 2 took 12 minutes in the first run: the runners' speed, not the specs).
+
+## 21. Łukasz's answer to step 3, and step 4 (17 December 2026)
+
+Step 3 accepted, with the template's example (`customer_number` as the business key) and Ctrl+click in all six places.
+
+**The example.** No deliberate BK gap: every column the example classifies BK (CUSTOMER.CUST_NO, STATION.STATION_CD,
+RENTAL.RENTAL_NO, BIKE.SERIAL_NO, BIKE_MODEL.MODEL_CODE) feeds an attribute marked as a business key, or a copy that
+D-S1 (a) leaves out; a natural gap would mean unmarking a real business key and changing the story its Data Vault
+reading, its documents and its catalog tell. «Show on canvas and model checks» says so in a note, with no place of its
+own. The seed has the preset «Data warehouse» (`addExampleModel`: InfoMapper's four kinds; `addExampleStar`: the facts and
+dimensions), written at the sign-off, so both baselines hold it too; every name follows it (`example-gaps`: no naming
+and no BK line); `tests/example-seed.test.ts` checks the rows.
+
+**Help.** Chapter C's guide «Naming rules» (`c_naming`, after «Metadata conventions», on the same tab), its "?" by the
+box's title (`namingRules`, a term led by its guide); «Show on canvas and model checks» names the two new groups and
+their buttons; «The panels and the object browser» has the sentence on Shift+click, Ctrl+click (Cmd+click) and the lasso
+(D-S8 a); «Metadata conventions» relates to the new guide; `docs/help/README.md` lists it. 96 topics (34 guides).
+
+**Portfolio.** InfoMapper's Today: «Naming rules the app checks, with “Rename to …”» (`asOf` is 17 December 2026 already).
+
+**The bench (AC-9, D-S9): the bars are missed.** `npx tsx scripts/bench-checks.ts` on the laptop, 9 rounds, median:
+
+| Model | Lines | The home, every entity, lines | The two groups' own time |
+| --- | --- | --- | --- |
+| Synthetic (slice 20's), no rules, no BK links | 5,391 | 53.0 ms (slice 20's bar 50 ms: 49.2 ms this morning, the laptop's spread) | – |
+| Synthetic with the preset and BK links on every fifth column | 11,231 (bk 300, names 5,540) | **90.3 ms (bar 60 ms)** | **32.3 ms (bar 10 ms)** |
+| Performance test with the preset | 800 (names 779) | 6.1 ms | – |
+| The demo with the preset | 19 (bk 2, names 2) | 0.6 ms | – |
+
+The split (InfoMapper's groups alone, 15 rounds, median, two rounds): the six old groups 30 to 39 ms; with the BK links
+31 ms (the BK group about 1 ms); with the naming rules 59 to 60 ms (the naming group about 29 ms); both 58 to 61 ms. Of
+the naming group: `judgeName` over the 23,000 attributes 12.7 ms (2.4 ms when every name fits: the proposals of the
+5,540 breaking names are most of it), the lines' words of the 5,540 lines 3.6 ms; the rest is the items themselves.
+
+The synthetic model is harsh on purpose: a quarter of its 23,000 names break a rule. Performance test, where every
+attribute breaks the preset, stays at 6 ms. As the slice cycle says (6), step 4 stops here: no optimisation, ui:check,
+docs or closing full run until Łukasz decides (D-S11).
+
+- **D-S11 The bar.** (a) **Recommended:** keep the bars and make the naming group cheaper in a bounded way, then measure
+  again: judge each distinct name once per kind and key facts (a map; real models repeat names such as `created_at` and
+  the synthetic one repeats `Attr2`), and compute a proposal only when a line's words or its button are read (the marks
+  and counts need only whether a name breaks a rule). (b) Raise the bars to what the sitting shows with room (the groups
+  40 ms, the home 100 ms on the synthetic model), and keep Performance test's 6 ms as the reference. (c) Judge the
+  synthetic model with a tenth of its names breaking instead of a quarter, as a more likely model, and keep the bars.
