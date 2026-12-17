@@ -46,6 +46,11 @@ test("S62-02: YAML and JSON give the same review, with the warnings and their de
   // the lines differ between the two texts: the warnings are compared without them
   const noLines = (ws: string[]) => ws.map((w) => w.replace(/^Line \d+: /, ""));
   expect({ ...fromJson, warnings: noLines(fromJson.warnings) }).toEqual({ ...fromYaml, warnings: noLines(fromYaml.warnings) });
-  expect(fromYaml.copies).toEqual(["Order Line.order_id (copy of Order.order_id)", "Order Line.product_id (copy of Product.product_id)", "Invoice.order_id (copy of Order.order_id)"]);
+  // the three key copies, named as the plan names them in this workspace (its Product and Order Line get _IMP)
+  const plan = await expectedPlan(yaml);
+  const name = (key: string) => plan.entities.find((e) => e.key === key)!.name;
+  const path = (key: string) => plan.entities.flatMap((e) => e.attributes.map((a) => [a.key, `${e.name}.${a.name}`] as const)).find(([k]) => k === key)![1];
+  expect(fromYaml.copies).toEqual(plan.keyCopies.map((k, i) => `${i ? ", " : ""}${name(k.many)}.${k.name} (copy of ${path(k.original)})`));
+  expect(fromYaml.copies).toHaveLength(3);
   expect(fromYaml.warnings.join("\n")).toContain("pk (4 times) is an older form: it was read as primary_key.");
 });
