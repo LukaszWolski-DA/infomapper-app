@@ -890,3 +890,63 @@ every object with its id, every reference by name and id. Not documentation." Fo
   had run before that file was written. Fixed in `316f4e3`, a test file only: **CI and Schema pass on `316f4e3`** (CI's
   `check`; Schema's `migrations` with both contract suites, `latestOf` on Postgres equal to the local adapter's, and
   `smoke`). The full run's application code is `316f4e3`'s; the closing's full run covers the final commit.
+
+## 16. Łukasz's review of step 3 and step 4 (17 December 2026)
+
+**Łukasz's answers:** the extra removals accepted (a requirement's owner too; it may come back later as an optional
+field). The dialog's lead line is now «One file with the model's full state, for AI agents, git and dbt. Every object
+carries its id; every reference gives its target's name and id. For documents, use InfoDocumenter.», and the guide uses the
+same words where they fit (its short line and its problem).
+
+**Step 4, built:**
+
+- **The guide** «Export the model» (`a_export`, chapter A, after «Show on canvas and model checks»; 94 topics), its place the
+  example's workspace home (shared with «Organizations and workspaces», `tests/help-topics.test.ts`' `SHARED`); its walk:
+  the dialog in the example (4 concepts, 10 entities, 60 attributes, 10 relationships, 4 systems, 10 tables, 59 columns,
+  60 mappings, 8 requirements, 5 facts and 5 dimensions), Stage 1 sign-off (one attribute, column and mapping fewer:
+  Customer.phone came on 9 December), the file name. **The "?"** by the dialog's title: `modelExport` in `HELP_TERMS`, a
+  prefix label «Export the model of », led by the guide. The dialog closes when the help page opens (a modal dialog would
+  keep the help page from being clicked). `docs/help/README.md`, the help tests and S48-03's count (95 buttons) updated.
+- **The portfolio:** InfoMapper's Today «The whole model as one YAML or JSON file, for AI agents, git and dbt»; «Export
+  as YAML and import again» left Next; `asOf` 17 December 2026.
+- **The bench** `npx tsx scripts/bench-model-export.ts` (the laptop, median of 5 after a warm-up):
+
+| Workspace | Snapshot to YAML | object | canonical | YAML text | JSON text | YAML | JSON | Bar |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Demo, Retail Co – DWH | 31 ms | 2 ms | 1 ms | 17 ms | 0 ms | 55 KB | 74 KB | – |
+| Example – Bike rental | 45 ms | 6 ms | 1 ms | 36 ms | 1 ms | 122 KB | 161 KB | – |
+| Performance test | **155 ms** | 6 ms | 5 ms | 141 ms | 4 ms | 470 KB | 643 KB | under 500 ms: **passed** |
+
+  The online bar (the demo under 2 s on `dev`'s preview) is `e2e/slice-29/S61-measure.spec.ts` (MEASURE=1, the demo
+  account, live and its baseline, YAML and JSON), to run after the merge; not run in this step.
+- **`ui:check`** alone, `--only dialog-model-export,workspace-home` (the dialog with its counts, and the home's row with the
+  button), 1280, 1440 and 1920 px light and dark and 390 px light: **0** overlaps, spills, crowded, past the edge, small
+  targets, cut texts and texts under 12 px on every screen (`.data/ui-check/s61-20261217-1012/`). The dialog's screen is
+  in the script's list (`dialog-model-export`).
+- **S61-05** (`e2e/slice-61/S61-05.spec.ts`): the "?" by the title, «See example →» closing the dialog and opening the
+  guide, its place in chapter A, the portfolio's line.
+- **The docs:** D-106 (new, under "The model export"), AD-49 (new, with D-T1 to D-T16 in full), notes under D-13, D-88,
+  D-93 (in place of AD-43, F11) and D-100; `CLAUDE.md` (the slice, the model export's architecture, the commands);
+  `docs/known-limitations.md` (the file made in memory, no schema validator, `changed_at` of seeded data);
+  `docs/ideas.md` (the additions within v1, a dbt generator, a public address for the schema).
+
+**The manual review** (Łukasz; on `dev` after the merge, its preview with his own account, or `npm run dev`):
+
+1. Open a workspace home: «Export model…» stands at the end of the Overview's row of counts. Press it: the title with its
+   "?", the lead line, `Model state` «Live model (changes as people work)», `Format` YAML pressed, «The file holds» with
+   the counts.
+2. Press the "?": the guide's sentence; «See example →» closes the dialog and opens «Export the model» in the help.
+3. In the help's example (workspace menu → Help and examples → Open in example on the guide): export the live model as
+   YAML, then as JSON; open both in an editor: the same content, `infomapper: model/v1` first, `state.changed_at`, the
+   workspace, the dictionaries, the sections; every object has its `id`, every reference its name and id.
+4. Choose «Baseline “Stage 1 sign-off”» and download: the file is named
+   `example-bike-rental-model-stage-1-sign-off-2026-12-08.yaml`, its head names the baseline, and Customer.phone is not in
+   it.
+5. Press «JSON Schema (model/v1)»: `infomapper-model-v1.schema.json` downloads.
+6. In your own workspace (KB if you choose): export as YAML, put the file in a git repository, change one attribute
+   (its length or definition), export again and read `git diff`: only that attribute's lines change. Move a card on a
+   canvas and export again: no diff.
+7. Give the file to an AI agent and ask it to describe the model or propose a Data Vault design.
+8. Archive a test workspace (or sign in as a Reader): the button is still there and the export works.
+9. Optional, after the merge: `MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts
+   e2e/slice-29/S61-measure.spec.ts` for the 2 s bar.

@@ -310,6 +310,42 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     open: { canvas: "unknown" },
   },
+  // slice 61 (D-S9, D-106): the model export, on the example's workspace home, as Organizations and workspaces opens
+  {
+    id: "a_export",
+    chapter: "A",
+    kind: "guide",
+    title: "Export the model",
+    short: "One file with the model's full state, for AI agents, git and dbt. Every object carries its id; every reference gives its target's name and id.",
+    problem:
+      "An agent that reviews a model, a script that writes dbt sources and tests, a git history of what changed between two sign-offs: each needs the whole model as data, not as a document. The export writes it as one file, YAML or JSON, the same content in both. For documents, use InfoDocumenter.",
+    callout: { label: "Rule of thumb.", text: "Follow the ids, not the names: two entities may share a name, an id never changes." },
+    how: [
+      "On the workspace home's `Overview`, press `Export model…` at the end of the row of counts. Every member may, in an archived workspace too.",
+      "`Model state`: «Live model (changes as people work)», or a baseline, to export the model exactly as it was signed off.",
+      "`Format`: `YAML` (the default) or `JSON`. The dialog lists what the file holds: concepts, entities, attributes, relationships, systems, tables, columns, mappings, requirements, and with InfoCube facts and dimensions.",
+      "Press `Download`. The file is named after the workspace, the model state and the day, e.g. «retail-co-dwh-model-live-2026-12-17.yaml».",
+      "`JSON Schema (model/v1)` downloads the format's description, for a program that checks a file before it reads it.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The example's workspace home, on its Overview." },
+      { do: "Press Export model… at the end of the row of counts.", see: "«Export the model of Example – Bike rental», the live model, YAML, and what the file holds: 4 concepts, 10 entities, 60 attributes, 10 relationships, 4 systems, 10 tables, 59 columns, 60 mappings, 8 requirements, 5 facts and 5 dimensions." },
+      { do: "Choose the baseline Stage 1 sign-off in Model state.", see: "One attribute, one column and one mapping fewer: Customer.phone, its column and its mapping came on 9 December, after the sign-off." },
+      { do: "Press Download.", see: "«example-bike-rental-model-stage-1-sign-off-2026-12-08.yaml», which names the baseline and its time in its first lines." },
+    ],
+    notes: [
+      { title: "The same model, the same bytes.", text: "Nothing in the file says when it was downloaded, so two exports of an unchanged model are identical and a change shows in git as its own lines. Moving a card on a canvas changes nothing." },
+      { title: "The model's own state only.", text: "Statuses stay (a draft mapping, a retired column), but no coverage, type check or model check, and no person: who approved what stays in the app." },
+      { title: "The levels apart.", text: "Entities and relationships are the logical model; facts, dimensions and their mappings are InfoCube's part of the file, while it is on." },
+      { title: "Its rules", text: "are in the repository's docs/formats/model-v1.md: within model/v1 fields are only added, so a reader written today keeps working." },
+    ],
+    related: [
+      { topic: "i_create", why: "the state you export from a baseline" },
+      { topic: "h_markdown", why: "a document as Markdown, for people" },
+      { topic: "a_orgs", why: "the workspace home" },
+    ],
+    open: { home: "overview" },
+  },
   {
     id: "a_help",
     chapter: "A",

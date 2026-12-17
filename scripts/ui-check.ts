@@ -312,6 +312,17 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.getByRole("dialog").waitFor();
       },
     },
+    // slice 61: the model export's dialog, with its counts read
+    {
+      id: "dialog-model-export",
+      path: w,
+      ready: '[data-testid="page-workspace-home"]',
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-export-model"]');
+        await page.getByTestId("dialog-model-export").waitFor();
+        await page.locator('[data-testid="model-export-counts"] [data-count]').first().waitFor();
+      },
+    },
     { id: "project-home", path: `${w}/p/${ids.project}`, ready: '[data-testid="page-project-home"]' },
     // slice 49, before the merge: the star's project (Order management) too, whose "Other projects" lies below the fold
     { id: "project-home-star", path: `${w}/p/${ids.starProject}`, ready: '[data-testid="page-project-home"]' },

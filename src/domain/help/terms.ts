@@ -62,6 +62,8 @@ export const HELP_TERMS = {
   // slice 59 (Help 5b, D-K5, D-T3): the People table's Role header and Settings' Documentation language
   personRole: { label: "Role", topics: ["k_roles"], where: ["src/app/w/[workspaceId]/page.tsx"] },
   workspaceLanguage: { label: "Documentation language", topics: ["k_settings", "h_language"], where: ["src/app/w/[workspaceId]/_components/settings-form.tsx"] },
+  // slice 61 (D-S9): the model export's dialog title, with the workspace's name after it
+  modelExport: { label: "Export the model of ", prefix: true, topics: ["a_export"], where: ["src/app/w/[workspaceId]/_components/model-export.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 
 /**

@@ -5,7 +5,7 @@
 // (model/v1)». No preview, no Copy. The file is fetched from `GET /w/{ws}/model-export` and saved as a Blob under the
 // server's file name (D-T5); a refusal is a toast. For every member, also in an archived workspace and in the example.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { modelExportCountsAction } from "@/app/_actions/model-export";
 import type { ModelExportCounts } from "@/compose/model-export";
 import { Button } from "@/ui/components/button";
@@ -14,6 +14,8 @@ import { Field } from "@/ui/components/field";
 import { Segmented } from "@/ui/components/segmented";
 import { Select } from "@/ui/components/select";
 import { useToast } from "@/ui/components/toast";
+import { HelpTerm } from "@/ui/help-term";
+import { helpState, subscribeHelp } from "@/ui/help-store";
 import { minuteText } from "@/ui/local-time";
 
 export interface ExportBaseline {
@@ -26,8 +28,7 @@ type Format = "yaml" | "json";
 
 export const MODEL_EXPORT_TEXTS = {
   button: "Export model…",
-  title: (workspace: string) => `Export the model of ${workspace}`,
-  lead: "One file of the model's own state for AI agents, git and dbt: every object with its id, every reference by name and id. Not documentation.",
+  lead: "One file with the model's full state, for AI agents, git and dbt. Every object carries its id; every reference gives its target's name and id. For documents, use InfoDocumenter.",
   modelState: "Model state",
   live: "Live model (changes as people work)",
   baseline: (name: string, time: string) => `Baseline “${name}” (${time})`,
@@ -75,12 +76,13 @@ function save(blob: Blob, name: string) {
 
 export function ModelExportButton({ workspaceId, workspaceName, baselines }: { workspaceId: string; workspaceName: string; baselines: readonly ExportBaseline[] }) {
   const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
   return (
     <>
       <Button size="sm" data-testid="button-export-model" onClick={() => setOpen(true)}>
         {MODEL_EXPORT_TEXTS.button}
       </Button>
-      {open && <ModelExportDialog workspaceId={workspaceId} workspaceName={workspaceName} baselines={baselines} onClose={() => setOpen(false)} />}
+      {open && <ModelExportDialog workspaceId={workspaceId} workspaceName={workspaceName} baselines={baselines} onClose={close} />}
     </>
   );
 }
@@ -91,6 +93,9 @@ function ModelExportDialog({ workspaceId, workspaceName, baselines, onClose }: {
   const [format, setFormat] = useState<Format>("yaml");
   const [counts, setCounts] = useState<{ state: string; counts: ModelExportCounts } | null>(null);
   const [busy, setBusy] = useState<"file" | "schema" | null>(null);
+
+  // the help page lies over the app: a modal dialog would keep it from being clicked, so it closes when the help opens
+  useEffect(() => subscribeHelp(() => helpState().topic !== null && onClose()), [onClose]);
 
   useEffect(() => {
     let current = true;
@@ -136,8 +141,10 @@ function ModelExportDialog({ workspaceId, workspaceName, baselines, onClose }: {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="grid-cols-[minmax(0,1fr)] gap-0 border-im-line bg-im-surface text-[13px] text-im-ink sm:max-w-[520px]" data-testid="dialog-model-export">
-        <DialogTitle className="pr-8 text-base font-semibold" data-testid="text-model-export-title">
-          {MODEL_EXPORT_TEXTS.title(workspaceName)}
+        {/* D-S9: the guide's "?" by the title (registered as "Export the model of " and the workspace's name) */}
+        <DialogTitle className="flex items-center gap-1 pr-8 text-base font-semibold" data-testid="text-model-export-title">
+          {`Export the model of ${workspaceName}`}
+          <HelpTerm term="modelExport" label={`Export the model of ${workspaceName}`} />
         </DialogTitle>
         <DialogDescription asChild>
           <p className="mt-2 text-[13px] text-im-ink-2">{MODEL_EXPORT_TEXTS.lead}</p>

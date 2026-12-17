@@ -74,7 +74,7 @@ export interface Portfolio {
 }
 
 export const PORTFOLIO: Portfolio = {
-  asOf: "16 December 2026",
+  asOf: "17 December 2026",
   flow: [
     {
       key: "sources",
@@ -182,10 +182,10 @@ export const PORTFOLIO: Portfolio = {
         "Model checks and Data Vault 2.0 mode",
         "Metadata conventions",
         "A canvas in its own window, for a second screen",
+        "The whole model as one YAML or JSON file, for AI agents, git and dbt",
       ],
       next: [
         { status: "designed", text: "Import a model from YAML or JSON" },
-        { status: "idea", text: "Export as YAML and import again" },
         { status: "idea", text: "Attributes calculated across entities, for reports" },
         { status: "idea", text: "Foreign keys that follow their original" },
         { status: "idea", text: "Physical model: technical attributes, conventions, a generator" },

@@ -187,7 +187,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (93: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4, slice 60's 1)
+## The active topics (94: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4, slice 60's 1, slice 61's 1)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -196,6 +196,7 @@ and its topics too, or put the label back.
 | A. Getting started | The panels and the object browser | guide | `a_panels` |
 | A. Getting started | Search, Back and Forward | guide | `a_nav` |
 | A. Getting started | Show on canvas and model checks | guide | `a_show` |
+| A. Getting started | Export the model | guide | `a_export` |
 | A. Getting started | Help, the "?" and the example | guide | `a_help` |
 | D. Mappings | Direct copy | term | `direct` |
 | D. Mappings | Transformation | term | `transform` |
@@ -297,6 +298,11 @@ Data Vault reading of a table», D-K2).
 
 ### Notes for later help slices
 
+- **Done in slice 61 (Export the model, D-S9):** chapter A's guide «Export the model» (`a_export`), after «Show on canvas
+  and model checks», on the example's workspace home (shared with Organizations and workspaces: the button is on its
+  Overview), its walk-through exporting the live model and the baseline Stage 1 sign-off; the "?" by the dialog's title
+  (`modelExport`, a prefix label «Export the model of » with the workspace's name). The dialog closes when the help page
+  opens, so its «See example →» is not hidden behind a modal dialog. No seed change.
 - **Done in slice 60 (A canvas in a new window, D-S10):** chapter F's guide «A canvas in a new window» (`f_window`), last in
   the chapter, on the example's overview canvas (shared with Theme): the example is a window of its own, its tabs have no
   menu, so the walk shows that and sends the reader to their own workspace's tab menu. The item and its toasts are the
