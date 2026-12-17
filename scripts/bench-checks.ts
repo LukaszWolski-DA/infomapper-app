@@ -7,10 +7,14 @@
 // included, 50 ms in Node on the synthetic model; the marks and counts have no bar in Node; in Chromium (`bench-checks-browser.ts`) a reference of 25 ms, not a gate
 // (slice 20's closing).
 // "Performance test" and the demo are reported without a bar.
+// Slice 63 (AC-9, D-S9): the synthetic model again with the preset «Data warehouse» and BK links (`synthetic({ naming:
+// true })`): the home's whole computation within 60 ms, the BK and naming groups' own share within 10 ms; Performance
+// test and the demo with the preset as a reference.
 // Run: npx tsx scripts/bench-checks.ts
 
 import { performance } from "node:perf_hooks";
 import { addFullDemoData } from "../src/compose/seed";
+import { DATA_WAREHOUSE_PRESET } from "../src/compose/naming";
 import { buildSeed, SEED_IDS } from "../src/data/local/seed";
 import { addLargeWorkspace, LARGE_IDS } from "../src/data/local/seed-large";
 import { lookupModel } from "../src/domain/model/requirements";
@@ -20,6 +24,9 @@ import { synthetic, SYNTHETIC_WS } from "./lib/synthetic-checks";
 const ROUNDS = 9;
 /** The project home's whole computation, lines included, in Node (Łukasz, step 2's second round); the marks' bar is the browser's. */
 const HOME_BAR = 50;
+/** Slice 63 (D-S9): the home's whole computation with the preset and BK links on the synthetic model, and the two groups' share. */
+const NAMING_HOME_BAR = 60;
+const GROUPS_BAR = 10;
 const ms = (v: number) => `${v.toFixed(1)} ms`;
 
 function time(label: string, bar: number | null, run: () => unknown): void {
@@ -52,6 +59,33 @@ function report(name: string, db: ChecksDb, ws: string, bar: number | null, proj
 const synth = synthetic();
 report("Synthetic", synth, SYNTHETIC_WS, HOME_BAR, 200);
 
+// slice 63 (AC-9, D-S9): the synthetic model with the preset and BK links; the two new groups' own time is the home's
+// with them less the home's with the rules and the links taken away (the same model otherwise)
+const named = synthetic({ naming: true });
+report("Synthetic with naming rules and BK links", named, SYNTHETIC_WS, NAMING_HOME_BAR, 200);
+groupsShare(named, SYNTHETIC_WS);
+
+/** Slice 63: the BK and naming groups' own time on the home, every entity in scope (bar 10 ms). */
+function groupsShare(db: ChecksDb, ws: string) {
+  const p = prepare(db, ws);
+  const bare = { ...p, model: { ...p.model, namingRules: [], classificationLinks: [] } };
+  const all = new Set(p.model.entities.map((e) => e.id));
+  const median = (run: () => unknown) => {
+    run();
+    const t: number[] = [];
+    for (let i = 0; i < ROUNDS; i++) {
+      const s = performance.now();
+      run();
+      t.push(performance.now() - s);
+    }
+    return t.sort((a, b) => a - b)[Math.floor(ROUNDS / 2)]!;
+  };
+  const withGroups = median(() => homeOf(p, all));
+  const without = median(() => homeOf(bare, all));
+  const share = withGroups - without;
+  console.log(`  the BK and naming groups' own time (home with them ${ms(withGroups)} less without ${ms(without)}): ${ms(share)}; bar ${ms(GROUPS_BAR)} ${share <= GROUPS_BAR ? "met" : "MISSED"}`);
+}
+
 const large = buildSeed() as ChecksDb;
 addLargeWorkspace(large, new Date().toISOString());
 report("Performance test", large, LARGE_IDS.workspace, null);
@@ -59,3 +93,12 @@ report("Performance test", large, LARGE_IDS.workspace, null);
 const demo = buildSeed() as ChecksDb;
 addFullDemoData(demo);
 report("Demo (Retail Co – DWH)", demo, SEED_IDS.wsRetailDwh, null);
+
+// slice 63 (D-S9): Performance test and the demo with the preset, as a reference
+const withPreset = (db: ChecksDb, ws: string): ChecksDb => {
+  const at = new Date().toISOString();
+  db.naming_rule = DATA_WAREHOUSE_PRESET.map((r, i) => ({ id: `01900000-0000-7000-8000-ee00000000${String(i).padStart(2, "0")}`, workspace_id: ws, version: 1, created_at: at, created_by: ws, updated_at: at, updated_by: ws, deleted_at: null, ...r }));
+  return db;
+};
+report("Performance test with the preset", withPreset(large, LARGE_IDS.workspace), LARGE_IDS.workspace, null);
+report("Demo with the preset", withPreset(demo, SEED_IDS.wsRetailDwh), SEED_IDS.wsRetailDwh, null);

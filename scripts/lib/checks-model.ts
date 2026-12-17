@@ -34,10 +34,11 @@ export function modelOf(db: ChecksDb, ws: Uuid): WorkspaceModel {
     attributeInputs: of(db.attribute_input ?? [], ws),
     sourceRelationships: [],
     sourceRelationshipColumns: [],
-    classifications: [],
-    classificationLinks: [],
+    // slice 63: the BK check reads the classifications, the naming group the rules
+    classifications: (db.classification ?? []).filter((c) => c.workspace_id === ws),
+    classificationLinks: of(db.classification_link ?? [], ws),
     stereotypes: [],
-    namingRules: [],
+    namingRules: of(db.naming_rule ?? [], ws),
     lostOriginals: lost.flatMap((id) => {
       const a = byId.get(id);
       return a ? [{ id, name: a.name, entityName: db.entity.find((e) => e.id === a.entity_id)?.name ?? "?" }] : [];

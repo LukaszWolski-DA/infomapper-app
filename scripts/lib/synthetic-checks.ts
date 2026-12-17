@@ -7,7 +7,12 @@ import type { ChecksDb } from "./checks-model";
 export const SYNTHETIC_WS = "01900000-0000-7000-8000-ffff00000001";
 
 
-export function synthetic(): ChecksDb {
+/**
+ * `naming` (slice 63, AC-9, D-S9): the preset «Data warehouse» and the built-in BK classification on every fifth column;
+ * the attributes 2 and 5 of every entity named in PascalCase (`Attr2`, `Attr5`), so about a quarter of the names break a
+ * rule (with every logical entity's single primary key `attr_0`, which lacks `_id`).
+ */
+export function synthetic(options: { naming?: boolean } = {}): ChecksDb {
   const db = { workspace: [], concept: [], entity: [], attribute: [], attribute_input: [], relationship: [], source_system: [], source_table: [], source_column: [], mapping: [], mapping_input: [] } as unknown as ChecksDb;
   const ws = "01900000-0000-7000-8000-ffff00000001";
   let n = 0;
@@ -27,7 +32,7 @@ export function synthetic(): ChecksDb {
     const list = [];
     for (let k = 0; k < 10; k++) {
       const type = k === 0 ? "integer" : TYPES[(e + k) % 4]!;
-      const name = k === 9 && e % 50 === 0 ? " Attr_1 " : `attr_${k}`; // a duplicate in every 50th entity
+      const name = k === 9 && e % 50 === 0 ? " Attr_1 " : options.naming && (k === 2 || k === 5) ? `Attr${k}` : `attr_${k}`; // a duplicate in every 50th entity
       const a = { ...std(), entity_id: row.id, name, alias: null, sort_order: k, data_type: type, custom_type: null, type_length: null, type_precision: null, type_scale: null, is_primary_key: k === 0, is_foreign_key: false, is_business_key: false, is_pii: false, is_nullable: k !== 0, definition_html: null, definition_text: null, copied_from_attribute_id: null as string | null, is_calculated: false, calc_rule: null as string | null };
       db.attribute.push(a as never);
       list.push({ id: a.id, entity: row.id, pk: k === 0, type });
@@ -101,6 +106,21 @@ export function synthetic(): ChecksDb {
     const m = { ...std(), attribute_id: target.id, kind: "direct", rule_expression: null, status: "approved", note: null, approved_by: ws, approved_at: "2026-11-01T00:00:00.000Z", lookup_relationship_id: null, lookup_default: null };
     db.cube_mapping.push(m as never);
     db.cube_mapping_input.push({ ...std(), mapping_id: m.id, attribute_id: input.id, sort_order: 0 } as never);
+  }
+  if (options.naming) {
+    const bk = { ...std(), code: "BK", name: "Business key", name_key: "business key", scope: "column", origin: "builtin", definition: null };
+    db.classification = [bk as never];
+    db.classification_link = db.source_column
+      .filter((_, i) => i % 5 === 0)
+      .map((c) => ({ ...std(), classification_id: bk.id, source_table_id: null, source_column_id: c.id }) as never);
+    db.naming_rule = [
+      ["concept", "title", null, null],
+      ["entity", "title", null, null],
+      ["attribute", "snake", "_id", "_number, _code"],
+      ["relationship", "lower", null, null],
+      ["fact", "title", null, null],
+      ["dimension", "title", null, null],
+    ].map(([kind, style, pk, bks]) => ({ ...std(), kind, style, max_length: null, pk_suffix: pk, bk_suffixes: bks }) as never);
   }
   return db;
 }
