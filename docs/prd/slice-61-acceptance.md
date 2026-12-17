@@ -715,3 +715,34 @@ blank line; `#### ` for h4; `**bold**`, `*italic*`; `- ` for bullets, `1. `, `2.
 `#`, `-`, `+` or `1.` at a line's start), never elsewhere; whitespace as the HTML holds it, trimmed at block ends; the
 same HTML always the same Markdown. The fields become `definition` (Markdown) in place of plain text; their schema
 description says "CommonMark, the subset above".
+
+## 12. Łukasz's answers (17 December 2026) and the `changed_at` rule
+
+- **Line breaks** as a backslash at the line's end; **superscript and subscript** as inline `<sup>…</sup>`,
+  `<sub>…</sub>`; **nested lists** indented under their parent item: accepted.
+- **Text colours: option (b)**, inline `<span class="tc-…">…</span>`. Reason (Łukasz): D-43's colours carry meaning (a
+  warning, a note), a colour change should show as a diff in git, and slice 62 or a later re-import can convert it back
+  without loss. **The class names are the stored ones:** `tc-warn`, `tc-attn`, `tc-ok`, `tc-info` (`TEXT_COLORS`,
+  `src/domain/model/rich-text.ts:18`; the answer's "tc-attention" is `tc-attn` in the app), written exactly as stored.
+- **D-S1, refined:** a change to projects, canvas names and what lies on each canvas moves `changed_at`; positions and
+  other layout (card moves, sizes, frames) do not.
+
+**Can the change log tell them apart? Yes.** Every event carries its operation (`create`, `update`, `delete`,
+`restore`) and the row's full before and after images (`buildWriteSet`, `src/domain/changes.ts:127-145`; `operation`,
+`:113-121`). **The rule (pure, `changedAtCounts(event, tables)` in `src/domain/export/changed-at.ts`):** an event of the
+workspace counts when
+
+| `object_type` | counts when | why |
+| --- | --- | --- |
+| a table the file is built from (the model's, requirements and their links, InfoCube's while it is on) | always | the model |
+| `project` | always | its name and description are all it has, and both are in the file |
+| `canvas` | `create`, `delete`, `restore`; an `update` only when the name differs between the images | the look, the names modes and the live label are layout |
+| `canvas_item` | `create`, `delete`, `restore` | a card on or off a canvas is membership; an `update` is only place, size, collapse, row filter, frame or names exception (a card never changes what it shows, AD-16) |
+| `project_canvas` | `create`, `delete` | a canvas added to or removed from a project; an `update` is the tab order, and the file lists a project's canvases **by name**, so tab order is layout too |
+| anything else (`frame`, `note`, `label`, `label_link`, documents, catalog entries, people, …) | never | not in the file |
+
+`changed_at` for a live state is the newest `occurred_at` of a counting event; for a baseline its `created_at`. The read
+(step 3) is a port method `changeEvents.latestOf(workspaceId, rule)` on both adapters: on Postgres one `max(occurred_at)`
+with the rule written as SQL over `object_type`, `operation` and `before_image->>'name' is distinct from
+after_image->>'name'`; locally the same pure predicate over the file's events; the contract suite checks both give the
+same time for the same events. Step 2 builds and tests the predicate; the domain's writer takes `changed_at` as input.
