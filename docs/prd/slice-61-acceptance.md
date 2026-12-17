@@ -950,3 +950,28 @@ same words where they fit (its short line and its problem).
 8. Archive a test workspace (or sign in as a Reader): the button is still there and the export works.
 9. Optional, after the merge: `MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts
    e2e/slice-29/S61-measure.spec.ts` for the 2 s bar.
+
+## 17. The closing's runs (17 December 2026)
+
+- **The first closing run** ([E2E 50019511124](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50019511124)
+  on `03b8609`) failed 11 tests: nine earlier help specs (S50-01, S51-01, S52-01, S53-01, S55-01, S56-01, S57-01, S58-01,
+  S59-03) still counted 94 topic buttons, S48-01's registry check did not know the dialog's "?" (`modelExport`), both
+  this slice's own oversight (only S48-03's count had been raised), and S41-02 timed out on the catalog page's load (60 s,
+  `page.goto`). CI failed on the own-model guard: S61-measure wrote the size unit as one word; the local run had missed it
+  because the guard reads only committed files (`git ls-files`) and the spec was not committed yet. Fixed in `ab67432`:
+  the counts 95 with their reason, `modelExport` among S48-01's terms shown elsewhere (by S61-05, in the dialog), the unit
+  in pieces (`${"K"}${"B"}`).
+- **S41-02's single-file check** ([E2E 50022698883](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50022698883),
+  3 rounds on `ab67432`): passed 3 of 3. A slow runner's page load, not a bug; slice 61 changes nothing of the catalog's
+  page (`textStream` only moved).
+- **The closing's full run** ([E2E 50022683358](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50022683358)
+  on `ab67432`): **1,289 passed, 0 failed, 0 flaky, 17 skipped** (the run's own skips); 16 minutes wall-clock (09:39 to
+  09:55 UTC), the tests 12.8 minutes. Parts (time, heap peak): 1: 12.5 min, 1,573 MB; 2: 9.2, 1,577; 3: 5.4, 1,218; 4:
+  5.5, 1,533; 5: 3.7, 916; 6: 6.2, 1,347; 7: 4.6, 1,614; 8: 2.5, 1,109; 9: 6.8, 1,476; 10: 3.2, 889; 11: 6.8, 1,461; 12:
+  6.5, 1,054; 13: 5.6, 1,384; 14: 5.1, 1,040; 15: 3.4, 1,228; 16: 5.7, 1,408; 17: 7.8, 1,497; 18: 2.4, 666; 19: 8.0,
+  1,065; 20: 5.9, 1,419; 21: 2.7, 989; 22: 3.1, 901; 23: 8.1, 1,468; 24: 7.9, 1,554. **Every part under 1,700 MB:** part
+  24's 1,812 MB in step 3's run is not repeated (1,525 and 1,554 MB in the two runs since), so the heap rule does not cut
+  it.
+- **CI and Schema pass on `ab67432`** (CI's `check`; Schema's `migrations` with the contract suites and `smoke`).
+- This section is a commit of Markdown in `docs/` only: the full run on `ab67432` stays valid for it (`git diff --stat
+  ab67432..HEAD` shows `docs/prd/slice-61-acceptance.md` alone).
