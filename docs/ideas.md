@@ -1698,3 +1698,16 @@ the DWH or the reporting tool).
   InfoCube channel, after the physical conventions (the generator idea above).
 - **A public address for the schema** (`$id` is `infomapper:model/v1` today), when a reader outside the app needs to
   resolve it.
+
+## Left by slice 62 (the logical model's import, D-107, AD-50)
+
+- **InfoCube's part in the import** (`cube:`, `ldm/v2`, round L), and a model/v1 file's sources and requirements.
+- **The round trip:** re-import a changed file, see what changed and decide (the "What comes next" card, D-S15): match by
+  id or name and update instead of creating `_IMP` copies.
+- **Make a model/v1 file's own stereotypes** that the workspace lacks, instead of mapping them to its first.
+- **A translated example** in the template and the instructions, in the workspace's documentation language (the example
+  is English in every language today; step 2's call 7).
+- **XMI from Enterprise Architect** through the same plan and review.
+- **A public address for the template and `ldm/v1`'s schema** (`$id` is `infomapper:ldm/v1`).
+- **Toasts under modal dialogs elsewhere:** the source import's refusal and `ExportDialog`'s Copy answer are toasts under
+  their modal; their own `fix/` branch after slice 62's tag (Łukasz, 17 December 2026; acceptance doc §18).

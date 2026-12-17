@@ -36,6 +36,9 @@ import type { DevDb } from "../src/data/local/schema";
 import { GROUPS, describe, isCutWithoutEllipsis, kinds, overlaps, pastTheEdge, smallTargets, spilling, crowdedTexts, coversOver, shownText, type Control, type Cover, type KindCount, type TextBox, type TextPart } from "./lib/ui-check-rules";
 
 import { chooseOption } from "../e2e/choose";
+
+/** Slice 62's samples, read from disk (D-S9: the app has none). */
+const LDM_SAMPLE = (name: string) => readFileSync(path.resolve("src", "domain", "ldm", "samples", name), "utf8");
 const PORT = 3400;
 const HOST = "127.0.0.1";
 const DATA = path.resolve(".data", "ui-check-db.json");
@@ -783,6 +786,34 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.locator('[data-testid="panel-left"] [data-testid="tab-sources"]').click();
         await page.getByTestId("button-import-sources").click();
         await page.getByTestId("dialog-import").waitFor();
+        await act(page);
+      },
+    })),
+    // slice 62: the model import's dialog, its File step (empty, a file with mistakes) and its Review (the Bike rental sample)
+    ...(
+      [
+        ["file", async () => {}],
+        ["errors", async (page: Page) => {
+          await page.getByTestId("input-ldm-file").setInputFiles({ name: "with-mistakes.yaml", mimeType: "text/plain", buffer: Buffer.from(LDM_SAMPLE("with-mistakes.yaml"), "utf8") });
+          await page.getByTestId("ldm-errors").waitFor();
+        }],
+        ["review", async (page: Page) => {
+          await page.getByTestId("input-ldm-file").setInputFiles({ name: "bike-rental.yaml", mimeType: "text/plain", buffer: Buffer.from(LDM_SAMPLE("bike-rental.yaml"), "utf8") });
+          await page.getByTestId("ldm-loaded").waitFor();
+          await page.getByTestId("button-ldm-next").click();
+          await page.locator('[data-testid="model-import-step-2"][aria-current="step"]').waitFor();
+        }],
+      ] as const
+    ).map(([step, act]) => ({
+      id: `dialog-model-import-${step}`,
+      path: canvas,
+      ready: NODE,
+      minWidth: 1001,
+      then: async (page: Page) => {
+        await page.locator('[data-testid="panel-left"] [data-testid="tab-model"]').click();
+        await page.getByTestId("button-import-model").click();
+        await page.getByTestId("dialog-model-import").waitFor();
+        await page.locator('[data-testid="button-ldm-copy"]:not([disabled])').waitFor();
         await act(page);
       },
     })),

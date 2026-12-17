@@ -30,6 +30,8 @@ test("S62-03: the review, the import as one undo step, its key copies", async ({
     ", Customer_IMP.referred_by (copy of Customer_IMP.customer_id)",
   ]);
   await expect(d.getByTestId("ldm-concept")).toHaveCount(4);
+  // the workspace's stereotype names, never their codes (Łukasz, step 3)
+  await expect(d.getByTestId("ldm-entity-meta")).toHaveText([/^Object · alias Rider · /, /^Link · /, /^Object · /, /^Dictionary · /, /^Object · alias Dock · /]);
   await expect(d.getByTestId("ldm-relationship")).toHaveCount(5);
   await expect(d.getByTestId("ldm-note")).toHaveText("Nothing is written until you import. The import is one undo step.");
 

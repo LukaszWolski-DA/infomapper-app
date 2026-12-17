@@ -4,7 +4,7 @@
 // language in them, model/v1's names only.
 
 import { test, expect } from "./fixtures";
-import { CANVAS, canvasUrl, dialog, importButton, openCanvas, openModelImport, signInAs } from "./helpers";
+import { CANVAS, canvasUrl, dialog, importButton, openCanvas, openModelImport, RETAIL, signInAs } from "./helpers";
 
 test("S62-01: the button for editors only, the dialog's steps, the three files for the workspace", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -63,4 +63,11 @@ test("S62-01: the button for editors only, the dialog's steps, the three files f
     await expect(page.getByTestId("tree-concept").first()).toBeVisible();
     await expect(importButton(page)).toHaveCount(0);
   }
+});
+
+test("S62-01: the files are a fetched resource: 401 without a session, never the sign-in page (AD-32's rule)", async ({ playwright, baseURL }) => {
+  const anonymous = await playwright.request.newContext({ baseURL });
+  const r = await anonymous.get(`/w/${RETAIL}/model-import?file=template`, { maxRedirects: 0 });
+  expect(r.status()).toBe(401);
+  await anonymous.dispose();
 });

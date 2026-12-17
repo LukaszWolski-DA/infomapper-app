@@ -550,3 +550,47 @@ them (`1c44d64e`); the single-file check then passed three of three.
    «Preparing…»: a click must write the clipboard in its own gesture (§9).
 4. **The review's stereotype is its code** (`object`, `link`) on each entity, not the workspace's name: the review reads
    the plan only. A name would need the stereotype list in the dialog; small, for step 4 if wanted.
+
+## 22. Step 4: help, portfolio, the bench, ui:check, the closing (17 December 2026)
+
+**Łukasz's review of step 3 (17 December 2026):** calls 1 to 3 of §21 accepted; call 4 changed: the review shows the
+workspace's stereotype name (Object, Link), not the code. Built: `Review`'s `stereotypeName` from the workspace's list
+(`ldmWorkspaceOf`), checked by S62-03.
+
+**What is built:**
+- **Help (AC-7):** chapter C's guide «Import a model from a file» (`c_import_model`), last in the chapter, on the
+  example's canvas Topic: Concepts (no selection; the example is read-only, so the walk shows the Model tab without the
+  button and sends the reader to their own workspace and to the example's own export); the "?" by the dialog's title
+  (`modelImport`, a prefix label «Import a model onto »); the dialog closes when the help page opens (as the export's).
+  `docs/help/README.md`: 95 active topics. The help tests' counts and lists updated (95 topics, 33 guides, chapter C's
+  list, the place's words, the term labels).
+- **Portfolio:** InfoMapper's Today «Import a logical model from YAML or JSON, written from a template made for your
+  workspace, by you or an AI agent»; «Import a model from YAML or JSON» left InfoMapper's Next; the "What comes next" card
+  «Re-import a changed file» with «See what changed and decide.», status Idea (D-S15). `asOf` stays «17 December 2026».
+  An earlier spec changes with it: S54-01's first card (and `portfolio.test.ts`'s list), which named the import's card.
+- **The proxy:** the files' route is a fetched resource (`MODEL_IMPORT_PATH`, GET only): 401 without a session, never the
+  sign-in page (AD-32's rule, as the model export's); the upload (POST) goes through as the source import's. S62-01
+  checks the 401.
+- **S62-05:** the "?" with «See example →» (the dialog closes, the guide opens), the guide last in chapter C, the
+  portfolio's line and the Next without it, the example's Model tab without the button.
+- **The bench** `scripts/bench-model-import.ts` (D-S13 (a)), on the laptop (Node 22, one sitting, median of 5):
+
+  | File | Text | Gzipped | Entities | Attributes | Read | Plan | Read and plan | importModel (rows) | Bar |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Demo's export (model/v1) | 55 KB | 12 KB | 6 | 37 | 51 ms | 6 ms | 32 ms | 36 ms (62) | – |
+  | Performance test's export (model/v1) | 470 KB | 89 KB | 41 | 779 | 246 ms | 3 ms | 248 ms | 255 ms (943) | under 300 ms |
+  | 500 entities, 10,000 attributes | 869 KB | 13 KB | 500 | 10,000 | 654 ms | 283 ms | 909 ms | 1,018 ms (12,250) | under 1,500 ms |
+
+  Both bars met. The write's rows (12,250 at 500 entities) against slice 30's 0.2 ms a row with its event give about
+  2.5 s holding the workspace's lock on Postgres; D-S13 (b) (Performance test's size from Import to the toast under 5 s
+  on `dev`'s preview) is measured there after the merge, with the demo account, on a canvas of its own.
+- **ui:check** (`--only dialog-model-import`, 1,280, 1,440 and 1,920 px, light and dark, alone; the dialog is not
+  offered below 1,001 px of the source wizard's rule): the screens `dialog-model-import-file`, `-errors` and `-review`
+  added to `scripts/ui-check.ts`. The first run found the two template cards' second line beside the title and cut
+  (`buttonVariants` sets no display and no wrapping): fixed (`flex`, `whitespace-normal`). The four small targets are the
+  inline text links («the instructions as a file», «the JSON Schema», «Paste the text instead», «Choose another»), each
+  with WCAG 2.5.8's spacing (`spaced`), as the source wizard's. The run after the fix: 0 overlaps, 0 spills, 0 crowded,
+  0 past the edge, 0 cut on all 18 screens (`.data/ui-check/s62b-20261217-1325/`, git-ignored); a renamed entity's line
+  got a «·» after «was …».
+
+**The D-T list** is quoted in full in `docs/decisions.md` under AD-50 (D-T1 to D-T18), for Łukasz's approval.

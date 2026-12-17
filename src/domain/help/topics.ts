@@ -1247,6 +1247,42 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     open: { home: "conventions" },
   },
+  // slice 62 (D-107, AC-7): the logical model's import, last in chapter C; the example is read-only, so its place is a
+  // chapter C canvas, where the Model tab would offer the button to an editor
+  {
+    id: "c_import_model",
+    chapter: "C",
+    kind: "guide",
+    title: "Import a model from a file",
+    short: "Concepts, entities, attributes and relationships from one YAML or JSON file, written by you or by an AI agent from a template made for your workspace, onto the open canvas in one undo step.",
+    problem:
+      "A model often starts as a description: a workshop's notes, a requirements document, a model in another tool. Drawing every entity and attribute by hand takes hours. Written as a file in InfoMapper's format, ldm/v1, the model arrives in one step, in the workspace's own stereotypes and types, with the foreign keys copied for you.",
+    callout: { label: "Rule of thumb.", text: "Give the AI agent the instructions and a short description, read the review before you import, and rename after the import, not in the file." },
+    how: [
+      "On a canvas, `Import model…` at the top of the Model tab (Owners, Admins and Modelers): «Import a model onto {canvas}», two steps, File and Review.",
+      "`Download the template` gives a YAML file with a comment on every field; `Copy the instructions for AI` copies the rules, this workspace's stereotypes, types, documentation language and naming conventions, a check list and an example. The instructions as a file and the JSON Schema are there too.",
+      "Drop the filled file (.yaml, .yml or .json), choose it, or `Paste the text instead`. Errors stop the import and are listed all at once, each with its line; warnings go ahead (an unknown type becomes string, an unknown stereotype the workspace's first).",
+      "`Review`: what will be created, the names that got _IMP because the workspace already has them, the foreign key copies the import adds, and the attributes of the file that become key copies.",
+      "`Import onto {canvas}` creates everything new, one concept frame per concept to the right of what is on the canvas, related concepts side by side. One Undo takes it all back.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Topic: Concepts, with its Model tab on the left." },
+      { do: "Look for Import model… at the top of the Model tab.", see: "Not offered: the example is read-only. In your own workspace, as an Owner, Admin or Modeler, it is the tab's first button." },
+      { do: "In your own workspace, export the example's model (Export model… on its workspace home) and import that file.", see: "A whole model's export (model/v1) imports too: its logical part, with its copies kept; its sources, mappings, requirements and InfoCube's part are listed as not imported." },
+    ],
+    notes: [
+      { title: "Write no foreign keys.", text: "For every one-to-many relationship the import copies the one side's primary key onto the many side, as Paste attribute does, so the copy follows its original's type. A key you wrote anyway becomes that copy, and the review names it." },
+      { title: "Everything is new.", text: "Nothing in the workspace is changed or matched: a name it already has gets _IMP, then _IMP2." },
+      { title: "A relationship to itself", text: "needs the role of its one end (from_role: referred_by): it names the copied key." },
+      { title: "Its rules", text: "are in the repository's docs/formats/ldm-v1.md; older names of the first template (pk, from_card, String(20)) are still read, each with one warning." },
+    ],
+    related: [
+      { topic: "c_copy", why: "the copies the import makes" },
+      { topic: "c_conventions", why: "the stereotypes and conventions the template carries" },
+      { topic: "a_export", why: "a whole model as a file, which imports too" },
+    ],
+    open: { canvas: "concepts" },
+  },
 
   // ---- D. Mappings ----
   {

@@ -64,6 +64,8 @@ export const HELP_TERMS = {
   workspaceLanguage: { label: "Documentation language", topics: ["k_settings", "h_language"], where: ["src/app/w/[workspaceId]/_components/settings-form.tsx"] },
   // slice 61 (D-S9): the model export's dialog title, with the workspace's name after it
   modelExport: { label: "Export the model of ", prefix: true, topics: ["a_export"], where: ["src/app/w/[workspaceId]/_components/model-export.tsx"] },
+  // slice 62 (AC-7): the model import's dialog title, with the canvas's name after it
+  modelImport: { label: "Import a model onto ", prefix: true, topics: ["c_import_model"], where: ["src/app/_panels/model-import/model-import-dialog.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 
 /**

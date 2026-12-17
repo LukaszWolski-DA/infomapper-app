@@ -23,6 +23,8 @@ import { buttonVariants } from "@/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/ui/components/dialog";
 import { textareaVariants } from "@/ui/components/input";
 import { useToast } from "@/ui/components/toast";
+import { HelpTerm } from "@/ui/help-term";
+import { helpState, subscribeHelp } from "@/ui/help-store";
 import { gzipJson, MAX_UPLOAD_BYTES, UPLOAD_TYPE } from "@/ui/import-upload";
 import { cn } from "@/ui/lib/utils";
 import { reportSave } from "@/ui/save-state";
@@ -32,7 +34,6 @@ type Step = 1 | 2;
 type FileKind = "template" | "instructions" | "schema";
 
 export const MODEL_IMPORT_TEXTS = {
-  title: (canvas: string) => `Import a model onto ${canvas}`,
   copied: "Instructions copied. Paste them to your AI agent (Claude, ChatGPT…) with a description of the business, or upload them as a document. Then paste its answer here with «Paste the text instead».",
   copyRefused: "The browser did not allow copying here. Select the text below (Ctrl+A in the box, then Ctrl+C), or download the instructions as a file.",
   fileFailed: "The file could not be made. Try again.",
@@ -88,6 +89,9 @@ export function ModelImportDialog({
   const [refusal, setRefusal] = useState<string | null>(null);
   const pasteRef = useRef<HTMLTextAreaElement>(null);
   const manualRef = useRef<HTMLTextAreaElement>(null);
+
+  // the help page lies over the app: a modal dialog would keep it from being clicked, so it closes when the help opens
+  useEffect(() => subscribeHelp(() => helpState().topic !== null && onClose()), [onClose]);
 
   // the instructions are fetched when the dialog opens, so Copy writes the clipboard in the click itself (§9)
   const [instructions, setInstructions] = useState<string | null>(null);
@@ -223,8 +227,10 @@ export function ModelImportDialog({
         data-testid="dialog-model-import"
       >
         <div className="flex flex-wrap items-center gap-3 border-b border-im-line px-[18px] pb-3 pt-3.5 pr-12">
-          <DialogTitle className="min-w-[200px] flex-1 text-[15px] font-semibold" data-testid="text-model-import-title">
-            {MODEL_IMPORT_TEXTS.title(canvasName)}
+          {/* AC-7: the guide's "?" by the title (registered as "Import a model onto " and the canvas's name) */}
+          <DialogTitle className="flex min-w-[200px] flex-1 items-center gap-1 text-[15px] font-semibold" data-testid="text-model-import-title">
+            {`Import a model onto ${canvasName}`}
+            <HelpTerm term="modelImport" label={`Import a model onto ${canvasName}`} />
           </DialogTitle>
           <DialogDescription className="sr-only">Two steps: the file, then the review. Nothing is written until you import.</DialogDescription>
           <ol className="flex gap-1">
@@ -261,14 +267,14 @@ export function ModelImportDialog({
                 <h3 className={headClass}>1. Get the template</h3>
                 <p className="mb-2.5 text-im-ink-2">Fill it in yourself, or give the instructions to an AI agent with a description of the business and import what it writes.</p>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2">
-                  <button type="button" className={cn(buttonVariants(), "h-auto flex-col items-start gap-0.5 px-3 py-2 text-left")} onClick={() => void download("template")} data-testid="button-ldm-template">
+                  <button type="button" className={cn(buttonVariants(), "flex h-auto flex-col items-start gap-0.5 whitespace-normal px-3 py-2 text-left")} onClick={() => void download("template")} data-testid="button-ldm-template">
                     <b>Download the template</b>
                     <small className="text-[12px] font-normal text-im-ink-3">a YAML file with a comment on every field and one example</small>
                   </button>
                   {/* enabled once the instructions are here, so the click writes the clipboard in its own gesture (§9) */}
                   <button
                     type="button"
-                    className={cn(buttonVariants(), "h-auto flex-col items-start gap-0.5 px-3 py-2 text-left")}
+                    className={cn(buttonVariants(), "flex h-auto flex-col items-start gap-0.5 whitespace-normal px-3 py-2 text-left")}
                     disabled={instructions === null}
                     onClick={copyInstructions}
                     data-testid="button-ldm-copy"
@@ -419,7 +425,7 @@ export function ModelImportDialog({
               </details>
             </>
           ) : plan ? (
-            <Review plan={plan} canvasName={canvasName} refusal={refusal} />
+            <Review plan={plan} canvasName={canvasName} refusal={refusal} stereotypeName={(code) => workspace.stereotypes.find((x) => x.code === code)?.name ?? code} />
           ) : null}
         </div>
 
@@ -468,7 +474,8 @@ const cardinality = (min: 0 | 1, max: "1" | "n") => (max === "1" ? (min === 1 ? 
 /** D-T12: each concept a fold, open while the file has at most 50 entities; a shut fold draws no rows. */
 const OPEN_UP_TO = 50;
 
-function Review({ plan, canvasName, refusal }: { plan: LdmPlan; canvasName: string; refusal: string | null }) {
+/** `stereotypeName`: the workspace's name for a code (Łukasz, step 3: the review shows Object, Link, never the code). */
+function Review({ plan, canvasName, refusal, stereotypeName }: { plan: LdmPlan; canvasName: string; refusal: string | null; stereotypeName: (code: string) => string }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(plan.entities.length <= OPEN_UP_TO ? plan.concepts.map((c) => c.key) : []));
   const entityName = new Map(plan.entities.map((e) => [e.key, e.name]));
   const attributeName = new Map(plan.entities.flatMap((e) => e.attributes.map((a) => [a.key, `${e.name}.${a.name}`] as const)));
@@ -573,7 +580,7 @@ function Review({ plan, canvasName, refusal }: { plan: LdmPlan; canvasName: stri
                   <div key={e.key} className="mb-2 last:mb-0" data-testid="ldm-entity">
                     <div>
                       <b>{e.name}</b>
-                      {e.renamedFrom && <span className="ml-1 text-[12px] text-im-ink-3">was {e.renamedFrom}</span>} <span className="text-im-ink-3">{e.stereotype}{e.alias ? ` · alias ${e.alias}` : ""} · {plural(e.attributes.length, "attribute")}</span>
+                      {e.renamedFrom && <span className="ml-1 text-[12px] text-im-ink-3">was {e.renamedFrom} ·</span>} <span className="text-im-ink-3" data-testid="ldm-entity-meta">{stereotypeName(e.stereotype)}{e.alias ? ` · alias ${e.alias}` : ""} · {plural(e.attributes.length, "attribute")}</span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-1.5">
                       {e.attributes.map((a) => (

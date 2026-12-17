@@ -135,7 +135,7 @@ export const PORTFOLIO: Portfolio = {
     ],
   },
   next: [
-    { status: "designed", title: "Import a model from a file", text: "YAML or JSON from a template made for your workspace; an AI agent can fill it." },
+    { status: "idea", title: "Re-import a changed file", text: "See what changed and decide." },
     { status: "idea", title: "Your own AI agent", text: "InfoLabs as an MCP server: your agent reads the model, explains it and proposes changes for review." },
     { status: "idea", title: "Working together, live", text: "Who else is on the canvas, and other people's changes as they happen." },
     { status: "idea", title: "Installed at the client", text: "A container on the client's servers, with their own sign-in." },
@@ -183,9 +183,9 @@ export const PORTFOLIO: Portfolio = {
         "Metadata conventions",
         "A canvas in its own window, for a second screen",
         "The whole model as one YAML or JSON file, for AI agents, git and dbt",
+        "Import a logical model from YAML or JSON, written from a template made for your workspace, by you or an AI agent",
       ],
       next: [
-        { status: "designed", text: "Import a model from YAML or JSON" },
         { status: "idea", text: "Attributes calculated across entities, for reports" },
         { status: "idea", text: "Foreign keys that follow their original" },
         { status: "idea", text: "Physical model: technical attributes, conventions, a generator" },
