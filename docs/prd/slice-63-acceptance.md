@@ -762,6 +762,12 @@ The first closing run ([50113346014](https://github.com/LukaszWolski-DA/infomapp
 failed on exactly these 11 (1,301 passed, 17 skipped); its heap peaks stayed under 1,700 MB (part 2: 1,685, part 19:
 1,676, part 1: 1,646, part 11: 1,640).
 
+**The closing full run:** [50117812621](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50117812621) on
+`efc1a62`: 1,313 passed, 0 failed, 17 skipped, 0 flaky; 15 minutes (17:46 to 18:01), parts 3 to 11 minutes (part 1: 11, part
+2: 10); heap peaks under 1,700 MB (part 2: 1,680, part 19: 1,612, part 1: 1,607, part 23: 1,558; the others under 1,530), so
+the heap rule asks for no cut. CI and Schema passed on the same commit. A later commit that changes only Markdown keeps the
+run valid.
+
 ## 25. The migration on `infomapper-dev` (Łukasz's step, not run by Claude Code)
 
 Run from this branch's checkout (`slice/63-naming-rules`), whose `pg:` scripts know `naming_rule`, one at a time:
