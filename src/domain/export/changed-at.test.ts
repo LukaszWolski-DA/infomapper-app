@@ -31,6 +31,13 @@ describe("changed_at (D-S1 as refined, acceptance §12)", () => {
     expect(changedAtCounts(ev("project_canvas", "update", { sort_order: 0 }, { sort_order: 1 }), MODEL)).toBe(false);
   });
 
+  it("counts the workspace's row only when a field of the head changes", () => {
+    expect(changedAtCounts(ev("workspace", "update", { name: "A", archived_at: null }, { name: "B", archived_at: null }), MODEL)).toBe(true);
+    expect(changedAtCounts(ev("workspace", "update", { naming_conventions: null }, { naming_conventions: "x" }), MODEL)).toBe(true);
+    expect(changedAtCounts(ev("workspace", "update", { name: "A", archived_at: null }, { name: "A", archived_at: "2026-12-17T00:00:00.000Z" }), MODEL)).toBe(false);
+    expect(changedAtCounts(ev("workspace", "update", { name: "A", catalog_shown: false, requirement_key_next: 3 }, { name: "A", catalog_shown: true, requirement_key_next: 4 }), MODEL)).toBe(false);
+  });
+
   it("never counts what the file does not hold", () => {
     for (const t of ["frame", "note", "label", "label_link", "document_definition", "catalog_entry", "workspace_member"]) expect(changedAtCounts(ev(t, "create"), MODEL)).toBe(false);
   });

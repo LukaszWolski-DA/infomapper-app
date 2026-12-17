@@ -182,6 +182,9 @@ export async function readEverything(store: DataStore, db: DevDb): Promise<Recor
     await all(`requirements.listLinks ${ws}`, () => store.requirements.listLinks(ws));
     for (const k of of("requirement_link").slice(0, 5)) await all(`requirements.getLink ${ws} ${k.id}`, () => store.requirements.getLink(ws, k.id!));
     await all(`changeEvents.list ${ws}`, () => store.changeEvents.list(ws));
+    // slice 61: the export's changed_at, by the domain's rule locally and as SQL on Postgres
+    await all(`changeEvents.latestOf ${ws}`, () => store.changeEvents.latestOf(ws, ["entity", "attribute", "requirement"]));
+    await all(`changeEvents.latestOf ${ws} (none)`, () => store.changeEvents.latestOf(ws, []));
     for (const m of of("mapping").slice(0, 3)) await all(`changeEvents.listForMapping ${ws} ${m.id}`, () => store.changeEvents.listForMapping(ws, m.id!));
     for (const u of users) await all(`undoHistory.state ${ws} ${u.id}`, () => store.undoHistory.state(ws, u.id!));
     await all(`snapshot ${ws}`, () => store.snapshot(ws, MODULE_TABLES));

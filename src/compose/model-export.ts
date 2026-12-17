@@ -1,8 +1,13 @@
 // The model export's composition (slice 61, D-T1, D-T11): InfoMapper's description with every module's section, the
 // tables a snapshot reads for it, the file for one state, its text, its counts and its JSON Schema. The only code that
-// names InfoCube's contribution; InfoMapper's export never does (AD-33). Pure: the route (step 3) reads the snapshot.
+// names InfoCube's contribution; InfoMapper's export never does (AD-33). `readModelExport` reads one state through the
+// store, as `documentModel` does (D-T2); the rest is pure.
 
 import { z } from "zod";
+import type { DataStore } from "@/data/ports";
+import { CONTENT_TABLES, snapshotOfContent } from "@/domain/baseline/content";
+import type { Uuid } from "@/domain/ids";
+import type { Workspace } from "@/domain/types";
 import { canonical, fileText, modelFile, type ExportFormat, type ExportState } from "@/domain/export/write";
 import { CORE_SHAPE, SCHEMA_ID } from "@/domain/export/model-v1";
 import type { ModelExportContribution } from "@/domain/export/contribution";
@@ -71,3 +76,57 @@ export function modelExportSchema(): Record<string, unknown> {
 }
 
 export const modelExportSchemaText = (): string => `${JSON.stringify(modelExportSchema(), null, 2)}\n`;
+
+// ---- one state through the store (step 3, D-T2) ----
+
+/** The tables whose change log entries move a live file's `changed_at` (§12): the model's, requirements', a module's while on. */
+export function changedAtTables(snapshot: WorkspaceSnapshot<ModuleTable>): string[] {
+  const { model, ...rest } = CONTENT_TABLES;
+  const core = [...Object.values(model), rest.requirements, rest.requirementLinks];
+  return [...core, ...MODEL_EXPORTS.filter((c) => c.on(snapshot)).flatMap((c) => c.tables)];
+}
+
+/**
+ * Without a counting change log entry (a seeded workspace has none): the newest `updated_at` of the live rows the file is
+ * built from. Never later than a change the log would give.
+ */
+function newestRow(snapshot: WorkspaceSnapshot<ModuleTable>): string {
+  let latest = snapshot.workspace.created_at;
+  const see = (rows: readonly { updated_at?: string; deleted_at?: string | null }[]) => {
+    for (const r of rows) if (r.deleted_at === null && r.updated_at && r.updated_at > latest) latest = r.updated_at;
+  };
+  for (const rows of Object.values(snapshot.model)) if (Array.isArray(rows)) see(rows as never);
+  see(snapshot.requirements);
+  see(snapshot.requirementLinks);
+  see(snapshot.projects);
+  for (const c of MODEL_EXPORTS) if (c.on(snapshot)) for (const t of c.tables) see(((snapshot.modules as Record<string, unknown>)[t] ?? []) as never);
+  return latest;
+}
+
+/** What one export reads: the file, and the baseline it describes (its name and time for the file name), or null. */
+export interface ModelExportRead {
+  readonly file: Record<string, unknown>;
+  readonly baseline: { readonly id: Uuid; readonly name: string; readonly created_at: string } | null;
+}
+
+/**
+ * The file of one state: `live`, or a live baseline's id. Live: one `store.snapshot` with the contributions' tables and
+ * `changed_at` from the change log (`changeEvents.latestOf`). A baseline: its content read back as a snapshot
+ * (`snapshotOfContent`) with today's workspace row and organization, no people (the file names none); `changed_at` its
+ * time. Null when the workspace or the baseline is not there.
+ */
+export async function readModelExport(store: DataStore, workspace: Workspace, state: "live" | Uuid): Promise<ModelExportRead | null> {
+  if (state === "live") {
+    const snapshot = await store.snapshot(workspace.id, MODEL_EXPORT_TABLES);
+    if (!snapshot) return null;
+    const changedAt = (await store.changeEvents.latestOf(workspace.id, changedAtTables(snapshot))) ?? newestRow(snapshot);
+    return { file: modelExportFile(snapshot, { kind: "live", changedAt }), baseline: null };
+  }
+  const baseline = (await store.baselines.list(workspace.id)).find((b) => b.id === state);
+  if (!baseline) return null;
+  const [content, organization] = await Promise.all([store.baselines.content(workspace.id, baseline.id), store.organizations.get(workspace.organization_id)]);
+  if (!content) return null;
+  const snapshot = snapshotOfContent(content, { workspace, organization, people: [] }, MODEL_EXPORT_TABLES);
+  const file = modelExportFile(snapshot, { kind: "baseline", changedAt: baseline.created_at, id: baseline.id, name: baseline.name, note: baseline.note });
+  return { file, baseline: { id: baseline.id, name: baseline.name, created_at: baseline.created_at } };
+}

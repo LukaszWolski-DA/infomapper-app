@@ -852,3 +852,28 @@ later but never removed (§1.13). A field in doubt left out now can come back as
 could never leave v1. Each is in the format's "Left out" table with its later addition.
 
 `docs/formats/` regenerated (`npm run formats:build`); the example's file is now 122 KB (124,781 bytes).
+
+## 15. Step 3: the route, the dialog, the button (17 December 2026)
+
+**Built:**
+
+| Piece | Where |
+| --- | --- |
+| The change log's read for `changed_at` (§12): `changeEvents.latestOf(workspaceId, modelTables)`, the domain's predicate locally (`latestChange`), the same rule as one SQL `max(occurred_at)` on Postgres; its case in `tests/contract/shared.ts` (both adapters, CI's contract suites) | `src/data/ports.ts`, `src/data/local/reads.ts`, `src/data/postgres/store.ts` |
+| The workspace's row in §12's rule: an update counts only when a field the head holds changes (`WORKSPACE_FIELDS`: name, client, description, language, Data Vault mode, four-eyes, the two module switches, naming conventions); archiving, the catalog switch and the requirement counter do not | `src/domain/export/changed-at.ts` |
+| One state through the store (`readModelExport`): live, one `store.snapshot` and `latestOf` (without a counting entry, as in a seeded workspace, the newest `updated_at` of the file's rows); a baseline, its content read back (`snapshotOfContent`) with today's workspace row, no people | `src/compose/model-export.ts` |
+| The route `GET /w/{ws}/model-export?state=&format=&date=` (`workspaceAccess`: 401, 404, 403; 400 for a bad request; `format=schema` the JSON Schema), streamed, `withTiming`; the proxy's exception `MODEL_EXPORT_PATH` | `src/app/w/[workspaceId]/model-export/route.ts`, `src/proxy.ts` |
+| `textStream` moved from `src/compose/catalog.ts` to `src/ui/text-stream.ts` (re-exported there; D-T3) | |
+| The file name (D-S7), `modelExportName` | `src/domain/export/file-name.ts` |
+| The counts' server action (D-T6), from the same read and writer as the file | `src/app/_actions/model-export.ts` |
+| The button «Export model…» at the stats row's end (the row now `items-center`, so the chips sit on the button's middle) and the dialog: title, a lead line, `Model state` (D-88's words, newest first), `Format` (YAML, JSON), "The file holds" with the counts, «JSON Schema (model/v1)» (quiet), Cancel, Download («Preparing…» while it runs); a refusal is a toast | `src/app/w/[workspaceId]/_components/model-export.tsx`, `page.tsx` |
+
+**Tests:** `tests/model-export-read.test.ts` runs the route's read over a seeded local file (live, baseline, a model
+write moving `changed_at` to its time, a card moved and resized changing nothing); `src/domain/export/file-name.test.ts`;
+§12's workspace rule. Specs `e2e/slice-61/S61-01` to `S61-04` (S61-05 is step 4's). **S61-03's schema check:** the file
+is validated by Zod's `ModelV1`, the description the downloaded JSON Schema is generated from (the spec also checks the
+download equals `docs/formats/model-v1.schema.json`); no JSON Schema validator is a dependency (Ajv 6 in the tree is
+ESLint's and reads no draft 2020-12).
+
+**The dialog's lead line** (new words, not in the PRD): "One file of the model's own state for AI agents, git and dbt:
+every object with its id, every reference by name and id. Not documentation." For Łukasz's review with the dialog.

@@ -10,6 +10,12 @@ import type { ChangeEvent } from "../types";
 export const MEMBERSHIP_TABLES = ["project", "canvas", "canvas_item", "project_canvas"] as const;
 
 /**
+ * The workspace's columns the file's head holds; an update of any other (archiving, the catalog switch, the requirement
+ * counter) changes nothing in the file.
+ */
+export const WORKSPACE_FIELDS = ["name", "client_name", "description", "doc_language", "dv2_mode", "four_eyes", "infocube", "infodoc", "naming_conventions"] as const;
+
+/**
  * Whether an event moves `changed_at`. `modelTables`: the tables the file is built from (the model's, requirements and
  * their links, a module's while it is on).
  */
@@ -20,6 +26,8 @@ export function changedAtCounts(event: Pick<ChangeEvent, "object_type" | "operat
   switch (t) {
     case "project":
       return true; // its name and description are all it has, both in the file
+    case "workspace":
+      return WORKSPACE_FIELDS.some((f) => event.before_image?.[f] !== event.after_image?.[f]);
     case "canvas":
       return membership || event.before_image?.name !== event.after_image?.name;
     case "canvas_item":

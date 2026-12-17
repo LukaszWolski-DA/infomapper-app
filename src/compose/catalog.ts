@@ -2,6 +2,7 @@
 // (`CatalogContribution`), joined here and applied after the port's read (`store.catalog.read`), so neither the data
 // layer nor InfoCatalog names a module. InfoCube gives its kinds; InfoDocumenter the documents that include an item.
 
+import { textStream } from "@/ui/text-stream";
 import { canvasesShowing } from "@/domain/catalog/canvases";
 import type { CatalogAnchors, CatalogContribution, CatalogDocument, CatalogViewer, LineageNode } from "@/domain/catalog/contribution";
 import type { CatalogRef } from "@/domain/catalog/details";
@@ -642,21 +643,8 @@ export type { CatalogItemView, CatalogState, CatalogTableView, CatalogView, Expo
 
 // ---- slice 41: the export as a streamed answer (step 4's answers, deviation 1) ----
 
-/** A streamed answer's piece: Vercel's 4.5 MB response limit does not apply to a streamed response. */
-export const EXPORT_CHUNK = 64 * 1024;
-
-/** A text as a stream of UTF-8 pieces of `EXPORT_CHUNK` bytes (the byte order mark of a CSV kept). */
-export function textStream(text: string, chunk: number = EXPORT_CHUNK): ReadableStream<Uint8Array> {
-  const bytes = new TextEncoder().encode(text);
-  let at = 0;
-  return new ReadableStream<Uint8Array>({
-    pull(controller) {
-      if (at >= bytes.length) return controller.close();
-      controller.enqueue(bytes.subarray(at, at + chunk));
-      at += chunk;
-    },
-  });
-}
+// slice 61: the stream moved to `src/ui/text-stream.ts`, shared with the model export
+export { EXPORT_CHUNK, textStream } from "@/ui/text-stream";
 
 /**
  * `GET /catalog/export`'s answer for a person (S41-03, S41-04, C5): the file made from its own read through the catalog's

@@ -263,6 +263,12 @@ export interface ChangeEventRepository {
   listForMapping(workspaceId: Uuid, mappingId: Uuid, log?: Pick<MappingLog, "mapping" | "input">): Promise<ChangeEvent[]>;
   /** Events about one requirement, oldest first (four-eyes, AD-06; slice 4a). */
   listForRequirement(workspaceId: Uuid, requirementId: Uuid): Promise<ChangeEvent[]>;
+  /**
+   * Slice 61 (D-S1, acceptance §12): the newest `occurred_at` of the workspace's events that move a model export's
+   * `changed_at` (`changedAtCounts`, `src/domain/export/changed-at.ts`): every event of `modelTables`, a project's, and a
+   * canvas's, a card's and a project link's membership, never layout. Null without one.
+   */
+  latestOf(workspaceId: Uuid, modelTables: readonly string[]): Promise<string | null>;
 }
 
 /**
