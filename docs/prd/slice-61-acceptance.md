@@ -651,3 +651,67 @@ dependency (`package.json`) and ships `z.toJSONSchema` (checked: `typeof z.toJSO
   `_id` resolves and every code is defined (`checkModelFile`); the schema validates each file (Ajv as a dev dependency
   for the test only, or Zod's own parse: decided in step 2, D-T13 if a dependency is added).
 - **D-T13** No new runtime dependency besides `yaml`.
+
+## 10. Łukasz's answers (16 December 2026)
+
+- **F1 to F12:** all accepted. **D-T1 to D-T13:** approved in principle, quoted again at the closing.
+- **D-S1 (a):** no `exported_at`; `state.changed_at` in the head. If the change log records deletes, `changed_at` takes
+  the latest change log entry too, so a delete moves it; the closing says which was used.
+  **Which (Claude, for step 3):** the change log records every write, deletes included (`change_event`, one per row and
+  operation, AD-13). `changed_at` for a live state is **the newest `change_event.occurred_at` of the workspace whose
+  `object_type` is a table the file is built from** (the model's tables, requirements and their links, InfoCube's while it
+  is on), read by a new port method `changeEvents.latestOf(workspaceId, tables)` on both adapters (one `max(occurred_at)`
+  on Postgres, one pass locally) with its case in `tests/contract/reads.test.ts`. **Not** the canvas tables
+  (`canvas`, `canvas_item`, `project_canvas`, `project`): a card moved or a canvas's look changed would otherwise move
+  `changed_at` without a model change. The `projects` section (D-S2) is read from them, so a card added to a canvas
+  changes a `projects` line but not `changed_at`: `changed_at` says when the model last changed, and the format's doc
+  says so. For a baseline, its `created_at`. The domain takes `changed_at` as an input; the port and the route are step 3.
+- **D-S2 (b):** `projects` with name, description, canvas names and the entities, tables and requirements on them, by
+  name plus id; no positions.
+- **D-S3 (a):** open changes to resolve left out of v1.
+- **D-S4 (a):** model checks and InfoCube's hints left out.
+- **D-S5 (a):** the button at the end of the Overview's stats row.
+- **D-S6 (a):** no preview, no Copy.
+- **D-S7 (a):** a baseline's file name carries the baseline's date.
+- **D-S8 (a):** Performance test under 500 ms on the laptop's bench; the demo under 2 s on `dev`'s preview.
+- **D-S9 (a):** chapter A, with the "?" by the dialog's title.
+- **D-S10 (b):** definitions and descriptions as Markdown, by a deterministic HTML-to-Markdown converter of our own for the
+  subset the rich text editor produces (slice 62 converts back); **if the subset is larger than headings, paragraphs,
+  bold, italic, lists and links, stop and say so before building it.**
+
+## 11. D-S10's gate: the rich text subset is larger (step 2 stopped before the converter)
+
+**What the app stores** is decided by the server's allow-list, whatever the client sends (`sanitizeRich`,
+`src/domain/model/rich-text.ts:1-7`, `ALLOWED` at `:28-44`), and the editor's schema is cut to the same
+(`src/ui/rich-text/extensions.ts:1-5`, `editorExtensions`: StarterKit with headings h4 only, no blockquote, code, code
+block, rule, strike or underline; plus Superscript, Subscript, `TextColorMark`):
+
+| Stored | In the editor | In your list? |
+| --- | --- | --- |
+| `<p>` paragraph | yes | yes |
+| `<h4>` section heading (one level only, from templates) | yes | yes |
+| `<strong>` bold, `<em>` italic | yes | yes |
+| `<ul>`, `<ol>`, `<li>`, **nested** (a `ul`/`ol` inside an `li` is kept, `clean` recurses; StarterKit's list keymap indents with Tab) | yes | yes (nesting not named) |
+| `<a href>` (http, https, mailto only; `target` and `rel` are fixed, not content) | yes | yes |
+| **`<br>` a line break inside a paragraph** (Shift+Enter) | yes | **no** |
+| **`<sup>` superscript, `<sub>` subscript** | yes | **no** |
+| **`<span class="tc-warn|attn|ok|info">` the four text colours (D-43)** | yes | **no** |
+
+Nothing else can be stored (any other element keeps its text and loses the element). So the subset is **larger by three
+things**: line breaks, superscript and subscript, and the four text colours. Per the instruction, the converter is not
+built. **Proposal** (D-S11), each mapping deterministic and reversible where marked:
+
+| Element | Markdown (CommonMark) | Back in slice 62 |
+| --- | --- | --- |
+| line break | a backslash at the line's end (`\` + LF; CommonMark's hard break, visible, unlike two spaces that editors strip) | yes |
+| superscript, subscript | inline HTML `<sup>2</sup>`, `<sub>2</sub>` (CommonMark allows raw inline HTML; GitHub, VS Code and Obsidian render it) | yes |
+| a text colour | **(a)** dropped, the text kept (presentational, as D-T9; one way) · (b) inline HTML `<span class="tc-warn">…</span>` (reversible, noise for an agent) · (c) a word marker such as `[warn: …]` (readable, not standard) | (a) no · (b) yes · (c) yes |
+| nested lists | indented by the parent marker's width (2 spaces under `- `, 3 under `1. `) | yes |
+
+**Claude's recommendation:** line breaks as `\`, superscript and subscript as inline `<sup>`/`<sub>`, colours **(a)
+dropped**; everything else as you listed. The rest of the converter's rules, whichever is chosen: blocks separated by one
+blank line; `#### ` for h4; `**bold**`, `*italic*`; `- ` for bullets, `1. `, `2. `… numbered from 1; `[text](url)` with
+`(`, `)` and spaces in the URL percent-encoded; text escaped where it would become markup (`\ * _ [ ] < > `` ` `` and a
+`#`, `-`, `+` or `1.` at a line's start), never elsewhere; whitespace as the HTML holds it, trimmed at block ends; the
+same HTML always the same Markdown. The fields become `definition` (Markdown) in place of plain text; their schema
+description says "CommonMark, the subset above".
