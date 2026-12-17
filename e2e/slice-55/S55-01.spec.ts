@@ -15,7 +15,7 @@ test("S55-01: chapters E and I in their order, each with its kind's sections, th
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
   // slice 57: chapter H active (82 buttons for 81 topics); the first greyed is chapter J's
-  await expect(page.getByTestId("help-topic")).toHaveCount(96); // slice 62: + chapter C's «Import a model from a file»; slice 61: + chapter A's «Export the model»
+  await expect(page.getByTestId("help-topic")).toHaveCount(97); // slice 63: + chapter C's «Naming rules»; slice 62: + chapter C's «Import a model from a file»; slice 61: + chapter A's «Export the model»
   await expect(page.getByTestId("help-soon")).toHaveCount(0); // slice 59: nothing is still to come
 
   const titles = (c: string) => HELP_TOPICS.filter((t) => t.chapter === c).map((t) => t.title);

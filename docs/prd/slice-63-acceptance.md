@@ -750,7 +750,17 @@ Reports: `.data/ui-check/slice-63-20261217-1814/`, `.data/ui-check/slice-63-chec
 - **D-T10 (D-S11, new) The cost.** `nameJudge` judges each distinct name once per kind and key facts (`breaks` for the
   marks and counts), `judge` with the proposal only where a line's words or its button are read.
 
-**Changed specs, unit tests and fixtures:** § 18 and § 20 list them.
+**Changed specs, unit tests and fixtures:** § 18 and § 20 list them; step 4 adds:
+
+| Spec | Why |
+| --- | --- |
+| `e2e/slice-48/S48-01.spec.ts` | the registry's term `namingRules` is shown on the workspace home (S63-06), not in a panel |
+| `e2e/slice-48/S48-03.spec.ts`, `slice-50/S50-01`, `slice-51/S51-01`, `slice-52/S52-01`, `slice-53/S53-01`, `slice-55/S55-01`, `slice-56/S56-01`, `slice-57/S57-01`, `slice-58/S58-01`, `slice-59/S59-03` | the help page lists 97 topic buttons (96 topics and chapter I's listing of H's last), with «Naming rules» |
+| `e2e/slice-63/S63-06.spec.ts` | AC-8: the guide from the box's "?", its place after «Metadata conventions», the Ctrl+click sentence, the portfolio's line |
+
+The first closing run ([50113346014](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50113346014), `8fcc185`)
+failed on exactly these 11 (1,301 passed, 17 skipped); its heap peaks stayed under 1,700 MB (part 2: 1,685, part 19:
+1,676, part 1: 1,646, part 11: 1,640).
 
 ## 25. The migration on `infomapper-dev` (Łukasz's step, not run by Claude Code)
 
