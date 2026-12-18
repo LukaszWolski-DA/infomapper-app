@@ -563,3 +563,76 @@ The five files passed 3 rounds of 3 in [50367244109](https://github.com/LukaszWo
   row above 1,700.
 - Part 11 is above 1,700 for the first time (1,215 in the first full run here); part 7 was 1,722, then 1,655.
 - No part passed 1,900.
+
+## 18. Step 4: help, portfolio, the bench, ui:check, the docs (18 December 2026)
+
+**Help (AC-9, D-T12).**
+- **The guide.** «Add context to a canvas» (`f_context`) comes last in chapter F. Its place is the example's overview
+  with Bike selected; the example is read only, so the walk shows the place and sends the reader to their own workspace.
+- **Its "?"** stands by the dialog's title (`addContext`, a prefix label «Add the context of » with the object's name).
+  The dialog closes when the help page opens.
+- **Two new sentences.** «Projects and canvases» (`a_projects`) has one on «Hide from my canvas tabs», the eye and «+N
+  hidden ▾». «Show on canvas and model checks» (`a_show`) has one saying that a hidden canvas is chosen last.
+- **No seed change.** The README's counts are updated (97 topics).
+
+**The portfolio.** InfoMapper's Today has «Add context to a canvas: an object's sources, targets and requirements in one
+step; hide canvases from your tabs»; `asOf` is 18 December 2026.
+
+**The bench** (`scripts/bench-canvas-context.ts`, D-T13; Node, the median of 20; every bar met):
+
+| What | Synthetic (D-75's, with 500 requirements and 3,000 links) | Performance test | Bar |
+| --- | --- | --- | --- |
+| The dialog opens (`lineageIndex` and the default plan) | 13.8 ms | 1.8 ms | 100 ms / 30 ms |
+| An option change at the worst options | 0.3 ms | 0.4 ms | 16 ms |
+| The placement of the worst plan (11 and 31 cards) among 298 | 0.4 ms | 0.6 ms | 30 ms |
+| The placement of 200 cards among 300 (the limit) | 4.1 ms | 4.1 ms | 30 ms |
+
+The worst plan is taken from the 200 busiest logical entities. The synthetic model's lineage is shallow (one mapping per
+attribute), so its worst plan is 11 cards; the 200-card row measures the limit itself.
+
+**ui:check** (run alone), report `.data/ui-check/slice-64-20261218-2122/`.
+- **The screens.** `canvas-hidden-tabs` («+2 hidden ▾» open on the Sales star), `canvas-temporary-tab`,
+  `dialog-add-context` (from the entity panel's button), `canvas-entity` and `canvas-source-table` (the kind line with
+  both buttons), and `project-home-star` (the faded tiles and the count). Each ran at 1280, 1440 and 1920 px in light
+  and dark, and at 390 px in light.
+- **The data.** `hiddenTabsScreens` hides «Customer & orders» and the narrow canvas from Łukasz's tabs in Order
+  management. Its first run found that my data wrote no hidden rows (a link table has no `deleted_at`); after the fix
+  every screen drew.
+- **The results.** No overlap, text spill, run-together words, control past the edge, cut text or text under 12 px on
+  the new screens. The project home has two overlaps at every width: the eye of a hidden tile, always shown as prototype
+  22.1 draws it (`.teye.on`), lies on the tile's link, as the ⋯ does when it shows. This is by design.
+- **Small targets.** The «small» counts were there before slice 64 (the project home's 4, the panels' 1 and 2).
+
+**The docs.**
+- `docs/decisions.md`: D-109 (hiding canvases) and D-110 (Add context).
+- AD-51 (the table, the archive's exception) with the D-T list (D-T1 to D-T15).
+- Notes under D-71 (view state, readers' tile menu), D-98 (Show on canvas's preference; the kind line's second row,
+  Łukasz's step 3 answer), D-105 (the tab menu's item, the other window), D-107 (the dialog's answers inside it) and
+  AD-09 (the archive's one write).
+- `docs/data-model-v2.md`: the table `canvas_tab_hidden` and § 12's sentence. `CLAUDE.md`: the slice's paragraph and its
+  architecture entry. `docs/help/README.md`.
+
+**Earlier specs changed in step 4, and why.**
+
+| Spec | Change | Why |
+| --- | --- | --- |
+| `slice-48/S48-03`, `slice-50/S50-01`, `slice-51/S51-01`, `slice-52/S52-01`, `slice-53/S53-01`, `slice-55/S55-01`, `slice-56/S56-01`, `slice-57/S57-01`, `slice-58/S58-01`, `slice-59/S59-03` | the help page's topic buttons 97 → 98 | the guide «Add context to a canvas» |
+| `slice-56/S56-01` | chapter F's titles end with «Add context to a canvas» | the same |
+| `slice-60/S60-05` | «A canvas in a new window» is chapter F's second to last | the same |
+| `slice-48/S48-01` | `addContext` among the keys shown outside the canvas's panels (by S64-06) | the "?" by the dialog's title |
+
+**Unit tests changed.**
+- `tests/help-topics.test.ts`: 97 topics, 35 guides, chapter F's order, 97 places, 90 distinct.
+- `tests/help.test.ts`: the registry's labels and the guide-led keys.
+- `tests/help-labels-in-topics.test.ts`: «Add {n} cards» built at run time.
+
+**The checks.**
+- Locally, one at a time: `npm run lint` passes, `npm run typecheck` passes, `npm test` 3,415 passed and 18 skipped.
+  The run before had one failure in `tests/model-export.test.ts` («two writes of one state are the same bytes»); it
+  passed alone and in the whole suite again: load in the parallel run, not reproduced.
+- CI's `check`, `migrations` and `smoke` pass on the last code commit. The smoke job failed once on `e479446`, a docs
+  commit, at `git` checkout (exit 128), before any test.
+- The first closing full run, on `0eb0f90`,
+  [50383049704](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50383049704), failed in the 12 help specs
+  above, all on the new guide. Fixed on `e066a2a`. The 13 help specs, S64-06 included, passed in
+  [50385760001](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50385760001).
