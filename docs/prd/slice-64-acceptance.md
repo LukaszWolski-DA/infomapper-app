@@ -364,3 +364,31 @@ The browser in the measurement build is a reference figure, not a gate (as slice
 
 As the PRD lists: several selected cards, requirement cards and concepts as the object, a depth between one step and the
 chain, profiles, hiding for everyone, hiding projects.
+
+## 15. Łukasz's answers to step 1 (18 December 2026)
+
+The PRD's corrections in step 1's report are accepted: `lineage.ts` is extended with a walk that counts steps by direction
+(`lineageOf` and `impactOf` unchanged); one new command for one undo step; AD-51 for the first per-person view state on the
+server; the canvas tabs' topic is `a_projects`; the scrollbar's cause as read in § 8.
+
+- **D-S1** The database (as H1).
+- **D-S2** Every role may hide and show canvases in its own tabs, in an archived workspace too (a person's view state, not
+  a model change); the exception to the archive's write refusal is recorded in AD-51.
+- **D-S3** Per project: a hide belongs to the person, the project and the canvas; the same canvas stays visible in the
+  person's other projects.
+- **D-S4** As proposed: «Linked to it» is what the object's Requirements section lists; «Also through its lineage» adds
+  what InfoCatalog's Lineage shows for each added object.
+- **D-S5** After adding, the object and everything added are selected, so it all lights up.
+- **D-S6** The plan avoids frames.
+- **D-S7** «Add context…» after «Show on canvas» in the entity and table panels, disabled with «Place it on this canvas
+  first.» when the object has no card here.
+- **D-S8** No «Show again» in the hide's toast.
+- **D-S9** The fact's «Show its sources» is mended in this slice (InfoCube's feeds, one step), with a spec.
+- **D-S10** The workspace home's project tile is unchanged.
+- **D-S11** Over 200 cards, «Add» is disabled with the reason.
+- **The bars** as § 10 proposes: opening ≤ 100 ms on the synthetic model and ≤ 30 ms on Performance test; an option change
+  ≤ 16 ms; the placement ≤ 30 ms.
+
+Step 2 as the PRD says: the storage and the migration (`pg:migrate` against `infomapper-dev` is Łukasz's step later), the
+commands, the extended lineage walk, the context plan and placement, the `bestCanvas` preference, the scrollbar spec red
+before and green after the fix, unit tests, the draft PR and a full run (shared infrastructure).
