@@ -450,3 +450,18 @@ full demo and the project home, at 1280, 1440, 1920 and 390 px) on `cb577dc`, be
 Metadata conventions, only because the window itself scrolled (3,209 / 900 px at 1280; 3,189 at 1440 and 1920; 4,302 / 844 at
 390); no other element had a second scrollbar on any tab or the project home. § 8's reading holds. The fix on `6bbe878`:
 `relative` on `AppShell`'s workspace-mode `<main>`.
+
+**The checks.** After the fix, S64-05 on `6bbe878`, run
+[50324820954](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50324820954): green at every width. Locally,
+one at a time: `npm run lint` passes, `npm run typecheck` passes, `npm test` 3,414 passed and 18 skipped with one failure
+(the example's sweep at Vitest's 5 s under the whole suite's load; it has 60 s of its own since `6bbe878`, then 7 of 7).
+
+**The full run** (shared infrastructure: the table registry, the local adapter's format, the canvas page's and the homes'
+reads), on `6bbe878`, run [50324844283](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50324844283):
+1,317 passed, 0 failed, 17 skipped, 0 flaky; 20 min wall clock (15:18 to 15:38). The parts' times (min): 1: 12.2, 2: 8.5,
+3: 4.5, 4: 6.0, 5: 4.7, 6: 8.1, 7: 5.7, 8: 3.5, 9: 6.6, 10: 4.0, 11: 7.0, 12: 4.5, 13: 6.2, 14: 5.4, 15: 3.7, 16: 6.5,
+17: 9.4, 18: 2.7, 19: 5.5, 20: 5.2, 21: 2.7, 22: 3.5, 23: 8.2, 24: 2.9, 25: 6.7. Heap peaks (MB, the servers' memory logs):
+2: 1,805, 19: 1,687, 7: 1,594, 1: 1,527, 23: 1,514, 9: 1,512, 25: 1,511, 4: 1,500; the others under 1,450. **Part 2 is
+above 1,700 MB for the first time** (1,680 and 1,685 in slice 63's runs): the heap rule cuts it after a second full run in
+a row above 1,700 MB (or at once above 1,900); step 3's run decides. The diff from the tested commit is Markdown in `docs/`
+only (`git diff --stat 6bbe878..HEAD`).
