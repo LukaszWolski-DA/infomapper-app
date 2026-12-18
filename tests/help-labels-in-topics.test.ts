@@ -40,6 +40,8 @@ const BUILT: readonly { shown: RegExp; source: string; where: string }[] = [
   // slice 56: the concept frame's question, its two answers with the concepts' names
   { shown: /^Move to \{concept\}$/, source: "`Move to ${to}`", where: "src/domain/canvas/frame-data.ts (conceptAsk)" },
   { shown: /^Keep in \{concept\}$/, source: "`Keep in ${from}`", where: "src/domain/canvas/frame-data.ts (conceptAsk)" },
+  // slice 64: «Add context…»'s button, with the number of cards
+  { shown: /^Add \{n\} cards$/, source: "`Add ${n} ${n === 1 ? \"card\" : \"cards\"}`", where: "src/domain/model/context.ts (CONTEXT_TEXTS.add)" },
 ];
 
 function sourceText(): string {
