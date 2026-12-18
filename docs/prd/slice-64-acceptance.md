@@ -636,3 +636,43 @@ attribute), so its worst plan is 11 cards; the 200-card row measures the limit i
   [50383049704](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50383049704), failed in the 12 help specs
   above, all on the new guide. Fixed on `e066a2a`. The 13 help specs, S64-06 included, passed in
   [50385760001](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50385760001).
+- **The second closing run**, on `e066a2a`, [50386963862](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50386963862):
+  one failure, S3B-03. The canvas scroll watch fired while a note was typed («scrolled back»). Slice 64 touches no
+  notes; the spec passed 3 rounds of 3 in
+  [50390657594](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50390657594), a flake.
+- **The third closing run**, on `e066a2a` again,
+  [50391172487](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50391172487): 1,325 passed, 0 failed, 17
+  skipped, 0 flaky.
+
+**The heap rule (applied without asking, Łukasz's rule of 11 December 2026).**
+- Part 11 stayed under 1,700 MB: 1,543 and 1,282 MB in the next runs.
+- **Part 25** passed 1,700 MB in two full runs in a row: 1,753 MB (on `0eb0f90`) and 1,752 MB (on `e066a2a`).
+- **Part 2** did the same: 1,778 MB (on `e066a2a`) and 1,869 MB (the third run).
+- Both were cut on their own branch from `dev`, `chore/e2e-part-25-heap`,
+  [PR #189](https://github.com/LukaszWolski-DA/infomapper-app/pull/189):
+  - part 25 at `slice-63`, where its heap grew most (1,101 to 1,543 MB);
+  - part 2 at `slice-02c`, where its heap grew most over the two runs (864 to 1,469 MB and 1,146 to 1,412 MB).
+- The result is twenty-seven parts. The chore's full run passed,
+  [50394747384](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50394747384), and it was merged into
+  `dev` as `4c458f1`. `dev` was then merged into this branch.
+
+**The closing full run**, on `55634ed` (this branch with `dev`'s head `4c458f1`),
+[50397706154](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50397706154): 1,325 passed, 0 failed, 17
+skipped, 0 flaky; 16 min wall clock (23:03 to 23:18).
+- The parts' times (min): 1: 10.7, 2: 4.4, 3: 4.8, 4: 4.5, 5: 5.6, 6: 3.4, 7: 6.8, 8: 4.8, 9: 3.7, 10: 6.0, 11: 2.6,
+  12: 5.8, 13: 4.5, 14: 5.2, 15: 3.5, 16: 3.8, 17: 5.2, 18: 6.6, 19: 2.6, 20: 7.0, 21: 5.6, 22: 2.9, 23: 3.0, 24: 8.1,
+  25: 2.9, 26: 4.3, 27: 4.1.
+- Heap peaks (MB): 21: 1,661, 12: 1,645, 8: 1,542, 5: 1,532, 24: 1,512, 1: 1,499, 10: 1,496; the others under 1,460.
+  No part is above 1,700 MB.
+
+**The migration (Łukasz's step).** From this branch's checkout, one command at a time:
+`pg:backup`, `pg:migrate -- --dry-run` (it lists `20261218120000_canvas_tab_hidden.sql` alone), `pg:migrate`,
+`schema:check -- --existing`, `pg:backup`. Claude Code compares the two newest backups' counts before the merge.
+
+**Dev's code with the table added.**
+- **The app.** `dev`'s code without slice 64 keeps working on `infomapper-dev` with the new table: it never reads or
+  writes `canvas_tab_hidden`. The table has no foreign key a delete in `dev`'s code would hit, since its rows refer to
+  people, projects and canvases and a soft delete leaves them, and it has no trigger.
+- **The scripts.** `dev`'s `schema:check -- --existing` would name the table as one the domain does not know, so it
+  runs from this branch. `dev`'s `pg:backup` and `pg:restore` copy only the tables they know, so before the merge a
+  backup holds no hidden rows; there are none until slice 64's code runs there.
