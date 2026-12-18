@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { access, archived, canvas, canvasItem, entity, frame, ids, makeCtx, NOW, requirement, sourceTable } from "../__fixtures__/domain";
 import { STALE_VERSION_MESSAGE } from "../errors";
 import { changeLabel } from "../model/change-label";
-import { placeManyOnCanvas, placeOnCanvas, placeRequirementCards, removeCanvasItems, removeFromCanvas, REQUIREMENT_CARD_THERE, updateCanvasItem } from "./canvas-item";
+import { CONTEXT_START_NOT_HERE, contextLabel, placeContext, placeManyOnCanvas, placeOnCanvas, placeRequirementCards, removeCanvasItems, removeFromCanvas, REQUIREMENT_CARD_THERE, updateCanvasItem } from "./canvas-item";
 
 const { canvas1, customer, crmCustomer, itemCustomer } = ids;
 
@@ -273,5 +273,41 @@ describe("requirement cards (slice 4b-2)", () => {
     const several = (refs: string[]) => removeCanvasItems(makeCtx(), access("modeler"), { canvas: live, items }, { canvasId: canvas1, items: refs.map((id) => ({ canvasItemId: id, expectedVersion: 1 })) });
     expect(several([cardA]).ok).toBe(true);
     expect(several([cardA, itemCustomer])).toMatchObject({ ok: false });
+  });
+});
+
+describe("placeContext (slice 64, AC-7, D-T5)", () => {
+  const state = { canvas: canvas(), entities: [entity(customer), entity(ids.salesOrder, { name: "Sales Order" })], sourceTables: [sourceTable()], items: [canvasItem()], requirements: [requirement()] };
+  const input = (over: object = {}) => ({
+    canvasId: canvas1,
+    start: { entityId: customer },
+    cards: [
+      { sourceTableId: crmCustomer, x: -400, y: 0 },
+      { entityId: ids.salesOrder, x: 400, y: 0 },
+    ],
+    requirementCards: [{ requirementId: ids.req101, x: 800, y: 0 }],
+    ...over,
+  });
+
+  it("places entities, tables and requirement cards in one change group named after the object (one undo step)", () => {
+    const r = placeContext(makeCtx(), access("modeler"), state, input());
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.value.canvasItemIds).toHaveLength(3);
+    expect(r.writeSet.writes.map((w) => (w.kind === "insert" && w.table === "canvas_item" ? (w.row.entity_id ?? w.row.source_table_id ?? w.row.requirement_id) : null))).toEqual([crmCustomer, ids.salesOrder, ids.req101]);
+    expect(new Set(r.writeSet.events.map((e) => e.change_group_id)).size).toBe(1);
+    expect(r.writeSet.label).toBe(contextLabel("Customer"));
+  });
+
+  it("refuses a live canvas, a start not on the canvas, more than 200 cards, readers, an archived workspace", () => {
+    expect(placeContext(makeCtx(), access("modeler"), { ...state, canvas: canvas(canvas1, { live_label_id: ids.customer }) }, input())).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(placeContext(makeCtx(), access("modeler"), { ...state, items: [] }, input())).toMatchObject({ ok: false, error: { message: CONTEXT_START_NOT_HERE } });
+    const many = Array.from({ length: 201 }, (_, i) => ({ requirementId: ids.req101, x: 0, y: i }));
+    expect(placeContext(makeCtx(), access("modeler"), state, input({ cards: [], requirementCards: many }))).toMatchObject({ ok: false, error: { code: "invalid" } });
+    expect(placeContext(makeCtx(), access("reader"), state, input())).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(placeContext(makeCtx(), access("owner", archived), state, input())).toMatchObject({ ok: false, error: { code: "archived" } });
+  });
+
+  it("refuses a card already on the canvas, as placing does", () => {
+    expect(placeContext(makeCtx(), access("modeler"), state, input({ cards: [{ entityId: customer, x: 0, y: 0 }] }))).toMatchObject({ ok: false, error: { code: "conflict" } });
   });
 });
