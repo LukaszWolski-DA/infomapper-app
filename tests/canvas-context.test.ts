@@ -107,18 +107,19 @@ function checkEverything(snapshot: WorkspaceSnapshot<ModuleTable>) {
   return { plans, placedCards };
 }
 
+// every card of every canvas with all 48 option combinations: a few seconds while the whole suite runs (a timeout of its own)
 describe("the context's plan and placement on every start and every option", () => {
   it("on the demo", () => {
     const { plans, placedCards } = checkEverything(retail);
     expect(plans).toBeGreaterThan(500);
     expect(placedCards).toBeGreaterThan(100);
-  });
+  }, 60_000);
 
   it("on the help's example", async () => {
     const { plans, placedCards } = checkEverything(await exampleSnapshot());
     expect(plans).toBeGreaterThan(1000);
     expect(placedCards).toBeGreaterThan(100);
-  });
+  }, 60_000);
 });
 
 describe("the context's groups on the demo (AC-6, D-S4)", () => {

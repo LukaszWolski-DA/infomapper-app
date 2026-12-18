@@ -79,7 +79,9 @@ export async function AppShell({
       <div className="flex h-dvh min-h-0 flex-col bg-im-surface text-im-ink">
         <TopBar shell={shell} tools={tools} savePair={savePair} trail={trail} />
         <Breadcrumbs shell={shell} />
-        <main className="min-h-0 flex-1 overflow-auto">{children}</main>
+        {/* slice 64 (AC-8, D-T11): `relative`, as the two other modes' `<main>`, so a positioned descendant (slice 63's
+            `sr-only` label in the Naming rules table) belongs to `<main>`'s scrolling, not to the window's: one scrollbar */}
+        <main className="relative min-h-0 flex-1 overflow-auto">{children}</main>
         {help}
       </div>
     );
