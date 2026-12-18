@@ -671,8 +671,9 @@ skipped, 0 flaky; 16 min wall clock (23:03 to 23:18).
 
 **Dev's code with the table added.**
 - **The app.** `dev`'s code without slice 64 keeps working on `infomapper-dev` with the new table: it never reads or
-  writes `canvas_tab_hidden`. The table has no foreign key a delete in `dev`'s code would hit, since its rows refer to
-  people, projects and canvases and a soft delete leaves them, and it has no trigger.
+  writes `canvas_tab_hidden`, and it has no trigger. Its foreign keys (to the workspace, the person, the project, the
+  canvas) cannot stop a delete while the table is empty, which it stays until slice 64's code runs there. The app deletes
+  softly anyway; only `pg:kb -- --remove` and `pg:restore` delete rows, and after the merge they know the table.
 - **The scripts.** `dev`'s `schema:check -- --existing` would name the table as one the domain does not know, so it
   runs from this branch. `dev`'s `pg:backup` and `pg:restore` copy only the tables they know, so before the merge a
   backup holds no hidden rows; there are none until slice 64's code runs there.
