@@ -809,3 +809,23 @@ reads or writes `naming_rule`, so the preview of `dev` behaves as before. Only `
 8. The help: «Naming rules» from the box's "?", «Open in example» on the example's conventions tab (the preset, «Every
    name follows these rules.»).
 9. KB only if Łukasz chooses: it has no rules until he sets them; its BK lines show at once.
+
+## 27. Approval, migration, merge and acceptance (Łukasz, 18 December 2026)
+
+- **Decisions approved** (Łukasz, 18 December 2026): D-108, the notes under D-19, D-75, D-78, D-106, D-107, AD-28, AD-33
+  and AD-49, and D-T1 to D-T10 (§24), as written in `docs/decisions.md`.
+- **The migration on `infomapper-dev`** (run by Łukasz from `slice/63-naming-rules`, §25): `pg:backup` before
+  (`.data/backups/pg/kb-20261218-1510.json`, «Not in the database yet, so left out: naming_rule»), `pg:migrate -- --dry-run`
+  (one to apply: `20261217120000_naming_rules.sql`), `pg:migrate` (applied), `schema:check -- --existing` (the schema
+  matches the domain: 50 tables, Row Level Security on every table), `pg:backup` after
+  (`.data/backups/pg/kb-20261218-1511.json`). Claude Code counted copies of both backups with `scripts/kb-counts.ts`
+  (counts only, the copies removed): every table equal, 8,165 rows in each; `naming_rule` absent from the database before
+  (named by the first backup) and 0 rows after. A backup file holds every table the code knows, empty where none, so the
+  two files are byte for byte the same; the difference is the first backup's line. `pg:migrate -- --dry-run` afterwards:
+  30 applied, 0 to apply.
+- **The merge:** PR 186 merged into `dev` as `41795023da824239f704a25ee2260269f7b25b8d` (a merge commit), after checking that
+  the branch contained `dev`'s head `4aa4291`, the decision texts were committed and CI's `check` and Schema's `migrations`
+  and `smoke` passed on `6e19286`; the closing full run (run 50117812621 on `efc1a62`) counts for it, as only this document
+  changed after it.
+- **Acceptance:** Łukasz checked slice 63 on `dev` (18 December 2026): fine. The annotated tag `slice-63` is on
+  `41795023da824239f704a25ee2260269f7b25b8d`.
