@@ -392,3 +392,61 @@ server; the canvas tabs' topic is `a_projects`; the scrollbar's cause as read in
 Step 2 as the PRD says: the storage and the migration (`pg:migrate` against `infomapper-dev` is Łukasz's step later), the
 commands, the extended lineage walk, the context plan and placement, the `bestCanvas` preference, the scrollbar spec red
 before and green after the fix, unit tests, the draft PR and a full run (shared infrastructure).
+
+## 16. Step 2: the domain and the data (18 December 2026)
+
+**The storage (D-S1 to D-S3, D-T1, AD-51).** `canvas_tab_hidden` (migration `20261218120000_canvas_tab_hidden.sql`, not run
+against `infomapper-dev`: Łukasz's step): `id`, `workspace_id`, `user_id`, `project_id`, `canvas_id`, the standard columns;
+one live row per person, project and canvas (`canvas_tab_hidden_live_ux`), the row always the person's own
+(`canvas_tab_hidden_own_ck`), RLS on. A difference from § 2's proposal: **an id and a soft delete instead of a link table**
+(a show soft-deletes the row, a hide inserts one), so undo's and the change events' link-table cases stay untouched; the
+rows are few. Outside undo (`OUTSIDE_UNDO`), baseline «out», change events kept, never in model/v1 (`changedAtTables` does
+not list it). The local file's format 20 (`upgrade-20.test.ts`), the example seed rebuilt (its format only). The port
+`canvases.hiddenTabs(workspace, person)` on both adapters (routed «workspace» in the example's router by `canvases`'
+rule), its case in `tests/contract/reads.test.ts` with three rows (a live one, one shown again, a colleague's).
+`ProjectView` gains `hidden` (this project's, tab order), `hiddenTabs` (every project's, for «Show on canvas») and
+`canHideTabs`, read in `loadProjectView`'s one `Promise.all`; `canvases` is unchanged.
+
+**The rights (D-S2).** `canvas.hide_tab`: every role, in `ALLOWED_WHEN_ARCHIVED` (the one action besides view and
+unarchive); `permissions.test.ts` checks the matrix and the archive. `canHideTabs` is false in the example (its writes are
+refused anyway).
+
+**The commands** (`src/domain/commands/canvas-tabs.ts`): `hideCanvasTab` (not found outside the project, «That canvas is
+hidden from your tabs already.», «Keep at least one canvas in your tabs.» for the last visible) and `showCanvasTabs` (one,
+several or «all» of the project; «Nothing is hidden from your tabs here.»). The pure rules
+(`src/domain/model/canvas-tabs.ts`): `hiddenInProject` (D-T8: nothing visible reads as all visible), `isLastVisible`,
+`tabStrip` (the temporary tab and «+N hidden»'s list), `nextAfterHide` (H4), `hiddenPlaces` (every project's hides by
+the same rule), the texts. The actions `hideCanvasTabAction`, `showCanvasTabsAction` (`src/app/_actions/canvas-tabs.ts`).
+
+**Show on canvas (H3, D-T9).** `RankedCanvas.hidden`; `bestCanvas` keeps the open canvas (a temporary tab too), else the
+best canvas not hidden, else the best hidden one. The canvas page marks each place hidden in the project the jump opens it
+in (`hiddenPlaces`); the project home's model check lines and their «Show all» read the person's hidden canvases too.
+
+**The lineage steps (D-T2).** `stepsOf(start, "up" | "down", { oneStep })` in `lineage.ts`: the same edges as
+`lineageOf`'s walk, a 0-1 breadth-first walk over attributes (a calculation inside an entity costs nothing, a mapping
+or a feed one step), each entity and table with its distance; `lineageOf` and `impactOf` unchanged. Tests: the unit
+model (a dimension's sources, a table's targets, InfoCube off), and on the demo (19 starts) and Performance test every
+entity and table: up and down together reach exactly `lineageOf`'s entities and tables, and one step equals the chain's
+distance 1.
+
+**The plan and the placement (D-S4, D-S6, D-S11, D-T3, D-T4).** `contextGroups` (`src/domain/model/context.ts`, with the
+defaults, the limits 30 and 200 and every text of the dialog) and `contextLayout` (`src/domain/canvas/context.ts`).
+`tests/canvas-context.test.ts` runs every element card of every canvas of the demo and of the help's example with all 48
+option combinations: each card once, never the start or a card already there, distances 1 with One step, no placed card
+over a card, a requirement card or an expanded frame nor over another placed card, sources left of the object and targets
+right of it, on the 8 px grid; and the demo's cases (Dim Customer's three logical sources, REQ-210 only through the
+lineage, the cards on the canvas counted apart). The sweep takes about 2 s alone; it has a timeout of 60 s of its own,
+since with the whole suite in parallel it passed Vitest's 5 s once.
+
+**One undo step (D-T5).** `placeContext` (`commands/canvas-item.ts`): `placeManyOnCanvas`' and `placeRequirementCards`'
+rules in one change group, its label «Add the context of {name}», the start on the canvas («Place it on this canvas
+first.»), at most 200 cards; `placeContextAction`. The screens call it in step 3.
+
+**D-S9** (the fact's «Show its sources» with InfoCube's feeds) goes with the card menu in step 3, with its spec.
+
+**The scrollbar (AC-8, D-T11), measured.** S64-05 (`e2e/slice-64/S64-05.spec.ts`; the workspace home's six tabs with the
+full demo and the project home, at 1280, 1440, 1920 and 390 px) on `cb577dc`, before the fix, run
+[50323371896](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50323371896): red at every width, and only on
+Metadata conventions, only because the window itself scrolled (3,209 / 900 px at 1280; 3,189 at 1440 and 1920; 4,302 / 844 at
+390); no other element had a second scrollbar on any tab or the project home. § 8's reading holds. The fix on `6bbe878`:
+`relative` on `AppShell`'s workspace-mode `<main>`.
