@@ -13,7 +13,8 @@ test("S60-05: the guide, its place in the example's own window, and the portfoli
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
   const f = page.locator("[data-testid=help-chapter][data-chapter=F] [data-testid=help-topic]");
-  await expect(f.last()).toHaveText(/^A canvas in a new window/);
+  // slice 64 (D-T12): «Add context to a canvas» after it, last
+  await expect(f.nth(-2)).toHaveText(/^A canvas in a new window/);
 
   const t = HELP_TOPICS.find((x) => x.id === "f_window")!;
   await openTopic(page, "f_window");
