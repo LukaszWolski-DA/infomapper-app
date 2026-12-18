@@ -48,6 +48,9 @@ test("S46-04: a double click on a panel's label selects nothing; a definition is
   // a field's label ("Name"), a section's heading, the left panel's tab shown (a double click on it changes nothing)
   await doubleClickOn(page, panel.locator("label").first());
   expect(await selectedText(page)).toBe("");
+  // slice 64 (D-S7): the kind line's buttons take a second row, so the first heading may sit below the panel's fold, under
+  // the status bar: in view first
+  await panel.locator("h3").first().scrollIntoViewIfNeeded();
   await doubleClickOn(page, panel.locator("h3").first());
   expect(await selectedText(page)).toBe("");
   await doubleClickOn(page, page.getByTestId("tab-model"));
