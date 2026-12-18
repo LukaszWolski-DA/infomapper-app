@@ -1125,6 +1125,17 @@ dialog.wiz.iw,dialog.set.iw{font:13px/1.45 var(--sans)}
 .chki.high{color:var(--warn)}
 .chkbox .hints{margin:0}
 .chkbox .hints .h{display:block;width:100%}
+.actx{display:flex;flex-direction:column;gap:10px;min-width:520px}.actx-row{display:flex;align-items:center;gap:12px}.actx-row>label{width:120px;flex:none;font-size:12.5px;color:var(--ink-2)}
+.actx-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.actx-seg button{border:0;background:var(--surface);padding:5px 10px;font:inherit;font-size:12.5px;cursor:pointer;min-height:28px}.actx-seg button+button{border-left:1px solid var(--line)}.actx-seg button[aria-pressed="true"]{background:var(--accent-soft, #e8eefc);color:var(--accent, #2b55d9);font-weight:600}
+.actx-prev{border-top:1px solid var(--line);padding-top:10px}.actx-prev p{margin:0 0 8px}.actx-g{margin:0 0 8px}.actx-l{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.actx-i{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:var(--surface)}.actx-i.src{border-left:3px solid var(--physical)}.actx-i.ent{border-left:3px solid var(--logical)}.actx-i.fact,.actx-i.dimension{border-left:3px solid #c9822b}.actx-i.req{border-left:3px solid #7A4FD0}.actx-i.more{color:var(--ink-3)}.actx-warn{color:var(--warn);font-size:12.5px}
+.dtab.tmp{font-style:italic}.dtab.tmp .tmpeye{display:inline-flex;color:var(--ink-3)}.dtab.tmp .tmpeye .i{width:13px;height:13px}
+.tb.thmore{flex:none;color:var(--ink-2);font-size:12.5px;margin:0 4px 3px;align-self:flex-end;height:28px}
+.thmenu{min-width:230px}.thmenu .throw{display:flex;align-items:center}.thmenu .throw>button:first-child{flex:1;text-align:left}
+.tile.hid .th{opacity:.45}.tile.hid .tn,.tile.hid .tm{color:var(--ink-3)}
+.tile .thb{margin-left:auto;font-size:11.5px;font-weight:500;color:var(--ink-2);background:var(--canvas);border:1px dashed var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.tile .teye{position:absolute;right:40px;top:6px;background:var(--surface);box-shadow:0 0 0 1px var(--line);opacity:0}
+.tile:hover .teye,.tile .teye:focus,.tile .teye.on{opacity:1}
+.thcount{font-size:12px;font-weight:400;color:var(--ink-3);margin-left:6px}
 .nr-line{display:flex;align-items:center;gap:6px}.nr-line>.li{flex:1;min-width:0}
 .chkbox .hints .nr-fix{margin:2px 0 6px 0}
 .nr-t td{vertical-align:middle}.nr-t select{width:170px}.nr-t td:nth-child(2){white-space:nowrap}.nr-suf{display:flex;flex-direction:column;gap:4px}.nr-suf label{display:flex;gap:6px;align-items:center;font-size:12px;white-space:nowrap}.nr-suf input{width:130px}
@@ -5412,6 +5423,103 @@ function feedSection(kind, id) {
 function anchorRect() {
   const k = keyOfSel(); return k ? itemRect(k) : null;
 }
+/* ---------- Iteration 21 (17 December 2026; the architect's wish, Łukasz 15:57 and 16:00): «Add context…» ----------
+   From one card, the dialog adds its context to this canvas in one undo step: Sources (up the lineage: source tables for a
+   logical entity, logical entities for a fact or dimension), Targets (down: the entities a table feeds, the facts and
+   dimensions a logical entity feeds), Source to target (both), one step or the whole chain; Related entities (one step
+   by relationships at its level); Requirements (linked to it, or also through the lineage it adds). Placed by distance:
+   sources in columns to the left, targets to the right, related entities below, requirement cards in a column after the
+   targets. Focus turns on for the object afterwards. */
+const CTX = (() => {
+  let st = null;                                  // {key, dir, depth, rel, req}
+  const LIMIT = 30;
+  const up = (k, id) => {                         // one step towards the source
+    if (k === "ent" && isDimId(id)) { const s = new Set(); (I.attrsOf[id] || []).forEach(a => (I.cube?.mTo[a.id] || []).forEach(cm => (I.cube.map[cm]?.from || cm.from || []).forEach(f => { const e = I.attr[f]?.entityId; if (e) s.add("ent:" + e); }))); return [...s]; }
+    if (k === "ent") return feeds("ent", id).map(([o]) => "src:" + o);
+    return []; };
+  const down = (k, id) => {                       // one step towards the use
+    if (k === "src") return feeds("src", id).map(([o]) => "ent:" + o);
+    if (k === "ent" && !isDimId(id)) { const s = new Set(); (I.attrsOf[id] || []).forEach(a => (I.cube?.mFrom[a.id] || []).forEach(cm => { const m = I.cube.map[cm] || cm, e = I.attr[m.to]?.entityId; if (e) s.add("ent:" + e); })); return [...s]; }
+    return []; };
+  function walk(start, step, all) {               // breadth first: key -> distance
+    const seen = new Map([[start, 0]]); let front = [start];
+    for (let d = 1; front.length && (all || d === 1); d++) { const next = [];
+      front.forEach(k => { const [t, ...r] = k.split(":"); step(t, r.join(":")).forEach(n => { if (!seen.has(n)) { seen.set(n, d); next.push(n); } }); });
+      front = next; if (!all) break; }
+    seen.delete(start); return seen; }
+  function plan(s) {
+    const [t, ...r] = s.key.split(":"), id = r.join(":"), all = s.depth === "all";
+    const ups = s.dir === "src" || s.dir === "both" ? walk(s.key, up, all) : new Map();
+    const downs = s.dir === "tgt" || s.dir === "both" ? walk(s.key, down, all) : new Map();
+    const rel = new Set();
+    if (s.rel === "true" && t === "ent") S.relationships.forEach(x => { if (x.from === x.to) return; if (x.from === id) rel.add("ent:" + x.to); if (x.to === id) rel.add("ent:" + x.from); });
+    ups.forEach((_, k) => rel.delete(k)); downs.forEach((_, k) => rel.delete(k));
+    const reqs = new Set();
+    if (s.req !== "none") { const from = [s.key, ...(s.req === "lineage" ? [...ups.keys(), ...downs.keys()] : [])];
+      from.forEach(k => { const [kt, ...kr] = k.split(":"), f = reqsFor(kt === "ent" ? "entity" : "src", kr.join(":")); [...f.direct, ...f.via].forEach(q => reqs.add(q.id)); }); }
+    const on = k => { const [kt, ...kr] = k.split(":"); return onCanvas(kt, kr.join(":")); };
+    const pick = m => [...m.entries()].filter(([k]) => !on(k));
+    return {t, id, ups:pick(ups), downs:pick(downs), rel:[...rel].filter(k => !on(k)), reqs:[...reqs].filter(q => !CV().reqs?.[q]),
+      here:[...ups.keys(), ...downs.keys(), ...rel].filter(on).length + [...reqs].filter(q => CV().reqs?.[q]).length};
+  }
+  const kindOf = k => { const [t, ...r] = k.split(":"), id = r.join(":"); return t === "src" ? "source table" : roleOf(id) === "fact" ? "fact" : roleOf(id) === "dimension" ? "dimension" : "entity"; };
+  const nameOf = k => { const [t, ...r] = k.split(":"), id = r.join(":"); return t === "src" ? I.src[id].name : I.ent[id].name; };
+  function body() {
+    const P = plan(st), n = P.ups.length + P.downs.length + P.rel.length + P.reqs.length;
+    const seg = (name, opts) => `<div class="seg actx-seg" role="group">${opts.map(([v, l]) => `<button data-ctx="${name}" data-v="${v}" aria-pressed="${st[name] === v}">${l}</button>`).join("")}</div>`;
+    const count = list => { const by = {}; list.forEach(k => { const x = kindOf(k); by[x] = (by[x] || 0) + 1; }); return Object.entries(by).map(([x, c]) => `${c} ${x}${c === 1 ? "" : x === "entity" ? "" : "s"}`.replace(/entity$/, c === 1 ? "entity" : "entities")).join(", "); };
+    const group = (title, list, isReq) => list.length ? `<div class="actx-g"><b>${title}</b> <span class="muted">${isReq ? list.length + " requirement card" + (list.length === 1 ? "" : "s") : count(list)}</span><div class="actx-l">${list.slice(0, 12).map(k => isReq ? `<span class="actx-i req"><span class="mono">${esc(S.requirements.find(q => q.id === k)?.key || "")}</span> ${esc(S.requirements.find(q => q.id === k)?.name || "")}</span>` : `<span class="actx-i ${k.startsWith("src:") ? "src" : roleOf(k.slice(4)) || "ent"}">${esc(nameOf(k))}</span>`).join("")}${list.length > 12 ? `<span class="actx-i more">and ${list.length - 12} more</span>` : ""}</div></div>` : "";
+    const isSrc = P.t === "src";
+    return `<div class="actx">
+<p class="muted" style="margin:0;font-size:12.5px">Lineage follows mappings (sources and targets). Related entities and requirements are added only when you choose them.</p>
+<div class="actx-row"><label>Lineage</label>${seg("dir", [["src", "Sources"], ["tgt", "Targets"], ["both", "Source to target"], ["none", "None"]])}</div>
+<div class="actx-row"><label>How far</label>${seg("depth", [["one", "One step"], ["all", "The whole chain"]])}</div>
+${isSrc ? "" : `<div class="actx-row"><label>Also related entities</label>${seg("rel", [["false", "No"], ["true", "By relationships"]])}</div>`}
+<div class="actx-row"><label>Also requirements</label>${seg("req", [["none", "None"], ["own", "Linked to it"], ["lineage", "Also through its lineage"]])}</div>
+<div class="actx-prev">${n ? `<p><b>Adds ${n} card${n === 1 ? "" : "s"}</b>${P.here ? `; ${P.here} already on this canvas` : ""}.</p>` : `<p class="muted">Nothing to add${P.here ? `: all ${P.here} already on this canvas` : ""}.</p>`}
+${group("Sources", P.ups.sort((a, b) => a[1] - b[1]).map(([k]) => k))}${group("Targets", P.downs.sort((a, b) => a[1] - b[1]).map(([k]) => k))}${group("Related entities", P.rel)}${group("Requirements", P.reqs, true)}
+${n > LIMIT ? `<p class="actx-warn">That is many cards for one canvas. Consider One step, or a new canvas for this context.</p>` : ""}</div></div>`;
+  }
+  function draw() { const P = plan(st), n = P.ups.length + P.downs.length + P.rel.length + P.reqs.length;
+    $("#wsm-body").innerHTML = body();
+    $("#wsm-foot").innerHTML = `<span class="sp"></span><button class="btn" data-wsm="close">Cancel</button><button class="btn primary" data-ctx-go ${n ? "" : "disabled"}>${n ? `Add ${n} card${n === 1 ? "" : "s"}` : "Add"}</button>`; }
+  function open(key) {
+    if (CV().live) { toast("On a live canvas, add cards one at a time: each one gets the label first."); return; }
+    const isDim = key.startsWith("ent:") && isDimId(key.slice(4));
+    st = {key, dir: key.startsWith("src:") ? "tgt" : isDim ? "src" : "both", depth:"one", rel:"false", req:"none"};   // 21.1: related entities and requirements only when asked (Łukasz, 16:08)
+    showModal(`${CV().name} · this canvas`, `Add the context of ${nameOf(key)}`, "", ""); draw(); }
+  function place() {
+    const P = plan(st), d = CV(), a = itemRect(st.key); if (!a) return;
+    const GAP = 160, colW = W + GAP, occ = [], placed = [];
+    for (const t of ["ent", "src"]) for (const id in d[t]) { const r = itemRect(t + ":" + id); if (r) occ.push(r); }
+    for (const q in d.reqs || {}) occ.push({x:d.reqs[q].x, y:d.reqs[q].y, w:230, h:100});
+    const put = (k, x, y0) => { const [t, ...r] = k.split(":"), id = r.join(":"); d[t][id] = {x, y:y0, f:"all", c:false}; const h = cardH(t, id), w = W;
+      const free = yy => !occ.some(o => x < o.x + o.w + 24 && x + w + 24 > o.x && yy < o.y + o.h + 24 && yy + h + 24 > o.y);
+      let y = y0, n = 0; while (!free(y) && n++ < 800) y += 16;
+      d[t][id] = {x:Math.round(x / 8) * 8, y:Math.round(y / 8) * 8, f:"all", c:false}; occ.push({x, y, w, h}); placed.push({x, y, w, h}); afterCardDrop(t, id); return y + h + 32; };
+    const cols = (list, side) => { const by = {}; list.forEach(([k, dist]) => (by[dist] ||= []).push(k));
+      Object.keys(by).forEach(dist => { const x = side < 0 ? a.x - dist * colW : a.x + a.w + GAP + (dist - 1) * colW; let y = a.y; by[dist].forEach(k => { y = put(k, x, y); }); }); };
+    let maxRight = a.x + a.w;
+    mutate(() => {
+      cols(P.ups, -1); cols(P.downs, 1);
+      if (P.downs.length) maxRight = Math.max(...P.downs.map(([, dist]) => a.x + a.w + GAP + (dist - 1) * colW + W));
+      P.rel.forEach((k, i) => put(k, a.x + (i % 3) * (W + 48) - W - 48, a.y + a.h + 120 + Math.floor(i / 3) * 40));
+      const rx = maxRight + 120; let ry = a.y;
+      P.reqs.forEach(q => { const free = yy => !occ.some(o => rx < o.x + o.w + 20 && rx + 230 + 20 > o.x && yy < o.y + o.h + 20 && yy + 100 + 20 > o.y);
+        let yy = ry, n = 0; while (!free(yy) && n++ < 400) yy += 16; d.reqs ||= {}; d.reqs[q] = {x:Math.round(rx / 8) * 8, y:Math.round(yy / 8) * 8}; occ.push({x:rx, y:yy, w:230, h:100}); placed.push({x:rx, y:yy, w:230, h:100}); ry = yy + 124; });
+      const [t, ...r] = st.key.split(":"); V.sel = {t: t === "ent" ? "entity" : "source", id:r.join(":")}; V.focus = true;
+    });
+    const all = [a, ...placed], x0 = Math.min(...all.map(o => o.x)), y0 = Math.min(...all.map(o => o.y));
+    fitRect({x:x0 - 60, y:y0 - 60, w:Math.max(...all.map(o => o.x + o.w)) - x0 + 120, h:Math.max(...all.map(o => o.y + o.h)) - y0 + 120}, true);
+    const n = placed.length; toast(`Added ${n} card${n === 1 ? "" : "s"} around ${nameOf(st.key)}; Focus is on.`, true);
+  }
+  $("#wsmodal").addEventListener("click", ev => {
+    if (!st || !$("#wsm-body .actx")) return;
+    const b = ev.target.closest("[data-ctx]"); if (b) { st[b.dataset.ctx] = b.dataset.v; draw(); return; }
+    if (ev.target.closest("[data-ctx-go]")) { $("#wsmodal").hidden = true; place(); st = null; }
+  });
+  return {open, plan, _st:() => st};
+})();
 function placeNear(kind, ids, anchor, fromMulti) {
   const d = CV();
   if (d.live) { toast("On a live canvas, add cards one at a time: each one gets the label first."); return 0; }
@@ -5593,10 +5701,12 @@ function ctxFor(target, x, y) {
     const fl = feeds(t, id), missing = fl.filter(([oid]) => !onCanvas(t === "ent" ? "src" : "ent", oid)).length;
     if (t === "ent") {
       if (!CV().live) add(missing ? `Show its sources (${missing})` : "Sources are all on this canvas", () => placeNear("src", fl.map(([o]) => o), itemRect(key)), {disabled:!missing});
+      if (!CV().live) add("Add context…", () => CTX.open(key));
       add("Draw a relationship from here", () => { V.relate = {from:id, cur:null}; document.body.classList.add("relating"); toast("Now click the entity to relate to. Esc cancels."); });
       if (!row) add("Add a label…", () => focusField(null, "#lbl-in"));   // from a row, the label field belongs to the attribute
     } else {
       add(missing ? `Show the entities it feeds (${missing})` : "Fed entities are all on this canvas", () => placeNear("ent", fl.map(([o]) => o), itemRect(key)), {disabled:!missing});
+      if (!CV().live) add("Add context…", () => CTX.open(key));
     }
     it.push({seg:true, label:"Rows", opts:(CV().live && t === "ent" ? ["all", "labeled", "mapped", "unmapped", "keys"] : FILTERS).map(v => ({v, label:FL[v], on:L.f === v})),
       act: v => { CV()[t][id].f = v; rebuild(); }});
@@ -13233,6 +13343,80 @@ document.getElementById("tApps").addEventListener("click", () => PLAT.go("landin
   }
   const _om = openMenu;
   openMenu = function (id, btn) { _om(id, btn); dmenu.insertAdjacentHTML("afterbegin", `<button data-cvwin="${id}">Open in a new window</button><hr>`); };
+  /* ---------- Iteration 22 (18 December 2026; Łukasz 15:17 and 15:24): hide a canvas from MY canvas tabs ----------
+     Per person (H1): S.tabHide[ME] lists the canvases hidden from this person's tab strip; colleagues still see them.
+     The canvas stays in the project: its tile on the project's home is faded with «Hidden from your tabs» and an eye button
+     (one click to show or hide again). The tab's menu and the tile's menu: «Hide from my canvas tabs» / «Show in my canvas
+     tabs». A hidden canvas opened (from «+N hidden ▾», its tile, a link) shows as a temporary tab while it is open (H2).
+     Hiding the open canvas moves to the next tab (H4); the last visible canvas cannot be hidden (H5). View state: saved, not
+     in undo (as the layer and the relationship lines); the toast offers Show again. */
+  const hidList = () => (S.tabHide || {})[ME] || [];
+  const isHid = id => hidList().includes(id);
+  const writeHid = arr => { S.tabHide = {...(S.tabHide || {}), [ME]: arr}; save(); };
+  const dname = id => S.diagrams.find(x => x.id === id)?.name || "Canvas";
+  const visibleOf = () => projCanvases().filter(d => !isHid(d.id));
+  /* 22.1 (Łukasz 15:29): the home keeps its scroll when a tile's eye is pressed */
+  const keepScroll = fn => {        // the home's own scroller and the page's, kept across the redraw (rows that size themselves can clamp it)
+    const home = document.querySelector("#home"), top = home?.scrollTop || 0, page = document.scrollingElement, ptop = page?.scrollTop || 0;
+    fn();
+    const put = () => { const h = document.querySelector("#home"); if (h && top && h.scrollTop !== top) h.scrollTop = top; if (page && ptop && page.scrollTop !== ptop) page.scrollTop = ptop; };
+    put(); requestAnimationFrame(put); setTimeout(put, 60); };
+  function hideTab(id) {
+    if (!isHid(id) && visibleOf().length <= 1) { toast("Keep at least one canvas in your tabs."); return; }
+    writeHid([...hidList().filter(x => x !== id), id]);
+    if (id === V.dia && !V.home && !V.wsHome) switchDia(visibleOf()[0].id); else keepScroll(rebuild);
+    toast(`“${dname(id)}” is hidden from your canvas tabs. It stays in the project; colleagues still see it.`);
+    showAgain = id;
+  }
+  function showTab(id) { writeHid(hidList().filter(x => x !== id)); keepScroll(rebuild); toast(`“${dname(id)}” is back in your canvas tabs.`); }
+  let showAgain = null;
+  const _rt = renderTabs;
+  renderTabs = function () {
+    _rt();
+    const hidden = projCanvases().filter(d => isHid(d.id));
+    hidden.forEach(d => { const t = dtabs.querySelector(`.dtab[data-dia="${d.id}"]`); if (!t) return;
+      if (d.id === V.dia && !V.home && !V.wsHome) { t.classList.add("tmp"); t.title = "Hidden from your tabs: shown while it is open. Its menu shows it again."; t.insertAdjacentHTML("afterbegin", `<span class="tmpeye" aria-hidden="true">${EYE_OFF}</span>`); }
+      else t.remove(); });
+    const shown = hidden.filter(d => !(d.id === V.dia && !V.home && !V.wsHome));
+    if (shown.length) $("#dNew").insertAdjacentHTML("beforebegin", `<button class="tb thmore" id="thMore" aria-haspopup="menu" title="Canvases hidden from your tabs">+${shown.length} hidden ▾</button>`);
+  };
+  const thm = document.createElement("div"); thm.className = "menu thmenu"; thm.id = "thmenu"; thm.hidden = true; document.body.append(thm);
+  function openHidMenu(btn) {
+    const r = btn.getBoundingClientRect(), hidden = projCanvases().filter(d => isHid(d.id) && !(d.id === V.dia && !V.home));
+    thm.innerHTML = `<div class="msec">Hidden from your tabs</div>${hidden.map(d => `<div class="throw"><button data-thopen="${d.id}" title="Open it without showing it in your tabs">${esc(d.name)}</button><button class="ib" data-thshow="${d.id}" title="Show in my canvas tabs" aria-label="Show ${esc(d.name)} in my canvas tabs">${EYE}</button></div>`).join("")}<hr><button data-thall>Show all in my tabs</button>`;
+    thm.hidden = false; thm.style.left = Math.min(r.left, innerWidth - 260) + "px"; thm.style.top = (r.bottom + 4) + "px";
+  }
+  dtabs.addEventListener("click", ev => { const b = ev.target.closest("#thMore"); if (!b) return; ev.stopPropagation(); if (!thm.hidden) { thm.hidden = true; return; } openHidMenu(b); }, true);
+  thm.addEventListener("click", ev => {
+    const o = ev.target.closest("[data-thopen]"), s = ev.target.closest("[data-thshow]");
+    if (s) { thm.hidden = true; showTab(s.dataset.thshow); return; }
+    if (o) { thm.hidden = true; switchDia(o.dataset.thopen); return; }
+    if (ev.target.closest("[data-thall]")) { thm.hidden = true; const n = projCanvases().filter(d => isHid(d.id)).length; writeHid(hidList().filter(id => !curProj().canvasIds.includes(id))); rebuild(); toast(`${n} canvas${n === 1 ? " is" : "es are"} back in your tabs.`); }
+  });
+  document.addEventListener("pointerdown", ev => { if (!thm.hidden && !ev.target.closest("#thmenu,#thMore")) thm.hidden = true; });
+  /* the tab's and the tile's menu */
+  const _om2 = openMenu;
+  openMenu = function (id, btn) { _om2(id, btn);
+    const hid = isHid(id), last = !hid && visibleOf().length <= 1;
+    const item = `<button data-thtoggle="${id}"${last ? ` disabled title="Keep at least one canvas in your tabs"` : ""}>${hid ? "Show in my canvas tabs" : "Hide from my canvas tabs"}</button>`;
+    const hr = dmenu.querySelector("hr"); if (hr) hr.insertAdjacentHTML("afterend", item + "<hr>"); else dmenu.insertAdjacentHTML("afterbegin", item + "<hr>"); };
+  document.addEventListener("click", ev => { const b = ev.target.closest("[data-thtoggle]"); if (!b || b.disabled) return; ev.stopPropagation(); ev.preventDefault(); closeMenu(); const id = b.dataset.thtoggle, onTile = b.classList.contains("teye");
+    if (isHid(id)) showTab(id); else hideTab(id);
+    if (onTile) document.querySelector(`#home .tile .teye[data-thtoggle="${id}"]`)?.focus({preventScroll:true}); }, true);
+  /* the project's home: faded tiles, a badge and an eye button on every tile */
+  const _rh = renderHome;
+  renderHome = function () { _rh();
+    document.querySelectorAll("#home .tile[data-open]").forEach(t => { const id = t.dataset.open, hid = isHid(id);
+      t.classList.toggle("hid", hid);
+      if (hid) t.querySelector(".tn")?.insertAdjacentHTML("beforeend", `<span class="thb">Hidden from your tabs</span>`);
+      t.insertAdjacentHTML("beforeend", `<button class="ib teye${hid ? " on" : ""}" data-thtoggle="${id}" title="${hid ? "Show in my canvas tabs" : "Hide from my canvas tabs"}" aria-label="${hid ? "Show" : "Hide"} ${esc(dname(id))} ${hid ? "in" : "from"} my canvas tabs" aria-pressed="${hid}">${hid ? EYE_OFF : EYE}</button>`); });
+    const n = projCanvases().filter(d => isHid(d.id)).length, h3 = [...document.querySelectorAll("#home h3")].find(h => h.textContent.startsWith("Canvases"));
+    if (h3 && n) h3.insertAdjacentHTML("beforeend", ` <span class="thcount">${n} hidden from your tabs</span>`);
+  };
+  const EYE = `<svg class="i" viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>`;
+  const EYE_OFF = `<svg class="i" viewBox="0 0 16 16"><path d="M2 2l12 12M6.6 3.7A6.8 6.8 0 0 1 8 3.5c4.1 0 6.5 4.5 6.5 4.5a11 11 0 0 1-1.9 2.4M10.1 12.1a6.5 6.5 0 0 1-2.1.4C3.9 12.5 1.5 8 1.5 8a11 11 0 0 1 2.4-2.9"/></svg>`;
+  window.TH = {hideTab, showTab, isHid};
+
   dmenu.addEventListener("click", ev => { const b = ev.target.closest("[data-cvwin]"); if (!b) return; ev.stopPropagation(); closeMenu(); openWin(b.dataset.cvwin); }, true);
   const ctb = document.getElementById("ctb");
   if (ctb) { ctb.insertAdjacentHTML("beforeend", `<span class="csep" aria-hidden="true"></span><button class="tb" id="tCvWin" title="Open this canvas in a new window (for a second screen)" aria-label="Open this canvas in a new window">${POP}</button>`);

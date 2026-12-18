@@ -1,0 +1,366 @@
+# Slice 64 – Add context to a canvas, hide canvases from my tabs, one scrollbar: acceptance
+
+Step 1 (reconnaissance), 18 December 2026, on `slice/64-canvas-context-and-tabs` from `dev` at `5ee91a0` (the tag
+`slice-63` is in it). No application code. This document is the PRD (`docs/prd/slice-64-canvas-context-and-tabs.md`)
+checked against the code, `docs/decisions.md` (D-31, D-34, D-71, D-97, D-98, D-100, D-105, D-107, AD-09, AD-13, AD-18,
+AD-38, AD-42, AD-48), `docs/data-model-v2.md` and the prototype iteration 22.1. Nothing was run: no dev server, no browser,
+no tests (the laptop's memory rule). Łukasz answers before step 2.
+
+## 0. The files
+
+| File | SHA-256 (expected = found) | `cmp` |
+| --- | --- | --- |
+| `docs/prd/slice-64-canvas-context-and-tabs.md` (from `Downloads/slice-64-canvas-context-and-tabs.md`) | `360158f710b60f4b8cf4a2f9e9590b41ed50f1fa02e7b6424b7ea18837eec063` | equal |
+| `docs/prototype/infomapper-prototype-with-sources.html` (from `Downloads/infomapper-infocatalog-prototype.html`, iteration 22.1) | `ac63f8126f3bb9165c9d7c5f30202cfbdddb805e1939b07124624d034408c821` | equal |
+
+The prototype's change against the one in `dev` is 184 lines added, none removed, in four places: the CSS (`.actx*`,
+`.dtab.tmp`, `.tmpeye`, `.tb.thmore`, `.thmenu`, `.throw`, `.tile.hid`, `.thb`, `.teye`, `.thcount`), `const CTX` (about
+100 lines: `up`, `down`, `walk`, `plan`, the dialog's `body()`, `place()`), two lines in `ctxFor` (the card menu) and the
+hiding block (`hidList`, `writeHid`, `hideTab`, `showTab`, the `openMenu`, `renderTabs` and `renderHome` wrappers,
+`openHidMenu`, `keepScroll`). No help topic, no Show on canvas change (`goTo` is unchanged), no panel button.
+
+## 1. The findings that change the PRD
+
+1. **AD-42's function cannot give what AC-6 and AC-7 ask for as it stands.** `lineageOf` (`lineage.ts` l. 311) returns
+   flat sets to the ends, both directions merged (`entity()` l. 270–284 runs `up` and `down` on every connected attribute);
+   `impactOf` (l. 406) is downstream only. There is **no distance, no one-step mode and no upstream-only set** for an
+   entity. «Sources | Targets», «One step» and «columns by distance» need `lineage.ts` itself extended (one walk that
+   counts steps by direction, D-T2), not a second walk elsewhere. The sets it gives today are the right ones: the walk
+   does not zig-zag (from an entity it goes up its inputs and down its users, never down again from an upstream
+   attribute), exactly as the prototype's `walk`.
+2. **Focus does not light a context.** Focus on an entity lights one step: its column mappings with their tables and its
+   relationships' ends (`entityLit`, `lit.ts` l. 111), with no InfoCube feeds and no chain. AC-7's «Focus is on for the
+   object» would fade most of «The whole chain» and every fact's logical sources right after they were added (D-S5).
+3. **Element cards and requirement cards are two commands, so two undo steps.** `placeManyOnCanvas`
+   (`commands/canvas-item.ts` l. 227; 1–200 cards, refuses a live canvas, joins frames) and `placeRequirementCards`
+   (l. 446; no frame, allowed on a live canvas). AC-7's one undo step needs one command over both (D-T5).
+4. **A card placed inside an expanded frame joins it and grows it** (`joinFrames` → `dropCards`, l. 254; the prototype's
+   `afterCardDrop` does the same). Today's `besideSpots` (`geometry.ts` l. 170) avoids cards, blocks, notes and
+   requirement cards but not expanded frames, so a source column beside an entity in a concept frame may land inside that
+   frame and join the wrong concept. `requirementCardSpots` keeps clear of frames (D-S6).
+5. **The hiding has no home in the data model yet.** `data-model-v2.md` § 12 says a person's view preferences stay in the
+   browser («can move to a `user_preference` table later»); the core has no per-person view state on the server. H1's
+   «every computer» makes it the first: a new core table, outside undo, written by **every role** (readers write nothing
+   in the core today; only `module.own_objects` is every role's), and refused in an archived workspace unless AD-09's
+   `ALLOWED_WHEN_ARCHIVED` grows (D-S1, D-S2, AD-51).
+6. **A canvas is in several projects (D-28).** «Hide from my canvas tabs» and «Keep at least one canvas in your tabs» are
+   per project in the prototype (`visibleOf` reads the open project, «Show all» clears this project's ids) but the
+   prototype stores canvas ids only, so hiding a canvas in project A hides it in B too, and may leave B with no visible
+   canvas. The storage must say which (D-S3).
+7. **The double scrollbar is not the `overflow-x-auto` trap** (§ 8). It is slice 63's `sr-only` label in the Naming rules
+   table, absolutely positioned against the whole page because the workspace home's `<main>` is not `relative`.
+8. **Readers and reviewers have no tile menu, and their tab menu holds one item.** `CanvasTiles` draws the menu for editors
+   only (`project-tiles.tsx` l. 68–88); others get `CanvasWindowMenu` with «Open in a new window» alone
+   (`canvas-tabs.tsx` l. 138–139, D-105). If every role may hide (D-S2), both menus change for them.
+9. **The fact's «Show its sources» says something false today.** `feedingSources` (`model-index.ts` l. 101) walks column
+   mappings only; a fact or a dimension has none, so its card menu shows «Sources are all on this canvas» disabled
+   although its logical sources may be missing (read from the code, not run). «Add context…» covers it; D-S9 asks whether
+   the slice also mends the quick item.
+
+## 2. Q1 – The hiding's storage
+
+**A core link table, `canvas_tab_hidden`** (proposal; D-S3 decides whether `project_id` is in it):
+
+| Column | Type | Note |
+| --- | --- | --- |
+| `workspace_id` | uuid not null | AD-14: every work table has it; the example router and `pg:backup` copy by it |
+| `user_id` | uuid not null → `app_user` | the person; never another's rows |
+| `project_id` | uuid not null → `project` | per project (D-S3 recommendation) |
+| `canvas_id` | uuid not null → `canvas` | |
+| `created_at`, `created_by` | | as every link table |
+| primary key | (`workspace_id`, `user_id`, `project_id`, `canvas_id`) | one row per person, project and canvas |
+
+- **A link table** (`LINK_TABLES`, `types.ts` l. 891): a row is removed, not soft-deleted («Show in my canvas tabs»); no
+  `version` (a person's own rows, no concurrency between people). RLS on, no policies (Security).
+- **Outside undo** (`OUTSIDE_UNDO`, `undo.ts` l. 90–103, beside `baseline`): no undo step (H1, D-71's view state).
+  `CORE_TABLES_CLASSIFIED` makes the build fail until it is classified.
+- **Change events kept** (AD-13: every write writes them in the same transaction; `buildWriteSet`). They name the person
+  and the canvas only. `changedAtTables` (`compose/model-export.ts` l. 83) does not list the table, so a hide never moves
+  model/v1's `changed_at`; no list in the app shows change events of a table outside the model (step 2 checks the
+  Changes view's and four-eyes' readers filter by table).
+- **Baseline flag «out»** (`BASELINE_TABLES`); never in model/v1, ldm/v1, a document, InfoCatalog.
+- **The local file:** format 19 → 20 with an empty `canvas_tab_hidden` (`DEV_DB_FORMAT`, `schema.ts` l. 113; `upgradeDb`
+  in `file.ts`), as slice 63 did for `naming_rule`. The alternative, a `?? []` read without a format step (slice 35's
+  `baseline`), saves the step but leaves two ways for one thing; the step is the rule since slice 33. The example seed is
+  rebuilt (`example-db.json` carries `"format"` and every table).
+- **The example store:** a new port `canvasTabs.hiddenOf(workspaceId, userId, projectId)` routed `"workspace"`
+  (`router.ts` `ROUTES`; `tests/example-store.test.ts` fails without it); the example's empty table hides nothing, and its
+  writes are refused (`touchesExample`). The example's tabs keep no menu (D-105), so nothing offers a hide there.
+- **Reads without a round trip:** one more read in `loadProjectView`'s `Promise.all` (`project-view.ts` l. 30–39), which
+  serves the canvas page and the project home; `ProjectView` gains `hidden: Uuid[]` beside `canvases`. **Never a filter of
+  `ProjectView.canvases`**: it feeds the project's stats, labels, requirements, consistency, checks and `buildTree`, and
+  the project home's `view.canvases[0]!` (l. 79, 94). The workspace home has no tabs; its tiles show a project's first
+  canvas by `ownFirstCanvases` and are unchanged (a hidden canvas still draws its project's thumbnail: D-S10).
+- **Not a column:** `workspace_member` would need a list (JSON outside AD-18's four places) and every write to it takes the
+  organization's lock and the membership count rules (`count-rules.ts` l. 107).
+- **Not a cookie:** `im-ctx.{user}.{workspace}` shows the cookie way (no write, no lock, every role, archived and example
+  included, about 100 ids in 4 KB), but it is per browser, against H1. Kept as the fallback if D-S1 says so.
+- **The cost the PRD does not name:** on Postgres a hide takes the workspace's lock (AD-38) like any write, so during a
+  large import it may be refused «busy»; it is logged in the workspace's change events; and it is a migration with
+  Łukasz's `pg:backup` and `pg:migrate`.
+- **AD-51:** yes, a short one: the first per-person view state on the server (the table, outside undo, every role, the
+  read in `loadProjectView`), with `data-model-v2.md` § 12 changed in the same pull request.
+
+## 3. Q2 – The temporary tab, the arrivals, the second window
+
+- **The strip** is `CanvasTabs` (`canvas-tabs.tsx` l. 42–164), rendered by `AppShell` on the project home and the canvas
+  page with `view` and `currentCanvasId` from the route. **One rule decides the temporary tab:** the open canvas is in
+  `hidden`. Every arrival (a tile, a link, a label, a consistency or check line, «Show on canvas», `from=catalog`, the
+  canvas window) reaches the page by its address, so none needs its own code; «until another canvas opens» follows from
+  the address. Help's «Open in example» opens the example, which hides nothing.
+- **«+N hidden ▾»:** a Radix menu after the last tab, before «New canvas» (the prototype's place), counting the project's
+  hidden canvases except the open one. The strip has no overflow logic today (`tabsListVariants` `density: "canvas"`), so
+  nothing else moves.
+- **Hiding the open canvas (H4):** the canvas stays in the project, so slice 12a's way after a delete
+  (`leaveMissingCanvas`, `rememberNextCanvas`) does not fire. Slice 14b's rule forbids navigating after the answer. So the
+  menu goes to the first visible tab **before** the hide is sent (as `leftRename`), and the hide is sent on the way
+  (D-T7). If it is refused, the person is on another canvas with the hidden one still in the strip: nothing is lost.
+- **The last visible canvas (H5):** the item is disabled with its title when the canvas is the project's last visible one
+  for this person; the command refuses it again («Keep at least one canvas in your tabs.»). A project whose visible
+  canvases all went otherwise (deleted by a colleague, removed from the project) reads as **every canvas visible**
+  (D-T8): the strip never shows only a «+N hidden».
+- **The second window (D-105, AD-48):** a hide goes through `useAction`, so the save state posts «changed» and the
+  person's other windows of the same workspace refresh within about a second (`WindowSync`). A window showing the hidden
+  canvas then shows it as a temporary tab; it does not move (only the window that hid it moves, H4). Another computer
+  sees it on its next read; colleagues never (H1).
+- **Rights:** see D-S2. Archived: `checkPermission` refuses everything but view and unarchive.
+
+## 4. Q3 – Show on canvas
+
+`bestCanvas(anchors, canvasesOf, canvases, current)` (`show.ts` l. 54) keeps the open canvas when it shows any anchor,
+else takes the highest score, ties by rank. **Proposal (H3):** the open canvas is kept as today (also when it is a
+temporary tab: the person is looking at it); otherwise the best of the canvases not hidden; a hidden canvas only when no
+other shows an anchor. Pure, in `show.ts`: an optional `hidden` set, scored in two passes (D-T9). The canvas page builds
+the ranked `places` (`page.tsx` l. 223–238) and gets `hidden` from `ProjectView`. The tooltip «Opens {canvas}» stays; a
+hidden one opens as a temporary tab. A hidden canvas of **another** project is hidden by its own project's rows (D-S3), so
+the page reads the person's rows for the whole workspace, not one project (the port's argument is the workspace; one read).
+InfoCatalog's chooser (`canvasesShowing`) is not «Show on canvas» and is unchanged.
+
+## 5. Q4 – The context plan
+
+- **The lineage: one extension of `lineage.ts`** (AD-42, D-T2): `lineageSteps(target, "up" | "down", { oneStep })`
+  answering the entities and tables reached with their distance (1, 2, …), from the same lookup and walk rules: up through
+  mappings (attribute → its columns → their tables), calculation inputs (same entity: no new card, no step) and feeds
+  (dimensional attribute → its logical inputs); down through calculation users (same entity) and feeds reading
+  (logical → dimensional). A step is one hop between cards: table → logical entity → fact or dimension (the PRD's
+  «one step is one hop»). A source table has no upstream; a fact or dimension has no downstream (cube mappings are
+  logical → dimensional only). `tests/catalog-lineage.test.ts`'s idea extends: the union of every distance equals today's
+  `lineageOf` sets on the whole demo and Performance test, both directions.
+- **On the canvas page in the browser:** `lineage.ts` imports types only. The page holds the model and the requirement
+  index with InfoCube's feeds (`usePageRequirementIndex`, `modules.tsx` l. 44–45). `lineageIndex(rx, model)` is built **when
+  the dialog opens**, not with the page (nothing on a canvas page builds it today; § 10's bar measures it).
+- **Defaults:** Lineage by kind as the PRD (logical entity: Source to target; fact or dimension: Sources; source table:
+  Targets); How far: One step (the prototype's; the PRD names none); Also related entities: No, the row hidden for a
+  source table (the prototype's; source tables' relationships are no «related entity»); Also requirements: None.
+- **Related entities:** the ends of the object's live relationships, one step, self loops skipped; within a level by
+  the level rules (`levels.ts`), so «at the object's level» needs no code; minus what lineage already added.
+- **Requirements (D-S4):** «Linked to it» = what the object's own Requirements section lists (`RequirementIndex.of`, D-34:
+  direct, via its attributes or columns, via mappings onto them), the list the section's «Add all to this canvas» places
+  today (`requirements-section.tsx` l. 154). «Also through its lineage» = that, plus AD-42's `requirementsOf` (D-92's C1,
+  D-31's scope) of every object the lineage adds (not related entities, as the prototype). Two rules for two words; the
+  PRD says D-31's scope for the second and nothing for the first.
+- **Cards already on the canvas** are left out of the count and named («{m} already on this canvas»), as the prototype;
+  they keep their place and still anchor their own column (D-T4).
+- **Live canvases:** not offered (§ 7).
+
+## 6. Q5 – The placement
+
+- **Today:** «Show its sources» and «Add all to this canvas» call `ui.placeBeside(missing, card, side)`
+  (`ModelCanvas.tsx` l. 1406–1454): one column `BESIDE_GAP` 160 px beside the anchor (`besideSpots`, 16 px steps,
+  `PLACE_GAP` 24, 32 px apart), then `placeCards`, fit by `showBounds` only when a card left the view. Requirement cards
+  use `requirementCardSpots` (`requirement-placement.ts` l. 28). Slice 62's `ldmLayout` (`src/domain/ldm/layout.ts`) is
+  the precedent of a pure plan with bounds, shown by `ui.showRect`.
+- **Proposal:** a pure `contextPlan` in `src/domain/canvas/context.ts` (the PRD's name) taking the groups with distances,
+  the anchor's rectangle, the cards' heights (`cardHeightOf`) and the occupied rectangles, and answering each card's spot
+  and the bounds: sources in columns `x = anchor.x − d·(width + 160)`, targets `x = anchor.right + 160 + (d−1)·(width +
+  160)`, each column from the anchor's top down by `besideSpots`' step and gaps; related entities in rows of three below the
+  anchor (120 px under it); requirement cards in one column 120 px after the last target column (the prototype's numbers).
+  It reuses `besideSpots`' clash rule and adds **expanded frames as obstacles** (D-S6). Snapped to the canvas's grid.
+- **The view:** `ui.showRect(bounds)` → `showBounds`, which keeps the toolbar's 70 px (`TOOLBAR_TOP_ROOM`); always, not
+  only when a card left the view (the PRD's «fits the object and everything added»).
+- **Selection and Focus:** D-S5.
+
+## 7. Q6 – Rights and places
+
+- **Who adds:** placing cards is `canvas.edit_items` (owners, admins, modelers, `permissions.ts` l. 58). The card menu's
+  quick items are hidden for others and on a live canvas (`canvas-host.tsx` l. 428–429); «Add context…» follows the same
+  test. The prototype shows it to every role and refuses on Add: the app hides it (D-T10). The archived workspace refuses
+  every write and hides editors' items already; the example is everyone's Reader, so nothing shows there.
+- **Live canvases:** each card there needs the label question (slice 3b, `LIVE_ONE_AT_A_TIME`); the server refuses several
+  cards (`canvas-item.ts` l. 238). Not offered, as the PRD says.
+- **The card menu:** in `cardItems` (`canvas-host.tsx` l. 423–490), right after «Show its sources (n)» or «Show the
+  entities it feeds (n)», before «Draw a relationship from here» (the prototype's place). Facts and dimensions use the same
+  `cardItems` (`kind: "ent"`), so no InfoCube `cardMenu` item is needed; the plan reads InfoCube through the requirement
+  index's feeds, which InfoMapper already takes (AD-33 holds).
+- **The panel buttons (not in the prototype):** D-S7. The dialog anchors on the object's card on the open canvas; from a
+  panel the object may not be on it.
+
+## 8. Q7 – The scrollbar's cause (read from the code; measured by a spec in step 2)
+
+- **The chain:** `<html class="h-full">`, `<body class="flex min-h-full flex-col">` (`layout.tsx` l. 43–44, overflow
+  visible), `AppShell`'s workspace mode `div.flex.h-dvh.min-h-0.flex-col` (`app-shell.tsx` l. 79) with
+  **`<main className="min-h-0 flex-1 overflow-auto">` (l. 82): the page's scroller, not positioned.** The project home's
+  and the canvas page's `<main>` are `relative min-h-0 flex-1 overflow-auto` (l. 94, 113).
+- **The element:** slice 63's `<label className="sr-only" …>` in every kind's row of the Naming rules table
+  (`naming-rules-box.tsx` l. 157, commit `06736f8`). `sr-only` is `position: absolute` (1 × 1 px, clipped). With nothing
+  positioned above it, its containing block is the initial one (the window), not `<main>`: it sits where it would flow, far
+  below the window's height inside `<main>`'s scrolled content, and adds to the **window's** scrollable overflow, not
+  `<main>`'s. `html` and `body` are `overflow: visible`, so the window gets a second vertical scrollbar beside `<main>`'s,
+  scrolling empty space under the `h-dvh` frame. `clip-path` hides the label but not its overflow.
+- **Not the wrappers:** the three `overflow-x-auto` wrappers (`conventions.tsx` l. 171, slice 23; `stereotypes-box.tsx`
+  l. 84, slice 24; `naming-rules-box.tsx` l. 54, slice 63) have no height limit and nothing overflows them vertically: they
+  do become `overflow-y: auto` by CSS's rule, but stay as tall as their tables. The PRD's «presumably the `overflow-x-auto`
+  trap» is not the cause. The tab list (`tabsListVariants`) is `overflow-x-auto` with hidden scrollbars; harmless.
+- **The other tabs:** Overview, Documentation, Baselines, People and the settings have no `sr-only` element and no
+  constrained scroller (Baselines' `max-h-[66vh] overflow-auto` is inside its fixed dialog). The project home's `<main>` is
+  `relative`. Only Metadata conventions shows it, at every width with a long enough tab (to be confirmed by the spec).
+- **The fix (D-T11):** `relative` on the workspace mode's `<main>` (one class, as the two other modes): it contains every
+  positioned descendant of every workspace home tab, now and later. The `sr-only` label stays (it names the field).
+- **The spec (S64-05, in CI, step 2 then step 3):** each workspace home tab (`?tab=` overview, docs, baselines, people,
+  conventions, settings; InfoCube on for more rows) and the project home, at 1280, 1440, 1920 and 390 px: (1) the window
+  does not scroll (`document.scrollingElement.scrollHeight <= clientHeight`); (2) no element but `<main>` with
+  `overflow-y` `auto` or `scroll` has `scrollHeight > clientHeight + 1`, leaving out elements whose scrollbar is hidden
+  (`scrollbar-width: none`). Step 2 runs it before the fix (expected red on conventions: the measurement) and step 3 after.
+  The PRD's «fails on any but the page's» means `<main>`; the window is checked separately (1).
+
+## 9. Q8 – Prototype 22.1 against the app
+
+| # | Prototype | App (proposal) |
+| --- | --- | --- |
+| 1 | `tabHide` lives in the workspace state `S`, so an undo of an earlier model change brings back the older hidden list (its own comment says «not in undo») | a table outside undo: an undo never touches it |
+| 2 | Hidden ids per person, not per project; «Show all» clears this project's ids | per project (D-S3) |
+| 3 | Hiding the open canvas: `switchDia` after the change | go to the first visible tab before the hide is sent (slice 14b) |
+| 4 | Toast «“{name}” is hidden from your canvas tabs. It stays in the project; colleagues still see it.»; `showAgain` set but unused (no «Show again» button) | the same text, no button (D-S8 asks) |
+| 5 | Tab and tile menus for every role (a tile menu exists for all) | the app's tile menu is editors' only; D-S2 |
+| 6 | The popover's open-canvas exclusion ignores the workspace home (`!V.wsHome` missing) | the strip exists only on project pages: no case |
+| 7 | `keepScroll` restores the scroll three times (now, a frame, 60 ms) | no fresh page is needed: the hide's answer updates `hidden` in place (no `router.refresh`, the home's tiles keep their DOM), and focus stays on the eye; the window refresh of another window keeps its scroll as today. A test reads `scrollTop` before and after (S64-02) |
+| 8 | «Add context…» for every role, refused on Add (`permitChange`) | hidden for non-editors (§ 7) |
+| 9 | No panel buttons | the PRD asks for them: D-S7 |
+| 10 | Placement avoids cards only; a card in a frame joins it | D-S6 |
+| 11 | Undo has no label; toast «Added {n} card(s) around {name}; Focus is on.» | undo «Add the context of {name}» (AC-7); the toast as the prototype's, with Undo, the Focus part by D-S5 |
+| 12 | Focus on the object (`V.focus = true`) lights what the prototype's `relatedOf` lights | D-S5 |
+| 13 | Lineage walks entities' `feeds` (column mappings) and the cube's `mTo`/`mFrom` | AD-42's walk with distances (D-T2), the same reach |
+| 14 | «Also through its lineage» with Lineage «None» equals «Linked to it» | the same |
+| 15 | `goTo` (Show on canvas) ignores hidden canvases | AC-4's preference (§ 4) |
+| 16 | No limit but the over-30 warning | `placeManyOnCanvas` takes at most 200 cards: D-S11 |
+
+**Help:** the canvas tabs' topic is **`a_projects` «Projects and canvases» in chapter A** («A canvas opens as a tab above
+the drawing…»), not chapter F: the sentence on hiding and «+N hidden» goes there as one more `how` line. The guide «Add
+context to a canvas» goes into chapter F after «A canvas in a new window» (`f_context`, a guide: one more active
+topic in `docs/help/README.md`'s count), with the "?" by the dialog's title (`HELP_TERMS`, its `where` the dialog's
+file). Its place in the example: the canvas «Topic: Show on canvas» or the overview with Bike selected; the example is
+read only, so the guide says the dialog is not offered there (D-T12). `a_show` gets one line: a canvas hidden from your
+tabs is chosen last. **Portfolio:** InfoMapper's line «Add context to a canvas; hide canvases from your tabs» and `asOf`.
+
+## 10. The bar for the preview (AC-9)
+
+The preview's cost is the lineage index (built once when the dialog opens) and the plan per option change. References:
+`lineageIndex` for every workspace takes 7.3 ms at KB's size and 33.5 ms at four times (AD-42's bench, Node).
+
+**Proposal**, a new `scripts/bench-canvas-context.ts` (Node, the median of 20), on Performance test and on D-75's
+synthetic model (`scripts/lib/synthetic-checks.ts`: about 2,000 entities, 20,000 attributes, 3,000 mappings, 1,500
+dimensional mappings) **with requirements added** from `syntheticIndexInput` (500 requirements, 3,000 links; the synthetic
+model has none):
+
+| What | Bar |
+| --- | --- |
+| The dialog opens: `lineageIndex` + the default plan for the busiest entity | ≤ 100 ms on the synthetic model, ≤ 30 ms on Performance test |
+| One option change (the plan only, the index kept), the worst option (Source to target, the whole chain, related, through its lineage) | ≤ 16 ms (one frame) on both |
+| The placement of the largest plan (≤ 200 cards) | ≤ 30 ms |
+
+The browser in the measurement build is a reference figure, not a gate (as slice 20's). A missed bar stops the step
+(The slice cycle, 6).
+
+## 11. Risks
+
+- **`lineage.ts` changes** under InfoCatalog's Lineage, Impact, the lineage table and the conditions: the extension must
+  leave `lineageOf` and `impactOf` byte for byte (the existing tests, plus the union test of § 5).
+- **One combined place command** touches the save chain's several-row saves and undo's change groups (shared
+  infrastructure: the step's full run, «Test runs»' exception).
+- **A new core table** touches the table registry, the local adapter, the Postgres reads, the example seed and both
+  `pg:` copies (shared infrastructure; full run in step 2's commit or step 3's, said in the report). `pg:backup` copies
+  by `workspace_id`, so the new table is in KB's backup once it exists; Łukasz's `pg:backup` before `pg:migrate` runs from
+  `dev`'s code (it names a table the database does not have yet).
+- **A hide is a write under the workspace's lock** (AD-38): during a long import a hide may be refused «busy».
+- **The plain e2e seed** gets no hidden rows, so earlier specs see every tab as today.
+- **The full run:** `slice-64` joins part 25 (from `slice-58`); slice 63's runs kept every part under 1,700 MB (part 2
+  1,680); the heap rule applies.
+- **The path:** full (one migration, the local file's format, shared infrastructure), four steps as the PRD lists.
+
+## 12. D-S questions (business; Łukasz decides)
+
+- **D-S1 Where the hiding lives.** (a) The database, per person, every computer (H1, the PRD; § 2's costs: a migration, a
+  logged write under the workspace's lock); (b) a cookie per browser (`im-ctx`'s way: no write, any role, archived and the
+  example too; lost on another computer or browser). **Recommendation: (a)**, as H1 decided; the costs are small.
+- **D-S2 Who may hide.** (a) Every role, readers and reviewers too (their tab menu gets the item after «Open in a new
+  window»; the project home's tiles get the eye, and a tile menu with the one item for them); (b) editors only.
+  **Recommendation: (a)**: it is the person's own view, as D-71's layer switch is for every role. And in an **archived
+  workspace**: (a) allowed (AD-09's list grows by this one action, «it changes nothing in the workspace»); (b) refused as
+  every write. **Recommendation: (a).**
+- **D-S3 Per project or per canvas.** A canvas may be in several projects (D-28). (a) Hidden per project: hiding it in
+  Order management leaves it in Customer 360's tabs; «Keep at least one» per project; (b) per canvas: hidden in every
+  project it is in, refused while it is the last visible canvas of any of them. **Recommendation: (a)**, the strip is a
+  project's, and the rule stays simple.
+- **D-S4 Which requirements.** «Linked to it»: (a) what the object's Requirements section lists (direct, via its
+  attributes or columns, via mappings onto them; D-34) **(recommended)**; (b) direct links only. «Also through its
+  lineage»: (a) the same, plus every requirement whose scope holds an object the lineage adds (AD-42's `requirementsOf`,
+  D-31's scope as InfoCatalog's Lineage reads it) **(recommended)**; (b) only the added objects' own Requirements
+  sections.
+- **D-S5 Focus after adding.** Focus on the object lights one step without InfoCube's feeds, so most of a chain fades.
+  (a) Select the object and turn Focus on as today (the chain faded); (b) select the object and everything added (the
+  selection's «several» Focus lights them all; the details panel shows the selection, a click on the object narrows it);
+  (c) select the object, Focus unchanged. **Recommendation: (b)**: what was added is what lights up; the toast says
+  «Focus is on.» only when it is.
+- **D-S6 Frames.** (a) The plan avoids expanded frames as it avoids cards, so an added card never joins a frame
+  **(recommended)**; (b) as the prototype and today's placing: a card that lands in a frame joins it and the frame grows.
+- **D-S7 The panel buttons.** Not in the prototype. (a) «Add context…» in the entity panel's and the source table panel's
+  kind line after «Show on canvas», for editors, disabled with «Place it on this canvas first.» when the object has no card
+  on the open canvas, and on a live canvas (`LIVE_ONE_AT_A_TIME`) **(recommended)**; (b) the panels' «Feeding sources» /
+  «Feeds entities» folds' foot; (c) no panel button (the card menu only).
+- **D-S8 A «Show again» in the hide's toast.** The prototype prepared it and does not show it. (a) No button: the menu,
+  «+N hidden» and the home's eye show it again **(recommended)**; (b) a button «Show again» in the toast.
+- **D-S9 The fact's «Show its sources».** Today it says «Sources are all on this canvas» on a fact or dimension whose
+  logical sources are missing (§ 1, 9). (a) In this slice, it counts InfoCube's feeds one step (the same as «Add context»'s
+  One step Sources) **(recommended: the card menu is touched anyway)**; (b) a `fix/` branch outside the slice; (c) hidden
+  on facts and dimensions.
+- **D-S10 The workspace home's project tile.** It draws the project's first canvas (D-29). (a) Unchanged, the first canvas
+  even if the person hid it **(recommended: the thumbnail is the project's, not the person's tabs)**; (b) the first visible.
+- **D-S11 Over 200 cards.** `placeManyOnCanvas` places at most 200 at once. (a) «Add» disabled with «At most 200 cards
+  at once. Choose One step, or a new canvas.» **(recommended)**; (b) raise the limit for this command.
+
+## 13. D-T proposals (technical; quoted at the closing)
+
+- **D-T1** `canvas_tab_hidden` as § 2: a core link table (`workspace_id`, `user_id`, `project_id`, `canvas_id`, created
+  columns; primary key over the four), outside undo, change events kept, baseline «out», never exported, local format 20,
+  the port `canvasTabs` (`hiddenOf` for a workspace and person, every project; routed «workspace» in the example's
+  router), read in `loadProjectView`'s `Promise.all` as `ProjectView.hidden`, never filtering `canvases`. The commands
+  `hideCanvasTab` and `showCanvasTabs` (one or every canvas of a project) under a new action `canvas.hide_tab` (D-S2's
+  roles; in `ALLOWED_WHEN_ARCHIVED` if D-S2 (a)). AD-51 records it; `data-model-v2.md` § 12 changes.
+- **D-T2** The lineage with distances in `lineage.ts`: `lineageSteps(target, direction, { oneStep })` over the same lookup
+  and walk (entities and tables with their distance; calculations inside an entity are no step); `lineageOf` and
+  `impactOf` unchanged; a test that the union of the steps equals `lineageOf`'s sets per direction on the demo,
+  Performance test and the synthetic model.
+- **D-T3** The plan is pure: `contextGroups` (lineage steps, related ends, requirements by D-S4) and `contextPlan` (spots
+  and bounds) in `src/domain/canvas/context.ts`; the dialog's counts and names from the groups; the first 12 names by
+  distance, then by name (`compareText`).
+- **D-T4** Cards already on the canvas stay; the plan leaves them out and they are named in the count.
+- **D-T5** One command for both kinds of card: `placeContext` (or `placeManyOnCanvas` widened with requirement cards) in
+  one change group, label «Add the context of {name}» (`writeSet.label`), refused on a live canvas, at most 200 cards; the
+  canvas's queue (`enqueueGroup`), the answer's `selectMade`.
+- **D-T6** The dialog's answers inside it (D-107): a refusal of the add is drawn in the dialog; only success closes it.
+- **D-T7** Hiding the open canvas goes to the first visible tab before the hide is sent (slice 14b's rule); the hide's
+  answer updates `hidden` without a fresh page.
+- **D-T8** A project with no visible canvas for the person reads as every canvas visible (the rows stay).
+- **D-T9** `bestCanvas` takes an optional `hidden` set: the open canvas kept; else the best visible; else the best hidden.
+- **D-T10** «Add context…» is shown where today's quick items are (`canvas.edit_items`, not a live canvas), never in the
+  example.
+- **D-T11** The scrollbar: `relative` on `AppShell`'s workspace-mode `<main>`; S64-05 guards every workspace home tab and
+  the project home at four widths.
+- **D-T12** Help: one `how` line in `a_projects`, one in `a_show`, the guide `f_context` in chapter F with its "?" by the
+  dialog's title and its place in the example; the README's counts.
+- **D-T13** The bench `scripts/bench-canvas-context.ts` with § 10's bars.
+
+## 14. Outside this slice
+
+As the PRD lists: several selected cards, requirement cards and concepts as the object, a depth between one step and the
+chain, profiles, hiding for everyone, hiding projects.
