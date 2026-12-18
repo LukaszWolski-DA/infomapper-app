@@ -68,6 +68,8 @@ export const HELP_TERMS = {
   modelImport: { label: "Import a model onto ", prefix: true, topics: ["c_import_model"], where: ["src/app/_panels/model-import/model-import-dialog.tsx"] },
   // slice 63 (N10): the Metadata conventions tab's box «Naming rules», its guide
   namingRules: { label: "Naming rules", topics: ["c_naming"], where: ["src/app/w/[workspaceId]/_components/naming-rules-box.tsx"] },
+  // slice 64 (D-T12): «Add context…»'s dialog title, with the object's name after it
+  addContext: { label: "Add the context of ", prefix: true, topics: ["f_context"], where: ["src/app/_panels/context-dialog.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 
 /**

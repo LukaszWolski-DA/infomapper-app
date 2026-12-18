@@ -74,7 +74,7 @@ export interface Portfolio {
 }
 
 export const PORTFOLIO: Portfolio = {
-  asOf: "17 December 2026",
+  asOf: "18 December 2026",
   flow: [
     {
       key: "sources",
@@ -183,6 +183,7 @@ export const PORTFOLIO: Portfolio = {
         "Metadata conventions",
         "Naming rules the app checks, with “Rename to …”",
         "A canvas in its own window, for a second screen",
+        "Add context to a canvas: an object's sources, targets and requirements in one step; hide canvases from your tabs",
         "The whole model as one YAML or JSON file, for AI agents, git and dbt",
         "Import a logical model from YAML or JSON, written from a template made for your workspace, by you or an AI agent",
       ],

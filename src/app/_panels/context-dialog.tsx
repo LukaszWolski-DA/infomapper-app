@@ -9,7 +9,7 @@
 // The lineage index is built the first time the dialog or a card menu needs it (AD-42's one function, `lineageIndex`),
 // never with the page; an option change recomputes the plan only (acceptance doc § 10's bars).
 
-import { useContext, useId, useMemo, useState, type ReactNode } from "react";
+import { useContext, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { useModules } from "@/app/_components/modules";
 import { newCardHeight } from "@/canvas/geometry";
 import { CanvasUiCtx, type ContextPlaced } from "@/canvas/context";
@@ -34,6 +34,8 @@ import { Button } from "@/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/ui/components/dialog";
 import { Segmented } from "@/ui/components/segmented";
 import { cn } from "@/ui/lib/utils";
+import { HelpTerm } from "@/ui/help-term";
+import { helpState, subscribeHelp } from "@/ui/help-store";
 import type { ModelIndex } from "./model-index";
 
 /** Where the dialog starts: the object's card on this canvas. */
@@ -75,6 +77,8 @@ export function ContextDialog({
   // read once when the dialog opens: the index, and what the canvas holds (the dialog is modal: nothing changes it meanwhile)
   const lineage = useMemo(() => lineageOf(), [lineageOf]);
   const here = useMemo(() => ui.contextHere(), [ui]);
+  // the help page lies over the app: a modal dialog would keep it from being clicked, so it closes when the help opens
+  useEffect(() => subscribeHelp(() => helpState().topic !== null && onClose()), [onClose]);
   const [options, setOptions] = useState<ContextOptions>(() => contextDefaults(start.startKind));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,8 +169,10 @@ export function ContextDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent className="max-w-[640px] gap-0 border-im-line bg-im-surface text-[13px] text-im-ink" data-testid="dialog-add-context">
-        <DialogTitle className="text-base font-semibold" data-testid="context-title">
-          {CONTEXT_TEXTS.title(start.name)}
+        <DialogTitle className="flex items-center gap-1 text-base font-semibold" data-testid="context-title">
+          {`Add the context of ${start.name}`}
+          {/* D-T12: the guide's "?" by the title (registered as "Add the context of " and the object's name) */}
+          <HelpTerm term="addContext" label={`Add the context of ${start.name}`} />
         </DialogTitle>
         <DialogDescription className="mt-1.5 text-[12.5px] text-im-ink-3">{CONTEXT_TEXTS.intro}</DialogDescription>
         <div className="mt-3 flex flex-col gap-2.5">

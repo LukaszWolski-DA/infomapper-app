@@ -98,8 +98,10 @@ describe("the help's label registry", () => {
       "Import a model onto ",
       // slice 63 (N10): the conventions tab's box, led by its guide
       "Naming rules",
+      // slice 64 (D-T12): «Add context…»'s dialog title, a prefix led by chapter F's guide
+      "Add the context of ",
     ]);
-    const GUIDE_LED: readonly string[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness", "personRole", "workspaceLanguage", "modelExport", "modelImport", "namingRules"];
+    const GUIDE_LED: readonly string[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness", "personRole", "workspaceLanguage", "modelExport", "modelImport", "namingRules", "addContext"];
     for (const k of TERM_KEYS) {
       expect(HELP_TERMS[k].topics.length, k).toBeGreaterThan(0);
       expect(HELP_TOPICS.find((t) => t.id === HELP_TERMS[k].topics[0])?.kind, k).toBe(GUIDE_LED.includes(k) ? "guide" : "term");
