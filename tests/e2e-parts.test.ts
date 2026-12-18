@@ -53,8 +53,8 @@ describe("e2e parts", () => {
   });
 
   it("refuses a part that does not exist", () => {
-    expect(() => partFolders(0, FOLDERS)).toThrow("E2E_PART must be 1 to 25");
-    expect(() => partFolders(26, FOLDERS)).toThrow("E2E_PART must be 1 to 25");
+    expect(() => partFolders(0, FOLDERS)).toThrow("E2E_PART must be 1 to 26");
+    expect(() => partFolders(27, FOLDERS)).toThrow("E2E_PART must be 1 to 26");
   });
 
   it("reads the files of Playwright's JSON list, relative to e2e/, once each, sorted", () => {
