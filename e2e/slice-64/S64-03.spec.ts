@@ -9,12 +9,7 @@ import { hydrated } from "../slice-09/helpers";
 import { arrive, entityId, tableId } from "../slice-47/helpers";
 import { createRequirement } from "../../src/domain/commands/requirement";
 import { contextDefaults, CONTEXT_TEXTS } from "../../src/domain/model/context";
-import { readDb } from "../../src/data/local/file";
-import { catalogLineage, CATALOG_TABLES } from "../../src/compose/catalog";
-import { workspaceSnapshotOf, type StoredRows } from "../../src/domain/model/workspace-model";
-import type { ModuleTable } from "../../src/domain/types";
-import { E2E_DB } from "../config";
-import { cardMenu, choose, CO_ID, contextDialog, expectPreview, inOm, itemsOf, pressed, STAR } from "./helpers";
+import { cardMenu, choose, CO_ID, contextDialog, expectPreview, inOm, itemsOf, pressed, STAR, stepsOf, takeOff } from "./helpers";
 
 test.use({ seed: "full" });
 
@@ -115,12 +110,13 @@ test("S64-03: the panels' button (D-S7), the warning over 30 cards, and nothing 
 
 test("S64-03: a fact's «Show its sources» counts and places the logical entities that feed it (D-S9)", async ({ page }) => {
   const fact = await liveEntity("Fact Sales");
-  const db = (await readDb(E2E_DB)) as unknown as Record<string, unknown[]>;
-  const snapshot = workspaceSnapshotOf<ModuleTable>(db as unknown as StoredRows, RETAIL, Object.fromEntries(CATALOG_TABLES.map((t) => [t, db[t] ?? []])) as never)!;
-  const sources = catalogLineage(snapshot).index.stepsOf({ kind: "entity", id: fact.id }, "up", { oneStep: true })!.entities.map((e) => e.id);
+  // the star shows the fact's logical sources: two of them are taken off first
+  const sources = (await stepsOf({ kind: "entity", id: fact.id }, "up", true)).map((e) => e.id);
+  expect(sources.length).toBeGreaterThan(1);
+  await takeOff(STAR, sources.slice(0, 2));
   const before = await itemsOf(STAR);
   const missing = sources.filter((id) => !before.some((i) => i.entity_id === id));
-  expect(missing.length).toBeGreaterThan(0);
+  expect(missing).toHaveLength(2);
 
   await signInAs(page, "Łukasz");
   await openCanvas(page, inOm(STAR), VIEW);

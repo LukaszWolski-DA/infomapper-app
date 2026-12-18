@@ -6,16 +6,18 @@ import { expect, test } from "./fixtures";
 import { expectToast, openCanvas, RETAIL, signInAs, store } from "../slice-01a/helpers";
 import { hydrated } from "../slice-09/helpers";
 import { undoButton } from "../slice-12a/helpers";
-import { cardMenu, choose, contextDialog, expectedGroups, inOm, itemsOf, STAR } from "./helpers";
+import { cardMenu, choose, contextDialog, expectedGroups, inOm, itemsOf, STAR, stepsOf, takeOff } from "./helpers";
 import { contextDefaults } from "../../src/domain/model/context";
 
 test.use({ seed: "full" });
 
 test("S64-04: adding in one undo step, placed without overlaps left of the object, selected and in view; Undo removes every added card", async ({ page }) => {
   const dim = (await store().model.load(RETAIL)).entities.find((e) => e.name === "Dim Customer")!;
+  // the star shows the logical model: its whole chain up is taken off first, so the columns by distance show
+  await takeOff(STAR, (await stepsOf({ kind: "entity", id: dim.id }, "up", false)).map((s) => s.id));
   const options = { ...contextDefaults("dimensional"), far: "chain" as const };
   const expected = await expectedGroups(STAR, { kind: "entity", id: dim.id }, options);
-  expect(expected.sources.length).toBeGreaterThan(1);
+  expect(new Set(expected.sources.map((c) => c.distance)).size).toBeGreaterThan(1);
   const before = await itemsOf(STAR);
 
   await signInAs(page, "Łukasz");

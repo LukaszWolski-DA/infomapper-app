@@ -75,16 +75,17 @@ test("S64-01: hide from the tab menu and the tile menu; the open canvas moves on
 test("S64-01: «Show on canvas» prefers a canvas the person has not hidden (AC-4, H3)", async ({ page }) => {
   await signInAs(page, "Łukasz");
   const customer = await entityId("Customer");
-  // Customer is on «Customer & orders» only (in Order management and in Customer 360), not on the Sales star
-  await openCanvas(page, arrive(`entity=${customer}`, inOm(STAR)));
+  // Customer is on «Customer & orders» (in Order management and in Customer 360) and on the Sales star, not on «Order
+  // lines & products»: from there the project's first tab showing it is chosen
+  await openCanvas(page, arrive(`entity=${customer}`, inOm(OL_ID)));
   await hydrated(page);
   await expect(showButton(page)).toHaveAttribute("title", `Opens ${CO}`);
 
-  // hidden in Order management: the same canvas in Customer 360, where it is visible, is the one it opens
+  // hidden: the next visible canvas showing it is chosen, not the hidden one
   await (await openCanvasMenu(page, CO)).getByTestId("menu-item-hide-tab").click();
   await expectToast(page, hiddenToast(CO));
-  await expect(showButton(page)).toHaveAttribute("title", `Opens ${CO} in Customer 360`);
+  await expect(showButton(page)).toHaveAttribute("title", `Opens ${STAR_NAME}`);
   await showButton(page).click();
-  await expect(page).toHaveURL(new RegExp(`/p/${SEED_IDS.projCustomer360}/c/${CO_ID}`));
+  await expect(page).toHaveURL(new RegExp(`/c/${STAR}`));
   await expect(page.getByTestId("area-canvas")).toHaveAttribute("data-ready", "true");
 });

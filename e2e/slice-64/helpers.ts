@@ -9,6 +9,8 @@ import { workspaceSnapshotOf, type StoredRows } from "../../src/domain/model/wor
 import type { ModuleTable } from "../../src/domain/types";
 import { E2E_DB } from "../config";
 import { canvasUrl, RETAIL, SEED_IDS, store } from "../slice-01a/helpers";
+import { asLukasz } from "../slice-01b/helpers";
+import { removeFromCanvas } from "../../src/domain/commands/canvas-item";
 import { canvasTab, openCanvasMenu, tabNames } from "../slice-02a/helpers";
 import { STAR } from "../slice-15a/helpers";
 
@@ -30,6 +32,22 @@ export async function hiddenStored(userId: string = SEED_IDS.userLukasz): Promis
 /** The canvas's live items as stored (cards and requirement cards). */
 export async function itemsOf(canvasId: string) {
   return (await store().canvasItems.listOfCanvas(RETAIL, canvasId)).filter((i) => i.deleted_at === null);
+}
+
+/** Test data: takes the cards of these entities or tables off a canvas, as «Remove from this canvas» does. */
+export async function takeOff(canvasId: string, targetIds: readonly string[]) {
+  for (const item of await itemsOf(canvasId)) {
+    if (!targetIds.includes(item.entity_id ?? item.source_table_id ?? "")) continue;
+    await asLukasz((ctx, access) => removeFromCanvas(ctx, access, { item }, { canvasItemId: item.id, expectedVersion: item.version }));
+  }
+}
+
+/** The entities or tables one or all steps up or down from an object, by AD-42's lineage over the e2e data file. */
+export async function stepsOf(start: { kind: "entity" | "source_table"; id: string }, direction: "up" | "down", oneStep: boolean) {
+  const db = (await readDb(E2E_DB)) as unknown as Record<string, unknown[]>;
+  const snapshot = workspaceSnapshotOf<ModuleTable>(db as unknown as StoredRows, RETAIL, Object.fromEntries(CATALOG_TABLES.map((t) => [t, db[t] ?? []])) as never)!;
+  const s = catalogLineage(snapshot).index.stepsOf(start, direction, { oneStep })!;
+  return [...s.entities, ...s.tables];
 }
 
 export const hiddenButton = (page: Page) => page.getByTestId("button-hidden-tabs");
