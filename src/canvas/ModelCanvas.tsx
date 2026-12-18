@@ -1460,6 +1460,9 @@ export function ModelCanvas({
     [rf, cardOf, toast, occupied, placeCards, ui, viewRect, storeApi, frameRefs, frameRectsNow, live, placeAt],
   );
 
+  /** «Add context…»'s selection, waiting for its cards to be drawn (slice 64, D-S5). */
+  const contextSelection = useRef<{ sent: Selection; keys: SelectionKey[]; until: number } | null>(null);
+  const [contextTick, setContextTick] = useState(0);
   /** What «Add context…»'s preview counts apart (slice 64, D-T4): every card here, also in a collapsed frame. */
   const contextHere = useCallback((): ContextHere => {
     const entities = new Set<string>();
@@ -1516,10 +1519,12 @@ export function ModelCanvas({
         result = FAILED;
       }
       if (!result.ok) return result.message;
-      // D-S5: the object and everything added, so it all lights up; a selection made meanwhile stays
+      // D-S5: the object and everything added, so it all lights up, once the fresh page has drawn them (a selection of
+      // cards not drawn yet would be pruned); a selection made meanwhile stays
       const keys = [cardKey(start), ...all.map(keyOf)] as SelectionKey[];
-      const took = ui.selectMade(sent, { t: "multi", keys });
-      if (took) {
+      contextSelection.current = { sent, keys, until: Date.now() + 5000 };
+      setContextTick((n) => n + 1);
+      if (sameSelection(ui.selectionNow(), sent)) {
         const b = layout.bounds;
         showBounds(rf, storeApi, { x: b.x - 60, y: b.y - 60, width: b.w + 120, height: b.h + 120 });
       }
@@ -2015,6 +2020,20 @@ export function ModelCanvas({
     const next = fromKeys(selection.keys, boxes().filter((b) => !b.hidden));
     if (next?.t !== "multi" || next.keys.length !== selection.keys.length) select(next);
   }, [itemIds, selection, select, boxes]);
+
+  // «Add context…» (slice 64, D-S5): the object and the added cards are selected once all of them are drawn
+  useEffect(() => {
+    const want = contextSelection.current;
+    if (!want) return;
+    if (Date.now() > want.until) {
+      contextSelection.current = null;
+      return;
+    }
+    const here = new Set(boxes().map((b) => b.key));
+    if (!want.keys.every((k) => here.has(k))) return;
+    contextSelection.current = null;
+    ui.selectMade(want.sent, { t: "multi", keys: want.keys });
+  }, [itemIds, contextTick, boxes, ui]);
 
   // A frame asked for on arrival (slice 49, the details panel's ‹ ›): selected and centred at the view's zoom.
   const focusedFrame = useRef(false);
