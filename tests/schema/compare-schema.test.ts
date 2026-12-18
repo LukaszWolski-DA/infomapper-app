@@ -92,6 +92,8 @@ describe("domainTables (the domain's row types, per table of the local adapter)"
         "stereotype",
         // slice 63: naming rules
         "naming_rule",
+        // slice 64: a person's canvases hidden from their tabs
+        "canvas_tab_hidden",
         "organization_access", "organization_licence",
         // slice 33: invitations and password reset links
         "invitation", "password_reset",

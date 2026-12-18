@@ -31,6 +31,8 @@ export const WORKSPACE_ACTIONS = [
   "baseline.create",
   "baseline.rename",
   "baseline.delete",
+  // slice 64 (D-S2, AD-51): hiding and showing canvases in one's own tabs
+  "canvas.hide_tab",
 ] as const;
 export type WorkspaceAction = (typeof WORKSPACE_ACTIONS)[number];
 
@@ -75,10 +77,13 @@ export const ROLE_PERMISSIONS: Record<WorkspaceAction, readonly WorkspaceRole[]>
   "baseline.create": EDITORS,
   "baseline.rename": EDITORS,
   "baseline.delete": ["owner", "admin"],
+  // slice 64 (D-S2, AD-51): a person's own view of a project's tabs, every role, in an archived workspace too (no model
+  // change); the command writes only the person's own rows
+  "canvas.hide_tab": ALL_ROLES,
 };
 
 /** Actions that remain possible while the workspace is archived (AD-09). */
-const ALLOWED_WHEN_ARCHIVED: ReadonlySet<WorkspaceAction> = new Set(["workspace.view", "workspace.unarchive"]);
+const ALLOWED_WHEN_ARCHIVED: ReadonlySet<WorkspaceAction> = new Set(["workspace.view", "workspace.unarchive", "canvas.hide_tab"]);
 
 const ACTION_TEXT: Record<WorkspaceAction, string> = {
   "workspace.view": "open this workspace",
@@ -105,6 +110,7 @@ const ACTION_TEXT: Record<WorkspaceAction, string> = {
   "baseline.create": "create baselines",
   "baseline.rename": "rename baselines",
   "baseline.delete": "delete baselines",
+  "canvas.hide_tab": "hide canvases from your tabs",
 };
 
 /** Refusals worded for the role rather than the action (slice 4a, PRD item 12). */

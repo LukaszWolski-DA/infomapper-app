@@ -94,7 +94,7 @@ export default async function ProjectHomePage({ params }: PageProps<"/w/[workspa
   const firstCanvasId = view.canvases[0]!.id;
   // Model checks (slice 20, PRD items 1–2): the project's scope, after consistency; 20 lines per group rendered here
   const canvasIds = view.canvases.map((c) => c.id);
-  const checks = homeChecks(await projectModelChecks(shell.workspace, model, items, canvasIds, { data: homeData, lookup: requirementIndex.lookup }), { workspaceId: ws, projectId: view.project.id, canvasIds, items });
+  const checks = homeChecks(await projectModelChecks(shell.workspace, model, items, canvasIds, { data: homeData, lookup: requirementIndex.lookup }), { workspaceId: ws, projectId: view.project.id, canvasIds, items, hidden: view.hidden });
   const consistencyHref = (canvasId: string, query: string) => `${canvasHref(ws, view.project.id, canvasId || firstCanvasId)}?${query}`;
 
   // Open notes: canvas by canvas in tab order; each opens its canvas with the note selected (S3A-05)

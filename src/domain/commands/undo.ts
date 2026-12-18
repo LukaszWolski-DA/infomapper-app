@@ -100,6 +100,8 @@ export const OUTSIDE_UNDO = [
   "password_reset",
   // slice 35 (D-87): baselines; taking, renaming and deleting one is never an undo step
   "baseline",
+  // slice 64 (AD-51): a person's canvases hidden from their tabs, a view state (D-71's kind) and never an undo step
+  "canvas_tab_hidden",
 ] as const;
 
 // Every InfoMapper table is in the undo history or outside it, or the build fails (slice 15a): a table neither list

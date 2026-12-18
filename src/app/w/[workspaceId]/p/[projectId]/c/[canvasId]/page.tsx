@@ -35,6 +35,7 @@ import { UndoButtons, UndoProvider } from "@/app/_components/undo";
 import { WorkingContextButton, WorkingContextProvider } from "@/app/_components/working-context";
 import { loadProjectView } from "@/app/_lib/project-view";
 import { canvasHref } from "@/app/_lib/paths";
+import { hiddenPlaces } from "@/domain/model/canvas-tabs";
 import { leaveMissingCanvas, loadShell } from "@/app/_lib/shell";
 import { Inspector } from "@/app/_panels/inspector";
 import { LeftPanel } from "@/app/_panels/left-panel";
@@ -221,21 +222,25 @@ export default async function CanvasPage({
   const projectOrder = new Map(projects.map((p, i) => [p.id, i]));
   // slice 47: the tie-break of "Show on canvas" (the open project's canvases in its tab order, then the others)
   const tabOrder = new Map(view.canvases.map((c, i) => [c.id, i]));
-  const places = await Promise.all(
-    canvases.map(async (c) => {
-      const links = (await store.canvases.listLinksOfCanvas(ws, c.id)).sort((a, b) => (projectOrder.get(a.project_id) ?? 0) - (projectOrder.get(b.project_id) ?? 0));
-      const here = links.some((l) => l.project_id === projectId);
-      const project = here ? null : projects.find((p) => p.id === links[0]?.project_id);
-      return {
-        id: c.id,
-        name: c.name,
-        href: canvasHref(ws, project?.id ?? projectId, c.id),
-        where: c.id === canvasId ? "this canvas" : here ? "open" : `in ${project?.name ?? ""}`,
-        switchTo: project?.name ?? null,
-        rank: tabOrder.get(c.id) ?? tabOrder.size + canvases.indexOf(c),
-      };
-    }),
+  const canvasLinks = await Promise.all(
+    canvases.map(async (c) => (await store.canvases.listLinksOfCanvas(ws, c.id)).sort((a, b) => (projectOrder.get(a.project_id) ?? 0) - (projectOrder.get(b.project_id) ?? 0))),
   );
+  // slice 64 (H3, D-T9): a canvas hidden from the person's tabs in the project a jump opens it in is chosen last
+  const hiddenWhere = hiddenPlaces(view.hiddenTabs, canvasLinks.flat());
+  const places = canvases.map((c, i) => {
+    const links = canvasLinks[i]!;
+    const here = links.some((l) => l.project_id === projectId);
+    const project = here ? null : projects.find((p) => p.id === links[0]?.project_id);
+    return {
+      id: c.id,
+      name: c.name,
+      href: canvasHref(ws, project?.id ?? projectId, c.id),
+      where: c.id === canvasId ? "this canvas" : here ? "open" : `in ${project?.name ?? ""}`,
+      switchTo: project?.name ?? null,
+      rank: tabOrder.get(c.id) ?? tabOrder.size + canvases.indexOf(c),
+      ...(hiddenWhere.has(`${project?.id ?? projectId}:${c.id}`) ? { hidden: true } : {}),
+    };
+  });
   const canvasesOf: Record<string, string[]> = {};
   for (const i of items) {
     // slice 47: a requirement's card counts for "Show on canvas" too (slice 4b-2's item 23)

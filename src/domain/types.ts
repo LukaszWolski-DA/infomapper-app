@@ -673,6 +673,17 @@ export interface Canvas extends StandardColumns {
   attribute_names: NameMode | null;
 }
 
+/**
+ * A canvas the person hid from their own canvas tabs in one project (slice 64, D-S1 to D-S3, AD-51): one live row per
+ * person, project and canvas; showing it again soft-deletes the row. Outside undo (a person's view state); never in a
+ * baseline, an export or a document. `user_id` is always the row's author (`canvas_tab_hidden_own_ck`).
+ */
+export interface CanvasTabHidden extends StandardColumns {
+  user_id: Uuid;
+  project_id: Uuid;
+  canvas_id: Uuid;
+}
+
 export interface ProjectCanvas {
   project_id: Uuid;
   canvas_id: Uuid;
@@ -843,6 +854,7 @@ export interface CoreWritableRows {
   project: Project;
   canvas: Canvas;
   project_canvas: ProjectCanvas;
+  canvas_tab_hidden: CanvasTabHidden;
   concept: Concept;
   entity: Entity;
   attribute: Attribute;

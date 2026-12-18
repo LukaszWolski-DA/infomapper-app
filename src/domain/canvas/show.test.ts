@@ -70,4 +70,13 @@ describe("bestCanvas (S47-02)", () => {
   it("answers null when no canvas shows it", () => {
     expect(bestCanvas(["e1"], {}, canvases, "a")).toBeNull();
   });
+  it("prefers a canvas not hidden from the person's tabs; a hidden one only when no other shows it (slice 64, H3)", () => {
+    const hidden = [{ id: "a", rank: 0, hidden: true }, { id: "b", rank: 1 }, { id: "other", rank: 100 }];
+    // a hidden canvas with more anchors loses to a visible one with fewer
+    expect(bestCanvas(["e1", "t1"], { e1: ["a", "other"], t1: ["a"] }, hidden, null)).toBe("other");
+    // only the hidden one shows it
+    expect(bestCanvas(["e1"], { e1: ["a"] }, hidden, "b")).toBe("a");
+    // the open canvas is kept even when hidden (a temporary tab)
+    expect(bestCanvas(["e1"], { e1: ["a", "b"] }, hidden, "a")).toBe("a");
+  });
 });

@@ -57,4 +57,6 @@ export const BASELINE_TABLES: Readonly<Record<CoreTable, BaselineFlag>> = {
   password_reset: "out",
   // a baseline never holds baselines
   baseline: "out",
+  // slice 64: a person's canvases hidden from their tabs, a view state
+  canvas_tab_hidden: "out",
 };

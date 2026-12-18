@@ -21,18 +21,22 @@ const expected: Record<WorkspaceRole, WorkspaceAction[]> = {
     "requirement.edit", "requirement.set_status", "people.edit", "module.own_objects",
     // slice 35: baselines
     "baseline.create", "baseline.rename", "baseline.delete",
+    // slice 64: one's own canvas tabs
+    "canvas.hide_tab",
   ],
   modeler: [
     "workspace.view", "project.create", "project.edit", "project.delete", "canvas.create", "canvas.rename", "canvas.edit_projects", "canvas.edit_items",
     "canvas.edit_look", "canvas.delete", "model.edit", "mapping.set_status", "label.edit", "note.edit",
     "requirement.edit", "requirement.set_status", "module.own_objects",
     "baseline.create", "baseline.rename",
+    "canvas.hide_tab",
   ],
   // Slice 3a: reviewers work on notes as modelers do (Łukasz's step 0 answer 1); labels are for editors (answer 2).
   // Slice 4a: reviewers change a requirement's status only (AD-05).
   // Slice 25 (AD-05's addition): every role makes its own objects of a module outside the model (private documents).
-  reviewer: ["workspace.view", "mapping.set_status", "note.edit", "requirement.set_status", "module.own_objects"],
-  reader: ["workspace.view", "module.own_objects"],
+  // Slice 64 (D-S2): every role hides canvases from its own tabs.
+  reviewer: ["workspace.view", "mapping.set_status", "note.edit", "requirement.set_status", "module.own_objects", "canvas.hide_tab"],
+  reader: ["workspace.view", "module.own_objects", "canvas.hide_tab"],
 };
 
 describe("role permissions (AD-05)", () => {
@@ -84,10 +88,14 @@ describe("role permissions (AD-05)", () => {
 describe("archived workspace (AD-09)", () => {
   it("refuses every change, for every role, with the archived message", () => {
     for (const role of WORKSPACE_ROLES) {
-      for (const action of WORKSPACE_ACTIONS.filter((a) => a !== "workspace.view" && a !== "workspace.unarchive")) {
+      for (const action of WORKSPACE_ACTIONS.filter((a) => a !== "workspace.view" && a !== "workspace.unarchive" && a !== "canvas.hide_tab")) {
         expect(checkPermission(access(role, archived), action)).toEqual({ code: "archived", message: ARCHIVED_MESSAGE });
       }
     }
+  });
+
+  it("lets every member hide and show canvases in their own tabs (slice 64, D-S2, AD-51)", () => {
+    for (const role of WORKSPACE_ROLES) expect(can(access(role, archived), "canvas.hide_tab")).toBe(true);
   });
 
   it("can still be viewed by every member", () => {

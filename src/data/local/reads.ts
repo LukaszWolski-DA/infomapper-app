@@ -185,6 +185,8 @@ export function localReads(load: () => Promise<Readonly<DevDb>>, schema: LocalSc
           .sort(byTabOrder),
       listLinksOfCanvas: async (workspaceId, canvasId) =>
         liveLinks(await load(), workspaceId).filter((l) => l.canvas_id === canvasId),
+      hiddenTabs: async (workspaceId, userId) =>
+        live((await load()).canvas_tab_hidden ?? []).filter((r) => r.workspace_id === workspaceId && r.user_id === userId),
     },
 
     model: {

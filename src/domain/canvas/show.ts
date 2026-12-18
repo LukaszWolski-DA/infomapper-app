@@ -43,13 +43,20 @@ export function unionRect(boxes: readonly Rect[]): Rect | null {
 export interface RankedCanvas {
   id: string;
   rank: number;
+  /**
+   * Hidden from the person's tabs in the project the jump opens it in (slice 64, H3, D-T9): chosen only when no canvas
+   * that is not hidden shows any anchor. Absent: not hidden.
+   */
+  hidden?: boolean;
 }
 
 /**
  * The canvas that shows an object best (S47-02): the number of its anchors with a card there (an entity's or a
  * table's own card; a mapping's target entity and input tables; a relationship's two entities; a requirement's card and
- * its scope's entities and tables, slice 4b-2's item 23). The open canvas wins whenever it shows any of them; else the
- * highest score, ties to the lower rank. Null: no canvas shows any.
+ * its scope's entities and tables, slice 4b-2's item 23). The open canvas wins whenever it shows any of them (a
+ * temporary tab too: the person is looking at it); else the highest score among the canvases not hidden from the
+ * person's tabs, ties to the lower rank; a hidden canvas only when none of those shows any (slice 64, H3). Null: no
+ * canvas shows any.
  */
 export function bestCanvas(
   anchors: readonly string[],
@@ -60,14 +67,17 @@ export function bestCanvas(
   const score = new Map<string, number>();
   for (const a of new Set(anchors)) for (const c of new Set(canvasesOf[a] ?? [])) score.set(c, (score.get(c) ?? 0) + 1);
   if (current && (score.get(current) ?? 0) > 0) return current;
-  let best: RankedCanvas | null = null;
-  let bestScore = 0;
-  for (const c of [...canvases].sort((a, b) => a.rank - b.rank)) {
-    const s = score.get(c.id) ?? 0;
-    if (s > bestScore) {
-      best = c;
-      bestScore = s;
+  const pick = (among: readonly RankedCanvas[]): string | null => {
+    let best: RankedCanvas | null = null;
+    let bestScore = 0;
+    for (const c of [...among].sort((a, b) => a.rank - b.rank)) {
+      const s = score.get(c.id) ?? 0;
+      if (s > bestScore) {
+        best = c;
+        bestScore = s;
+      }
     }
-  }
-  return best?.id ?? null;
+    return best?.id ?? null;
+  };
+  return pick(canvases.filter((c) => !c.hidden)) ?? pick(canvases.filter((c) => c.hidden));
 }

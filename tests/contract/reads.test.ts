@@ -131,6 +131,16 @@ describe("the reads on the local adapter, against the rows themselves", () => {
     expect(localReads["passwordResets.getByTokenHash (unknown)"]).toBeNull();
   });
 
+  it("reads a person's live hidden canvas tabs only, never a colleague's (slice 64)", () => {
+    const rows = rowsOf("canvas_tab_hidden");
+    expect(rows).toHaveLength(3);
+    const ws = rows[0]!.workspace_id!;
+    const mine = rows[1]!;
+    const theirs = rows[2]!;
+    expect(localReads[`canvases.hiddenTabs ${ws} ${mine.user_id}`]).toEqual([mine]);
+    expect(localReads[`canvases.hiddenTabs ${ws} ${theirs.user_id}`]).toEqual([theirs]);
+  });
+
   it("builds documents from a baseline: its content, its comparison with the previous one, the counts (slice 36)", async () => {
     const read = await baselineDocumentsFrom(localStore);
     const built = Object.entries(read).filter(([k]) => !k.startsWith("counts"));

@@ -57,7 +57,7 @@ const openOf = (r: CheckRef) => (r.t === "ext" ? `ext:${r.kind}:${r.id}` : `${r.
 /** The home's checks, every group's first `limit` lines with their words and addresses (`Infinity`: all). */
 export function homeChecks(
   checks: ModelChecks,
-  where: { workspaceId: Uuid; projectId: Uuid; canvasIds: readonly Uuid[]; items: readonly CanvasItem[] },
+  where: { workspaceId: Uuid; projectId: Uuid; canvasIds: readonly Uuid[]; items: readonly CanvasItem[]; hidden?: readonly Uuid[] },
   limit = HOME_LINES,
   only?: string,
 ): HomeChecks {
@@ -66,7 +66,9 @@ export function homeChecks(
   const canvasesOf: Record<Uuid, Uuid[]> = {};
   const inProject = new Set(where.canvasIds);
   for (const i of where.items) if (i.deleted_at === null && i.entity_id && inProject.has(i.canvas_id)) (canvasesOf[i.entity_id] ??= []).push(i.canvas_id);
-  const ranked = where.canvasIds.map((id, rank) => ({ id, rank }));
+  // slice 64 (H3): a canvas hidden from the person's tabs is chosen last
+  const hidden = new Set(where.hidden ?? []);
+  const ranked = where.canvasIds.map((id, rank) => (hidden.has(id) ? { id, rank, hidden: true } : { id, rank }));
   const canvasOf = (entities: readonly Uuid[]): Uuid => bestCanvas(entities, canvasesOf, ranked, null) ?? where.canvasIds[0]!;
   const group = (g: CheckGroup): HomeCheckGroup => ({
     id: g.id,
