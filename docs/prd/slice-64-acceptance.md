@@ -465,3 +465,101 @@ reads), on `6bbe878`, run [50324844283](https://github.com/LukaszWolski-DA/infom
 above 1,700 MB for the first time** (1,680 and 1,685 in slice 63's runs): the heap rule cuts it after a second full run in
 a row above 1,700 MB (or at once above 1,900); step 3's run decides. The diff from the tested commit is Markdown in `docs/`
 only (`git diff --stat 6bbe878..HEAD`).
+
+## 17. Step 3: the screens (18 December 2026)
+
+**Hiding canvases (AC-1 to AC-4).**
+- **The menus.** A tab's menu has «Hide from my canvas tabs» / «Show in my canvas tabs» after «Open in a new window»; a
+  tile's menu starts with it (`HideTabItem`, `canvas-menu.tsx`). For the project's last visible canvas the item is
+  disabled with «Keep at least one canvas in your tabs.» as its title (H5). The item is there for every role and in an
+  archived workspace (D-S2); not in the example. Readers' and reviewers' tiles now have a menu, holding this item alone
+  (`CanvasWindowMenu` with `hiding`).
+- **The tiles.** Each tile has an eye (`button-tile-eye`, `aria-pressed`), shown on hover, always on a hidden tile, and
+  disabled on the last visible canvas. A hidden tile's thumbnail is faded, its name and line are grey, and it carries the
+  badge «Hidden from your tabs». «{n} hidden from your tabs» stands beside the Canvases heading (`HiddenTabsCount`).
+- **The strip.** The strip follows `tabStrip`. A hidden canvas that is open is a temporary tab: italic, a crossed eye, and
+  the title «Hidden from your tabs: shown while it is open. Its menu shows it again.». «+N hidden ▾» comes before «New
+  canvas» (`HiddenMenu`). A name opens the canvas as a temporary tab, the eye shows it again, and «Show all in my tabs»
+  shows them all. Hiding the open canvas goes to the first visible tab before the hide is sent (D-T7).
+- **One store in the browser.** `src/app/_components/hidden-tabs.ts` changes the strip, the tiles and the count at once,
+  and undoes the change after a refusal. The change is tied to the stored list it was made over, so the action's fresh
+  page, or another window's, takes over. The tiles keep their elements, so the home keeps its scroll and the eye keeps the
+  focus (S64-02 reads both).
+
+**«Add context…» (AC-5 to AC-7, D-S4 to D-S7, D-S11).**
+- **The dialog** is `src/app/_panels/context-dialog.tsx`. The options are segmented controls, with no «Also related
+  entities» row for a table, and every text is from `CONTEXT_TEXTS`.
+  - The preview counts by group and kind, names the first 12, and counts the cards already here apart.
+  - Over 30 cards it warns; over 200, «Add» is disabled with the reason.
+  - A refusal is drawn inside the dialog, and only an add that took closes it (D-T6).
+- **Where it is offered.** The card menu has «Add context…» after «Show its sources» / «Show the entities it feeds», for
+  editors and not on a live canvas (`toolbox-add-context`). The entity and table panels have it after «Show on canvas»
+  (`AddContextButton`), disabled with «Place it on this canvas first.» without a card here.
+- **The lineage index** (`lineageIndex`) is built the first time the dialog or a fact's card menu needs it, once per
+  page's index (`lineageNow` in `canvas-host.tsx`), never with the page.
+- **Adding.** The canvas's `addContext` (`ModelCanvas.tsx`) places by `contextLayout`, clear of the cards, blocks,
+  notes, requirement cards and expanded frames. It writes with `placeContextAction`, one undo step, and fits the view to
+  the object and everything added. The toast is «Added {n} cards around {name}.» with Undo. The object and the added
+  cards are selected once the fresh page has drawn them (D-S5).
+- **A defect found and fixed in this step.** A multi-selection of cards not yet drawn was pruned to the object's card
+  at once, by the canvas's own rule (slice 2c's `pruneMulti`). The selection now waits for the cards, for up to 5 s.
+- **The fact's «Show its sources» (D-S9).** A fact or a dimension counts and places the logical entities one step up
+  AD-42's lineage (InfoCube's feeds). A logical entity's sources are unchanged (column mappings).
+
+**The panels' kind line.** With «Add context…» beside «Show on canvas» and ‹ ›, the entity and table panels' kind text
+had almost no width at 1,280 px and wrapped word by word. The kind line now puts its buttons on a second row when the
+text would get narrower than 7rem (`Kind`, `fields.tsx`); every panel's kind line follows the same rule, and nothing
+changes where there is room.
+
+**Specs (CI).**
+- S64-01: hiding from the tab and tile menus, the open canvas moving on, the last one refused, Customer 360 and a
+  colleague unaffected, and «Show on canvas» choosing the next visible canvas.
+- S64-02: the eye with the scroll and the focus kept, the faded tile and the count, «+N hidden ▾», the temporary tab
+  leaving, the list's eye, «Show all» and the disabled last eye.
+- S64-03: the card menu's place; defaults per kind; the preview against the domain's `contextGroups` on the e2e file for
+  five option sets; the panels' button, enabled and disabled; the warning with 31 linked requirements; nothing for a
+  reader; the fact's «Show its sources».
+- S64-04: one undo step, the columns by distance, no overlaps on the page, the selection of every card, the view, and
+  Undo.
+- S64-05: unchanged.
+
+The five files passed 3 rounds of 3 in [50367244109](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50367244109).
+
+**Earlier specs changed, and why.**
+
+| Spec | Change | Why |
+| --- | --- | --- |
+| `slice-00/S0-06` | a reviewer's tile has a menu with «Hide from my canvas tabs» alone; the tab menu holds it after «Open in a new window» | D-S2: every role hides; slice 60's W3 had no tile menu for them |
+| `slice-60/S60-01` | the reviewer's, reader's and archived workspace's tab menu lists both items (one separator); two test titles say so | D-S2, and AD-51's exception for an archived workspace |
+| `slice-02a/S2A-13` | the reviewer's tab menu lists both items | D-S2 |
+| `slice-46/S46-04` | the panel's first heading is scrolled into view before its double click | the kind line's second row puts it under the status bar at 1,280 × 770; the double click hit «Model checks» there |
+
+**What the specs do not cover.**
+- A live canvas offers no «Add context…»: this is the same test as the card menu's quick items, and the command's
+  refusal has a unit test.
+- More than 200 cards: `contextAddRefusal` and `placeContext` have unit tests.
+- The second window following a hide: AD-48's signal is unchanged; a hide reports to the save state like any write.
+
+**The checks.**
+- Locally, one at a time: `npm run lint` passes, `npm run typecheck` passes, `npm test` 3,415 passed and 18 skipped.
+- **The first full run**, on `97947db`, [50367223167](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50367223167):
+  3 failures.
+  - S2A-13: an earlier spec I had not found.
+  - S46-04: the kind line above.
+  - S58-02: `page.goto` timed out on `/catalog`; it passed 3 rounds of 3 in
+    [50371375840](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50371375840), a flake.
+- **After the fixes**, S46-04 passed 3 rounds of 3 in
+  [50373358576](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50373358576).
+- **The full run on `1760e11`**, [50373899338](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/50373899338):
+  1,324 passed, 0 failed, 17 skipped, 0 flaky; 16 min wall clock (20:41 to 20:57).
+  - The parts' times (min): 1: 12.3, 2: 8.6, 3: 4.8, 4: 8.4, 5: 4.3, 6: 5.5, 7: 5.3, 8: 2.6, 9: 8.8, 10: 3.9, 11: 5.6,
+    12: 6.8, 13: 7.3, 14: 4.5, 15: 3.5, 16: 4.4, 17: 6.6, 18: 2.7, 19: 7.5, 20: 5.4, 21: 2.2, 22: 2.6, 23: 8.1, 24: 3.8,
+    25: 7.9.
+  - Heap peaks (MB, the servers' memory logs): 11: 1,703, 7: 1,655, 2: 1,610, 16: 1,547, 1: 1,526, 19: 1,504, 23: 1,504,
+    25: 1,483; the others under 1,400.
+
+**The heap rule: nothing to cut.**
+- Part 2 was 1,805 MB in step 2's run, 1,302 in the first full run here and 1,610 in this one: not two full runs in a
+  row above 1,700.
+- Part 11 is above 1,700 for the first time (1,215 in the first full run here); part 7 was 1,722, then 1,655.
+- No part passed 1,900.
