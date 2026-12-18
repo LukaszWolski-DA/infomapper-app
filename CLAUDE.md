@@ -1136,7 +1136,7 @@ local adapter no pool is made.
     `smoke`. The E2E workflow's jobs are named `e2e-plan`, `e2e-part`, `e2e-report` and `e2e-check`, so that none shares
     a name with a required check (a skipped job counts as passed). The full run stays a rule of this file, not a
     required check.
-  - **The full run is the workflow "E2E" (`.github/workflows/e2e.yml`) on the commit the report names:** its twenty-six parts
+  - **The full run is the workflow "E2E" (`.github/workflows/e2e.yml`) on the commit the report names:** its twenty-seven parts
     (`e2e/parts.ts`) side by side on GitHub's Linux runners, each with its own fresh dev server, no retries; one job
     merges their reports. Start it by hand (`gh workflow run e2e.yml --ref <branch>`, or "Run workflow" on the Actions
     page) or with the label `full-e2e` on the pull request (it tests the branch's head commit). A push starts none; a
@@ -1342,7 +1342,7 @@ npm run lint             # ESLint, including the layer rules (eslint-plugin-boun
 npm run typecheck        # next typegen && tsc --noEmit
 npm test                 # Vitest: src/**/*.test.ts and tests/
 npm run e2e              # Playwright: e2e/; own dev server on port 3200, .data/e2e-db.json reseeded before every test
-npm run e2e -- --part 2   # one of the full run's twenty-six parts (e2e/parts.ts); `npm run e2e -- <files>` is one run as before
+npm run e2e -- --part 2   # one of the full run's twenty-seven parts (e2e/parts.ts); `npm run e2e -- <files>` is one run as before
 npm run e2e -- --list    # each part's files, as CI runs them (--part <n>: one part); starts no server
 gh workflow run e2e.yml --ref <branch>                                          # the full run in GitHub Actions (or the label full-e2e on the pull request)
 gh workflow run e2e.yml --ref <branch> -f files="e2e/slice-06a/S6A-07.spec.ts" -f rounds=3   # a single-file check: 3 jobs side by side, each with a fresh server
@@ -1955,7 +1955,7 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   and total objects, paint, layerize; as `S6A-09-hand.spec.ts` does) rather than unprepared medians to the screen, whose
   run-to-run spread (up to 12 ms in slice 6a) is larger than what is measured.
 - Never run `npm run e2e` while your own dev server runs: stop it first.
-- **The full run in twenty-six parts** (chore e2e reliability, P2 B; seven since chore CI e2e; eight since chore e2e eight
+- **The full run in twenty-seven parts** (chore e2e reliability, P2 B; seven since chore CI e2e; eight since chore e2e eight
   parts; recut by chore recut e2e parts; nine since chore ninth e2e part; ten since chore e2e recut,
   `docs/prd/chore-e2e-recut.md`; eleven since chore e2e parts recut, `docs/prd/chore-e2e-parts-recut.md`; recut after
   slice 39 by chore e2e recut parts, `docs/prd/chore-e2e-recut-parts.md`; recut after slice 40 by chore e2e part 11
@@ -1969,9 +1969,9 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   at `slice-35` after 1,820 and 1,705 MB in two runs in a row, and twenty-two since chore/e2e-part-5, part 5 cut at
   `slice-07a` after 1,706 and 1,717 MB, and twenty-three since chore/e2e-part-22, part 22 cut at `slice-48` after 1,742
   and 1,731 MB, and twenty-four since chore/e2e-part-23-heap, part 23 cut at `slice-54` after 1,806 and 1,894 MB, and twenty-five since
-  chore/e2e-part-24-heap, part 24 cut at `slice-58` after 1,801 and 1,719 MB, and twenty-six since chore/e2e-part-25-heap,
-  part 25 cut at `slice-63` after 1,753 and 1,752 MB): `npm run e2e`
-  (`scripts/e2e.ts`) runs the folders in twenty-six parts (`e2e/parts.ts`, `PART_STARTS`: from `slice-02a`, `slice-03b`,
+  chore/e2e-part-24-heap, part 24 cut at `slice-58` after 1,801 and 1,719 MB, and twenty-seven since chore/e2e-part-25-heap,
+  part 25 cut at `slice-63` after 1,753 and 1,752 MB and part 2 at `slice-02c` after 1,778 and 1,869 MB): `npm run e2e`
+  (`scripts/e2e.ts`) runs the folders in twenty-seven parts (`e2e/parts.ts`, `PART_STARTS`: from `slice-02a`, `slice-02c`, `slice-03b`,
   `slice-04b1`, `slice-06a`, `slice-07a`, `slice-07c`, `slice-09`, `slice-10a`, `slice-11`, `slice-12b`, `slice-15a`, `slice-16`, `slice-19`, `slice-22`,
   `slice-25`, `slice-27`, `slice-35`,
   `slice-36`, `slice-41`, `slice-45`, `slice-47`, `slice-48`, `slice-54`, `slice-58`, `slice-63`;
