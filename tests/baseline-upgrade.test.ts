@@ -43,6 +43,14 @@ describe("the upgrade chain", () => {
     expect(() => upgradeBaselineContent(stored, SNAPSHOT_SCHEMA + 1)).toThrow(newerSnapshotMessage(SNAPSHOT_SCHEMA + 1));
   });
 
+  it("step 1 → 2 (slice 63): a baseline taken before naming rules reads with none", () => {
+    const stored = fixture();
+    expect((stored.model as unknown as Record<string, unknown>).namingRules).toBeUndefined();
+    const read = shapedBaselineContent(stored, 1, STORE_SCHEMA);
+    expect(read.model.namingRules).toEqual([]);
+    expect(SNAPSHOT_SCHEMA).toBe(2);
+  });
+
   it("gives a module's rows its defaults and its row upgrade, as a live read does", () => {
     const stored = fixture() as unknown as { modules: Record<string, Record<string, unknown>[]> };
     // InfoCube's slice 19 shape: `scd_type` instead of `history`, no unknown member

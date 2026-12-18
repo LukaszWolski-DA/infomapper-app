@@ -39,6 +39,10 @@ import { createEntity, deleteEntity, updateEntity } from "@/domain/commands/enti
 import { importSources, importStateOf } from "@/domain/commands/import";
 import { acceptInvitation, createInvitation, createPasswordReset, renewInvitation, revokeInvitation, redeemPasswordReset } from "@/domain/commands/invitations";
 import { revertChangeGroup } from "@/domain/commands/undo";
+import { clearNamingRules, renameToProposal, setNamingRule, applyNamingPreset } from "@/domain/commands/naming";
+import { DATA_WAREHOUSE_PRESET } from "@/compose/naming";
+import { lineOf, modelChecks } from "@/domain/model/checks";
+import { lookupModel } from "@/domain/model/requirements";
 import { planFingerprint } from "@/domain/import/compare";
 import { buildPlan } from "@/domain/import/plan";
 import { readStandard } from "@/domain/import/standard";
@@ -470,6 +474,33 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
     await step("editors: grant Piotr again", ok(setCatalogEditors(ctxOf(LUKASZ), await editorsState(), { organizationId: org, editors: [PIOTR], known: await known() })));
     answers["editors: rows after granting again"] = (await editorsNow()).map((e) => [e.user_id === PIOTR, e.deleted_at === null]);
   }
+
+  // slice 63: naming rules: a kind's row made, the preset (inserts and an update), a second live rule of a kind (the
+  // partial unique index), «Rename to …» on the first proposal the checks give, clearing (soft deletes) and its undo
+  {
+    let mn = await store.model.load(RETAIL);
+    await step("naming: a kind's rule", ok(setNamingRule(ctxOf(ANNA), anna, { rules: mn.namingRules }, { kind: "entity", expectedVersion: null, style: "pascal" })));
+    mn = await store.model.load(RETAIL);
+    await step("naming: the preset", ok(applyNamingPreset(ctxOf(ANNA), anna, { rules: mn.namingRules }, {}, DATA_WAREHOUSE_PRESET)));
+    mn = await store.model.load(RETAIL);
+    answers["naming: live rules"] = mn.namingRules.map((r) => [r.kind, r.style, r.version]);
+    const dup = ctxOf(ANNA);
+    const entityRule = mn.namingRules.find((r) => r.kind === "entity")!;
+    await step("naming: a second live rule", buildWriteSet(dup, RETAIL, [insert("naming_rule", { ...entityRule, id: dup.newId(), version: 1, created_at: dup.now, updated_at: dup.now })]));
+    const fix = modelChecks({ model: mn, lookup: lookupModel(mn), scope: null })
+      .groups.find((g) => g.id === "names")
+      ?.items.map(lineOf)
+      .find((l) => l.fix?.t === "rename")?.fix;
+    answers["naming: the first proposal"] = fix && fix.t === "rename" ? [fix.target, fix.to] : null;
+    if (fix && fix.t === "rename")
+      await step("naming: rename to the proposal", ok(renameToProposal(ctxOf(ANNA), anna, { model: mn }, { target: fix.target, id: fix.id, expectedVersion: fix.version, to: fix.to })));
+    mn = await store.model.load(RETAIL);
+    const cleared = ok(clearNamingRules(ctxOf(ANNA), anna, { rules: mn.namingRules }, {}));
+    await step("naming: clear", cleared);
+    answers["naming: live after clearing"] = (await store.model.load(RETAIL)).namingRules.length;
+    await step("naming: undo clear", ok(revertChangeGroup(ctxOf(ANNA), anna, { events: cleared.events, rows: await store.model.loadForUndo(RETAIL) }, "undo", UNDO_TABLES)));
+    answers["naming: live after the undo"] = (await store.model.load(RETAIL)).namingRules.length;
+  }
   return answers;
 }
 
@@ -578,6 +609,24 @@ const EXPECTED: Record<string, unknown> = {
     [true, false],
     [true, true],
   ],
+  // slice 63
+  "naming: a kind's rule": { ok: true },
+  "naming: the preset": { ok: true },
+  "naming: live rules": [
+    ["concept", "title", 1],
+    ["entity", "title", 2],
+    ["attribute", "snake", 1],
+    ["relationship", "lower", 1],
+    ["fact", "title", 1],
+    ["dimension", "title", 1],
+  ],
+  "naming: a second live rule": { ok: false, code: "conflict", message: "This already exists" },
+  "naming: the first proposal": ["concept", "Child First"],
+  "naming: rename to the proposal": { ok: true },
+  "naming: clear": { ok: true },
+  "naming: live after clearing": 0,
+  "naming: undo clear": { ok: true },
+  "naming: live after the undo": 6,
 };
 
 describe("the writes on the local adapter (S30-10)", () => {

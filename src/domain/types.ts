@@ -390,6 +390,34 @@ export interface Stereotype extends StandardColumns {
   origin: StereotypeOrigin;
 }
 
+// ---- Naming rules (slice 63, D-108) ----
+
+/**
+ * The stored kinds of name a rule is for (the SQL CHECK `naming_rule_kind_ck`): InfoMapper's four, then InfoCube's two
+ * (`fact`, `dimension`), which only the module's contribution offers and judges (`src/compose/naming.ts`, D-T3).
+ */
+export const NAMING_RULE_KINDS = ["concept", "entity", "attribute", "relationship", "fact", "dimension"] as const;
+export type NamingRuleKind = (typeof NAMING_RULE_KINDS)[number];
+/** InfoMapper's own kinds (AD-33: core code names no module's kind). */
+export const CORE_NAMING_KINDS = ["concept", "entity", "attribute", "relationship"] as const satisfies readonly NamingRuleKind[];
+
+export const NAMING_STYLES = ["any", "title", "snake", "camel", "pascal", "upper_snake", "lower"] as const;
+export type NamingStyle = (typeof NAMING_STYLES)[number];
+
+/**
+ * A workspace's naming rule for one kind of name (slice 63): made when the kind is first set, one live row per kind; a
+ * kind without a row is «Any». `pk_suffix` and `bk_suffixes` are for attributes only; `bk_suffixes` is the suffixes
+ * joined by ", " (AD-18: no arrays), normalised by the domain (`normalSuffixes`).
+ */
+export interface NamingRule extends StandardColumns {
+  kind: NamingRuleKind;
+  style: NamingStyle;
+  /** At most this many characters, 1–200; null: no limit. */
+  max_length: number | null;
+  pk_suffix: string | null;
+  bk_suffixes: string | null;
+}
+
 /** One classification on one source table or column (AD-15): exactly one of the two is set. */
 export interface ClassificationLink extends StandardColumns {
   classification_id: Uuid;
@@ -530,6 +558,8 @@ export interface WorkspaceModel {
   classificationLinks: ClassificationLink[];
   /** Slice 24: the workspace's entity stereotypes, removed ones included (their codes stay taken). */
   stereotypes: Stereotype[];
+  /** Slice 63: the workspace's live naming rules, one per kind at most, in `NAMING_RULE_KINDS`' order. */
+  namingRules: NamingRule[];
   /** The deleted originals that live copies point to, by name (slice 10c, F6). */
   lostOriginals: LostOriginal[];
 }
@@ -828,6 +858,7 @@ export interface CoreWritableRows {
   classification: Classification;
   classification_link: ClassificationLink;
   stereotype: Stereotype;
+  naming_rule: NamingRule;
   mapping: Mapping;
   mapping_input: MappingInput;
   requirement: Requirement;

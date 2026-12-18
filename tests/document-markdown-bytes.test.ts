@@ -7,6 +7,9 @@
 // definition" (a table row and the list of the demo's concepts in scope, none of which has a definition in this demo);
 // without that check they hash as before (checked when the hashes changed). The demo's three documents and Performance
 // test's dictionary hold no readiness section and no concept definition: unchanged.
+// Slice 63: Model readiness lists every model check group, and the demo now has the group «Business keys in the source,
+// not in the model» (Customer.customer_number, Sales Order.order_number; D-S4 a): the three "every section" documents
+// change by that group's table row and its two lines; the other four hold no readiness section: unchanged.
 
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
@@ -54,9 +57,9 @@ const EXPECTED: Readonly<Record<string, string>> = {
   "demo-Anna_s_working_dictionary": "e92725e7ad1e4435837e1b87c153c916c0e4ad975f210b227d46670664bc63c0",
   "demo-Order_management_S2T_for_the_ETL_team": "af3b908ee1757f0d4b2175b8af9611a788da86eb687073f1b329d34c79b5fa80",
   "demo-Retail_Co_data_dictionary": "4c74053e531020848a5b11856ca658499a049e0ff5eeaa83ab38878edfb7ed23",
-  "every-section": "95c4cf958c7cf691e7802655073afdf7bfc4eccaf000548c2f1228d703580746",
-  "every-section-de-cards": "aa2545bcff67e8fc511cf98c3b32f2dfb20084dbf45e2c463b980cb2d279130e",
-  "every-section-pl-column": "e965b1a9ae88a91a414e17ea160b0a30e12cff28a45ed9abad5048bdc8d1b1df",
+  "every-section": "5cdc33dcce225980d8be6ff829d37b2ff9d7ec8be08e1e714fb6f1c30cb24986",
+  "every-section-de-cards": "92d25a7122a3b4f252fbdef6655321aa6e211c5e7b5351fb097af2dd293cc3b8",
+  "every-section-pl-column": "1c9fac331f6a4ffcf46d1ef619799c60c2b0aeb0bdf91f6f92c8e77a80d74fd5",
   "performance-test-dictionary": "4494c8fc0e7d87101d12ed21a4c74bd5b158d04844adb9f06bd475753fc1471e",
 };
 

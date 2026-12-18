@@ -22,6 +22,7 @@ import { buildWriteSet, fail, type CommandContext, type CommandResult, type Writ
 import { domainError, type DomainError } from "../errors";
 import { normClassification } from "../model/classifications";
 import { entityWithoutStereotype } from "../model/stereotypes";
+import { KIND_LABELS } from "../model/naming";
 import { derivationIndex } from "../model/derivations";
 import { followOriginals } from "../model/copies";
 import { levelWritesRefusal } from "../model/levels";
@@ -35,6 +36,7 @@ import {
   type ChangeEvent,
   type CoreTable,
   type Entity,
+  type NamingRuleKind,
   type Stereotype,
   type LinkTable,
   type ModuleTable,
@@ -69,6 +71,8 @@ export const UNDOABLE_TABLES = [
   "classification",
   "classification_link",
   "stereotype",
+  // slice 63: a workspace's own rows, no parent (as `stereotype`)
+  "naming_rule",
   "mapping",
   "mapping_input",
   "canvas_item",
@@ -473,6 +477,7 @@ export function revertChangeGroup(
     classificationNameClash(after, touched) ??
     stereotypeNameClash(after, touched) ??
     stereotypeGone(after, touched) ??
+    namingRuleClash(after, touched) ??
     calculationCycle(after, touched);
   if (keyClash) return fail(keyClash);
   // slice 19 (F6): each module's own check, for the tables the revert touched
@@ -490,6 +495,23 @@ export function revertChangeGroup(
   if (levels) return fail(levels);
   const writeSet = buildWriteSet(ctx, workspaceId, followed.writes);
   return { ok: true, value: { changeGroupId: writeSet.changeGroupId }, writeSet };
+}
+
+/**
+ * Slice 63: a naming rule live after the revert while another live row has its kind (the rule was set again after it
+ * was cleared, so the kind has a newer row): one live rule per kind (`naming_rule_kind_ux`).
+ */
+export const NAMING_RULE_CLASH = (kind: string) => `This can't be undone: the naming rule for ${kind} was set again meanwhile.`;
+function namingRuleClash(rows: Map<string, Map<string, AnyRow>>, touched: readonly { table: string; key: string }[]): DomainError | null {
+  const all = [...(rows.get("naming_rule")?.values() ?? [])];
+  for (const { table, key } of touched) {
+    if (table !== "naming_rule") continue;
+    const row = rows.get("naming_rule")!.get(key);
+    if (!row || row.deleted_at !== null) continue;
+    if (all.some((o) => o.id !== row.id && o.deleted_at === null && o.workspace_id === row.workspace_id && o.kind === row.kind))
+      return domainError("conflict", NAMING_RULE_CLASH(KIND_LABELS[row.kind as NamingRuleKind]?.toLowerCase() ?? String(row.kind)));
+  }
+  return null;
 }
 
 /**

@@ -1125,6 +1125,9 @@ dialog.wiz.iw,dialog.set.iw{font:13px/1.45 var(--sans)}
 .chki.high{color:var(--warn)}
 .chkbox .hints{margin:0}
 .chkbox .hints .h{display:block;width:100%}
+.nr-line{display:flex;align-items:center;gap:6px}.nr-line>.li{flex:1;min-width:0}
+.chkbox .hints .nr-fix{margin:2px 0 6px 0}
+.nr-t td{vertical-align:middle}.nr-t select{width:170px}.nr-t td:nth-child(2){white-space:nowrap}.nr-suf{display:flex;flex-direction:column;gap:4px}.nr-suf label{display:flex;gap:6px;align-items:center;font-size:12px;white-space:nowrap}.nr-suf input{width:130px}
 .chkbox .hints .h::before{display:none}
 .chkbox .hints .h.normal,.chkbox .hints span.h{background:var(--hover)}
 .chkbox .hints .h b{font-weight:600}
@@ -4158,9 +4161,10 @@ vp.addEventListener("pointerdown", ev => {
       notes:(CV().notes || []).filter(n => n.fr === f.id && !n.pin).map(n => ({n, x:n.x, y:n.y}))};
     ev.preventDefault(); };
   const startLasso = () => { D = {type:"lasso", w0:toWorld(ev.clientX, ev.clientY), add:ev.shiftKey, moved:false}; ev.preventDefault(); };
-  /* Shift+click toggles an item in the selection; dragging any selected item moves the whole group. */
+  /* Shift+click toggles an item in the selection; dragging any selected item moves the whole group.
+     Iteration 20 (N1): Ctrl+click on Windows and Linux, Cmd+click on a Mac, does the same (Ctrl+click on a Mac stays the toolbox, D-19). */
   const pick = key => {
-    if (ev.shiftKey) { toggleMulti(key); ev.preventDefault(); return true; }
+    if (ev.shiftKey || ev.metaKey || (ev.ctrlKey && !/Mac/i.test(navigator.platform))) { toggleMulti(key); ev.preventDefault(); return true; }
     if (V.msel.size > 1 && V.msel.has(key)) { startGroupDrag(key, ev); return true; }
     return false;
   };
@@ -5988,6 +5992,129 @@ function cmTypeIssue(cm) {      // a dimensional mapping's types: a transformati
   const bad = cm.from.map(f => I.attr[f]).find(a => { const t = a?.dataType || "String"; return t !== to && !(t === "Integer" && to === "Decimal"); });
   return bad ? `${chkAttr(bad.id)} is ${bad.dataType || "String"}, ${chkAttr(cm.to)} is ${to}` : null;
 }
+/* ---------- Iteration 20 (17 December 2026, round N): naming rules the app checks ----------
+   S.conv.rules = {kind: {style, max, pk, bk}}; kinds: concept, entity, attribute, rel (relationship labels), fact, dim.
+   A broken rule is a model check line (Normal) with a proposed name and "Rename to …" (one undo step). No rules: nothing checked. */
+const NR = (() => {
+  const KINDS = [["concept", "Concepts"], ["entity", "Entities"], ["attribute", "Attributes"], ["rel", "Relationship labels"], ["fact", "Facts", true], ["dim", "Dimensions", true]];
+  const STYLES = {any:"Any", title:"Title Case", snake:"snake_case", camel:"camelCase", pascal:"PascalCase", upper:"UPPER_SNAKE", lower:"lower case"};
+  const EX = {any:"", title:"Sales Order", snake:"order_date", camel:"orderDate", pascal:"SalesOrder", upper:"ORDER_DATE", lower:"places"};
+  const rules = () => (S && S.conv && S.conv.rules) || {};
+  const words = s => String(s).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").split(/[\s_\-]+/).filter(Boolean);
+  const cap = w => w === w.toUpperCase() && w.length > 1 ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+  const styled = (name, st) => { const w = words(name); if (!w.length) return name;
+    switch (st) {
+      case "title": return w.map(cap).join(" ");
+      case "snake": return w.map(x => x.toLowerCase()).join("_");
+      case "upper": return w.map(x => x.toUpperCase()).join("_");
+      case "camel": return w.map((x, i) => i ? cap(x.toLowerCase()) : x.toLowerCase()).join("");
+      case "pascal": return w.map(x => cap(x.toLowerCase())).join("");
+      case "lower": return w.map(x => x.toLowerCase()).join(" ");
+      default: return name; } };
+  const fits = (name, st) => {
+    switch (st) {
+      case "title": return /^(?:[A-Z0-9][A-Za-z0-9]*)(?: [A-Z0-9][A-Za-z0-9]*)*$/.test(name);
+      case "snake": return /^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(name);
+      case "upper": return /^[A-Z0-9]+(?:_[A-Z0-9]+)*$/.test(name);
+      case "camel": return /^[a-z][a-zA-Z0-9]*$/.test(name);
+      case "pascal": return /^[A-Z][a-zA-Z0-9]*$/.test(name);
+      case "lower": return name === name.toLowerCase();
+      default: return true; } };
+  const sufList = s => String(s || "").split(/[,\s]+/).map(x => x.trim()).filter(Boolean);
+  /* what is wrong with one name, and the proposed name (null when only the length is wrong) */
+  function judge(kind, name, a) {
+    const r = rules()[kind]; if (!r || !name) return null;
+    const why = []; let to = name;
+    if (r.style && r.style !== "any" && !fits(name, r.style)) { why.push(`breaks ${STYLES[r.style]}`); to = styled(name, r.style); }
+    if (kind === "attribute" && a && !a.dim) {          // key suffixes: the logical level only (a dimension's surrogate key keeps its own convention)
+      const pk = String(r.pk || "").trim(), bks = sufList(r.bk);
+      if (a.isPrimaryKey && pk && !to.endsWith(pk) && !bks.some(s => to.endsWith(s))) { why.push(`a primary key ends with ${pk}`); to = to.replace(/(_id|_key|id)$/i, "") + pk; }
+      if (a.bk && !a.isPrimaryKey && bks.length && !bks.some(s => to.endsWith(s))) { why.push(`a business key ends with ${bks.join(" or ")}`); to = to + bks[0]; }
+    }
+    const max = +r.max || 0;
+    if (max && name.length > max) why.push(`longer than ${max} characters`);
+    if (!why.length) return null;
+    return {why:why.join("; "), to:to !== name && (!max || to.length <= max) ? to : null};
+  }
+  const any = () => Object.values(rules()).some(r => r && ((r.style && r.style !== "any") || +r.max || r.pk || r.bk));
+  /* the model check lines for the entities in scope */
+  function lines(ents) {
+    if (!any()) return [];
+    const out = [], seenC = new Set();
+    ents.forEach(eid => { const e = I.ent[eid]; if (!e) return; const role = roleOf(eid), kind = role === "fact" ? "fact" : role === "dimension" ? "dim" : "entity";
+      const j = judge(kind, e.name); if (j) out.push({go:"entity:" + eid, n:e.name, m:`${KIND1[kind]} name ${j.why}${j.to ? `; e.g. ${j.to}` : ""}`, refs:["entity:" + eid], marks:["ent:" + eid], fix:j.to ? {t:"entity", id:eid, to:j.to} : null});
+      (I.attrsOf[eid] || []).forEach(a => { const ja = judge("attribute", a.name, kind === "entity" ? a : {...a, dim:true});
+        if (ja) out.push({go:"attr:" + a.id, n:chkAttr(a.id), m:`attribute name ${ja.why}${ja.to ? `; e.g. ${ja.to}` : ""}`, refs:["attr:" + a.id], marks:["attr:" + a.id], fix:ja.to ? {t:"attr", id:a.id, to:ja.to} : null}); });
+      const c = I.con[e.conceptId]; if (c && !seenC.has(c.id)) { seenC.add(c.id); const jc = judge("concept", c.name);
+        if (jc) out.push({go:"entity:" + eid, n:`Concept ${c.name}`, m:`concept name ${jc.why}${jc.to ? `; e.g. ${jc.to}` : ""}`, refs:[], marks:[], fix:jc.to ? {t:"concept", id:c.id, to:jc.to} : null}); } });
+    S.relationships.filter(r => r.label && (ents.has(r.from) || ents.has(r.to))).forEach(r => { const jr = judge("rel", r.label);
+      if (jr) out.push({go:"rel:" + r.id, n:`${I.ent[r.from]?.name} – ${I.ent[r.to]?.name} (${r.label})`, m:`relationship label ${jr.why}${jr.to ? `; e.g. ${jr.to}` : ""}`, refs:["rel:" + r.id], marks:[], fix:jr.to ? {t:"rel", id:r.id, to:jr.to} : null}); });
+    return out;
+  }
+  const KIND1 = {entity:"entity", fact:"fact", dim:"dimension"};
+  /* "Rename to …": one undo step; refused when the name is taken where names must be unique */
+  function fix(t, id, to) {
+    const nk = s => String(s).toLowerCase().replace(/\s+/g, " ").trim();
+    if (t === "entity") { const e = I.ent[id]; if (!e) return;
+      if (S.entities.some(x => x.id !== id && !x.deleted && nk(x.name) === nk(to))) { toast(`“${to}” is taken by another entity. Rename ${e.name} by hand.`); return; }
+      const was = e.name; mutate(() => { S.entities.find(x => x.id === id).name = to; }); toast(`Renamed ${was} to ${to}.`, true); return; }
+    if (t === "attr") { const a = I.attr[id]; if (!a) return;
+      if ((I.attrsOf[a.entityId] || []).some(x => x.id !== id && nk(x.name) === nk(to))) { toast(`${I.ent[a.entityId].name} already has ${to}. Rename ${a.name} by hand.`); return; }
+      const was = a.name; mutate(() => { S.attributes.find(x => x.id === id).name = to; }); toast(`Renamed ${was} to ${to}.`, true); return; }
+    if (t === "concept") { const c = S.concepts.find(x => x.id === id); if (!c) return;
+      if (S.concepts.some(x => x.id !== id && nk(x.name) === nk(to))) { toast(`“${to}” is taken by another concept. Rename ${c.name} by hand.`); return; }
+      const was = c.name; mutate(() => { S.concepts.find(x => x.id === id).name = to; }); toast(`Renamed ${was} to ${to}.`, true); return; }
+    if (t === "rel") { const r = S.relationships.find(x => x.id === id); if (!r) return; const was = r.label;
+      mutate(() => { S.relationships.find(x => x.id === id).label = to; }); toast(`Renamed the label ${was} to ${to}.`, true); }
+  }
+  /* the conventions tab's box */
+  const PRESET = {concept:{style:"title"}, entity:{style:"title"}, attribute:{style:"snake", pk:"_id", bk:"_number, _code"}, rel:{style:"lower"}, fact:{style:"title"}, dim:{style:"title"}};
+  function box(ro) {
+    const r = rules(), cube = !!(I.cube && cubeOn());
+    const row = ([k, label, needsCube]) => { if (needsCube && !cube) return ""; const x = r[k] || {};
+      return `<tr><td>${label}</td><td><select data-nrstyle="${k}" ${ro} aria-label="${label}: style">${Object.entries(STYLES).map(([v, l]) => `<option value="${v}" ${((x.style || "any") === v) ? "selected" : ""}>${l}</option>`).join("")}</select>${x.style && x.style !== "any" ? ` <span class="cv-n mono">${EX[x.style]}</span>` : ""}</td>
+<td>${k === "attribute" ? `<div class="nr-suf"><label>Primary key ends with <input data-nrpk class="mono" value="${esc(x.pk || "")}" placeholder="_id" ${ro}></label><label>Business key ends with <input data-nrbk class="mono" value="${esc(x.bk || "")}" placeholder="_number, _code" ${ro}></label></div>` : ""}</td>
+<td><input data-nrmax="${k}" type="number" min="1" max="200" value="${esc(x.max || "")}" placeholder="—" ${ro} aria-label="${label}: maximum length" style="width:64px"></td></tr>`; };
+    return `<section class="cv-box"><h3>Naming rules <button class="hq" data-nrhelp title="Help: Naming rules" aria-label="Help: Naming rules">?</button></h3><p class="cv-hint">Rules the app checks. A name that breaks one shows in Model checks, with a proposed name and “Rename to …”. Nothing is renamed by itself and nothing is refused. Source tables and columns keep their source's names.</p>
+<div class="cv-wrap"><table class="cv-t nr-t"><thead><tr><th>Names of</th><th>Style</th><th>Keys</th><th>Max. length</th></tr></thead><tbody>${KINDS.map(row).join("")}</tbody></table></div>
+${ro ? "" : `<div class="cv-add"><button class="btn sm" data-nrpreset>Use a preset: Data warehouse</button>${any() ? `<button class="btn sm" data-nrclear>Clear the rules</button>` : ""}<span class="cv-hint" style="margin:0">Title Case for concepts, entities, facts and dimensions; snake_case for attributes, keys ending _id, business keys _number or _code; lower case labels.</span></div>`}
+${any() ? `<p class="cv-hint">${(() => { const n = lines(new Set(S.entities.map(e => e.id))).length; return n ? `<b>${n}</b> name${n === 1 ? " breaks" : "s break"} these rules now, listed in Model checks on each project's home.` : "Every name follows these rules."; })()}</p>` : ""}</section>`;
+  }
+  function click(ev) {
+    const g = s => ev.target.closest(s);
+    if (g("[data-nrpreset]")) { mutate(() => { S.conv.rules = JSON.parse(JSON.stringify(PRESET)); }); toast("Naming rules set from the preset Data warehouse.", true); return true; }
+    if (g("[data-nrclear]")) { mutate(() => { S.conv.rules = {}; }); toast("Naming rules cleared.", true); return true; }
+    if (g("[data-nrhelp]")) { toast("Help topic «Naming rules» (chapter C) – opens the help in the app."); return true; }
+    return false;
+  }
+  function change(ev) {
+    const s = ev.target.dataset, v = ev.target.value, set = (k, f) => mutate(() => { S.conv.rules ||= {}; const x = S.conv.rules[k] ||= {}; f(x); });
+    if (s.nrstyle !== undefined) { set(s.nrstyle, x => { x.style = v; }); return true; }
+    if (s.nrmax !== undefined) { set(s.nrmax, x => { x.max = v ? String(Math.max(1, Math.min(200, +v))) : ""; }); return true; }
+    if (s.nrpk !== undefined) { set("attribute", x => { x.pk = v.trim(); }); return true; }
+    if (s.nrbk !== undefined) { set("attribute", x => { x.bk = v.trim(); }); return true; }
+    return false;
+  }
+  /* for the import's review (N8): one warning per broken rule, with its count */
+  function importWarnings(out) {
+    if (!any()) return; const by = {};
+    const add = (kind, name, a) => { const j = judge(kind, name, a); if (j) (by[`${kind}|${j.why}`] ||= []).push(name); };
+    out.concepts.forEach(c => add("concept", c.name)); out.entities.forEach(e => { add("entity", e.name); e.attributes.forEach(a => add("attribute", a.name, {isPrimaryKey:a.pk, bk:a.bk})); });
+    Object.entries(by).forEach(([k, names]) => { const [kind, why] = k.split("|");
+      out.warnings.push(`${names.length} ${({concept:"concept", entity:"entity", attribute:"attribute"})[kind]} name${names.length === 1 ? "" : "s"}: ${why} (${names.slice(0, 3).join(", ")}${names.length > 3 ? ", …" : ""}). They are imported as written; Model checks then offer “Rename to …”.`); });
+  }
+  /* for the AI instructions (N8): the rules in plain words */
+  function plain() {
+    if (!any()) return ""; const r = rules();
+    return KINDS.filter(([k, , c]) => !c || (I.cube && cubeOn())).map(([k, label]) => { const x = r[k] || {}, p = [];
+      if (x.style && x.style !== "any") p.push(`${STYLES[x.style]} (e.g. ${EX[x.style]})`);
+      if (k === "attribute" && x.pk) p.push(`primary keys end with ${x.pk}`);
+      if (k === "attribute" && x.bk) p.push(`business keys end with ${sufList(x.bk).join(" or ")}`);
+      if (+x.max) p.push(`at most ${x.max} characters`);
+      return p.length ? `  - ${label}: ${p.join("; ")}` : ""; }).filter(Boolean).join("\n");
+  }
+  return {box, click, change, lines, fix, importWarnings, plain, judge, styled, fits};
+})();
 function modelChecks(p) {        // p: a project (the home's scope); null: the whole model (marks on cards, panels)
   const ents = new Set(); if (p) projCanvases(p).forEach(d => Object.keys(d.ent).forEach(x => { if (I.ent[x]) ents.add(x); })); else S.entities.forEach(e => ents.add(e.id));
   const G = [];   // {id, title, sev, hint, lines:[{go, n, m, refs:[panels "t:id"], marks:[cards "attr:id" | "ent:id"]}], cube}
@@ -6023,6 +6150,13 @@ function modelChecks(p) {        // p: a project (the home's scope); null: the w
       .forEach(a => wrong.push({go:"attr:" + a.id, n:chkAttr(a.id), m:`copy of ${chkAttr(a.copyOf)}, but ${I.ent[one].name} is the one side of “${r.label || "the relationship"}”`, refs:["attr:" + a.id, "rel:" + r.id], marks:["attr:" + a.id]})); });
   g("wrong", "Keys copied the wrong way", "high", "A foreign key belongs on the many side of its relationship. Copy the key of the one side instead.", wrong);
   g("nokey", "Relationships without a copied key", "normal", "The many side should hold a copy of the one side's primary key. Copy it, or check the cardinality.", nokey);
+  /* Iteration 20, N2: a column that is a business key in the source (BK) mapped to an attribute that is not a business key */
+  const bkCol = m => (I.col[m.columnId]?.tags || []).includes("BK");
+  const bkGap = logical.filter(a => !a.bk && !a.isPrimaryKey && (I.mA[a.id] || []).some(bkCol)).map(a => { const m = (I.mA[a.id] || []).find(bkCol), c = I.col[m.columnId], t = I.src[I.colSrc[m.columnId]];
+    return {go:"attr:" + a.id, n:chkAttr(a.id), m:`mapped from ${t ? t.name + "." : ""}${c.name}, a business key in the source (BK), but not a business key here`, refs:["attr:" + a.id], marks:["attr:" + a.id]}; });
+  g("bk", "Business keys in the source, not in the model", "normal", "The source marks the column as a business key (BK). Mark the attribute as a business key, or check the mapping.", bkGap);
+  /* Iteration 20, N4–N6: names that break the workspace's naming rules (Metadata conventions) */
+  g("names", "Names that break the naming rules", "normal", "The workspace's naming rules are in Metadata conventions. Rename with “Rename to …” (one undo step), or change the rule.", NR.lines(ents));
   /* C4 InfoCube: every fact's hints, gathered (factHints, as in the fact's panel) */
   if (I.cube && cubeOn()) {
     const fh = [...ents].filter(e => roleOf(e) === "fact").flatMap(f => factHints(f).map(h => ({go:h.go.startsWith("field:") ? "entity:" + f : h.go, n:I.ent[f].name, m:h.msg, refs:[], hintOf:f, marks:[h.go.startsWith("attr:") ? h.go.replace("attr:", "attr:") : "ent:" + f]})));
@@ -6058,7 +6192,7 @@ function chkIndex() {
   const entsOf = r => { const [t, ...rest] = r.split(":"), id = rest.join(":");
     if (t === "attr") return [I.attr[id]?.entityId]; if (t === "entity" || t === "ent") return [id]; if (t === "rel") return [I.rel[id]?.from, I.rel[id]?.to];
     if (t === "cmap") { const cm = I.cube?.map[id]; return cm ? [I.attr[cm.to]?.entityId, ...cm.from.map(f => I.attr[f]?.entityId)] : []; } return []; };
-  modelChecks(null).forEach(gr => gr.lines.forEach(l => { const item = {sev:gr.sev, title:gr.title, n:l.n, m:l.m, go:l.go, hintOf:l.hintOf};
+  modelChecks(null).forEach(gr => gr.lines.forEach(l => { const item = {sev:gr.sev, title:gr.title, n:l.n, m:l.m, go:l.go, hintOf:l.hintOf, fix:l.fix};
     X.all.push({...item, ents:new Set([l.go, ...l.refs, ...l.marks].flatMap(entsOf).filter(Boolean))});
     l.refs.forEach(r => put(X.panel, r, item));
     l.marks.forEach(mk => { const [t, ...rest] = mk.split(":"), id = rest.join(":");
@@ -6078,11 +6212,11 @@ function chkSection(t, id) {
   const sev = chkSev(list);
   const items = [...list.filter(x => x.sev === "high"), ...list.filter(x => x.sev !== "high")].map(x => {
     const self = x.go === t + ":" + id;
-    return `<button class="h ${x.sev}"${self ? "" : ` data-cgo="${esc(x.go)}"`}><b>${esc(x.title)}.</b> ${esc(t === "attr" && x.n === chkAttr(id) ? x.m : x.n + ": " + x.m)}</button>`; }).join("");
+    return `<button class="h ${x.sev}"${self ? "" : ` data-cgo="${esc(x.go)}"`}><b>${esc(x.title)}.</b> ${esc(t === "attr" && x.n === chkAttr(id) ? x.m : x.n + ": " + x.m)}</button>${x.fix && wsPerm() === "full" && !curWs().archived ? `<button class="btn sm nr-fix" data-chk-fix="${esc(x.fix.t + ":" + x.fix.id)}" data-to="${esc(x.fix.to)}">Rename to ${esc(x.fix.to)}</button>` : ""}`; }).join("");
   return `<div class="chkbox ${list.length ? sev : "normal"}"><div class="chkh"><span class="chki ${list.length ? sev : "normal"}" aria-hidden="true">!</span><b>Model checks</b><span class="muted">${list.length + hints}</span></div>
 <div class="hints">${items}${hints ? `<span class="h">${hints === 1 ? "1 hint" : hints + " hints"} in the Fact section below.</span>` : ""}</div></div>`;
 }
-const CHK_SHORT = {"Keys copied the wrong way":"wrong way", "Duplicate attribute names":"duplicate name", "Calculated and mapped":"calculated and mapped",
+const CHK_SHORT = {"Names that break the naming rules":"naming rule", "Business keys in the source, not in the model":"business key", "Keys copied the wrong way":"wrong way", "Duplicate attribute names":"duplicate name", "Calculated and mapped":"calculated and mapped",
   "Copies whose original was deleted":"original deleted", "Keys copied without a relationship":"no relationship", "Relationships without a copied key":"no copied key",
   "Facts to check":"fact hint", "Approved feeds broken by the logical model":"type conflict", "Approved feeds over logical attributes not yet covered":"input not covered"};
 function canvasChecks() {
@@ -6103,12 +6237,13 @@ function openCanvasChecks() {        // the status bar's count: nothing selected
 }
 function checksHtml(p) {
   const G = modelChecks(p), n = G.reduce((k, x) => k + x.lines.length, 0), all = V.chkAll || {};
-  const li = l => `<button class="li" data-chk-go="${esc(l.go)}"><span class="n">${esc(l.n)}</span><span class="m">${esc(l.m)}</span></button>`;
+  const li = l => { const b = `<button class="li" data-chk-go="${esc(l.go)}"><span class="n">${esc(l.n)}</span><span class="m">${esc(l.m)}</span></button>`;
+    return l.fix && wsPerm() === "full" && !curWs().archived ? `<div class="nr-line">${b}<button class="btn sm nr-fix" data-chk-fix="${esc(l.fix.t + ":" + l.fix.id)}" data-to="${esc(l.fix.to)}">Rename to ${esc(l.fix.to)}</button></div>` : b; };
   const grp = x => `<div class="im-cgrp ${x.sev}" data-chk="${x.id}"><div class="im-ch"><span class="tag ${x.sev}">${x.sev === "high" ? "High" : "Normal"}</span>${x.cube ? `<span class="tag normal">InfoCube</span>` : ""}<b>${esc(x.title)}</b><span class="muted">${x.lines.length}</span></div>
 <p class="hint" style="margin:2px 0 6px">${esc(x.hint)}</p><div class="list">${(all[x.id] ? x.lines : x.lines.slice(0, 20)).map(li).join("")}</div>${x.lines.length > 20 ? `<button class="btn sm" data-chk-all="${x.id}" style="margin-top:4px">${all[x.id] ? "Show the first 20" : `Show all ${x.lines.length}`}</button>` : ""}</div>`;
   const order = [...G.filter(x => x.sev === "high"), ...G.filter(x => x.sev !== "high")];
   return `<div class="imx im-cons im-chk"><h3>Model checks${n ? ` <span class="im-badge">${n}</span>` : ""}</h3>
-<p class="muted" style="margin:0 0 8px;font-size:12px">What the model itself says, for the entities on this project's canvases: names, calculations, copied keys${I.cube && cubeOn() ? " and InfoCube" : ""}. Computed when this page opens; nothing is stored or changed.</p>
+<p class="muted" style="margin:0 0 8px;font-size:12px">What the model itself says, for the entities on this project's canvases: names, naming rules, business keys, calculations, copied keys${I.cube && cubeOn() ? " and InfoCube" : ""}. Computed when this page opens; nothing is stored or changed.</p>
 ${n ? order.map(grp).join("") : `<p class="muted">Names, calculations and keys agree${I.cube && cubeOn() ? ", and so do facts and their feeds" : ""}. Nothing to look at.</p>`}</div>`;
 }
 function goCheck(t, id) {
@@ -6121,6 +6256,8 @@ function goCheck(t, id) {
   setTimeout(() => { if (t === "rel" || t === "cmap") { const e = eids.find(x => onCanvas("ent", x)); if (e) centerOn("ent", e); } else centerOnSel(); }, 30);
 }
 document.addEventListener("click", ev => {
+  const fx = ev.target.closest("[data-chk-fix]");
+  if (fx) { ev.stopPropagation(); ev.preventDefault(); const [t, ...rest] = fx.dataset.chkFix.split(":"); NR.fix(t, rest.join(":"), fx.dataset.to); return; }
   const go = ev.target.closest("[data-chk-go]");
   if (go) { ev.stopPropagation(); ev.preventDefault(); const [t, ...rest] = go.dataset.chkGo.split(":"); goCheck(t, rest.join(":")); return; }
   const sa = ev.target.closest("[data-chk-all]");
@@ -9973,8 +10110,9 @@ ${sect("column", "For source columns")}${sect("table", "For source tables")}</se
 ${stSection(ro)}
 <section class="cv-box"><h3>Concept colours</h3><p class="cv-hint">Each concept's colour on canvases and in documents. Violet is reserved for requirements, so it is not offered here; a new concept takes the first colour no concept uses.</p>
 ${S.concepts.map(k => `<div class="cv-col"><span>${esc(k.name)}</span><div class="swatches">${ALLOWED_CONCEPT_COLORS.map(col => `<button style="background:${col}" data-ccol="${k.id}" data-v="${col}" aria-pressed="${String(k.color).toUpperCase() === col}" aria-label="${col}" ${ro}></button>`).join("")}</div></div>`).join("") || `<p class="cv-hint">No concepts yet.</p>`}</section>
-<section class="cv-box"><h3>Naming conventions</h3><p class="cv-hint">Your rules for names of entities, attributes, keys and codes, as plain text. Documents print them in their conventions section; nothing checks names against them yet.</p>
+<section class="cv-box"><h3>Naming conventions</h3><p class="cv-hint">Your conventions for names, as plain text for people and for the AI instructions: what the rules below cannot say (singular names, abbreviations, units). Documents print them in their conventions section.</p>
 <textarea data-cvnaming rows="7" ${ro} placeholder="- Entities: singular, Title Case (Sales Order)&#10;- Attributes: snake_case (order_date)&#10;- Keys: …_id; surrogate keys: …_key">${esc(c.naming || "")}</textarea></section>
+${NR.box(ro)}
 <p class="cv-hint cv-later">Later, in their own slices: the map from physical to logical types, an organization's default conventions.</p>`;
   }
   function stSection(ro) {
@@ -9999,6 +10137,7 @@ ${ro ? "" : `<div class="cv-add"><input data-cvstaddname placeholder="New stereo
   const ch = (fn, msg) => { mutate(fn); renderWsHome(); if (msg) toast(msg, true); };
   function click(ev) {
     const g = s => ev.target.closest(s); let x;
+    if (NR.click(ev)) return true;
     if ((x = g("[data-cvstrm]"))) { stRemove(x.dataset.cvstrm); return true; }
     if ((x = g("[data-cvstadd]"))) { const ni = $("[data-cvstaddname]"), ci = $("[data-cvstaddcode]"), nm = ni.value.trim(), code = (ci.value.trim() || stSnake(nm)).toLowerCase(), cv = conv();
       if (!nm) { ni.focus(); return true; }
@@ -10027,6 +10166,7 @@ ${ro ? "" : `<div class="cv-add"><input data-cvstaddname placeholder="New stereo
   document.addEventListener("input", ev => { if (ev.target.matches?.("[data-cvstaddcode]")) ev.target.dataset.touched = "1"; });
   function change(ev) {
     const s = ev.target.dataset, v = ev.target.value;
+    if (NR.change(ev)) return true;
     if (s.cvdef !== undefined) { const code = s.cvdef; ch(() => { if (BUILTIN[code]) (conv().cls[code] ||= {}).def = v.trim(); else { const o = S.classes.find(y => y.code === code); if (o) o.def = v.trim(); } }); return true; }
     if (s.cvname !== undefined) { const nm = v.trim(), code = s.cvname, me0 = list().find(y => y.code === code);
       if (!nm || nm === me0.name) { renderWsHome(); return true; }
@@ -11669,7 +11809,7 @@ const PLAT = (() => {
         today:["Organizations, workspaces and projects", "Five roles per workspace; guests from other organizations", "Sign-in per person, invitations and password resets", "A licence per app", "Change log and undo for each person", "Baselines and Compare with now", "Help, chapters A to C, with a live example", "Light and dark theme"],
         next:[["build", "Help chapter D, mappings"], ["des", "Help for InfoCube, InfoDocumenter and InfoCatalog"], ["idea", "Sign-in with the client's SSO"], ["idea", "Production release for other organizations"]]},
       {name:"InfoMapper", tag:"Model and map", cls:"mapper",
-        today:["Concepts, entities, attributes and relationships with roles", "Stereotypes, aliases, calculated attributes, foreign key copies", "Shared canvases with frames, notes and labels", "Source import and re-import with changes to resolve", "Mappings: direct copy, transformation, several inputs; the type check", "Draft, In review, Approved with four-eyes", "Requirements, rules and their coverage", "Model checks and Data Vault 2.0 mode", "Metadata conventions"],
+        today:["Concepts, entities, attributes and relationships with roles", "Stereotypes, aliases, calculated attributes, foreign key copies", "Shared canvases with frames, notes and labels", "Source import and re-import with changes to resolve", "Mappings: direct copy, transformation, several inputs; the type check", "Draft, In review, Approved with four-eyes", "Requirements, rules and their coverage", "Model checks and Data Vault 2.0 mode", "Metadata conventions", "Naming rules the app checks, with “Rename to …”"],
         next:[["des", "Import a model from YAML or JSON"], ["des", "A canvas in its own window"], ["idea", "Export as YAML and import again"], ["idea", "Attributes calculated across entities, for reports"], ["idea", "Foreign keys that follow their original"], ["idea", "Physical model: technical attributes, conventions, a generator"], ["idea", "XMI from Enterprise Architect"]]},
       {name:"InfoCube", tag:"The dimensional model", cls:"cube",
         today:["Facts and dimensions next to the logical model", "Dimensional mappings fed by logical attributes", "Grain, measures and keys; role-playing dimensions", "Slowly changing types and the unknown member", "The bus matrix"],
@@ -14274,6 +14414,7 @@ function parse(text, fileName) {
     let n = 1, nm; do { nm = `${x.name}_IMP${n === 1 ? "" : n}`; n++; } while (set.has(nk(nm)));
     x.finalName = nm; set.add(nk(nm)); out.renamed.push({kind, from:x.name, to:nm}); };
   out.concepts.forEach(c => rename(c, cTaken, "Concept")); out.entities.forEach(e => rename(e, eTaken, "Entity"));
+  NR.importWarnings(out);   // iteration 20, N8
   return out;
 }
 
@@ -14350,7 +14491,7 @@ function apply() {
 /* ---------- the template, the instructions and the schema, made for this workspace ---------- */
 function wsFacts() {
   const w = curWs();
-  return {ws:w.name, lang:w.lang || "English", dv:!!(w.settings || {}).dv2, naming:String((S.conv || {}).naming || "").trim(),
+  return {ws:w.name, lang:w.lang || "English", dv:!!(w.settings || {}).dv2, naming:String((S.conv || {}).naming || "").trim(), rules:NR.plain(),
     st:stList().map(s => ({name:s.name, def:s.def || ""})), types:LTYPES};
 }
 function template() {
@@ -14411,7 +14552,7 @@ No physical details (schemas, indexes, technical columns), no source systems, no
 - Workspace: ${f.ws}
 - Write names, definitions and labels in ${f.lang}.
 - Data Vault 2.0 mode is ${f.dv ? "on: mark the attribute that identifies each core entity as business_key: true" : "off"}.
-${f.naming ? `- Naming conventions of this workspace (follow them):\n${f.naming.split(/\r?\n/).map(l => "  " + l).join("\n")}` : "- No naming conventions are set: use snake_case for attributes and Title Case for entities and concepts."}
+${f.rules ? `- Naming rules the app checks (follow them exactly):\n${f.rules}\n` : ""}${f.naming ? `- Naming conventions of this workspace (follow them):\n${f.naming.split(/\r?\n/).map(l => "  " + l).join("\n")}` : f.rules ? "" : "- No naming conventions are set: use snake_case for attributes and Title Case for entities and concepts."}
 
 ## The structure
 \`\`\`yaml

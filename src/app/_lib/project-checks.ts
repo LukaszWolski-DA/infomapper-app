@@ -7,7 +7,7 @@
 import { bestCanvas } from "@/domain/canvas/show";
 import { moduleHomeData } from "@/compose";
 import type { Uuid } from "@/domain/ids";
-import { lineOf, modelChecks, projectScope, type CheckGroup, type CheckRef, type ModelChecks } from "@/domain/model/checks";
+import { lineOf, modelChecks, projectScope, type CheckFix, type CheckGroup, type CheckRef, type ModelChecks } from "@/domain/model/checks";
 import type { ModelLookup } from "@/domain/model/requirements";
 import { buildRequirementIndex } from "@/domain/model/requirement-index";
 import type { CanvasItem, Workspace, WorkspaceModel } from "@/domain/types";
@@ -22,6 +22,8 @@ export interface HomeCheckLine {
   href: string;
   /** "{t}:{id}" of what it opens, for tests. */
   open: string;
+  /** Slice 63: its button («Rename to …», «Mark as business key»), drawn for those who may edit. */
+  fix?: CheckFix;
 }
 
 export interface HomeCheckGroup {
@@ -75,7 +77,13 @@ export function homeChecks(
     count: g.items.length,
     lines: g.items.slice(0, limit).map((item) => {
       const line = lineOf(item);
-      return { name: line.name, detail: line.detail, open: openOf(item.go), href: `${canvasHref(where.workspaceId, where.projectId, canvasOf(item.entities))}?${arrivalQuery(item.go)}` };
+      return {
+        name: line.name,
+        detail: line.detail,
+        open: openOf(item.go),
+        href: `${canvasHref(where.workspaceId, where.projectId, canvasOf(item.entities))}?${arrivalQuery(item.go)}`,
+        ...(line.fix ? { fix: line.fix } : {}),
+      };
     }),
   });
   return { count: checks.count, high: checks.high, topics: checks.topics, allWell: checks.allWell, groups: checks.groups.filter((g) => !only || g.id === only).map(group) };
@@ -96,4 +104,11 @@ export async function projectModelChecks(
   const lookup = home?.lookup ?? buildRequirementIndex([], [], model, data.feeds).lookup;
   const input = { model, lookup, scope: projectScope(items, canvasIds) };
   return modelChecks(input, data.checks(input));
+}
+
+/** Slice 63: how many names break the workspace's naming rules over the whole model (the conventions box's sentence). */
+export async function namingBrokenCount(workspace: Pick<Workspace, "id" | "infocube">, model: WorkspaceModel, lookup: ModelLookup): Promise<number> {
+  const data = await moduleHomeData(workspace, model);
+  const input = { model, lookup, scope: null };
+  return modelChecks(input, data.checks(input)).groups.find((g) => g.id === "names")?.items.length ?? 0;
 }

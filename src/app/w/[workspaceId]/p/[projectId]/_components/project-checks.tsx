@@ -15,18 +15,32 @@ import { cn } from "@/ui/lib/utils";
 import { buttonVariants } from "@/ui/components/button";
 import { Chip } from "@/ui/components/chip";
 import { CheckFold } from "./check-fold";
+import { CheckFixButton } from "@/app/_panels/check-fix";
 
 const lineClass = "flex min-h-target w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-im-hover";
 const LIMIT = 20;
 
-const Line = ({ line }: { line: HomeCheckLine }) => (
-  <Link href={line.href} className={lineClass} data-testid="check-line" data-open={line.open}>
-    <span className="min-w-0 flex-1 truncate font-mono text-xs">{line.name}</span>
-    <span className="min-w-0 truncate text-small text-im-ink-3">{line.detail}</span>
-  </Link>
-);
+function Line({ line, workspaceId, editable }: { line: HomeCheckLine; workspaceId: string; editable: boolean }) {
+  const withFix = !!line.fix && editable;
+  const link = (
+    // slice 63: beside a button the line keeps at least 24rem (the button wraps under it when the room runs out), and its
+    // name a third of it, so a long detail never squeezes the name away
+    <Link href={line.href} className={cn(lineClass, withFix && "w-auto min-w-[min(100%,24rem)] flex-1")} data-testid="check-line" data-open={line.open}>
+      <span className={cn("min-w-0 flex-1 truncate font-mono text-xs", withFix && "min-w-[33%]")}>{line.name}</span>
+      <span className="min-w-0 truncate text-small text-im-ink-3">{line.detail}</span>
+    </Link>
+  );
+  // slice 63 (prototype 20's `nr-line`): the line and its button beside it, for those who may edit
+  if (!line.fix || !editable) return link;
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5" data-testid="check-line-fix">
+      {link}
+      <CheckFixButton fix={line.fix} workspaceId={workspaceId} name={line.name} />
+    </div>
+  );
+}
 
-function Group({ group, workspaceId, projectId }: { group: HomeCheckGroup; workspaceId: string; projectId: string }) {
+function Group({ group, workspaceId, projectId, editable }: { group: HomeCheckGroup; workspaceId: string; projectId: string; editable: boolean }) {
   const toast = useToast();
   const [all, setAll] = useState<HomeCheckLine[] | null>(null);
   const [shown, setShown] = useState(false);
@@ -67,7 +81,7 @@ function Group({ group, workspaceId, projectId }: { group: HomeCheckGroup; works
       </p>
       <div className="flex flex-col gap-0.5">
         {lines.map((l, i) => (
-          <Line key={`${l.open}:${i}`} line={l} />
+          <Line key={`${l.open}:${i}`} line={l} workspaceId={workspaceId} editable={editable} />
         ))}
       </div>
       {group.count > LIMIT && (
@@ -79,7 +93,7 @@ function Group({ group, workspaceId, projectId }: { group: HomeCheckGroup; works
   );
 }
 
-export function ProjectChecks({ checks, workspaceId, projectId }: { checks: HomeChecks; workspaceId: string; projectId: string }) {
+export function ProjectChecks({ checks, workspaceId, projectId, editable }: { checks: HomeChecks; workspaceId: string; projectId: string; editable: boolean }) {
   return (
     <section className="mt-6 scroll-mt-4" id="model-checks" data-testid="section-checks">
       <h3 className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold text-im-ink">
@@ -98,7 +112,7 @@ export function ProjectChecks({ checks, workspaceId, projectId }: { checks: Home
           {CHECK_TEXTS.allWell(checks.allWell)}
         </p>
       ) : (
-        checks.groups.map((g) => <Group key={g.id} group={g} workspaceId={workspaceId} projectId={projectId} />)
+        checks.groups.map((g) => <Group key={g.id} group={g} workspaceId={workspaceId} projectId={projectId} editable={editable} />)
       )}
     </section>
   );

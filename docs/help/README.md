@@ -249,6 +249,7 @@ and its topics too, or put the label back.
 | C. The logical model | A Context entity | term | `c_context` |
 | C. The logical model | An Informative entity (a report) | term | `c_informative` |
 | C. The logical model | Metadata conventions | guide | `c_conventions` |
+| C. The logical model | Naming rules | guide | `c_naming` |
 | C. The logical model | Import a model from a file | guide | `c_import_model` |
 | G. InfoCube | Create a dimension from an entity | term | `g_createdim` |
 | G. InfoCube | Dimensional mappings and "fed" | term | `g_feeds` |
@@ -299,6 +300,12 @@ Data Vault reading of a table», D-K2).
 
 ### Notes for later help slices
 
+- **Done in slice 63 (Naming rules, AC-8):** chapter C's guide «Naming rules» (`c_naming`), after «Metadata
+  conventions», on the example's same tab (the box is there); its "?" by the box's title (`namingRules`, a term led by its
+  guide). The example's seed has the preset «Data warehouse», which its conventions' text describes, and every name
+  follows it; it has no business key line (every column classified BK feeds a business key or a copy), as «Show on canvas
+  and model checks» says. One sentence on Shift+click, Ctrl+click (Cmd+click) and the lasso in «The panels and the object
+  browser».
 - **Done in slice 62 (Import a model from a file, AC-7):** chapter C's guide «Import a model from a file»
   (`c_import_model`), last in the chapter, on the example's canvas Topic: Concepts without a selection: the example is
   read-only, so the walk shows the Model tab without the button and sends the reader to their own workspace (and to the

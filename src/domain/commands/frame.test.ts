@@ -691,6 +691,7 @@ function rowsOf(items: CanvasItem[], frames: Frame[], entities: Entity[] = model
     classification: [],
     classification_link: [],
     stereotype: [],
+    naming_rule: [],
   };
 }
 

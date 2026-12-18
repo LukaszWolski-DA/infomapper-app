@@ -23,6 +23,7 @@ function model(mappings: Mapping[] = [mapping()], inputs: MappingInput[] = [mapp
     classifications: [],
     classificationLinks: [],
     stereotypes: [],
+    namingRules: [],
     lostOriginals: [],
     attributeInputs: [],
     mappingInputs: inputs,

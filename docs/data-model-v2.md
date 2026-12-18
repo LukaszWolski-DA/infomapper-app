@@ -447,6 +447,20 @@ group; its code stays taken.
 | `definition` | text | yes | what it means, plain text, trimmed, never empty |
 | `origin` | text | no | `builtin`, `own`; a built-in row is never deleted (CHECK `origin = 'own' or deleted_at is null`) |
 
+### `naming_rule`
+The workspace's naming rules (slice 63, D-108), in the undo history (no parent), in a baseline's content ("in"). A row is
+made when its kind is first set; a kind without a live row is «Any». Clearing the rules soft-deletes every live row.
+Migration `20261217120000_naming_rules.sql`; the local data file's format 19 (an empty table).
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| standard columns | | | |
+| `kind` | text | no | `concept`, `entity`, `attribute`, `relationship`, `fact`, `dimension` (CHECK `naming_rule_kind_ck`; the last two InfoCube's, offered and judged only through the module, AD-33's note); one live row per workspace and kind (partial unique index `naming_rule_kind_ux`) |
+| `style` | text | no | `any`, `title`, `snake`, `camel`, `pascal`, `upper_snake`, `lower` (CHECK) |
+| `max_length` | integer | yes | 1 to 200 (CHECK); null: no limit |
+| `pk_suffix` | text | yes | attributes only (CHECK `naming_rule_suffixes_ck`); 1 to 20 characters, letters, digits and `_` (the domain) |
+| `bk_suffixes` | text | yes | attributes only; up to five suffixes joined by ", ", normalised by the domain (AD-18: no arrays); at most 120 characters (CHECK) |
+
 ### `classification_link`
 One classification on one source table or column (AD-15), as `label_link` is for labels.
 
@@ -727,7 +741,7 @@ changes. Outside undo; every write has its change event, whose images leave `sna
 **The content** (`BaselineContent`, `src/domain/baseline/content.ts`, projected from `store.snapshot`, one consistent
 read): the live rows of the tables the table registry flags "in" (`BASELINE_TABLES`, `BASELINE_FLAGS`; a table without a
 flag fails the guard test), with both ends live for link tables: the model (concepts, entities, attributes with their
-calculation inputs, relationships, stereotypes, source systems, tables and columns, their keys, classifications and their
+calculation inputs, relationships, stereotypes, naming rules (since slice 63, content schema 2), source systems, tables and columns, their keys, classifications and their
 links, mappings with inputs, the deleted originals that live copies point to as id, name and entity name), requirements
 and their links, projects, canvases, their items and frames, every module's model tables (InfoCube's;
 InfoDocumenter's `document_definition` and InfoCatalog's `catalog_entry` and `catalog_editor` are "out"), and the settings `dv2_mode`, `four_eyes`, `naming_conventions` and

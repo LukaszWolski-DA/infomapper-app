@@ -222,6 +222,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "`Search names and fields` finds by name and by field; `Only on this canvas` and `Only what this project uses` narrow the list.",
       "Fold or open every group with the box above the list, or Alt+click a group's heading.",
       "Select a card, a row or a line: the details panel shows its kind (e.g. Entity · Object), its name and its fields. With nothing selected it shows the canvas: `Mapping coverage` and `Model checks`, then its notes and frames.",
+      "Shift+click or Ctrl+click (Cmd+click on a Mac) puts a card, a frame, a note or a requirement card into the selection or takes it out; drag on an empty spot of the canvas to lasso several (on a Mac, Ctrl+click opens the toolbox).",
       "The status bar counts the canvas's mapped attributes, mappings and drafts, type problems, relationships, covered requirements, open notes and model checks.",
     ],
     walk: [
@@ -291,6 +292,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "With nothing selected, the details panel lists the canvas's `Model checks`; click one to select its object.",
       "The project home's `Model consistency` and `Model checks` show one line per check with its severity, name and count; High is open, the others open with a click.",
       "The status bar's `Model checks` counts them for this canvas.",
+      "«Business keys in the source, not in the model»: an attribute mapped from a column the source marks as a business key (BK), that is neither a business key nor a primary key; foreign keys and copies are left out. «Mark as business key» on its line fixes it in one undo step.",
+      "«Names that break the naming rules»: the workspace's rules in Metadata conventions; «Rename to …» on a line renames to its proposal in one undo step. Both buttons are for Owners, Admins and Modelers.",
     ],
     walk: [
       { do: "Open the example on this topic.", see: "The canvas Topic: Unknown member, nothing selected." },
@@ -302,9 +305,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     notes: [
       { title: "Checks follow the canvas", text: "in the panel and the project on its home: a check on a card you never placed does not show in this canvas's panel." },
       { title: "A deliberate gap stays a check.", text: "Write a note next to it, so the next reader knows it was a choice." },
+      { title: "The example has no business key line:", text: "every column BOOKING, STATION and FLEET mark as a business key feeds an attribute marked as one (or a copy, which is left out), and every name follows its naming rules." },
     ],
     related: [
       { topic: "a_nav", why: "getting back after a jump" },
+      { topic: "c_naming", why: "the rules the naming line reads" },
       { topic: "unknown", why: "the row a missing key finds" },
       { topic: "f_focus", why: "seeing only what an object touches" },
     ],
@@ -1227,7 +1232,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "`Classifications`: for source columns and for source tables; built-in ones keep a code the app's rules read; add your own («New column classification, e.g. Hash candidate»), optionally with a code.",
       "`Entity stereotypes`: the five built-in and your own («New stereotype, e.g. Event»), each with its definition.",
       "`Concept colours`.",
-      "`Naming conventions`: plain text for the team; documents print it, nothing checks names against it yet.",
+      "`Naming conventions`: plain text for the team and the AI instructions; documents print it. `Naming rules` under it are what the app checks: a name that breaks one is a model check.",
     ],
     walk: [
       { do: "Open the example on this topic.", see: "The example's `Metadata conventions` tab." },
@@ -1244,6 +1249,42 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "c_entities", why: "stereotypes on entities" },
       { topic: "c_concepts", why: "the concepts' colours" },
       { topic: "k_settings", why: "the workspace's other settings" },
+      { topic: "c_naming", why: "the rules the app checks" },
+    ],
+    open: { home: "conventions" },
+  },
+  // slice 63 (N10, AC-8): the naming rules, after Metadata conventions, on the example's same tab
+  {
+    id: "c_naming",
+    chapter: "C",
+    kind: "guide",
+    title: "Naming rules",
+    short: "Rules for names the app checks: a style per kind of name, key suffixes for attributes, a maximum length. A name that breaks one is a model check with a proposed name to rename it to.",
+    problem:
+      "Conventions written as text are read by people, not checked. When many hands write names, and an AI agent writes a hundred at once, styles drift: Sales order beside SalesOrder, customer_key beside customer_id. Rules the app checks find every one, propose the fixed name, and never refuse a save.",
+    callout: { label: "Rule of thumb.", text: "Start from the preset, change only what your team really does differently, and keep what rules cannot say (singular names, abbreviations, units) in the text above." },
+    how: [
+      "On the workspace home, `Metadata conventions`, the box `Naming rules` under the naming conventions' text.",
+      "Per kind of name (concepts, entities, attributes, relationship labels, and with InfoCube facts and dimensions) a style: Any, Title Case, snake_case, camelCase, PascalCase, UPPER_SNAKE or lower case; and an optional maximum length.",
+      "For attributes: what a primary key of one attribute ends with (`_id`) and what a business key ends with (`_number, _code`); a primary key that ends with a business key suffix passes (country_code). Key suffixes are checked at the logical level only.",
+      "`Use a preset: Data warehouse` sets them all in one step; `Clear the rules` takes them away. Each change is one undo step; Owners, Admins and Modelers change them.",
+      "A name that breaks a rule is a Normal line in `Model checks`, with the rule and a proposed name; «Rename to …» renames in one undo step, and is refused when the name is taken in its entity, level or workspace.",
+      "The model import's review warns once per broken rule, and the instructions for AI list the rules in plain words.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The example's `Metadata conventions` tab." },
+      { do: "Read Naming rules.", see: "The preset Data warehouse: Title Case for concepts, entities, facts and dimensions, snake_case for attributes with keys ending _id and business keys _number or _code, lower case for relationship labels." },
+      { do: "Read the sentence under the rules.", see: "«Every name follows these rules.»: the parts of a key of two attributes, such as Weather's obs_date and district, need no suffix." },
+    ],
+    notes: [
+      { title: "Nothing is renamed by itself", text: "and no save is refused: a line is a question, as every model check." },
+      { title: "Source tables and columns", text: "keep their source's names: no rule reads them." },
+      { title: "A rename changes the name only:", text: "copies, mappings and requirement texts keep theirs; a primary key renamed may make a foreign key that matched it by name a «no copied key» line." },
+    ],
+    related: [
+      { topic: "c_conventions", why: "the text the rules sit under" },
+      { topic: "a_show", why: "where a broken name shows" },
+      { topic: "c_import_model", why: "the rules in the import's warnings and instructions" },
     ],
     open: { home: "conventions" },
   },

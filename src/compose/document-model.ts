@@ -68,6 +68,7 @@ function emptyContent(): BaselineContent {
       classifications: none,
       classificationLinks: none,
       stereotypes: none,
+      namingRules: none,
       lostOriginals: none,
     },
     requirements: none,

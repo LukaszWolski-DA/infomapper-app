@@ -6,6 +6,7 @@
 // start one (no tool on, Space not held). Slice 4p (trial A): the rectangle is a store, not React state, so drawing a
 // lasso re-renders only the selection overlay, never the canvas.
 
+import { selectionModifier } from "@/ui/platform";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { useReactFlow } from "@xyflow/react";
 import type { Pt, Rect } from "./geometry";
@@ -47,7 +48,7 @@ export function useLasso(onDone: (lasso: Rect, add: boolean) => void) {
   const onPointerDown = useCallback(
     (e: ReactPointerEvent, force = false, onClick?: () => void) => {
       if (e.button !== 0 || (!force && !onEmptyCanvas(e.target))) return;
-      press.current = { sx: e.clientX, sy: e.clientY, start: rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }), add: e.shiftKey, moved: false, onClick };
+      press.current = { sx: e.clientX, sy: e.clientY, start: rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }), add: selectionModifier(e), moved: false, onClick };
     },
     [rf],
   );

@@ -90,6 +90,8 @@ describe("domainTables (the domain's row types, per table of the local adapter)"
         "classification", "classification_link",
         // slice 24: entity stereotypes
         "stereotype",
+        // slice 63: naming rules
+        "naming_rule",
         "organization_access", "organization_licence",
         // slice 33: invitations and password reset links
         "invitation", "password_reset",

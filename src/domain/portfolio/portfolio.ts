@@ -181,6 +181,7 @@ export const PORTFOLIO: Portfolio = {
         "Requirements, rules and their coverage",
         "Model checks and Data Vault 2.0 mode",
         "Metadata conventions",
+        "Naming rules the app checks, with “Rename to …”",
         "A canvas in its own window, for a second screen",
         "The whole model as one YAML or JSON file, for AI agents, git and dbt",
         "Import a logical model from YAML or JSON, written from a template made for your workspace, by you or an AI agent",

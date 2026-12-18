@@ -6,7 +6,6 @@ import { isLogical } from "@/domain/model/levels";
 import type { Uuid } from "@/domain/ids";
 import { indexOf, type ClassificationIndex } from "@/domain/model/classifications";
 import { derivationIndex, type DerivationIndex } from "@/domain/model/derivations";
-import { suggestsBusinessKey } from "@/domain/model/mapping-rules";
 import { checkMappingTypes, formatAttributeType, formatColumnType, type MappingTypeCheck } from "@/domain/model/type-check";
 import type { Attribute, Entity, Mapping, MappingInput, SourceColumn, SourceRelationship, SourceTable, WorkspaceModel } from "@/domain/types";
 import { tableLocation } from "@/domain/catalog/physical";
@@ -96,12 +95,6 @@ export function typeCheckOf(ix: ModelIndex, m: Mapping): MappingTypeCheck {
   const a = ix.attribute.get(m.attribute_id);
   if (!a) return { ok: true, message: "", problems: [] };
   return checkMappingTypes(m, a, inputColumns(ix, m.id).filter((c) => !c.retired_since));
-}
-
-/** The input columns with the Business key classification that make the panel suggest the flag (AD-28); empty when not. */
-export function businessKeyHint(ix: ModelIndex, a: Attribute): SourceColumn[] {
-  const columns = (ix.mappingsOf.get(a.id) ?? []).flatMap((m) => inputColumns(ix, m.id));
-  return suggestsBusinessKey(a, columns.map((c) => c.id), ix.classes) ? columns.filter((c) => ix.classes.has(c.id, "BK")) : [];
 }
 
 /** Source tables that feed an entity, with the number of mappings that read from each (prototype feeds). */

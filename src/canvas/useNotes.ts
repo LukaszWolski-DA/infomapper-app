@@ -19,6 +19,7 @@
 //   refusal cuts the note's saves waiting behind it (`cut`, no toast), and a refusal that brings the fresh page is
 //   answered once its notes are merged (`save-cuts.ts`).
 
+import { selectionModifier } from "@/ui/platform";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type PointerEvent as ReactPointerEvent } from "react";
 import { useReactFlow } from "@xyflow/react";
 import type { Uuid } from "@/domain/ids";
@@ -503,7 +504,7 @@ export function useNotes(o: Options) {
       if (!n) return;
       if ((e.target as HTMLElement).closest("textarea, button")) return;
       // Shift+click: in or out of a selection of several (D-16); a note of such a selection drags all of it (D-17)
-      if (e.shiftKey && id !== DRAFT_NOTE) {
+      if (selectionModifier(e) && id !== DRAFT_NOTE) {
         e.preventDefault();
         selectionRef.current.toggle(id);
         return;

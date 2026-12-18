@@ -13,7 +13,10 @@ const PRODUCT = uid(2);
 const lineOrderId = uid(11);
 const custOrderId = uid(12);
 
-type Model = Pick<WorkspaceModel, "entities" | "attributes" | "relationships" | "attributeInputs" | "lostOriginals" | "mappings" | "mappingInputs" | "sourceTables" | "sourceColumns">;
+type Model = Pick<
+  WorkspaceModel,
+  "entities" | "attributes" | "relationships" | "attributeInputs" | "lostOriginals" | "mappings" | "mappingInputs" | "sourceTables" | "sourceColumns" | "concepts" | "classifications" | "classificationLinks" | "namingRules"
+>;
 
 /** Customer 1 – n Sales Order 1 – n Order Line; Sales Order.order_id is the key; Order Line.order_id a copy of it. */
 function base(): Model {
@@ -33,6 +36,10 @@ function base(): Model {
     mappingInputs: [],
     sourceTables: [sourceTable()],
     sourceColumns: [sourceColumn(ids.colCustId), sourceColumn(ids.colEmail)],
+    concepts: [],
+    classifications: [],
+    classificationLinks: [],
+    namingRules: [],
   };
 }
 

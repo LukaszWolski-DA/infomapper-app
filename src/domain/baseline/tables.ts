@@ -24,6 +24,8 @@ export const BASELINE_TABLES: Readonly<Record<CoreTable, BaselineFlag>> = {
   classification: "in",
   classification_link: "in",
   stereotype: "in",
+  // slice 63: the naming rules of its moment (a document from a baseline judges names by them)
+  naming_rule: "in",
   // mappings, requirements and their links
   mapping: "in",
   mapping_input: "in",

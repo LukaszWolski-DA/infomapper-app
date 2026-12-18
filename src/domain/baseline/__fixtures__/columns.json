@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "tables": {
     "project": [
       "created_at",
@@ -259,6 +259,21 @@
       "name",
       "name_key",
       "origin",
+      "updated_at",
+      "updated_by",
+      "version",
+      "workspace_id"
+    ],
+    "naming_rule": [
+      "bk_suffixes",
+      "created_at",
+      "created_by",
+      "deleted_at",
+      "id",
+      "kind",
+      "max_length",
+      "pk_suffix",
+      "style",
       "updated_at",
       "updated_by",
       "version",

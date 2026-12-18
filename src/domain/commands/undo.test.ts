@@ -32,6 +32,8 @@ import {
   ownStereotype,
 } from "../__fixtures__/domain";
 import { addStereotype, removeStereotype, renameStereotype } from "./stereotype";
+import { clearNamingRules, setNamingRule, applyNamingPreset } from "./naming";
+import { CORE_DATA_WAREHOUSE } from "../model/naming";
 import { buildWriteSet, type CommandResult, type WriteSet } from "../changes";
 import type { WorkspaceAccess } from "../permissions";
 import type { Attribute, Canvas, CanvasItem, ChangeEvent, Label, Stereotype, WorkspaceRole } from "../types";
@@ -49,6 +51,7 @@ import { createRelationship, deleteRelationship } from "./relationship";
 import { addClassification, removeClassification, renameClassification, setClassification, setClassificationDefinition } from "./classification";
 import {
   CLASSIFICATION_NAME_CLASH,
+  NAMING_RULE_CLASH,
   STEREOTYPE_GONE,
   STEREOTYPE_NAME_CLASH,
   isUndoable,
@@ -95,6 +98,7 @@ function seed(): Rows {
     classification: [],
     classification_link: [],
     stereotype: [],
+    naming_rule: [],
   };
 }
 
@@ -1222,3 +1226,27 @@ describe("entity stereotypes (slice 24): one undo step each, and the two refusal
     expect(revertChangeGroup(makeCtx(), modeler, { events: renamed.events, rows: added }, "undo")).toMatchObject({ ok: false, error: { message: STEREOTYPE_NAME_CLASH("Event") } });
   });
 });
+
+describe("naming rules (slice 63): one undo step each", () => {
+  it("undoes and redoes the preset", () => {
+    const { undone, afterDo, afterUndo } = doAndUndo(seed(), (r) => ok(applyNamingPreset(ctx, modeler, { rules: r.naming_rule }, {}, CORE_DATA_WAREHOUSE)));
+    expect(afterDo.naming_rule.filter((x) => x.deleted_at === null)).toHaveLength(4);
+    expect(undone.ok).toBe(true);
+    expect(afterUndo.naming_rule.filter((x) => x.deleted_at === null)).toHaveLength(0);
+    if (!undone.ok) return;
+    const redone = revertChangeGroup(makeCtx(), modeler, { events: undone.writeSet.events, rows: afterUndo }, "redo");
+    if (!redone.ok) throw new Error(redone.error.message);
+    expect(apply(afterUndo, redone.writeSet).naming_rule.filter((x) => x.deleted_at === null)).toHaveLength(4);
+  });
+
+  it("refuses to bring back a cleared rule whose kind was set again", () => {
+    const c = makeCtx();
+    const set = ok(setNamingRule(c, modeler, { rules: [] }, { kind: "entity", expectedVersion: null, style: "title" }));
+    const afterSet = apply(seed(), set);
+    const cleared = ok(clearNamingRules(c, modeler, { rules: afterSet.naming_rule }, {}));
+    const afterClear = apply(afterSet, cleared);
+    const again = apply(afterClear, ok(setNamingRule(c, modeler, { rules: afterClear.naming_rule }, { kind: "entity", expectedVersion: null, style: "pascal" })));
+    expect(revertChangeGroup(makeCtx(), modeler, { events: cleared.events, rows: again }, "undo")).toMatchObject({ ok: false, error: { code: "conflict", message: NAMING_RULE_CLASH("entities") } });
+  });
+});
+

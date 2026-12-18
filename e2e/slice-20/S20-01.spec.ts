@@ -16,6 +16,8 @@ const DEMO: [string, number][] = [
   ["calc", 1],
   ["norel", 1],
   ["nokey", 1],
+  // slice 63 (D-S4 a): Customer.customer_number and Sales Order.order_number, mapped from BK columns
+  ["bk", 2],
   ["under", 10],
 ];
 
@@ -72,7 +74,7 @@ test("S20-01: the demo's lines, and three changes with their undo", async ({ pag
   await expect.poll(async () => (await page.getByTestId("input-cube-grain").inputValue())).toBe("");
   await page.waitForTimeout(500);
   await home(page);
-  expect(await groupCounts(page)).toEqual([...DEMO.slice(0, 5), ["facts", 1], ["under", 10]]);
+  expect(await groupCounts(page)).toEqual([...DEMO.slice(0, 6), ["facts", 1], ["under", 10]]);
   await expect(checkLines(page, "facts")).toHaveText(["Fact SalesNo grain yet. Write what one row of this fact stands for."]);
   await expect(page.getByTestId("check-group").filter({ has: page.getByText("Facts to check") }).getByTestId("check-module")).toHaveText("InfoCube");
   await undoButton(page).click();

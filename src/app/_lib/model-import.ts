@@ -56,5 +56,7 @@ export async function ldmFactsOf(store: DataStore, workspace: Workspace, day: st
       .sort(byStereotypeOrder)
       .map((s) => ({ code: s.code, name: s.name, definition: s.definition })),
     day,
+    // slice 63 (N8): the rules the instructions and the template list, and the example follows
+    namingRules: model.namingRules,
   };
 }

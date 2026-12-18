@@ -26,6 +26,7 @@ import type {
   WorkspaceModel,
   WritableRows,
 } from "../types";
+import { NAMING_RULE_KINDS } from "../types";
 
 /** Stored rows of InfoMapper's tables, any workspace, deleted ones included: as the local file holds them. */
 export type StoredRows = { readonly [K in keyof CoreWritableRows]: readonly CoreWritableRows[K][] } & { readonly change_event: readonly ChangeEvent[] };
@@ -98,6 +99,8 @@ export function workspaceModelOf(rows: StoredRows, workspaceId: Uuid): Workspace
     classificationLinks: of(rows.classification_link),
     // slice 24: the list with its removed rows (their codes stay taken)
     stereotypes: rows.stereotype.filter((x) => x.workspace_id === workspaceId),
+    // slice 63: the live rules in their kinds' order (a reader that has no such table yet, none)
+    namingRules: of(rows.naming_rule ?? []).sort((a, b) => NAMING_RULE_KINDS.indexOf(a.kind) - NAMING_RULE_KINDS.indexOf(b.kind)),
     lostOriginals: lostOriginalsOf(rows, workspaceId),
   };
 }

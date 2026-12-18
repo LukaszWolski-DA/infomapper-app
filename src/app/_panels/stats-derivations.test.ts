@@ -49,6 +49,7 @@ const model: WorkspaceModel = {
   classifications: [],
   classificationLinks: [],
   stereotypes: [],
+  namingRules: [],
   lostOriginals: [],
 };
 

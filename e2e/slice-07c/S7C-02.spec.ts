@@ -71,7 +71,8 @@ async function whatShows(page: Page) {
   const customerNumber = (await loadModel()).attributes.find((a) => a.name === "customer_number")!.id;
   await openCanvas(page, `${canvasUrl()}?row=${customerNumber}`);
   await expect(page.getByTestId("panel-attribute")).toBeVisible();
-  const suggestion = await page.getByTestId("note-bk-suggestion").count();
+  // slice 63 (D-S3 b): the suggestion is the BK line of the panel's Model checks (AD-28's note went)
+  const suggestion = await page.getByTestId("box-model-checks").locator('[data-testid="item-model-check"][data-group="bk"]').count();
   return { rows, badges, suggestion };
 }
 

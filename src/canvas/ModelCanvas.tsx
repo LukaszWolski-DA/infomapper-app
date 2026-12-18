@@ -33,6 +33,7 @@
 // shown (open, and resolved unless hidden); Fit everything counts the notes shown; resolved notes are hidden when the person chose so (`hideResolved`);
 // `focusNoteId` selects a note on arrival (the project home's open notes).
 
+import { selectionModifier } from "@/ui/platform";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import {
   applyNodeChanges,
@@ -1986,13 +1987,13 @@ export function ModelCanvas({
       const toggle = () => select(toggleItem(selection, frameKey(frameId), boxes()));
       // Shift + drag inside a frame draws a lasso that adds to the selection (D-15); a Shift+click there without moving
       // adds the frame or takes it out, as a plain click there selects it (answer 2 of step 4, unlike the prototype)
-      if (part === "body" && e.shiftKey && e.button === 0 && !spaceDown.current && !ui.mode) {
+      if (part === "body" && selectionModifier(e) && e.button === 0 && !spaceDown.current && !ui.mode) {
         lasso.onPointerDown(e, true, toggle);
         return;
       }
       if (ui.mode) return;
       // Shift+click on a frame's name adds it to the selection or takes it out (D-16, prototype pick)
-      if (part === "label" && e.shiftKey && e.button === 0 && !spaceDown.current) {
+      if (part === "label" && selectionModifier(e) && e.button === 0 && !spaceDown.current) {
         e.preventDefault();
         toggle();
         return;
@@ -2748,7 +2749,7 @@ export function ModelCanvas({
           // slice 46 (B3): a Shift+click on the canvas (a card added to the selection) never extends a text selection
           // from a panel across the page, and a click on the canvas drops a text selection left elsewhere
           if (isTyping(e.target)) return;
-          if (e.shiftKey) e.preventDefault();
+          if (selectionModifier(e)) e.preventDefault();
           const text = window.getSelection();
           if (text && !text.isCollapsed) text.removeAllRanges();
         }}
@@ -2764,7 +2765,7 @@ export function ModelCanvas({
           onNodeDragStart={onNodeDragStart}
           onNodeDragStop={onNodeDragStop}
           // Shift+click on the empty canvas keeps the selection (prototype)
-          onPaneClick={(e) => !e.shiftKey && select(null)}
+          onPaneClick={(e) => !selectionModifier(e) && select(null)}
           nodeTypes={nodeTypes}
           nodesDraggable={editable}
           nodesConnectable={false}

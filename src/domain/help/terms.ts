@@ -66,6 +66,8 @@ export const HELP_TERMS = {
   modelExport: { label: "Export the model of ", prefix: true, topics: ["a_export"], where: ["src/app/w/[workspaceId]/_components/model-export.tsx"] },
   // slice 62 (AC-7): the model import's dialog title, with the canvas's name after it
   modelImport: { label: "Import a model onto ", prefix: true, topics: ["c_import_model"], where: ["src/app/_panels/model-import/model-import-dialog.tsx"] },
+  // slice 63 (N10): the Metadata conventions tab's box «Naming rules», its guide
+  namingRules: { label: "Naming rules", topics: ["c_naming"], where: ["src/app/w/[workspaceId]/_components/naming-rules-box.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 
 /**

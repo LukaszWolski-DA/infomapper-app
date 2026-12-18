@@ -124,6 +124,79 @@
           "type": "string",
           "description": "The workspace's naming conventions, plain text."
         },
+        "naming_rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "concept",
+                  "entity",
+                  "attribute",
+                  "relationship",
+                  "fact",
+                  "dimension"
+                ],
+                "description": "One of `dictionaries.values.naming_kind`.",
+                "x-labels": {
+                  "concept": "Concepts",
+                  "entity": "Entities",
+                  "attribute": "Attributes",
+                  "relationship": "Relationship labels",
+                  "fact": "Facts",
+                  "dimension": "Dimensions"
+                }
+              },
+              "style": {
+                "type": "string",
+                "enum": [
+                  "any",
+                  "title",
+                  "snake",
+                  "camel",
+                  "pascal",
+                  "upper_snake",
+                  "lower"
+                ],
+                "description": "One of `dictionaries.values.naming_style`.",
+                "x-labels": {
+                  "any": "Any",
+                  "title": "Title Case",
+                  "snake": "snake_case",
+                  "camel": "camelCase",
+                  "pascal": "PascalCase",
+                  "upper_snake": "UPPER_SNAKE",
+                  "lower": "lower case"
+                }
+              },
+              "max_length": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "At most this many characters."
+              },
+              "primary_key_suffix": {
+                "type": "string",
+                "description": "Attributes: what a primary key of one attribute ends with (compared ignoring case)."
+              },
+              "business_key_suffixes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Attributes: what a business key ends with, one of these (compared ignoring case)."
+              }
+            },
+            "required": [
+              "kind",
+              "style"
+            ],
+            "additionalProperties": {}
+          },
+          "description": "Revision 2: the naming rules the app checks, one per kind, in the kinds' order; absent when the workspace has none. The import reads none."
+        },
         "stereotypes": {
           "type": "array",
           "items": {

@@ -19,6 +19,7 @@
 // every run, with a few long names. It never reads or writes the development file or the demo's file. The server is
 // `next dev` on 127.0.0.1:3400 with its own build folder (.next-ui-check). Not part of the e2e run or of CI.
 
+import { DATA_WAREHOUSE_PRESET } from "../src/compose/naming";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import net from "node:net";
@@ -263,6 +264,15 @@ function twelvePxScreens(db: DevDb): void {
   d.stereotype!.push({ id: uuidv7(), workspace_id: SEED_IDS.wsRetailDwh, version: 1, created_at: at, created_by: by, updated_at: at, updated_by: by, deleted_at: null, code: "CHECKED", name: "Checked stereotype", name_key: normClassification("Checked stereotype"), definition: "An own stereotype for the check's screens.", origin: "own" });
 }
 
+/** Slice 63: the preset «Data warehouse» in Retail Co (the check's own file), so the box and the lines show filled. */
+function namingScreens(db: DevDb): void {
+  const d = db as unknown as Record<string, Row[]>;
+  const at = new Date().toISOString();
+  const by = SEED_IDS.userLukasz;
+  d.naming_rule ??= [];
+  for (const r of DATA_WAREHOUSE_PRESET) d.naming_rule.push({ id: uuidv7(), workspace_id: SEED_IDS.wsRetailDwh, version: 1, created_at: at, created_by: by, updated_at: at, updated_by: by, deleted_at: null, ...r });
+}
+
 // ---------- the screens ----------
 interface Screen {
   readonly id: string;
@@ -329,6 +339,21 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     { id: "project-home", path: `${w}/p/${ids.project}`, ready: '[data-testid="page-project-home"]' },
     // slice 49, before the merge: the star's project (Order management) too, whose "Other projects" lies below the fold
     { id: "project-home-star", path: `${w}/p/${ids.starProject}`, ready: '[data-testid="page-project-home"]' },
+    // slice 63: the project home's BK and naming groups opened, their lines with «Mark as business key» and «Rename to …»
+    {
+      id: "project-home-checks",
+      // Order management: the demo's Product_Name and the concept «Reference data» break the preset
+      path: `${w}/p/${SEED_IDS.projOrderManagement}`,
+      ready: '[data-testid="check-group"][data-group="names"]',
+      then: async (page) => {
+        for (const group of ["bk", "names"]) {
+          const g = page.locator(`[data-testid="check-group"][data-group="${group}"]`);
+          if ((await g.getAttribute("data-open")) !== "true") await g.getByTestId("check-fold").click();
+          await g.getByTestId("button-check-fix").first().waitFor();
+        }
+        await page.locator('[data-testid="check-group"][data-group="bk"]').scrollIntoViewIfNeeded();
+      },
+    },
     { id: "canvas", path: canvas, ready: NODE },
     ...leftTabs.map((tab) => ({
       id: `canvas-left-${tab.replace(/^tab-/, "")}`,
@@ -2002,6 +2027,9 @@ async function main() {
     conceptDocument(d, named(d, "workspace", "Retail Co – DWH").id);
     // fix/12px-rest: an admin's archive hint and an own stereotype
     twelvePxScreens(d);
+    // slice 63: the preset «Data warehouse» in Retail Co: the conventions tab's box with its rules and count, and the
+    // project home's naming and BK lines with their buttons
+    namingScreens(d);
     // slice 49 (step 8): a free frame far from the cards of "Customer & orders", for the frame panel's screen
     {
       const ws = named(d, "workspace", "Retail Co – DWH").id;

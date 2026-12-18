@@ -1711,3 +1711,14 @@ the DWH or the reporting tool).
 - **A public address for the template and `ldm/v1`'s schema** (`$id` is `infomapper:ldm/v1`).
 - **Toasts under modal dialogs elsewhere:** the source import's refusal and `ExportDialog`'s Copy answer are toasts under
   their modal; their own `fix/` branch after slice 62's tag (Łukasz, 17 December 2026; acceptance doc §18).
+
+## From slice 63 (naming rules, 17 December 2026)
+
+- The «Naming rules» box warns when a key suffix cannot fit the attributes' style (`_id` under PascalCase): today the line
+  simply offers no proposal.
+- Naming rules for relationship roles (D-68), for source tables and columns, per stereotype (D-79's «later»), and an
+  organization's default rules (D-78's «later»).
+- «Fix all» for one rule's lines, one undo step; regular expressions; singular names.
+- A rename that also renames the copies of an attribute (they keep their own names today) and texts that name it.
+- InfoDocumenter's conventions section printing the rules in words (D-S10 b).
+

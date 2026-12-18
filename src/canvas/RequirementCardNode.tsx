@@ -8,6 +8,7 @@
 // AD-24 rule 4: the icon is a CSS mask and the bar one element with a gradient (canvas.css); no opacity, no transform,
 // no `overflow: hidden`.
 
+import { selectionModifier } from "@/ui/platform";
 import { memo, useContext } from "react";
 import { useStore, type Node, type NodeProps } from "@xyflow/react";
 import { CanvasCardsCtx, DiagnosisCtx } from "./context";
@@ -39,7 +40,7 @@ function RequirementCardNode({ data }: NodeProps<ReqNodeT>) {
   // a click selects the requirement (its panel and coverage colours); Shift+click puts the card in or out of a
   // selection of several (L)
   const onClick = (e: React.MouseEvent) => {
-    if (e.shiftKey) ctx.toggleCard(card.id);
+    if (selectionModifier(e)) ctx.toggleCard(card.id);
     else ctx.select({ t: "req", id: card.requirementId });
   };
 

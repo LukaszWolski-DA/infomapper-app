@@ -55,6 +55,7 @@ const model = (over: Partial<WorkspaceModel> = {}): WorkspaceModel => ({
   classifications: [],
   classificationLinks: [],
   stereotypes: [],
+  namingRules: [],
   lostOriginals: [],
   ...over,
 });

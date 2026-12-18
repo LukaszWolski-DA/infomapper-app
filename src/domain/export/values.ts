@@ -87,3 +87,28 @@ export const CORE_VALUES = {
     block: { label: "Block", meaning: "A data quality rule whose breach stops the load." },
   },
 } as const satisfies Record<string, ValueList>;
+
+/**
+ * Slice 63 (D-T5): the naming rules' two lists, written into `dictionaries.values` only when the file holds
+ * `dictionaries.naming_rules`, so a workspace without rules writes what it wrote before (apart from `format_revision`).
+ */
+export const NAMING_VALUES = {
+  naming_kind: {
+    concept: { label: "Concepts", meaning: "The names of concepts." },
+    entity: { label: "Entities", meaning: "The names of logical entities." },
+    attribute: { label: "Attributes", meaning: "The names of attributes at both levels; key suffixes at the logical level only." },
+    relationship: { label: "Relationship labels", meaning: "The labels of relationships at both levels; never their roles." },
+    fact: { label: "Facts", meaning: "The names of InfoCube's facts." },
+    dimension: { label: "Dimensions", meaning: "The names of InfoCube's dimensions." },
+  },
+  naming_style: {
+    any: { label: "Any", meaning: "Any name." },
+    title: { label: "Title Case", meaning: "Words separated by one space, each starting with an upper-case letter or a digit (Sales Order)." },
+    snake: { label: "snake_case", meaning: "Lower-case letters and digits in words joined by one _ (order_date)." },
+    camel: { label: "camelCase", meaning: "A lower-case letter first, then letters and digits (orderDate)." },
+    pascal: { label: "PascalCase", meaning: "An upper-case letter first, then letters and digits (SalesOrder)." },
+    upper_snake: { label: "UPPER_SNAKE", meaning: "Upper-case letters and digits in words joined by one _ (ORDER_DATE)." },
+    lower: { label: "lower case", meaning: "No upper-case letter (places)." },
+  },
+} as const satisfies Record<string, ValueList>;
+

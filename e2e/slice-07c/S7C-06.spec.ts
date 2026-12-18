@@ -1,4 +1,4 @@
-// S7C-06: rules follow the code. With Business key removed: no business key suggestion on attributes, no send-back or
+// S7C-06: rules follow the code. With Business key removed: no BK line in Model checks (slice 63; was AD-28's suggestion), no send-back or
 // change for a business key column's type change, no business key suggestion in the import, no BK badge; restored and
 // set again, each works again. (Unit tests per rule: mapping-rules, import/classifications, settle, canvas.)
 
@@ -15,7 +15,8 @@ async function rulesWork(page: import("@playwright/test").Page, on: boolean) {
   await signInAs(page, "Łukasz");
   await openCanvas(page, `${canvasUrl()}?row=${await customerNumber()}`);
   await expect(page.getByTestId("panel-attribute")).toBeVisible();
-  await expect(page.getByTestId("note-bk-suggestion")).toHaveCount(on ? 1 : 0);
+  // slice 63 (D-S3 b): the suggestion is the BK line of the panel's Model checks (AD-28's note went)
+  await expect(page.getByTestId("box-model-checks").locator('[data-testid="item-model-check"][data-group="bk"]')).toHaveCount(on ? 1 : 0);
   // the BK badge on the customers card's cust_no
   await expect(page.locator(`[data-row="${await columnId("customers", "cust_no")}"] .tag.bk`)).toHaveCount(on ? 1 : 0);
   // a re-import that widens cust_no: the send-back and the change (D-51, D-56)

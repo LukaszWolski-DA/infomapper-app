@@ -7,19 +7,33 @@
 // included, 50 ms in Node on the synthetic model; the marks and counts have no bar in Node; in Chromium (`bench-checks-browser.ts`) a reference of 25 ms, not a gate
 // (slice 20's closing).
 // "Performance test" and the demo are reported without a bar.
+// Slice 63 (AC-9, D-S11's outcome): the synthetic model again with the preset «Data warehouse» and BK links
+// (`synthetic({ naming: true })`), a worst case: the BK and naming groups' own time within 30 ms, the home within +40 ms
+// of the same model without the rules and links and under 100 ms, in one sitting; Performance test and the demo with
+// the preset as reference figures.
 // Run: npx tsx scripts/bench-checks.ts
 
 import { performance } from "node:perf_hooks";
 import { addFullDemoData } from "../src/compose/seed";
+import { DATA_WAREHOUSE_PRESET } from "../src/compose/naming";
 import { buildSeed, SEED_IDS } from "../src/data/local/seed";
 import { addLargeWorkspace, LARGE_IDS } from "../src/data/local/seed-large";
 import { lookupModel } from "../src/domain/model/requirements";
+import { infoMapperGroups } from "../src/domain/model/checks";
 import { cubeOf, homeOf, marksOf, prepare, type ChecksDb } from "./lib/checks-model";
 import { synthetic, SYNTHETIC_WS } from "./lib/synthetic-checks";
 
 const ROUNDS = 9;
 /** The project home's whole computation, lines included, in Node (Łukasz, step 2's second round); the marks' bar is the browser's. */
 const HOME_BAR = 50;
+/**
+ * Slice 63 (D-S11's outcome, Łukasz): regression guards on the synthetic model, a worst case (a quarter of its names
+ * broken), measured in one sitting with and without the rules: the two groups' own time within 30 ms; the home within
+ * +40 ms of the same model without them and under 100 ms in total.
+ */
+const GROUPS_BAR = 30;
+const HOME_DELTA_BAR = 40;
+const HOME_TOTAL_BAR = 100;
 const ms = (v: number) => `${v.toFixed(1)} ms`;
 
 function time(label: string, bar: number | null, run: () => unknown): void {
@@ -52,6 +66,40 @@ function report(name: string, db: ChecksDb, ws: string, bar: number | null, proj
 const synth = synthetic();
 report("Synthetic", synth, SYNTHETIC_WS, HOME_BAR, 200);
 
+// slice 63 (AC-9, D-S9): the synthetic model with the preset and BK links; the two new groups' own time is the home's
+// with them less the home's with the rules and the links taken away (the same model otherwise)
+const named = synthetic({ naming: true });
+report("Synthetic with naming rules and BK links", named, SYNTHETIC_WS, null, 200);
+groupsShare(named, SYNTHETIC_WS);
+
+/**
+ * Slice 63 (D-S11): on the same model in the same sitting, with and without the rules and the BK links: the two groups'
+ * own time (InfoMapper's groups with them less without) and the whole home, lines included, against the home without.
+ */
+function groupsShare(db: ChecksDb, ws: string) {
+  const p = prepare(db, ws);
+  const bare = { ...p, model: { ...p.model, namingRules: [], classificationLinks: [] } };
+  const all = new Set(p.model.entities.map((e) => e.id));
+  const median = (run: () => unknown) => {
+    for (let i = 0; i < 3; i++) run();
+    const t: number[] = [];
+    for (let i = 0; i < 15; i++) {
+      const s = performance.now();
+      run();
+      t.push(performance.now() - s);
+    }
+    return t.sort((a, b) => a - b)[7]!;
+  };
+  const groups = (model: typeof p.model) => () => infoMapperGroups({ model, lookup: p.lookup, scope: all });
+  // interleaved, so the laptop's drift falls on both sides alike
+  const gWith = median(groups(p.model)), gWithout = median(groups(bare.model));
+  const hWith = median(() => homeOf(p, all)), hWithout = median(() => homeOf(bare, all));
+  const g = gWith - gWithout, h = hWith - hWithout;
+  console.log(`  the BK and naming groups' own time (InfoMapper's groups ${ms(gWith)} with, ${ms(gWithout)} without): ${ms(g)}; bar ${ms(GROUPS_BAR)} ${g <= GROUPS_BAR ? "met" : "MISSED"}`);
+  console.log(`  the home with the rules against without (${ms(hWith)} against ${ms(hWithout)}): +${ms(h)}; bar +${ms(HOME_DELTA_BAR)} ${h <= HOME_DELTA_BAR ? "met" : "MISSED"}`);
+  console.log(`  the home with the rules in total: ${ms(hWith)}; bar ${ms(HOME_TOTAL_BAR)} ${hWith < HOME_TOTAL_BAR ? "met" : "MISSED"}`);
+}
+
 const large = buildSeed() as ChecksDb;
 addLargeWorkspace(large, new Date().toISOString());
 report("Performance test", large, LARGE_IDS.workspace, null);
@@ -59,3 +107,12 @@ report("Performance test", large, LARGE_IDS.workspace, null);
 const demo = buildSeed() as ChecksDb;
 addFullDemoData(demo);
 report("Demo (Retail Co – DWH)", demo, SEED_IDS.wsRetailDwh, null);
+
+// slice 63 (D-S9): Performance test and the demo with the preset, as a reference
+const withPreset = (db: ChecksDb, ws: string): ChecksDb => {
+  const at = new Date().toISOString();
+  db.naming_rule = DATA_WAREHOUSE_PRESET.map((r, i) => ({ id: `01900000-0000-7000-8000-ee00000000${String(i).padStart(2, "0")}`, workspace_id: ws, version: 1, created_at: at, created_by: ws, updated_at: at, updated_by: ws, deleted_at: null, ...r }));
+  return db;
+};
+report("Performance test with the preset", withPreset(large, LARGE_IDS.workspace), LARGE_IDS.workspace, null);
+report("Demo with the preset", withPreset(demo, SEED_IDS.wsRetailDwh), SEED_IDS.wsRetailDwh, null);

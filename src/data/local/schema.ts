@@ -42,6 +42,7 @@ import type {
   SourceSystem,
   SourceTable,
   Stereotype,
+  NamingRule,
   Workspace,
   WorkspaceMember,
   WritableRows,
@@ -78,6 +79,8 @@ import {
   SOURCE_OBJECT_TYPES,
   SOURCE_RELATIONSHIP_KINDS,
   STEREOTYPE_ORIGINS,
+  NAMING_RULE_KINDS,
+  NAMING_STYLES,
   WORKSPACE_ROLES,
   INVITATION_ROLES,
 } from "@/domain/types";
@@ -103,11 +106,11 @@ import {
  * their workspace's documentation language, and `naming_conventions` on workspaces, null; no change events, no log line), 16 = slice 24
  * (`stereotype`: every workspace's five built-in rows, English names, definitions in its documentation language, and an
  * own row for any other code an entity has, with one log line; no change events), 17 = slice 25 (`infodoc` on
- * workspaces, false; no change events, no log line), 18 = slice 33 (`invitation` and `password_reset`, empty; no change events, no log line). It is written back at once; an older file no upgrade reaches is refused with a hint to
+ * workspaces, false; no change events, no log line), 18 = slice 33 (`invitation` and `password_reset`, empty; no change events, no log line), 19 = slice 63 (`naming_rule`, empty; no change events, no log line). It is written back at once; an older file no upgrade reaches is refused with a hint to
  * run "npm run reset-dev-data", a newer one (a newer branch wrote it) with the advice to switch back to that branch or
  * restore a backup, never a reset (`newerFormatMessage`, slice 15a). A module's tables are not part of the format (AD-33): a file without one has none of its rows yet.
  */
-export const DEV_DB_FORMAT = 18;
+export const DEV_DB_FORMAT = 19;
 
 export interface DevDb {
   format: typeof DEV_DB_FORMAT;
@@ -138,6 +141,7 @@ export interface DevDb {
   classification: Classification[];
   classification_link: ClassificationLink[];
   stereotype: Stereotype[];
+  naming_rule: NamingRule[];
   mapping: Mapping[];
   mapping_input: MappingInput[];
   requirement: Requirement[];
@@ -199,6 +203,7 @@ export const emptyDb = (): DevDb => ({
   classification: [],
   classification_link: [],
   stereotype: [],
+  naming_rule: [],
   mapping: [],
   mapping_input: [],
   requirement: [],
@@ -471,6 +476,21 @@ export const RULES: Record<DevTable, TableRules> = {
       { name: "stereotype_builtin_code_ck", test: (r) => r.origin !== "builtin" || (BUILTIN_STEREOTYPE_CODES as readonly string[]).includes(r.code as string) },
       { name: "stereotype_builtin_kept_ck", test: (r) => r.origin === "own" || r.deleted_at === null },
       { name: "stereotype_definition_ck", test: (r) => !isSet(r.definition) || (typeof r.definition === "string" && r.definition.length > 0) },
+    ],
+  },
+  // slice 63 (D-108): one live rule per workspace and kind; the suffixes for attributes only (`naming_rule_kind_ck` lists
+  // InfoCube's two kinds too: a stored value, judged only through the module's contribution, D-T3)
+  naming_rule: {
+    key: ["id"],
+    foreignKeys: model,
+    unique: [{ columns: ["workspace_id", "kind"], live: true }],
+    checks: [
+      { name: "naming_rule_kind_ck", test: oneOf(NAMING_RULE_KINDS, "kind") },
+      { name: "naming_rule_style_ck", test: oneOf(NAMING_STYLES, "style") },
+      { name: "naming_rule_max_length_ck", test: (r) => r.max_length === null || (Number.isInteger(r.max_length) && (r.max_length as number) >= 1 && (r.max_length as number) <= 200) },
+      { name: "naming_rule_suffixes_ck", test: (r) => r.kind === "attribute" || (r.pk_suffix === null && r.bk_suffixes === null) },
+      { name: "naming_rule_pk_suffix_ck", test: (r) => r.pk_suffix === null || (typeof r.pk_suffix === "string" && r.pk_suffix.length >= 1 && r.pk_suffix.length <= 20) },
+      { name: "naming_rule_bk_suffixes_ck", test: (r) => r.bk_suffixes === null || (typeof r.bk_suffixes === "string" && r.bk_suffixes.length >= 1 && r.bk_suffixes.length <= 120) },
     ],
   },
   mapping: {

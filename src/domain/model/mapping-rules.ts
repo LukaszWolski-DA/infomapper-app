@@ -1,10 +1,9 @@
 // Rules for mappings: input counts (AD-26, D-49), four-eyes approval (AD-06), approval belongs to a version (D-51)
-// and the business-key suggestion (AD-28).
+// (the business-key suggestion of AD-28 became a model check in slice 63, `checks.ts`).
 
 import { domainError, type DomainError } from "../errors";
 import type { Uuid } from "../ids";
-import type { Attribute, ChangeEvent, Mapping, MappingKind, Workspace } from "../types";
-import type { ClassificationIndex } from "./classifications";
+import type { ChangeEvent, Mapping, MappingKind, Workspace } from "../types";
 
 export const FOUR_EYES_MESSAGE = "Four-eyes is on: someone else has to approve your change.";
 export const BACK_TO_REVIEW_MESSAGE = "This mapping was approved; your change sends it back to review.";
@@ -91,10 +90,3 @@ export function checkFourEyes(workspace: Workspace, actorId: Uuid, contentAuthor
   return null;
 }
 
-/**
- * The panel suggests the business-key flag when an input column has the Business key classification and the attribute
- * is not one yet (AD-28; slice 7c: by the code `BK`, so a renamed classification keeps working and a removed one
- * suggests nothing).
- */
-export const suggestsBusinessKey = (attribute: Pick<Attribute, "is_business_key">, inputColumnIds: readonly Uuid[], index: Pick<ClassificationIndex, "has">): boolean =>
-  !attribute.is_business_key && inputColumnIds.some((id) => index.has(id, "BK"));

@@ -22,7 +22,9 @@
 // feeds and calculations) and build no map of their own beyond the entities'.
 
 import type { Uuid } from "../ids";
-import type { Attribute, CanvasItem, Entity, Relationship, WorkspaceModel } from "../types";
+import type { Attribute, CanvasItem, Entity, NamingRuleKind, Relationship, WorkspaceModel } from "../types";
+import { classificationIndex } from "./classifications";
+import { nameJudge, nameLineDetail, rulesByKind, type KeyFacts } from "./naming";
 import type { ModelLookup } from "./requirements";
 
 // ---- the shapes the pages read ----
@@ -31,6 +33,14 @@ import type { ModelLookup } from "./requirements";
 export type CheckRef = { t: "entity"; id: Uuid } | { t: "attribute"; id: Uuid } | { t: "relationship"; id: Uuid } | { t: "ext"; kind: string; id: Uuid };
 /** A card mark: an entity's header or an attribute's row. */
 export type CheckMark = { t: "entity"; id: Uuid } | { t: "attribute"; id: Uuid };
+
+/** A kind of name «Rename to …» renames (slice 63, D-T2). */
+export type NameTarget = "concept" | "entity" | "attribute" | "relationship";
+/**
+ * A line's button (slice 63): a rename to the proposed name, or the BK line's «Mark as business key» (D-S3 b). The row's
+ * version is the one the check read, sent as the write's expected version.
+ */
+export type CheckFix = { t: "rename"; target: NameTarget; id: Uuid; version: number; to: string } | { t: "businessKey"; id: Uuid; version: number };
 
 /** A line's words: the prototype's `n` and `m`. */
 export interface CheckText {
@@ -50,15 +60,21 @@ export interface CheckItem {
   entities: readonly Uuid[];
   /** A fact's hint (a module's): its fact; the fact's panel counts it and lists it in its own section. */
   hintOf?: Uuid;
+  /**
+   * Slice 63: what the line's button does for those who may edit («Rename to …», «Mark as business key»), read only
+   * where the line is shown (D-S11 a: a proposal is computed there); undefined when the line has none.
+   */
+  fix?: () => CheckFix | undefined;
   /** Its name and detail, built when it is shown. */
   text: () => CheckText;
 }
 
-/** An item with its words, where it is shown. */
-export type CheckLine = Omit<CheckItem, "text"> & CheckText;
+/** An item with its words and its button, where it is shown. */
+export type CheckLine = Omit<CheckItem, "text" | "fix"> & CheckText & { fix?: CheckFix };
 export const lineOf = (item: CheckItem): CheckLine => {
-  const { text, ...rest } = item;
-  return { ...rest, ...text() };
+  const { text, fix, ...rest } = item;
+  const button = fix?.();
+  return { ...rest, ...text(), ...(button ? { fix: button } : {}) };
 };
 
 export interface CheckGroup {
@@ -81,9 +97,17 @@ export interface ModuleChecks {
   /** Joined to the empty text's "Names, calculations and keys agree" ("so do facts and their feeds"). */
   allWell: string;
   groups: CheckGroup[];
+  /**
+   * Slice 63 (D-T3): the naming rule kind of a module's entity (InfoCube: `fact`, `dimension`); null or absent for an
+   * entity it does not know. InfoMapper's naming group asks it for every entity that is not logical.
+   */
+  namingKindOf?: (entityId: Uuid) => NamingRuleKind | null;
 }
 
-export type CheckModel = Pick<WorkspaceModel, "entities" | "attributes" | "relationships" | "attributeInputs" | "lostOriginals">;
+export type CheckModel = Pick<
+  WorkspaceModel,
+  "entities" | "attributes" | "relationships" | "attributeInputs" | "lostOriginals" | "concepts" | "sourceTables" | "classifications" | "classificationLinks" | "namingRules"
+>;
 
 export interface CheckInput {
   model: CheckModel;
@@ -138,9 +162,20 @@ export const CHECK_TEXTS = {
     short: "no copied key",
     hint: "The many side should hold a copy of the one side's primary key. Copy it, or check the cardinality.",
   },
+  // slice 63 (N2, N5; the prototype's words)
+  bk: {
+    title: "Business keys in the source, not in the model",
+    short: "business key",
+    hint: "The source marks the column as a business key (BK). Mark the attribute as a business key, or check the mapping.",
+  },
+  names: {
+    title: "Names that break the naming rules",
+    short: "naming rule",
+    hint: "The workspace's naming rules are in Metadata conventions. Rename with “Rename to …” (one undo step), or change the rule.",
+  },
   /** The home's sentence, with the modules' topics ("and InfoCube"). */
   intro: (topics: readonly string[]) =>
-    `What the model itself says, for the entities on this project's canvases: names, calculations, copied keys${topics.map((t) => ` and ${t}`).join("")}. Computed when this page opens; nothing is stored or changed.`,
+    `What the model itself says, for the entities on this project's canvases: names, naming rules, business keys, calculations, copied keys${topics.map((t) => ` and ${t}`).join("")}. Computed when this page opens; nothing is stored or changed.`,
   /** The home's text with no line. */
   allWell: (parts: readonly string[]) => `Names, calculations and keys agree${parts.map((p) => `, and ${p}`).join("")}. Nothing to look at.`,
   /** The home's stats link. */
@@ -161,6 +196,12 @@ export const CHECK_TEXTS = {
   copyDeleted: (original: string) => `copy of ${original}, which was deleted`,
   notRelated: (key: string, entity: string, other: string) => `copy of ${key}; ${entity} and ${other} are not related`,
   noCopy: (many: string, keys: readonly string[]) => `${many} has no copy of ${keys.join(", ")}`,
+  bkInSource: (column: string) => `mapped from ${column}, a business key in the source (BK), but not a business key here`,
+  conceptName: (name: string) => `Concept ${name}`,
+  // the lines' buttons (slice 63)
+  renameTo: (to: string) => `Rename to ${to}`,
+  markBusinessKey: "Mark as business key",
+  businessKeyMarked: (name: string) => `${name} is a business key now.`,
   // "not yet covered", one per input (F12, answer 8), in this order
   leftSource: (a: string) => `${a} reads a column that left the source`,
   approvedConflict: (a: string) => `${a}'s approved source mapping has a type conflict`,
@@ -207,7 +248,9 @@ export function projectScope(items: readonly Pick<CanvasItem, "canvas_id" | "ent
  * first, InfoMapper's before the modules' within a severity; groups without items are dropped.
  */
 export function modelChecks(input: CheckInput, modules: readonly ModuleChecks[] = []): ModelChecks {
-  const all = [...infoMapperGroups(input), ...modules.flatMap((m) => m.groups)].filter((g) => g.items.length);
+  const kinds = modules.map((m) => m.namingKindOf).filter((f) => !!f);
+  const kindOf = kinds.length ? (id: Uuid) => kinds.reduce<NamingRuleKind | null>((k, f) => k ?? f(id), null) : undefined;
+  const all = [...infoMapperGroups(input, kindOf), ...modules.flatMap((m) => m.groups)].filter((g) => g.items.length);
   const groups = [...all.filter((g) => g.high), ...all.filter((g) => !g.high)];
   return {
     groups,
@@ -225,8 +268,11 @@ export function oneAndMany(r: Pick<Relationship, "from_entity_id" | "to_entity_i
   return fromOne ? { one: r.from_entity_id, many: r.to_entity_id } : { one: r.to_entity_id, many: r.from_entity_id };
 }
 
-/** InfoMapper's six groups, in their order (wrong, dup, calc, lost, norel, nokey); empty ones included. */
-export function infoMapperGroups({ model, lookup, scope }: CheckInput): CheckGroup[] {
+/**
+ * InfoMapper's eight groups, in their order (wrong, dup, calc, lost, norel, nokey, bk, names); empty ones included.
+ * `kindOf`: a module's naming kind of an entity that is not logical (`ModuleChecks.namingKindOf`).
+ */
+export function infoMapperGroups({ model, lookup, scope }: CheckInput, kindOf?: (entityId: Uuid) => NamingRuleKind | null): CheckGroup[] {
   const entities = live(model.entities);
   const entityById = new Map<Uuid, Entity>();
   for (const e of entities) entityById.set(e.id, e);
@@ -346,8 +392,124 @@ export function infoMapperGroups({ model, lookup, scope }: CheckInput): CheckGro
     }
   }
 
-  const group = (id: "wrong" | "dup" | "calc" | "lost" | "norel" | "nokey", items: CheckItem[], high = false): CheckGroup => ({ id, ...CHECK_TEXTS[id], high, items });
-  return [group("wrong", wrong, true), group("dup", dup), group("calc", calc), group("lost", lost), group("norel", norel), group("nokey", nokey)];
+  const group = (id: "wrong" | "dup" | "calc" | "lost" | "norel" | "nokey" | "bk" | "names", items: CheckItem[], high = false): CheckGroup => ({ id, ...CHECK_TEXTS[id], high, items });
+  const shared: GroupContext = { model, lookup, entities, inScope, entityName, path, at };
+  return [
+    group("wrong", wrong, true),
+    group("dup", dup),
+    group("calc", calc),
+    group("lost", lost),
+    group("norel", norel),
+    group("nokey", nokey),
+    group("bk", businessKeyItems(shared)),
+    group("names", namingItems(shared, kindOf)),
+  ];
+}
+
+/** What the slice 63 rules share with the others: read once in `infoMapperGroups`. */
+interface GroupContext {
+  model: CheckModel;
+  lookup: ModelLookup;
+  /** Live entities in the model's order. */
+  entities: readonly Entity[];
+  inScope: (entityId: Uuid) => boolean;
+  entityName: (id: Uuid) => string;
+  path: (a: Attribute) => string;
+  at: (a: Attribute) => CheckRef;
+}
+
+/** Whether an attribute is a foreign key or a copy: the BK check leaves it out (D-S1 a), the key suffixes too. */
+const foreignOrCopy = (a: Attribute) => a.is_foreign_key || a.copied_from_attribute_id !== null;
+
+/**
+ * Business keys in the source, not in the model (slice 63, N2; acceptance § 6, D-T8): a live logical attribute that is
+ * neither a business key nor a primary key nor a foreign key or copy (D-S1 a), with a mapping of any status whose live
+ * input reads a column with the built-in classification `BK` that is not retired. Only its own mappings count.
+ */
+function businessKeyItems({ model, lookup, entities, inScope, path, at }: GroupContext): CheckItem[] {
+  const classes = classificationIndex(model.classifications, model.classificationLinks);
+  if (!classes.byCode.has("BK")) return [];
+  const tableName = new Map(model.sourceTables.map((t) => [t.id, t.name]));
+  const out: CheckItem[] = [];
+  for (const e of entities) {
+    if (e.model_level !== "logical" || !inScope(e.id)) continue;
+    for (const a of lookup.attributesOf.get(e.id) ?? []) {
+      if (a.is_business_key || a.is_primary_key || foreignOrCopy(a)) continue;
+      let column: { name: string; source_table_id: Uuid } | null = null;
+      for (const m of lookup.mappingsOfAttribute.get(a.id) ?? []) {
+        column = (lookup.inputsOf.get(m.id) ?? []).find((c) => c.retired_since === null && classes.has(c.id, "BK")) ?? null;
+        if (column) break;
+      }
+      if (!column) continue;
+      const named = `${tableName.get(column.source_table_id) ?? "?"}.${column.name}`;
+      out.push({ go: at(a), panels: [at(a)], marks: [{ t: "attribute", id: a.id }], entities: [e.id], fix: () => ({ t: "businessKey", id: a.id, version: a.version }), text: () => ({ name: path(a), detail: CHECK_TEXTS.bkInSource(named) }) });
+    }
+  }
+  return out;
+}
+
+/** An attribute's key facts for the naming rules: a logical attribute's only; null at the dimensional level (N4 a). */
+export function keyFactsOf(a: Attribute, logical: boolean, primaryKeys: number): KeyFacts | null {
+  if (!logical) return null;
+  return { primaryKey: a.is_primary_key, singlePrimaryKey: a.is_primary_key && primaryKeys === 1, businessKey: a.is_business_key, foreignOrCopy: foreignOrCopy(a) };
+}
+
+/** An entity's naming kind: `entity` for a logical one, a module's for any other (none without a module). */
+export const entityNamingKind = (e: Pick<Entity, "id" | "model_level">, kindOf?: (entityId: Uuid) => NamingRuleKind | null): NamingRuleKind | null =>
+  e.model_level === "logical" ? "entity" : (kindOf?.(e.id) ?? null);
+
+/**
+ * Names that break the naming rules (slice 63, N4–N6; acceptance § 4): the concepts of the entities in scope, the
+ * entities (a fact's or a dimension's by its module's kind), their attributes (keys at the logical level only) and the
+ * labels of relationships with an end in scope; each with its proposal, and «Rename to …» when there is one.
+ */
+function namingItems({ model, lookup, entities, inScope, entityName, path, at }: GroupContext, kindOf?: (entityId: Uuid) => NamingRuleKind | null): CheckItem[] {
+  const rules = rulesByKind(model.namingRules);
+  if (!rules.size) return [];
+  // D-S11 (a): each distinct name judged once; a proposal only where a line's words or its button are read
+  const names = nameJudge(rules);
+  const out: CheckItem[] = [];
+  const concepts = new Map(model.concepts.filter((c) => c.deleted_at === null).map((c) => [c.id, c]));
+  const conceptSeen = new Set<Uuid>();
+  const hasAttributeRule = rules.has("attribute");
+  const rename = (target: NameTarget, kind: NamingRuleKind, row: { id: Uuid; version: number }, name: string, keys?: KeyFacts | null) => (): CheckFix | undefined => {
+    const to = names.judge(kind, name, keys)?.proposal;
+    return to ? { t: "rename", target, id: row.id, version: row.version, to } : undefined;
+  };
+  const detail = (kind: NamingRuleKind, name: string, keys?: KeyFacts | null) => nameLineDetail(kind, names.judge(kind, name, keys)!);
+  for (const e of entities) {
+    if (!inScope(e.id)) continue;
+    const ent = { t: "entity", id: e.id } as const;
+    // the concept, once, at its first entity in scope
+    const c = concepts.get(e.concept_id);
+    if (c && !conceptSeen.has(c.id)) {
+      conceptSeen.add(c.id);
+      if (names.breaks("concept", c.name))
+        out.push({ go: ent, panels: [], marks: [], entities: [e.id], fix: rename("concept", "concept", c, c.name), text: () => ({ name: CHECK_TEXTS.conceptName(c.name), detail: detail("concept", c.name) }) });
+    }
+    const kind = entityNamingKind(e, kindOf);
+    if (kind && names.breaks(kind, e.name))
+      out.push({ go: ent, panels: [ent], marks: [ent], entities: [e.id], fix: rename("entity", kind, e, e.name), text: () => ({ name: e.name, detail: detail(kind, e.name) }) });
+    if (!hasAttributeRule) continue;
+    const list = lookup.attributesOf.get(e.id) ?? [];
+    const logical = e.model_level === "logical";
+    let primaryKeys = 0;
+    if (logical) for (const a of list) if (a.is_primary_key) primaryKeys++;
+    for (const a of list) {
+      const keys = keyFactsOf(a, logical, primaryKeys);
+      if (!names.breaks("attribute", a.name, keys)) continue;
+      out.push({ go: at(a), panels: [at(a)], marks: [{ t: "attribute", id: a.id }], entities: [e.id], fix: rename("attribute", "attribute", a, a.name, keys), text: () => ({ name: path(a), detail: detail("attribute", a.name, keys) }) });
+    }
+  }
+  if (rules.has("relationship")) {
+    for (const r of model.relationships) {
+      const label = r.label?.trim();
+      if (r.deleted_at !== null || !label || !(inScope(r.from_entity_id) || inScope(r.to_entity_id)) || !names.breaks("relationship", label)) continue;
+      const rel: CheckRef = { t: "relationship", id: r.id };
+      out.push({ go: rel, panels: [rel], marks: [], entities: [...new Set([r.from_entity_id, r.to_entity_id])], fix: rename("relationship", "relationship", r, label), text: () => ({ name: `${entityName(r.from_entity_id)} – ${entityName(r.to_entity_id)} (${label})`, detail: detail("relationship", label) }) });
+    }
+  }
+  return out;
 }
 
 /**

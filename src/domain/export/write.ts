@@ -14,7 +14,8 @@ import type { ExportRefs, ModelExportContribution } from "./contribution";
 import { FORMAT, FORMAT_REVISION } from "./model-v1";
 import { compareNatural, compareText, sortBy } from "./order";
 import { richMarkdown } from "./rich-markdown";
-import { CORE_VALUES } from "./values";
+import { CORE_VALUES, NAMING_VALUES } from "./values";
+import { rulesByKind, suffixList } from "../model/naming";
 
 /** What the file describes (its head's `state`); `changed_at` comes from the change log (live) or the baseline. */
 export type ExportState = { readonly kind: "live"; readonly changedAt: string } | { readonly kind: "baseline"; readonly changedAt: string; readonly id: Uuid; readonly name: string; readonly note: string | null };
@@ -331,7 +332,9 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
   });
 
   // ---- the file ----
-  const values: Record<string, unknown> = { ...CORE_VALUES };
+  // slice 63 (D-T5): the rules that say something, in their kinds' order; their lists only with them
+  const namingRules = [...rulesByKind(model.namingRules ?? []).values()];
+  const values: Record<string, unknown> = { ...CORE_VALUES, ...(namingRules.length ? NAMING_VALUES : {}) };
   for (const c of on) Object.assign(values, c.values);
   const modules = [workspace.infocube ? "infocube" : null, workspace.infodoc ? "infodoc" : null].filter((m) => m !== null);
 
@@ -351,6 +354,15 @@ export function modelFile<T extends ModuleTable>({ snapshot, state, contribution
     },
     dictionaries: {
       naming_conventions: textOf(workspace.naming_conventions),
+      naming_rules: namingRules.length
+        ? namingRules.map((r) => ({
+            kind: r.kind,
+            style: r.style,
+            max_length: r.max_length ?? undefined,
+            primary_key_suffix: r.pk_suffix ?? undefined,
+            business_key_suffixes: r.bk_suffixes ? suffixList(r.bk_suffixes) : undefined,
+          }))
+        : undefined,
       stereotypes: [...live(model.stereotypes)]
         .sort((a, b) => compareText(a.name, b.name) || compareText(a.code, b.code))
         .map((s) => ({ code: s.code, name: s.name, definition: textOf(s.definition), origin: s.origin })),

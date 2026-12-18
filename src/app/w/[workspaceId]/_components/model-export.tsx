@@ -3,7 +3,7 @@
 // (the live model or a live baseline, newest first, D-88's words), `Format` (YAML by default, JSON), the counts of what
 // the file holds (read on the server from the same read and writer as the file, D-T6), «Download» and «JSON Schema
 // (model/v1)». No preview, no Copy. The file is fetched from `GET /w/{ws}/model-export` and saved as a Blob under the
-// server's file name (D-T5); a refusal is a toast. For every member, also in an archived workspace and in the example.
+// server's file name (D-T5); a refusal is drawn inside the dialog (slice 63, AC-7). For every member, also in an archived workspace and in the example.
 
 import { useCallback, useEffect, useState } from "react";
 import { modelExportCountsAction } from "@/app/_actions/model-export";
@@ -13,7 +13,6 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/ui/comp
 import { Field } from "@/ui/components/field";
 import { Segmented } from "@/ui/components/segmented";
 import { Select } from "@/ui/components/select";
-import { useToast } from "@/ui/components/toast";
 import { HelpTerm } from "@/ui/help-term";
 import { helpState, subscribeHelp } from "@/ui/help-store";
 import { minuteText } from "@/ui/local-time";
@@ -88,7 +87,8 @@ export function ModelExportButton({ workspaceId, workspaceName, baselines }: { w
 }
 
 function ModelExportDialog({ workspaceId, workspaceName, baselines, onClose }: { workspaceId: string; workspaceName: string; baselines: readonly ExportBaseline[]; onClose: () => void }) {
-  const toast = useToast();
+  // slice 63 (AC-7, D-107's rule): a refusal is drawn inside the dialog, never only as a toast under the modal
+  const [refusal, setRefusal] = useState<string | null>(null);
   const [state, setState] = useState("live");
   const [format, setFormat] = useState<Format>("yaml");
   const [counts, setCounts] = useState<{ state: string; counts: ModelExportCounts } | null>(null);
@@ -103,27 +103,28 @@ function ModelExportDialog({ workspaceId, workspaceName, baselines, onClose }: {
       (r) => {
         if (!current) return;
         if (r.ok) setCounts({ state, counts: r.value });
-        else toast(r.code === "not_found" ? MODEL_EXPORT_TEXTS.gone : r.message, "refusal");
+        else setRefusal(r.code === "not_found" ? MODEL_EXPORT_TEXTS.gone : r.message);
       },
-      () => current && toast(MODEL_EXPORT_TEXTS.failed, "refusal"),
+      () => current && setRefusal(MODEL_EXPORT_TEXTS.failed),
     );
     return () => {
       current = false;
     };
-  }, [workspaceId, state, toast]);
+  }, [workspaceId, state]);
 
   const fetchFile = async (what: Format | "schema") => {
     setBusy(what === "schema" ? "schema" : "file");
+    setRefusal(null);
     try {
       const chosen = baselines.find((b) => b.id === state);
       // D-S7: a baseline's file carries its own day, the live model's today's
       const day = localDay(chosen ? new Date(chosen.created_at) : new Date());
       const query = new URLSearchParams({ state, format: what, date: day });
       const res = await fetch(`/w/${workspaceId}/model-export?${query.toString()}`, { cache: "no-store" });
-      if (!res.ok) return toast(res.status === 404 && chosen ? MODEL_EXPORT_TEXTS.gone : MODEL_EXPORT_TEXTS.failed, "refusal");
+      if (!res.ok) return setRefusal(res.status === 404 && chosen ? MODEL_EXPORT_TEXTS.gone : MODEL_EXPORT_TEXTS.failed);
       save(await res.blob(), nameOf(res, what === "schema" ? "infomapper-model-v1.schema.json" : `model.${what}`));
     } catch {
-      toast(MODEL_EXPORT_TEXTS.failed, "refusal");
+      setRefusal(MODEL_EXPORT_TEXTS.failed);
     } finally {
       setBusy(null);
     }
@@ -150,7 +151,18 @@ function ModelExportDialog({ workspaceId, workspaceName, baselines, onClose }: {
           <p className="mt-2 text-[13px] text-im-ink-2">{MODEL_EXPORT_TEXTS.lead}</p>
         </DialogDescription>
         <Field label={MODEL_EXPORT_TEXTS.modelState} className="mt-4">
-          {(ids) => <Select id={ids.id} value={state} onValueChange={setState} options={options} data-testid="select-model-state" />}
+          {(ids) => (
+            <Select
+              id={ids.id}
+              value={state}
+              onValueChange={(v) => {
+                setRefusal(null);
+                setState(v);
+              }}
+              options={options}
+              data-testid="select-model-state"
+            />
+          )}
         </Field>
         <Field label={MODEL_EXPORT_TEXTS.format} className="mt-3">
           {(ids) => (
@@ -180,6 +192,11 @@ function ModelExportDialog({ workspaceId, workspaceName, baselines, onClose }: {
             <p className="text-im-ink-3">{MODEL_EXPORT_TEXTS.reading}</p>
           )}
         </div>
+        {refusal && (
+          <p role="alert" className="mt-3 rounded-md bg-im-warn-soft px-2.5 py-2 text-[13px]" data-testid="model-export-refusal">
+            {refusal}
+          </p>
+        )}
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <Button size="sm" variant="quiet" data-testid="button-model-schema" disabled={busy !== null} onClick={() => void fetchFile("schema")}>
             {MODEL_EXPORT_TEXTS.schema}

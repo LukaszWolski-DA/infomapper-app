@@ -153,7 +153,7 @@ export default async function ProjectHomePage({ params }: PageProps<"/w/[workspa
               </div>
               <CanvasTiles view={view} thumbnails={thumbnails} frames={frameCounts} />
               <ProjectConsistency consistency={consistency} href={consistencyHref} projectId={view.project.id} />
-              <ProjectChecks checks={checks} workspaceId={ws} projectId={view.project.id} />
+              <ProjectChecks checks={checks} workspaceId={ws} projectId={view.project.id} editable={shell.standing === "full"} />
             </div>
             <div data-testid="column-project-lists" className="min-w-0">
               <h3 className="mb-2.5 mt-7 text-[13px] font-semibold text-im-ink">Requirements</h3>

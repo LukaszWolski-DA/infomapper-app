@@ -22,6 +22,7 @@ const NOUN: Record<string, string> = {
   classification: "classification",
   classification_link: "classification",
   stereotype: "stereotype",
+  naming_rule: "naming rule",
   mapping: "mapping",
   mapping_input: "mapping input",
   canvas_item: "card",
