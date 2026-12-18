@@ -24,7 +24,7 @@ import type { SourceColumn, SourceRelationship, SourceTable } from "@/domain/typ
 import { STATUS_LABEL } from "./attribute-panel";
 import { ClassificationsSection, DataVaultReading, SourceNote } from "./classifications";
 import { Actions, Field, Fold, columnGroups, Hint, Kind, Li, LongList, TypeDot } from "./fields";
-import { entityEnds, OtherEndButton, ShowOnCanvas, useOtherEnd } from "./show-on-canvas";
+import { AddContextButton, entityEnds, OtherEndButton, ShowOnCanvas, useOtherEnd } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { ItemLabels } from "./item-labels";
@@ -105,7 +105,7 @@ export function SourceTablePanel({ table: t, cardId }: { table: SourceTable; car
 
   return (
     <div data-testid="panel-source-table">
-      <Kind action={<ShowOnCanvas target={{ t: "table", id: t.id }} />} title={t.name} mono>
+      <Kind action={<><ShowOnCanvas target={{ t: "table", id: t.id }} /><AddContextButton targetId={t.id} /></>} title={t.name} mono>
         <span data-testid="source-table-kind">
           {KIND_OF[t.object_type](t)} of{" "}
           {system ? (

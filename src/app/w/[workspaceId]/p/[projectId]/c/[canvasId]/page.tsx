@@ -1,5 +1,5 @@
 import { TimingRecord } from "@/app/_lib/timing";
-import { placeCardAction, placeCardsAction, placeRequirementCardsAction, removeCardAction, removeCardsAction, updateCardAction } from "@/app/_actions/canvas-item";
+import { placeCardAction, placeCardsAction, placeContextAction, placeRequirementCardsAction, removeCardAction, removeCardsAction, updateCardAction } from "@/app/_actions/canvas-item";
 import {
   arrangeIntoFramesAction,
   createFrameAction,
@@ -352,6 +352,7 @@ export default async function CanvasPage({
               removeCards={removeCardsAction.bind(null, ws, canvasId)}
               requirementCards={requirementCards}
               placeRequirementCards={placeRequirementCardsAction.bind(null, ws, canvasId)}
+              placeContext={placeContextAction.bind(null, ws)}
               linkRequirement={linkRequirementAction.bind(null, ws)}
               frames={frames}
               concepts={conceptsOf(model)}

@@ -4,6 +4,9 @@
 // rename, ⋯ for options) and "New canvas". The rename keeps what was typed until its answer (slice 14b, D-66): after a
 // refusal the field stays with slice 13's line on one row inside the tab (F4). Slice 60 (W3, W5, D-S3): every tab's menu
 // opens its canvas in a window of its own, for every role; the example's tabs have no menu (it is a window of its own).
+// Slice 64 (AC-1, AC-3, H1 to H5): a person hides canvases from their own tabs; a hidden canvas that is open is a
+// temporary tab (italic, a crossed eye), which leaves the strip once another canvas opens; «+N hidden ▾» at the strip's
+// end lists the others (a name opens it, an eye shows it again, «Show all in my tabs»).
 
 import { Chip } from "@/ui/components/chip";
 import { CANVAS_TAB, CANVAS_TAB_ON, tabsListVariants } from "@/ui/components/tabs";
@@ -24,7 +27,17 @@ import { TagIcon } from "@/app/_panels/labels-field";
 import { cn } from "@/ui/lib/utils";
 import { openCanvasWindow } from "@/ui/canvas-window";
 import { EXAMPLE_WORKSPACE_ID } from "@/data/example/workspace-id";
-import { CanvasMenu, CanvasWindowMenu, DotsIcon, useNewCanvas } from "./canvas-menu";
+import { useTabHiding } from "@/app/_components/hidden-tabs";
+import { hiddenCount, HIDDEN_TAB_TITLE, SHOW_ITEM, tabStrip } from "@/domain/model/canvas-tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/ui/components/dropdown-menu";
+import { CanvasMenu, CanvasWindowMenu, DotsIcon, EyeIcon, EyeOffIcon, itemClass, menuClass, sectionClass, useNewCanvas, type TabHiding } from "./canvas-menu";
 
 const HomeIcon = () => (
   <svg viewBox="0 0 16 16" className="size-3.5 fill-none stroke-current stroke-[1.5]" aria-hidden>
@@ -54,6 +67,10 @@ export function CanvasTabs({
   const toast = useToast();
   /** No "Open in a new window" in the example: it has its one window already (D-100, Łukasz 16 December 2026). */
   const windows = view.workspaceId !== EXAMPLE_WORKSPACE_ID;
+  const tabs = useTabHiding(view);
+  const strip = view.canHideTabs ? tabStrip(tabs.order, tabs.hiddenSet, currentCanvasId) : { tabs: view.canvases.map((c) => ({ id: c.id, temporary: false })), hidden: [] };
+  const hidingOf = (canvasId: string): TabHiding | undefined =>
+    view.canHideTabs ? { hidden: tabs.hiddenSet.has(canvasId), last: tabs.isLast(canvasId), toggle: () => tabs.toggle(canvasId, currentCanvasId) } : undefined;
   const openWindow = (canvas: ProjectView["canvases"][number]) =>
     void openCanvasWindow(new URL(canvasHref(view.workspaceId, view.project.id, canvas.id), window.location.origin).href, canvas, (text) => toast(text));
 
@@ -89,7 +106,8 @@ export function CanvasTabs({
         <span>Home</span>
       </Link>
 
-      {view.canvases.map((canvas) => {
+      {strip.tabs.map(({ id, temporary }) => {
+        const canvas = view.canvases.find((c) => c.id === id)!;
         const on = canvas.id === currentCanvasId;
         return (
           <div
@@ -97,8 +115,9 @@ export function CanvasTabs({
             role="tab"
             aria-selected={on}
             data-testid="tab-canvas"
-            title={view.canEdit ? "Double-click to rename" : undefined}
-            className={cn(tabClass, "group pl-3 pr-1", on && onClass)}
+            data-temporary={temporary ? "true" : undefined}
+            title={temporary ? HIDDEN_TAB_TITLE : view.canEdit ? "Double-click to rename" : undefined}
+            className={cn(tabClass, "group pl-3 pr-1", on && onClass, temporary && "italic")}
             // a click in the tab's menu (a portal) reaches this handler through React's tree: only a click on the tab itself
             // opens its canvas (slice 14b: on the save chain a delete is sent after this push, which then opened the
             // deleted canvas)
@@ -109,6 +128,11 @@ export function CanvasTabs({
               <TabRename view={view} canvas={canvas} onLeave={() => leftRename(canvas)} onClose={() => closeRename(canvas)} />
             ) : (
               <>
+                {temporary && (
+                  <span className="inline-flex text-im-ink-3" data-testid="tab-canvas-temporary">
+                    <EyeOffIcon className="size-[13px]" />
+                  </span>
+                )}
                 {canvas.liveLabel && (
                   <span className="inline-flex text-im-ink-3" title={`Live canvas: shows everything labeled ${canvas.liveLabel}`} data-testid="tab-canvas-live">
                     <TagIcon />
@@ -133,16 +157,26 @@ export function CanvasTabs({
                   else setRenaming(canvas.id);
                 }}
                 onOpenWindow={windows ? () => openWindow(canvas) : undefined}
+                hiding={hidingOf(canvas.id)}
                 trigger={<MenuButton canvasName={canvas.name} on={on} />}
               />
             ) : windows ? (
-              <CanvasWindowMenu onOpenWindow={() => openWindow(canvas)} trigger={<MenuButton canvasName={canvas.name} on={on} />} />
+              <CanvasWindowMenu onOpenWindow={() => openWindow(canvas)} hiding={hidingOf(canvas.id)} trigger={<MenuButton canvasName={canvas.name} on={on} />} />
             ) : (
               <span className="w-1" />
             )}
           </div>
         );
       })}
+
+      {strip.hidden.length > 0 && (
+        <HiddenMenu
+          names={strip.hidden.map((id) => ({ id, name: view.canvases.find((c) => c.id === id)?.name ?? "" }))}
+          open={(id) => router.push(canvasHref(view.workspaceId, view.project.id, id))}
+          show={tabs.show}
+          showAll={tabs.showAll}
+        />
+      )}
 
       {view.canEdit && (
         <button
@@ -160,6 +194,50 @@ export function CanvasTabs({
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * «+N hidden ▾» (slice 64, AC-3; prototype 22.1's `openHidMenu`): the project's canvases hidden from the person's tabs,
+ * except the open one. A name opens it as a temporary tab; the eye shows it again; «Show all in my tabs».
+ */
+function HiddenMenu({ names, open, show, showAll }: { names: { id: string; name: string }[]; open: (id: string) => void; show: (id: string) => void; showAll: () => void }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          title="Canvases hidden from your tabs"
+          data-testid="button-hidden-tabs"
+          className={cn(buttonVariants({ variant: "quiet", size: "sm" }), BUTTON_LAYOUT, "mb-[3px] flex-none text-body text-im-ink-2")}
+        >
+          {hiddenCount(names.length)} ▾
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className={menuClass + " min-w-[230px]"} data-testid="menu-hidden-tabs">
+        <DropdownMenuLabel className={sectionClass}>Hidden from your tabs</DropdownMenuLabel>
+        {names.map((c) => (
+          <div key={c.id} className="flex items-center" data-testid="row-hidden-tab" data-canvas={c.id}>
+            <DropdownMenuItem className={cn(itemClass, "min-w-0 flex-1")} title="Open it without showing it in your tabs" onSelect={() => open(c.id)} data-testid="menu-item-open-hidden">
+              <span className="truncate">{c.name}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className={cn(itemClass, "flex-none justify-center px-1.5")}
+              title={SHOW_ITEM}
+              aria-label={`Show ${c.name} in my canvas tabs`}
+              onSelect={() => show(c.id)}
+              data-testid="menu-item-show-hidden"
+            >
+              <EyeIcon />
+            </DropdownMenuItem>
+          </div>
+        ))}
+        <DropdownMenuSeparator className="mx-0.5 my-1 bg-im-line" />
+        <DropdownMenuItem className={itemClass} onSelect={showAll} data-testid="menu-item-show-all-tabs">
+          Show all in my tabs
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

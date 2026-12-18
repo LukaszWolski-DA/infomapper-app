@@ -75,23 +75,25 @@ test("S60-01: a blocked popup says so, and nothing opens", async ({ page }) => {
 });
 
 for (const [who, role] of [["Piotr Wiśniewski", "reviewer"], ["Kasia Zielińska", "reader"]] as const) {
-  test(`S60-01: a ${role}'s tab menu is «Open in a new window» alone, and it opens the window`, async ({ page }) => {
+  test(`S60-01: a ${role}'s tab menu is «Open in a new window» and «Hide from my canvas tabs», and it opens the window`, async ({ page }) => {
     await signInAs(page, who);
     await openCanvas(page, canvasUrl(), WHOLE);
     const menu = await openCanvasMenu(page, CO);
-    expect(await menuItems(menu)).toEqual(["Open in a new window"]);
-    await expect(menu.getByRole("separator")).toHaveCount(0);
+    // slice 64 (D-S2): «Hide from my canvas tabs» after it, for every role
+    expect(await menuItems(menu)).toEqual(["Open in a new window", "Hide from my canvas tabs"]);
+    await expect(menu.getByRole("separator")).toHaveCount(1);
     const popup = await openWindowFromTab(page, CO, menu);
     await expectToast(page, OPENED(CO));
     expect(new URL(popup.url()).pathname).toBe(canvasUrl());
   });
 }
 
-test("S60-01: an archived workspace's tab menu is the item alone; the project home's tiles have none, its tabs do; the example's tabs no menu", async ({ page }) => {
+test("S60-01: an archived workspace's tab menu is the item and «Hide from my canvas tabs»; the project home's tiles have none, its tabs do; the example's tabs no menu", async ({ page }) => {
   await signInAs(page, "Łukasz");
   // archived (Bank X – Risk DWH): an owner may not edit canvases there
   await openCanvas(page, `/w/${SEED_IDS.wsBankX}/p/${SEED_IDS.projBankFirst}/c/${SEED_IDS.canvasBankFirst}`);
-  expect(await menuItems(await openCanvasMenu(page, "First canvas"))).toEqual(["Open in a new window"]);
+  // slice 64 (D-S2): «Hide from my canvas tabs» is allowed in an archived workspace too (AD-51)
+  expect(await menuItems(await openCanvasMenu(page, "First canvas"))).toEqual(["Open in a new window", "Hide from my canvas tabs"]);
   await closeMenu(page);
 
   // the project home: a tile's menu is as before (W3), the tab strip's menu has the item

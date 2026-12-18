@@ -14,6 +14,7 @@ import { CanvasUiCtx, type CardTarget, type ShowTarget } from "@/canvas/context"
 import { bestCanvas } from "@/domain/canvas/show";
 import type { Uuid } from "@/domain/ids";
 import type { CheckRef } from "@/domain/model/checks";
+import { CONTEXT_TEXTS } from "@/domain/model/context";
 import { Button } from "@/ui/components/button";
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { cn } from "@/ui/lib/utils";
@@ -157,6 +158,38 @@ export function ShowOnCanvas({ target }: { target: ShowTarget }) {
       {!place && (
         <span id={reasonId} className="sr-only">
           {SHOW_TEXTS.nowhere}
+        </span>
+      )}
+    </>
+  );
+}
+
+/**
+ * «Add context…» after «Show on canvas» in the entity and the source table panel (slice 64, D-S7): for editors and not on
+ * a live canvas (as the card menu's item); disabled with «Place it on this canvas first.» without a card here.
+ */
+export function AddContextButton({ targetId }: { targetId: Uuid }) {
+  const p = usePanel();
+  const reasonId = useId();
+  if (!p.contextOffered) return null;
+  const here = !!p.cardOf(targetId);
+  return (
+    <>
+      <Button
+        variant="quiet"
+        size="sm"
+        className="-my-1.5 flex-none px-2"
+        disabled={!here}
+        title={here ? undefined : CONTEXT_TEXTS.notHere}
+        aria-describedby={here ? undefined : reasonId}
+        onClick={() => p.addContextFor(targetId)}
+        data-testid="button-add-context"
+      >
+        {CONTEXT_TEXTS.item}
+      </Button>
+      {!here && (
+        <span id={reasonId} className="sr-only">
+          {CONTEXT_TEXTS.notHere}
         </span>
       )}
     </>

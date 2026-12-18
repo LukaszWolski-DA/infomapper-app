@@ -12,7 +12,9 @@
 // - Delete on a selected mapping or relationship line: deleted at once, with Undo in the toast (slice 1b).
 // - Slice 10a: the writes on a model row (a line's status, split, swap, delete; an attribute's delete) save through the
 //   row's save chain (`saveRow`), as the panel's fields do, so the two never refuse each other as a conflict.
-// - “Show its sources” and “Show the entities it feeds” place them beside the card (B-08).
+// - “Show its sources” and “Show the entities it feeds” place them beside the card (B-08). Slice 64 (D-S9): a fact's or a
+//   dimension's sources are the logical entities that feed it, one step of AD-42's lineage (InfoCube's feeds).
+// - Slice 64 (AC-5): “Add context…” after them, for editors and not on a live canvas: its dialog (`context-dialog.tsx`).
 // - Frames (slice 2b): “New frame here” on the empty canvas; a frame's toolbox (Rename…, Fit frame to its content,
 //   Select its cards, Zoom to frame, Delete frame); a new frame's name is ready to type in the panel. Slice 2c:
 //   “Collapse into one block” or “Expand”; a collapsed frame offers no fit and “Select its cards” is disabled.
@@ -53,6 +55,10 @@ import { NOTE_COLORS, type MappingStatus } from "@/domain/types";
 import { useToast } from "@/ui/components/toast";
 import { attributeDeleted, STATUS_LABEL } from "./attribute-panel";
 import { DeleteEntityDialog } from "./delete-entity-dialog";
+import { ContextDialog, type ContextStart } from "./context-dialog";
+import { CONTEXT_TEXTS } from "@/domain/model/context";
+import { lineageIndex, type LineageIndex } from "@/domain/model/lineage";
+import type { RequirementIndex } from "@/domain/model/requirement-index";
 import { useMapColumn } from "./map-column";
 import { armedDeleteText, attributeDeleteParts, relationshipDeleteAsks } from "./fields";
 import { calculationsLoseInput } from "@/domain/model/derivations";
@@ -106,6 +112,7 @@ function focusField(id: string, tries = 20) {
 
 export function useCanvasHost({
   ix,
+  rx,
   workspaceId,
   canvasId,
   editable,
@@ -115,6 +122,8 @@ export function useCanvasHost({
   live = null,
 }: {
   ix: ModelIndex;
+  /** The page's requirement index (with InfoCube's feeds): «Add context…» and a fact's sources read the lineage over it. */
+  rx: RequirementIndex;
   workspaceId: string;
   canvasId: string;
   editable: boolean;
@@ -137,6 +146,36 @@ export function useCanvasHost({
   const toast = useToast();
   const [toolbox, setToolbox] = useState<ToolboxRequest | null>(null);
   const [deleting, setDeleting] = useState<Uuid | null>(null);
+  const [context, setContext] = useState<ContextStart | null>(null);
+  // AD-42's lineage over the page's index, built the first time a menu or the dialog needs it (never with the page)
+  const lineageNow = useMemo(() => {
+    let built: LineageIndex | null = null;
+    return (): LineageIndex => (built ??= lineageIndex(rx, ix.model));
+  }, [rx, ix.model]);
+  /** «Add context…» for a card here (AC-5): from its menu or its panel's button. */
+  const openContext = (card: HostCard) => {
+    const entity = card.kind === "ent" ? ix.entity.get(card.targetId) : undefined;
+    const table = card.kind === "src" ? ix.table.get(card.targetId) : undefined;
+    const name = entity?.name ?? table?.name;
+    if (name === undefined) return;
+    setContext({
+      cardId: card.id,
+      kind: entity ? "entity" : "source_table",
+      id: card.targetId,
+      name,
+      startKind: entity ? (isLogical(entity) ? "logical" : "dimensional") : "table",
+    });
+  };
+  // the panel's button reads the newest cards and dialog when clicked; the function itself stays the same (the panels' memo)
+  const contextRef = useRef<{ cards: readonly HostCard[]; open: (card: HostCard) => void } | null>(null);
+  useEffect(() => {
+    contextRef.current = { cards, open: openContext };
+  });
+  const addContextFor = useCallback((targetId: Uuid) => {
+    const c = contextRef.current;
+    const card = c?.cards.find((x) => x.targetId === targetId);
+    if (card) c!.open(card);
+  }, []);
 
   const cardById = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
   const cardOf = useCallback((targetId: Uuid) => cards.find((c) => c.targetId === targetId)?.id ?? null, [cards]);
@@ -428,10 +467,16 @@ export function useCanvasHost({
     // a live canvas adds cards one at a time (PRD item 12): no “Show its sources”
     if (editable && !live) {
       // Feeding sources (left) or fed entities (right), placed beside the card (B-08).
-      const missing = isEnt
-        ? feedingSources(ix, card.targetId)
-            .filter((f) => !cardOf(f.table.id))
-            .map((f) => ({ target: { sourceTableId: f.table.id }, rows: (ix.columnsOf.get(f.table.id) ?? []).length }))
+      const entity = isEnt ? ix.entity.get(card.targetId) : undefined;
+      const missing: { target: { sourceTableId: Uuid } | { entityId: Uuid }; rows: number }[] = isEnt
+        ? entity && !isLogical(entity)
+          ? // a fact or a dimension (D-S9): the logical entities that feed it, one step
+            (lineageNow().stepsOf({ kind: "entity", id: card.targetId }, "up", { oneStep: true })?.entities ?? [])
+              .filter((e) => !cardOf(e.id))
+              .map((e) => ({ target: { entityId: e.id }, rows: (ix.attributesOf.get(e.id) ?? []).length }))
+          : feedingSources(ix, card.targetId)
+              .filter((f) => !cardOf(f.table.id))
+              .map((f) => ({ target: { sourceTableId: f.table.id }, rows: (ix.columnsOf.get(f.table.id) ?? []).length }))
         : fedEntities(ix, card.targetId)
             .filter((f) => !cardOf(f.entity.id))
             .map((f) => ({ target: { entityId: f.entity.id }, rows: (ix.attributesOf.get(f.entity.id) ?? []).length }));
@@ -441,6 +486,7 @@ export function useCanvasHost({
         disabled: !n,
         act: () => ui.placeBeside(missing, card.id, isEnt ? "left" : "right"),
       });
+      items.push({ label: CONTEXT_TEXTS.item, testId: "toolbox-add-context", act: () => openContext(card) });
     }
     if (isEnt && editable) {
       items.push({
@@ -818,9 +864,12 @@ export function useCanvasHost({
       {columns.choiceElement}
       {toolbox && offersSomething && <Toolbox key={`${toolbox.screen.x}:${toolbox.screen.y}`} items={toolboxItems} at={toolbox.screen} onClose={closeToolbox} />}
       {deletingEntity && <DeleteEntityDialog entity={deletingEntity} onClose={() => setDeleting(null)} />}
+      {context && <ContextDialog start={context} ix={ix} rx={rx} lineageOf={lineageNow} onClose={() => setContext(null)} />}
       {exts.map((e) => (e.h.overlay ? <Fragment key={e.kind}>{e.h.overlay}</Fragment> : null))}
     </>
   );
 
-  return { elements, mapColumn: columns.mapColumn, pendingInput: columns.pendingInput, clearPendingInput: columns.clearPendingInput };
+  /** The panel's «Add context…» (D-S7): offered where the card menu offers it, for the object's card here. */
+  const contextOffered = editable && !live;
+  return { elements, mapColumn: columns.mapColumn, pendingInput: columns.pendingInput, clearPendingInput: columns.clearPendingInput, contextOffered, addContextFor };
 }

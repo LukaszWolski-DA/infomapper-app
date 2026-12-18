@@ -151,6 +151,14 @@ export interface CanvasHandle {
    * in a free spot. Elements already here are skipped.
    */
   placeBeside: (cards: readonly { target: CardTarget; rows: number }[], anchorCardId: Uuid, side: "left" | "right") => void;
+  /** What is on this canvas now (slice 64, «Add context…»'s preview counts it apart, D-T4). */
+  contextHere: () => ContextHere;
+  /**
+   * «Add context…» (slice 64, AC-7): the cards around the anchor card by `contextLayout`, in one change and one undo
+   * step; then the object and everything added are selected (D-S5) and the view fits them. Null when it was added, else
+   * the refusal's text for the dialog (D-T6).
+   */
+  addContext: (input: ContextAdd) => Promise<string | null>;
   /** Resolves once every card change still on its way has been saved (before an undo). */
   settled: () => Promise<void>;
   /**
@@ -439,6 +447,26 @@ export interface CanvasHost {
   openDetails: () => void;
 }
 
+/** The entities, tables and requirement cards on the canvas now (slice 64). */
+export interface ContextHere {
+  entities: ReadonlySet<Uuid>;
+  tables: ReadonlySet<Uuid>;
+  requirements: ReadonlySet<Uuid>;
+}
+
+/** A card «Add context…» places: its target, its height and, in the lineage, its distance (slice 64). */
+export type ContextPlaced = { h: number; distance?: number } & ({ target: CardTarget } | { requirementId: Uuid });
+
+export interface ContextAdd {
+  anchorCardId: Uuid;
+  /** The object's name, for the toast and the undo step. */
+  name: string;
+  sources: readonly ContextPlaced[];
+  targets: readonly ContextPlaced[];
+  related: readonly ContextPlaced[];
+  requirements: readonly ContextPlaced[];
+}
+
 /** The page's undo (slice 1b), for the canvas's own toasts and for card changes saved without a fresh page. */
 export interface UndoHooks {
   /** Undoes the person's last step (the toast's “Undo”). */
@@ -529,6 +557,8 @@ export const CanvasUiCtx = createContext<CanvasUiApi>({
   setCardView: noop,
   showRow: noop,
   placeBeside: noop,
+  contextHere: () => ({ entities: new Set(), tables: new Set(), requirements: new Set() }),
+  addContext: async () => null,
   settled: () => Promise.resolve(),
   cardView: () => null,
   withCard: (_cardId, write) => write(1),
