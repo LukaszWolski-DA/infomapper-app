@@ -228,3 +228,48 @@ describe("Q2: Traceability and the lineage give the same answer", () => {
     expect(lineagePairs(state, catalogLineage(snapshot), WHOLE, false)).toEqual(pairs);
   });
 });
+
+describe("steps (slice 64, D-T2): up and down together reach exactly the lineage's cards", () => {
+  const union = (snapshot: WorkspaceSnapshot<ModuleTable>) => {
+    const index = catalogLineage(snapshot).index;
+    let checked = 0;
+    let reachedFar = 0;
+    const starts = [
+      ...snapshot.model.entities.filter((e) => e.deleted_at === null).map((e) => ({ kind: "entity" as const, id: e.id })),
+      ...snapshot.model.sourceTables.filter((t) => t.deleted_at === null).map((t) => ({ kind: "source_table" as const, id: t.id })),
+    ];
+    for (const start of starts) {
+      const up = index.stepsOf(start, "up")!;
+      const down = index.stepsOf(start, "down")!;
+      const lin = index.lineageOf(start)!;
+      const entities = new Set([...up.entities, ...down.entities].map((x) => x.id));
+      const tables = new Set([...up.tables, ...down.tables].map((x) => x.id));
+      if (start.kind === "entity") entities.add(start.id);
+      else tables.add(start.id);
+      expect([...entities].sort(), `${start.kind} ${start.id}`).toEqual([...lin.entities].sort());
+      expect([...tables].sort(), `${start.kind} ${start.id}`).toEqual([...lin.tables].sort());
+      // one step is the chain's distance 1
+      for (const dir of ["up", "down"] as const) {
+        const one = index.stepsOf(start, dir, { oneStep: true })!;
+        const all = dir === "up" ? up : down;
+        expect(one.entities).toEqual(all.entities.filter((x) => x.distance === 1));
+        expect(one.tables).toEqual(all.tables.filter((x) => x.distance === 1));
+      }
+      if ([...up.entities, ...up.tables, ...down.entities].some((x) => x.distance > 1)) reachedFar++;
+      checked++;
+    }
+    return { checked, reachedFar };
+  };
+
+  it("on the demo, every entity and table; some chains are longer than one step (the star)", () => {
+    const { checked, reachedFar } = union(retail);
+    expect(checked).toBeGreaterThan(15);
+    expect(reachedFar).toBeGreaterThan(0);
+  });
+
+  it("on Performance test", () => {
+    const large = buildSeed(new Date(AT));
+    addLargeWorkspace(large, AT);
+    expect(union(snapshotOf(large, LARGE_IDS.workspace)).checked).toBeGreaterThan(50);
+  });
+});
