@@ -677,3 +677,20 @@ skipped, 0 flaky; 16 min wall clock (23:03 to 23:18).
 - **The scripts.** `dev`'s `schema:check -- --existing` would name the table as one the domain does not know, so it
   runs from this branch. `dev`'s `pg:backup` and `pg:restore` copy only the tables they know, so before the merge a
   backup holds no hidden rows; there are none until slice 64's code runs there.
+
+## 19. Approval, migration, merge and acceptance (19 December 2026)
+
+- **Approval.** Łukasz approved D-109, D-110 and AD-51, the notes under D-71, D-98, D-105, D-107 and AD-09, and D-T1
+  to D-T15, as written in `docs/decisions.md` (19 December 2026).
+- **The migration.** Łukasz ran the commands on `infomapper-dev` from this branch's checkout: `pg:backup`,
+  `pg:migrate -- --dry-run`, `pg:migrate`, `schema:check -- --existing`, `pg:backup`.
+  - **The two backups.** Claude Code compared copies of `kb-20261219-0800.json` (before) and `kb-20261219-080045.json`
+    (after) with `scripts/kb-counts.ts`, counts only, and deleted the copies. Every table's count is equal. In both files
+    `canvas_tab_hidden` is an empty list: `pg:backup` writes every table it knows, also before the database has it.
+  - **The migrations.** A later `pg:migrate -- --dry-run` says «31 applied before, 0 to apply».
+- **The merge.** The decision texts were committed, and CI's `check` and Schema's `migrations` and `smoke` passed on
+  `da9eeaf`. The closing full run on `55634ed` still counted: only this document changed after it, and `dev` had not
+  moved. Then PR [#188](https://github.com/LukaszWolski-DA/infomapper-app/pull/188) was merged into `dev` as
+  `9ffdde67a1b72a16ab490b63d493a9bcab5865f9`.
+- **Acceptance.** Łukasz checked slice 64 on `dev` and found it fine (19 December 2026). The annotated tag `slice-64` is
+  on that merge commit.
