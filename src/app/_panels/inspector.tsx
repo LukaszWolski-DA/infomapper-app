@@ -131,6 +131,10 @@ export interface PanelContext extends Omit<InspectorProps, "model" | "cards" | "
   /** A column chosen with “Add to mapping …”, waiting in the mapping panel for its rule. */
   pendingInput: PendingInput | null;
   clearPendingInput: () => void;
+  /** «Add context…» is offered here (slice 64, D-S7): editors, not on a live canvas. */
+  contextOffered: boolean;
+  /** Opens «Add context…» for an entity's or a table's card on this canvas (nothing without one here). */
+  addContextFor: (targetId: Uuid) => void;
 }
 
 const Ctx = createContext<PanelContext | null>(null);
@@ -151,8 +155,8 @@ export function Inspector({ model, cards, tree, ...rest }: InspectorProps) {
     const cardByTarget = new Map(cards.map((c) => [c.targetId, c.id]));
     return (id: Uuid) => cardByTarget.get(id) ?? null;
   }, [cards]);
-  const host = useCanvasHost({ ix, workspaceId: rest.workspaceId, canvasId: rest.canvasId, editable: rest.editable, canSetStatus: rest.canSetStatus, canNote: rest.canNote, cards, live: rest.live });
-  const { mapColumn, pendingInput, clearPendingInput } = host;
+  const host = useCanvasHost({ ix, rx, workspaceId: rest.workspaceId, canvasId: rest.canvasId, editable: rest.editable, canSetStatus: rest.canSetStatus, canNote: rest.canNote, cards, live: rest.live });
+  const { mapColumn, pendingInput, clearPendingInput, contextOffered, addContextFor } = host;
 
   const panel = useMemo<PanelContext>(() => {
     const elsewhere = new Set<Uuid>();
@@ -169,6 +173,8 @@ export function Inspector({ model, cards, tree, ...rest }: InspectorProps) {
       mapColumn,
       pendingInput,
       clearPendingInput,
+      contextOffered,
+      addContextFor,
       goEntity: (entityId) => {
         const card = cardOf(entityId);
         if (!card) return ui.select({ t: "element", kind: "entity", id: entityId });
@@ -194,7 +200,7 @@ export function Inspector({ model, cards, tree, ...rest }: InspectorProps) {
       goLabel: (labelId) => ui.select({ t: "label", id: labelId }),
       goRequirement: (requirementId) => ui.select({ t: "req", id: requirementId }),
     };
-  }, [cards, tree, rest, ix, rx, ui, cardOf, mapColumn, pendingInput, clearPendingInput]);
+  }, [cards, tree, rest, ix, rx, ui, cardOf, mapColumn, pendingInput, clearPendingInput, contextOffered, addContextFor]);
 
   // slice 49 (AC-5): the panel's ‹ › history
   const back = usePanelBack(panel, cards);

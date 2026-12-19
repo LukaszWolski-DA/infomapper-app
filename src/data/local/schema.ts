@@ -43,6 +43,7 @@ import type {
   SourceTable,
   Stereotype,
   NamingRule,
+  CanvasTabHidden,
   Workspace,
   WorkspaceMember,
   WritableRows,
@@ -106,11 +107,11 @@ import {
  * their workspace's documentation language, and `naming_conventions` on workspaces, null; no change events, no log line), 16 = slice 24
  * (`stereotype`: every workspace's five built-in rows, English names, definitions in its documentation language, and an
  * own row for any other code an entity has, with one log line; no change events), 17 = slice 25 (`infodoc` on
- * workspaces, false; no change events, no log line), 18 = slice 33 (`invitation` and `password_reset`, empty; no change events, no log line), 19 = slice 63 (`naming_rule`, empty; no change events, no log line). It is written back at once; an older file no upgrade reaches is refused with a hint to
+ * workspaces, false; no change events, no log line), 18 = slice 33 (`invitation` and `password_reset`, empty; no change events, no log line), 19 = slice 63 (`naming_rule`, empty; no change events, no log line), 20 = slice 64 (`canvas_tab_hidden`, empty; no change events, no log line). It is written back at once; an older file no upgrade reaches is refused with a hint to
  * run "npm run reset-dev-data", a newer one (a newer branch wrote it) with the advice to switch back to that branch or
  * restore a backup, never a reset (`newerFormatMessage`, slice 15a). A module's tables are not part of the format (AD-33): a file without one has none of its rows yet.
  */
-export const DEV_DB_FORMAT = 19;
+export const DEV_DB_FORMAT = 20;
 
 export interface DevDb {
   format: typeof DEV_DB_FORMAT;
@@ -142,6 +143,7 @@ export interface DevDb {
   classification_link: ClassificationLink[];
   stereotype: Stereotype[];
   naming_rule: NamingRule[];
+  canvas_tab_hidden: CanvasTabHidden[];
   mapping: Mapping[];
   mapping_input: MappingInput[];
   requirement: Requirement[];
@@ -204,6 +206,7 @@ export const emptyDb = (): DevDb => ({
   classification_link: [],
   stereotype: [],
   naming_rule: [],
+  canvas_tab_hidden: [],
   mapping: [],
   mapping_input: [],
   requirement: [],
@@ -492,6 +495,14 @@ export const RULES: Record<DevTable, TableRules> = {
       { name: "naming_rule_pk_suffix_ck", test: (r) => r.pk_suffix === null || (typeof r.pk_suffix === "string" && r.pk_suffix.length >= 1 && r.pk_suffix.length <= 20) },
       { name: "naming_rule_bk_suffixes_ck", test: (r) => r.bk_suffixes === null || (typeof r.bk_suffixes === "string" && r.bk_suffixes.length >= 1 && r.bk_suffixes.length <= 120) },
     ],
+  },
+  // slice 64 (D-S3, AD-51): a person's canvas hidden from their tabs in one project; one live row per person, project and
+  // canvas, mirroring supabase/migrations/20261218120000_canvas_tab_hidden.sql
+  canvas_tab_hidden: {
+    key: ["id"],
+    foreignKeys: { ...model, user_id: "app_user", project_id: "project", canvas_id: "canvas" },
+    unique: [{ columns: ["user_id", "project_id", "canvas_id"], live: true }],
+    checks: [{ name: "canvas_tab_hidden_own_ck", test: (r) => r.created_by === r.user_id }],
   },
   mapping: {
 

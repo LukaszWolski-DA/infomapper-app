@@ -20,7 +20,7 @@ import { useToast } from "@/ui/components/toast";
 import { RichTextField } from "@/ui/rich-text/rich-text-field";
 import { DeleteEntityDialog } from "./delete-entity-dialog";
 import { Actions, Field, fieldKey, Fold, Hint, Kind, Li, LongList, TextField, useChoice } from "./fields";
-import { ShowOnCanvas } from "./show-on-canvas";
+import { AddContextButton, ShowOnCanvas } from "./show-on-canvas";
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { ItemLabels } from "./item-labels";
@@ -96,7 +96,7 @@ export function EntityPanel({ entity: e, cardId }: { entity: Entity; cardId: Uui
     <div data-testid="panel-entity">
       {/* slice 49 (Łukasz, 10 December 2026): the kind line names the stored stereotype ("Entity · Object"); a fact or a
           dimension has its role instead of a stereotype, its line stays "Entity" */}
-      <Kind action={<ShowOnCanvas target={{ t: "entity", id: e.id }} />} title={e.name}>
+      <Kind action={<><ShowOnCanvas target={{ t: "entity", id: e.id }} /><AddContextButton targetId={e.id} /></>} title={e.name}>
         {!role && e.stereotype ? `Entity · ${stereotypes.name(e.stereotype)}` : "Entity"}
       </Kind>
       {/* slice 20 (PRD item 6): its own model checks and its attributes' */}

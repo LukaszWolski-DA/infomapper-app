@@ -6,6 +6,7 @@
 
 import { revalidatePath } from "next/cache";
 import {
+  placeContext,
   placeManyOnCanvas,
   placeOnCanvas,
   placeRequirementCards,
@@ -13,6 +14,7 @@ import {
   removeFromCanvas,
   updateCanvasItem,
   type CanvasItemsState,
+  type PlaceContextInput,
 } from "@/domain/commands/canvas-item";
 import type { CommandContext, CommandResult } from "@/domain/changes";
 import type { WorkspaceAccess } from "@/domain/permissions";
@@ -180,6 +182,29 @@ export async function placeRequirementCardsAction(
       store.canvasItems.listOfCanvas(workspace.id, cid),
     ]);
     return placeRequirementCards(ctx, access, { canvas, requirements, items }, { canvasId, cards });
+  });
+  if (result.ok) revalidatePath("/", "layout");
+  return result;
+}
+
+/**
+ * «Add context…» (slice 64, AC-7, D-T5): entities, source tables and requirement cards around an object on the canvas, in
+ * one change and one undo step «Add the context of {name}». Returns the new cards' ids.
+ */
+export async function placeContextAction(workspaceId: string, input: PlaceContextInput): Promise<ActionResult<{ canvasItemIds: string[] }>> {
+  const result = await runCommand(async (ctx, store, user) => {
+    const workspace = typeof workspaceId === "string" ? await store.workspaces.get(workspaceId) : null;
+    if (!workspace) return NOT_FOUND;
+    const access = { workspace, member: await store.workspaces.getMember(workspace.id, user.id) };
+    const cid = typeof input?.canvasId === "string" ? input.canvasId : "";
+    const [canvas, model, requirements, items, frameRows] = await Promise.all([
+      store.canvases.get(workspace.id, cid),
+      store.model.load(workspace.id),
+      store.requirements.list(workspace.id),
+      store.canvasItems.listOfCanvas(workspace.id, cid),
+      store.frames.listOfCanvas(workspace.id, cid),
+    ]);
+    return placeContext(ctx, access, { canvas, entities: model.entities, sourceTables: model.sourceTables, requirements, items, frames: frameRows }, input);
   });
   if (result.ok) revalidatePath("/", "layout");
   return result;

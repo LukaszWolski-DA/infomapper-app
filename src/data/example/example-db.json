@@ -1,5 +1,5 @@
 {
-  "format": 19,
+  "format": 20,
   "app_user": [
     {
       "id": "01a0f9e9-6aec-776d-8a29-636e6628b228",
@@ -9049,6 +9049,7 @@
       "bk_suffixes": null
     }
   ],
+  "canvas_tab_hidden": [],
   "mapping": [
     {
       "id": "01a0f9e9-ab9c-75ca-9a88-0b8e818f8a84",

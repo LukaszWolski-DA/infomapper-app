@@ -26,19 +26,19 @@ afterEach(async () => {
 describe("the upgrade to format 19 (slice 63)", () => {
   it("adds the naming rules, empty, and changes nothing else; no change event, no log line", async () => {
     const db = await readDb(file);
-    const old = Object.fromEntries(Object.entries({ ...db, format: 18 }).filter(([k]) => k !== "naming_rule"));
+    const old = Object.fromEntries(Object.entries({ ...db, format: 18 }).filter(([k]) => k !== "naming_rule" && k !== "canvas_tab_hidden"));
     await writeFile(file, JSON.stringify(old), "utf8");
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
 
     const upgraded = await readDb(file);
 
-    expect(DEV_DB_FORMAT).toBe(19);
+    expect(DEV_DB_FORMAT).toBe(20);
     expect(upgraded.naming_rule).toEqual([]);
     expect(upgraded).toEqual(db);
     expect(log).not.toHaveBeenCalled();
     expect(findViolation(upgraded)).toBeNull();
     const onDisk = JSON.parse(await readFile(file, "utf8")) as DevDb;
-    expect(onDisk.format).toBe(19);
+    expect(onDisk.format).toBe(DEV_DB_FORMAT);
     expect(onDisk.naming_rule).toEqual([]);
   });
 

@@ -70,12 +70,18 @@ test("S0-06: a reviewer gets no way to create, rename or move canvases, and the 
   await expect(page.getByTestId("tile-canvas").first()).toBeVisible();
   await expect(page.getByTestId("tile-new-canvas")).toHaveCount(0);
   await expect(page.getByTestId("tile-add-canvas")).toHaveCount(0);
-  await expect(page.getByTestId("tile-canvas").getByTestId("button-canvas-menu")).toHaveCount(0);
-  // slice 60 (W5): a reviewer's tab menu holds «Open in a new window» alone; the tiles keep none (W3)
+  // slice 64 (D-S2): a reviewer's tile has a menu with «Hide from my canvas tabs» alone (slice 60's W3 had none)
+  const firstTile = page.getByTestId("tile-canvas").first();
+  await firstTile.hover();
+  await firstTile.getByTestId("button-canvas-menu").click();
+  await expect(page.getByTestId("menu-canvas").getByRole("menuitem")).toHaveText(["Hide from my canvas tabs"]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("menu-canvas")).toHaveCount(0);
+  // slice 60 (W5): a reviewer's tab menu holds «Open in a new window»; slice 64 (D-S2) adds «Hide from my canvas tabs»
   const tab = page.getByTestId("tab-canvas").first();
   await tab.hover();
   await tab.getByTestId("button-canvas-menu").click();
-  await expect(page.getByTestId("menu-canvas").getByRole("menuitem")).toHaveText(["Open in a new window"]);
+  await expect(page.getByTestId("menu-canvas").getByRole("menuitem")).toHaveText(["Open in a new window", "Hide from my canvas tabs"]);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("menu-canvas")).toHaveCount(0);
   await expect(page.getByTestId("button-new-canvas")).toHaveCount(0);

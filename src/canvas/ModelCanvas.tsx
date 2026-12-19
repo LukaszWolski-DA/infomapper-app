@@ -88,10 +88,13 @@ import { useRequirementIndex, type FadeData, type FadeNote } from "./fade-canvas
 import { requirementMarks, sameMark } from "./requirement-marks";
 import { useLasso } from "./Lasso";
 import SelectionOverlay from "./SelectionOverlay";
+import { contextLayout } from "@/domain/canvas/context";
+import type { PlaceContextInput } from "@/domain/commands/canvas-item";
+import type { SelectionKey } from "@/domain/canvas/selection-key";
 import { afterLasso, allKeys, cardKey, frameKey, fromKeys, lassoHits, noteKey, removedSelectionIds, reqKey, sameSelection, toggleCard as toggledSelection, toggleItem, unitsOf, type ItemBox } from "./selection";
 import { fitWidth as fitWidthOf } from "./text-fit";
 import { readPreference, writePreference } from "./CanvasProvider";
-import { CanvasCardsCtx, CanvasUiCtx, CARD_DRAG_TYPE, DiagnosisCtx, REQ_CARD_DRAG_TYPE, REQ_DRAG_TYPE, type CanvasCardsApi, type CardTarget, type ShowTarget, type ColumnDrop, type Diagnosis, type RowDrag, type RowDragFrom, type RowDrop, type RowDropTarget, type NoteListItem } from "./context";
+import { CanvasCardsCtx, CanvasUiCtx, CARD_DRAG_TYPE, DiagnosisCtx, REQ_CARD_DRAG_TYPE, REQ_DRAG_TYPE, type CanvasCardsApi, type CardTarget, type ContextAdd, type ContextHere, type ShowTarget, type ColumnDrop, type Diagnosis, type RowDrag, type RowDragFrom, type RowDrop, type RowDropTarget, type NoteListItem } from "./context";
 import {
   besideAnchor,
   besideSpots,
@@ -249,6 +252,8 @@ export interface ModelCanvasProps {
   linkRequirement?: (input: { requirementId: string; target: LabelTarget }) => Promise<CanvasWriteResult<unknown>>;
   /** Places requirements' cards on this canvas in one change (a server action). */
   placeRequirementCards?: (cards: { requirementId: string; x: number; y: number }[]) => Promise<CanvasWriteResult<{ canvasItemIds: string[] }>>;
+  /** «Add context…»'s cards in one change (slice 64, a server action). */
+  placeContext?: (input: PlaceContextInput) => Promise<CanvasWriteResult<{ canvasItemIds: string[] }>>;
 }
 
 /** What a change of a live canvas left behind for its toast (“Added from …”, “No longer labeled …”; Q7). */
@@ -382,9 +387,10 @@ export function ModelCanvas({
   requirementCards: initialReqCards = NO_REQ_CARDS,
   placeRequirementCards: placeRequirementCardsSent,
   linkRequirement: linkRequirementSent,
+  placeContext: placeContextSent,
 }: ModelCanvasProps) {
   // slice 30: the top bar's save state follows the canvas's own writes, its action props wrapped once
-  const { saveCard, placeCard, placeCards, removeCard, removeCards, placeRequirementCards, linkRequirement } = useMemo(
+  const { saveCard, placeCard, placeCards, removeCard, removeCards, placeRequirementCards, linkRequirement, placeContext } = useMemo(
     () =>
       reportedAll(
         {
@@ -395,10 +401,11 @@ export function ModelCanvas({
           removeCards: removeCardsSent,
           placeRequirementCards: placeRequirementCardsSent,
           linkRequirement: linkRequirementSent,
+          placeContext: placeContextSent,
         },
         "canvas",
       ),
-    [saveCardSent, placeCardSent, placeCardsSent, removeCardSent, removeCardsSent, placeRequirementCardsSent, linkRequirementSent],
+    [saveCardSent, placeCardSent, placeCardsSent, removeCardSent, removeCardsSent, placeRequirementCardsSent, linkRequirementSent, placeContextSent],
   );
   const frameWrites = useMemo(() => reportedAll(frameWritesSent, "canvas"), [frameWritesSent]);
   const noteWrites = useMemo(() => (noteWritesSent ? reportedAll(noteWritesSent, "canvas") : noteWritesSent), [noteWritesSent]);
@@ -1453,6 +1460,82 @@ export function ModelCanvas({
     [rf, cardOf, toast, occupied, placeCards, ui, viewRect, storeApi, frameRefs, frameRectsNow, live, placeAt],
   );
 
+  /** «Add context…»'s selection, waiting for its cards to be drawn (slice 64, D-S5). */
+  const contextSelection = useRef<{ sent: Selection; keys: SelectionKey[]; until: number } | null>(null);
+  const [contextTick, setContextTick] = useState(0);
+  /** What «Add context…»'s preview counts apart (slice 64, D-T4): every card here, also in a collapsed frame. */
+  const contextHere = useCallback((): ContextHere => {
+    const entities = new Set<string>();
+    const tables = new Set<string>();
+    for (const { data: { card } } of cardNodesOf(rf)) (card.kind === "ent" ? entities : tables).add(card.targetId);
+    return { entities, tables, requirements: new Set(reqNodesOf(rf).map((n) => n.data.card.requirementId)) };
+  }, [rf]);
+
+  /**
+   * «Add context…» (slice 64, AC-7, D-S5, D-S6): every card by `contextLayout` (clear of the cards, blocks, notes,
+   * requirement cards and expanded frames here), one change and one undo step; the object and everything added are
+   * selected and the view fits them. Answers the refusal's text, for the dialog (D-T6).
+   */
+  const addContext = useCallback(
+    async (input: ContextAdd): Promise<string | null> => {
+      const anchor = rf.getNode(input.anchorCardId) as CardNodeT | undefined;
+      if (!anchor || !placeContext) return "It is no longer on this canvas.";
+      const start = anchor.data.card;
+      const block = frameRectsNow().find(({ f }) => f.collapsed && f.id === start.frameId)?.r ?? null;
+      const a = besideAnchor({ x: anchor.position.x, y: anchor.position.y, w: cardWidth(start), h: cardHeight(start) }, block);
+      const keyOf = (c: ContextAdd["sources"][number]) => ("requirementId" in c ? `req:${c.requirementId}` : isEntity(c.target) ? `entity:${c.target.entityId}` : `source:${c.target.sourceTableId}`);
+      const toPlace = (list: ContextAdd["sources"]) => list.map((c) => ({ key: keyOf(c), h: c.h, distance: c.distance ?? 1 }));
+      const frames = frameRectsNow()
+        .filter(({ f }) => !f.collapsed)
+        .map(({ r }) => ({ x: r.x, y: r.y - 30, w: r.w, h: r.h + 30 }));
+      const layout = contextLayout({
+        anchor: a,
+        sources: toPlace(input.sources),
+        targets: toPlace(input.targets),
+        related: toPlace(input.related),
+        requirements: toPlace(input.requirements),
+        occupied: occupied(),
+        frames,
+      });
+      const all = [...input.sources, ...input.targets, ...input.related, ...input.requirements];
+      const cards: PlaceContextInput["cards"] = [];
+      const requirementCards: PlaceContextInput["requirementCards"] = [];
+      for (const c of all) {
+        const spot = layout.spots.get(keyOf(c))!;
+        if ("requirementId" in c) requirementCards.push({ requirementId: c.requirementId, ...spot });
+        else cards.push({ ...c.target, ...spot, height: c.h });
+      }
+      const sent = ui.selectionNow();
+      let result: CanvasWriteResult<{ canvasItemIds: string[] }>;
+      try {
+        result = await placeContext({
+          canvasId,
+          start: start.kind === "ent" ? { entityId: start.targetId } : { sourceTableId: start.targetId },
+          cards,
+          requirementCards,
+          frames: frameRefs(),
+        });
+      } catch {
+        result = FAILED;
+      }
+      if (!result.ok) return result.message;
+      // D-S5: the object and everything added, so it all lights up, once the fresh page has drawn them (a selection of
+      // cards not drawn yet would be pruned); a selection made meanwhile stays
+      const keys = [cardKey(start), ...all.map(keyOf)] as SelectionKey[];
+      contextSelection.current = { sent, keys, until: Date.now() + 5000 };
+      setContextTick((n) => n + 1);
+      if (sameSelection(ui.selectionNow(), sent)) {
+        const b = layout.bounds;
+        showBounds(rf, storeApi, { x: b.x - 60, y: b.y - 60, width: b.w + 120, height: b.h + 120 });
+      }
+      const u = ui.undo();
+      u?.noteSaved();
+      toast(`Added ${all.length} ${all.length === 1 ? "card" : "cards"} around ${input.name}.`, "info", u ? { label: "Undo", run: u.undo } : undefined);
+      return null;
+    },
+    [rf, placeContext, frameRectsNow, occupied, ui, canvasId, frameRefs, storeApi, toast],
+  );
+
   // ---- frames (slice 2b) ----
   const selectCards = useCallback(
     (ids: readonly string[]) => {
@@ -1938,6 +2021,20 @@ export function ModelCanvas({
     if (next?.t !== "multi" || next.keys.length !== selection.keys.length) select(next);
   }, [itemIds, selection, select, boxes]);
 
+  // «Add context…» (slice 64, D-S5): the object and the added cards are selected once all of them are drawn
+  useEffect(() => {
+    const want = contextSelection.current;
+    if (!want) return;
+    if (Date.now() > want.until) {
+      contextSelection.current = null;
+      return;
+    }
+    const here = new Set(boxes().map((b) => b.key));
+    if (!want.keys.every((k) => here.has(k))) return;
+    contextSelection.current = null;
+    ui.selectMade(want.sent, { t: "multi", keys: want.keys });
+  }, [itemIds, contextTick, boxes, ui]);
+
   // A frame asked for on arrival (slice 49, the details panel's ‹ ›): selected and centred at the view's zoom.
   const focusedFrame = useRef(false);
   useEffect(() => {
@@ -2297,6 +2394,8 @@ export function ModelCanvas({
       },
       fitWidth,
       placeBeside: (cards, anchorCardId, side) => void placeBeside(cards, anchorCardId, side),
+      contextHere,
+      addContext,
       settled,
       withCard,
       cardView: (id) => {
@@ -2392,7 +2491,7 @@ export function ModelCanvas({
       },
     });
     return () => registerCanvas(null);
-  }, [registerCanvas, frameRectsNow, fit, shiftView, showPlace, show, leaveForJump, openRow, place, remove, placeRequirementCard, removeRequirementCard, reqNodeOf, placeRequirementCardsBeside, showRequirementCard, addToCanvas, centerOn, viewRect, placeRect, occupied, placeAt, change, rf, fitWidth, placeBeside, settled, withCard, selectAll, group.arrangeSelection, group.fitSelectionWidths, group.removeSelection, group.placeSourcesOfSelection, frameState.createFrameAt, frameState.frameView, frameState.updateFrame, frameState.deleteFrame, frameState.fitFrame, frameState.zoomToFrame, storeApi, frameState.selectFrameCards, frameState.setCollapsed, frameState.setAllCollapsed, frameState.resetView, setNames, frameState.framesView, frameState.cardFrame, frameState.frameAt, frameState.frameRefs, frameState.putInNewFrame, arrangeIntoFrames, noteState.noteView, noteState.newNote, noteState.edit, noteState.update, noteState.pin, noteState.unpin, noteState.remove, noteState.drafts, notesNow, nameOf, select, centerOnRect, live, toast, flashRowNow]);
+  }, [registerCanvas, frameRectsNow, fit, shiftView, showPlace, show, leaveForJump, openRow, place, remove, placeRequirementCard, removeRequirementCard, reqNodeOf, placeRequirementCardsBeside, showRequirementCard, addToCanvas, centerOn, viewRect, placeRect, occupied, placeAt, change, rf, fitWidth, placeBeside, contextHere, addContext, settled, withCard, selectAll, group.arrangeSelection, group.fitSelectionWidths, group.removeSelection, group.placeSourcesOfSelection, frameState.createFrameAt, frameState.frameView, frameState.updateFrame, frameState.deleteFrame, frameState.fitFrame, frameState.zoomToFrame, storeApi, frameState.selectFrameCards, frameState.setCollapsed, frameState.setAllCollapsed, frameState.resetView, setNames, frameState.framesView, frameState.cardFrame, frameState.frameAt, frameState.frameRefs, frameState.putInNewFrame, arrangeIntoFrames, noteState.noteView, noteState.newNote, noteState.edit, noteState.update, noteState.pin, noteState.unpin, noteState.remove, noteState.drafts, notesNow, nameOf, select, centerOnRect, live, toast, flashRowNow]);
 
   // ---- an item dropped from the left panel: the top middle of its card goes where the mouse is ----
   // ---- a requirement dragged from the left panel (slice 4b-2, items 17–19): the target under the pointer in a store

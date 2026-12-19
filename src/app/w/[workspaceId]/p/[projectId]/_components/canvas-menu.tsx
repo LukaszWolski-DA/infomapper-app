@@ -8,6 +8,8 @@
 // each, no toast, as the prototype), and the relationship lines by kind. The same menu is a tile's on the project home.
 // Slice 60 (D-S3, W3, W5): a tab's menu starts with "Open in a new window" (`onOpenWindow`; a tile passes none); for
 // reviewers, readers and an archived workspace the tab's menu is that item alone (`CanvasWindowMenu`).
+// Slice 64 (AC-1, D-S2): «Hide from my canvas tabs» / «Show in my canvas tabs» next, for every role (a tile's menu starts
+// with it); disabled for the project's last visible canvas (H5). Readers' and reviewers' tiles get a menu with it alone.
 
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -39,6 +41,7 @@ import {
 import { MENU_CONTENT, MENU_ITEM, MENU_LABEL } from "@/ui/components/menu";
 import { cn } from "@/ui/lib/utils";
 import { CANVAS_WINDOW_TEXTS } from "@/ui/canvas-window";
+import { HIDE_ITEM, KEEP_ONE_VISIBLE, SHOW_ITEM } from "@/domain/model/canvas-tabs";
 
 // slice 37 (step 3b): the menus' look is src/ui's (menu.ts); these names stay for their many callers
 export const menuClass = `min-w-[200px] max-w-[300px] ${MENU_CONTENT}`;
@@ -53,7 +56,29 @@ export const DotsIcon = () => (
   </svg>
 );
 
+/** An open eye: «Show …» (slice 64, prototype 22.1's EYE). */
+export const EyeIcon = ({ className = "size-3.5" }: { className?: string }) => (
+  <svg viewBox="0 0 16 16" className={`${className} fill-none stroke-current stroke-[1.5]`} aria-hidden>
+    <path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z" />
+    <circle cx="8" cy="8" r="2" />
+  </svg>
+);
+/** A crossed eye: hidden from the person's tabs (prototype 22.1's EYE_OFF). */
+export const EyeOffIcon = ({ className = "size-3.5" }: { className?: string }) => (
+  <svg viewBox="0 0 16 16" className={`${className} fill-none stroke-current stroke-[1.5]`} aria-hidden>
+    <path d="M2 2l12 12M6.6 3.7A6.8 6.8 0 0 1 8 3.5c4.1 0 6.5 4.5 6.5 4.5a11 11 0 0 1-1.9 2.4M10.1 12.1a6.5 6.5 0 0 1-2.1.4C3.9 12.5 1.5 8 1.5 8a11 11 0 0 1 2.4-2.9" />
+  </svg>
+);
+
 type Canvas = ProjectView["canvases"][number];
+
+/** A canvas's place in the person's own tabs (slice 64): its menu item hides or shows it. */
+export interface TabHiding {
+  hidden: boolean;
+  /** The project's last visible canvas: it cannot be hidden (H5). */
+  last: boolean;
+  toggle: () => void;
+}
 
 /** The tab's moves (slice 16, item 2; prototype openMenu), in the menu's order. */
 const MOVES: readonly { to: CanvasMove; label: string; testId: string }[] = [
@@ -76,6 +101,7 @@ export function CanvasMenu({
   currentCanvasId,
   onRename,
   onOpenWindow,
+  hiding,
   trigger,
 }: {
   view: ProjectView;
@@ -84,6 +110,8 @@ export function CanvasMenu({
   onRename: () => void;
   /** A tab's menu (slice 60): opens the canvas in its own window; the project home's tiles pass none (W3). */
   onOpenWindow?: () => void;
+  /** Slice 64: hide or show it in the person's tabs; none in the example. */
+  hiding?: TabHiding;
   trigger: ReactNode;
 }) {
   const { run, saveRow, saveRows } = useAction();
@@ -164,6 +192,7 @@ export function CanvasMenu({
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
         {onOpenWindow && <OpenWindowItem onSelect={onOpenWindow} />}
+        {hiding && <HideTabItem hiding={hiding} />}
         <DropdownMenuItem className={itemClass} onSelect={onRename} data-testid="menu-item-rename">
           Rename
         </DropdownMenuItem>
@@ -270,16 +299,37 @@ function OpenWindowItem({ onSelect, last = false }: { onSelect: () => void; last
   );
 }
 
+/** «Hide from my canvas tabs» / «Show in my canvas tabs» with a separator after it (slice 64, AC-1; prototype 22.1). */
+function HideTabItem({ hiding, last = false }: { hiding: TabHiding; last?: boolean }) {
+  return (
+    <>
+      <DropdownMenuItem
+        className={itemClass + disabledClass}
+        disabled={hiding.last}
+        title={hiding.last ? KEEP_ONE_VISIBLE : undefined}
+        onSelect={hiding.toggle}
+        data-testid="menu-item-hide-tab"
+        data-hidden={hiding.hidden ? "true" : "false"}
+      >
+        {hiding.hidden ? SHOW_ITEM : HIDE_ITEM}
+      </DropdownMenuItem>
+      {!last && <DropdownMenuSeparator className="mx-0.5 my-1 bg-im-line" />}
+    </>
+  );
+}
+
 /**
  * A tab's menu for those who may not edit canvases (slice 60, W5): reviewers, readers, and every role in an archived
- * workspace. "Open in a new window" alone; the same trigger and test ids as the editors' menu.
+ * workspace. "Open in a new window" (a tab's), then «Hide from my canvas tabs» (slice 64, D-S2); a tile's has the second
+ * alone. The same trigger and test ids as the editors' menu.
  */
-export function CanvasWindowMenu({ onOpenWindow, trigger }: { onOpenWindow: () => void; trigger: ReactNode }) {
+export function CanvasWindowMenu({ onOpenWindow, hiding, trigger }: { onOpenWindow?: () => void; hiding?: TabHiding; trigger: ReactNode }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent align="start" className={menuClass} data-testid="menu-canvas">
-        <OpenWindowItem onSelect={onOpenWindow} last />
+        {onOpenWindow && <OpenWindowItem onSelect={onOpenWindow} last={!hiding} />}
+        {hiding && <HideTabItem hiding={hiding} last />}
       </DropdownMenuContent>
     </DropdownMenu>
   );

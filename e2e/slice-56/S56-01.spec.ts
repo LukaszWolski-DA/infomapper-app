@@ -15,12 +15,12 @@ test("S56-01: chapter F in its order, each with a term's sections, the app's wor
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
   // slice 57: chapter H active (82 buttons for 81 topics)
-  await expect(page.getByTestId("help-topic")).toHaveCount(97); // slice 63: + chapter C's «Naming rules»; slice 62: + chapter C's «Import a model from a file»; slice 61: + chapter A's «Export the model»
+  await expect(page.getByTestId("help-topic")).toHaveCount(98); // slice 64: + chapter F's «Add context to a canvas»; slice 63: + chapter C's «Naming rules»; slice 62: + chapter C's «Import a model from a file»; slice 61: + chapter A's «Export the model»
   await expect(page.getByTestId("help-soon")).toHaveCount(0); // slice 59: nothing is still to come
   await expect(page.getByTestId("help-soon").filter({ hasText: "new window" })).toHaveCount(0);
 
   const titles = HELP_TOPICS.filter((t) => t.chapter === "F").map((t) => t.title);
-  expect(titles).toEqual(["Frames", "Notes", "Labels and pins", "Live canvases and the working context", "Focus and the layers", "The Changes view", "Names or aliases on a canvas", "IE and UML notation", "The page outline", "A canvas in a new window"]); // slice 60: its guide last
+  expect(titles).toEqual(["Frames", "Notes", "Labels and pins", "Live canvases and the working context", "Focus and the layers", "The Changes view", "Names or aliases on a canvas", "IE and UML notation", "The page outline", "A canvas in a new window", "Add context to a canvas"]); // slice 60: its guide; slice 64: «Add context to a canvas» last
   await expect(page.locator("[data-testid=help-chapter][data-chapter=F] [data-testid=help-topic]")).toHaveText(titles.map((t) => new RegExp(`^${re(t)}`)));
 
   const sections = () => page.getByTestId("help-article").locator("h2").allTextContents();

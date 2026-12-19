@@ -32,6 +32,7 @@ import type {
   PasswordReset,
   Project,
   ProjectCanvas,
+  CanvasTabHidden,
   ProjectPinnedLabel,
   Requirement,
   RequirementLink,
@@ -143,6 +144,11 @@ export interface CanvasRepository {
   listLinksOfProject(workspaceId: Uuid, projectId: Uuid): Promise<ProjectCanvas[]>;
   /** Links of a canvas to its live projects. */
   listLinksOfCanvas(workspaceId: Uuid, canvasId: Uuid): Promise<ProjectCanvas[]>;
+  /**
+   * The person's live rows of canvases hidden from their own tabs, in every project of the workspace (slice 64, D-S3,
+   * AD-51), in the stored order. A row may name a canvas or a project deleted since: the readers keep live ones only.
+   */
+  hiddenTabs(workspaceId: Uuid, userId: Uuid): Promise<CanvasTabHidden[]>;
 }
 
 /**

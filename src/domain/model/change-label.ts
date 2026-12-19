@@ -7,6 +7,7 @@ const NOUN: Record<string, string> = {
   project: "project",
   canvas: "canvas",
   project_canvas: "canvas link",
+  canvas_tab_hidden: "hidden canvas tab",
   concept: "concept",
   entity: "entity",
   attribute: "attribute",

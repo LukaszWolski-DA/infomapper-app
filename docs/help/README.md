@@ -166,7 +166,7 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
   every key is drawn; every topic a key names exists; this file lists every topic still to come (none since slice 59).
-- `tests/help-topics.test.ts`: the 92 topics with their sections by kind, their marks, their related topics, the
+- `tests/help-topics.test.ts`: the 97 topics with their sections by kind, their marks, their related topics, the
   chapters (since slice 57 a topic may be listed in a second chapter too, `also`: Documents from a baseline and changes
   since it, in H and I), nothing still to come (since slice 59); every topic's place built from the seed, no two the same (named exceptions: Creating a baseline opens the Baselines tab, as the module Baselines does, since slice 55; Documents and
   presets the Documentation tab, as the module InfoDocumenter does, since slice 57; The catalog entry the example's
@@ -187,7 +187,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (95: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4, slice 60's 1, slice 61's 1, slice 62's 1)
+## The active topics (97: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4, slice 60's 1, slice 61's 1, slice 62's 1, slice 63's 1, slice 64's 1)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -280,6 +280,7 @@ and its topics too, or put the label back.
 | F. The canvas and the working layer | IE and UML notation | term | `f_notation` |
 | F. The canvas and the working layer | The page outline | term | `f_outline` |
 | F. The canvas and the working layer | A canvas in a new window | guide | `f_window` |
+| F. The canvas and the working layer | Add context to a canvas | guide | `f_context` |
 | H. InfoDocumenter | Documents and presets | guide | `h_documents` |
 | H. InfoDocumenter | Sections | guide | `h_sections` |
 | H. InfoDocumenter | Figures | guide | `h_figures` |
@@ -300,6 +301,12 @@ Data Vault reading of a table», D-K2).
 
 ### Notes for later help slices
 
+- **Done in slice 64 (Add context, hiding canvases, D-T12):** chapter F's guide «Add context to a canvas» (`f_context`),
+  last in the chapter, on the example's overview with Bike selected: the example is read only, so the walk shows the place
+  and sends the reader to their own workspace for the dialog. Its "?" by the dialog's title (`addContext`, a prefix label
+  «Add the context of » with the object's name); the dialog closes when the help page opens. One `how` line on «Hide from
+  my canvas tabs», the eye and «+N hidden ▾» in «Projects and canvases» (`a_projects`, where the canvas tabs are
+  described), and one in «Show on canvas and model checks» (`a_show`): a hidden canvas is chosen last. No seed change.
 - **Done in slice 63 (Naming rules, AC-8):** chapter C's guide «Naming rules» (`c_naming`), after «Metadata
   conventions», on the example's same tab (the box is there); its "?" by the box's title (`namingRules`, a term led by its
   guide). The example's seed has the preset «Data warehouse», which its conventions' text describes, and every name

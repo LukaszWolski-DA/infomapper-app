@@ -100,6 +100,27 @@ export function contractRows(): DevDb {
     ...patch,
   });
   rows.password_reset!.push(reset(1, { used_at: "2026-11-16T10:10:00.000Z" }), reset(2, {}));
+  // slice 64: a person's hidden canvas tabs (the seed has none): one live, one shown again, and a colleague's
+  const hiddenLink = rows.project_canvas!.find((l) => l.workspace_id === ws.id && rows.canvas!.some((c) => c.id === l.canvas_id && c.deleted_at === null))!;
+  const hide = (n: number, user: string, patch: Row) => ({
+    id: `01a1c064-0000-7000-8000-${n.toString(16).padStart(12, "0")}`,
+    workspace_id: ws.id,
+    user_id: user,
+    project_id: hiddenLink.project_id,
+    canvas_id: hiddenLink.canvas_id,
+    version: 1,
+    created_at: "2026-12-18T10:00:00.000Z",
+    created_by: user,
+    updated_at: "2026-12-18T10:00:00.000Z",
+    updated_by: user,
+    deleted_at: null,
+    ...patch,
+  });
+  rows.canvas_tab_hidden!.push(
+    hide(1, by!.user_id as string, { deleted_at: "2026-12-18T10:05:00.000Z", version: 2, updated_at: "2026-12-18T10:05:00.000Z" }),
+    hide(2, by!.user_id as string, { created_at: "2026-12-18T10:06:00.000Z", updated_at: "2026-12-18T10:06:00.000Z" }),
+    hide(3, other!.user_id as string, { created_at: "2026-12-18T10:07:00.000Z", updated_at: "2026-12-18T10:07:00.000Z" }),
+  );
   return db;
 }
 
@@ -145,6 +166,7 @@ export async function readEverything(store: DataStore, db: DevDb): Promise<Recor
     await all(`invitations.listOpen ${ws}`, () => store.invitations.listOpen(ws));
     for (const i of of("invitation")) await all(`invitations.get ${ws} ${i.id}`, () => store.invitations.get(ws, i.id!));
     for (const u of users) await all(`workspaces.getMember ${ws} ${u.id}`, () => store.workspaces.getMember(ws, u.id!));
+    for (const u of users) await all(`canvases.hiddenTabs ${ws} ${u.id}`, () => store.canvases.hiddenTabs(ws, u.id!));
     for (const t of MODULE_TABLES) await all(`modules.list ${ws} ${t}`, () => store.modules.list(ws, t));
     await all(`projects.list ${ws}`, () => store.projects.list(ws));
     for (const p of of("project")) {

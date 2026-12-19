@@ -627,6 +627,19 @@ A canvas can belong to several projects (D-28).
 ### `project_pinned_label`
 `project_id`, `label_id` (primary key), `workspace_id` (D-29).
 
+### `canvas_tab_hidden`
+A canvas a person hid from their own tabs in one project (slice 64, D-109, AD-51): the person's view state, outside undo
+(its change events kept), baseline «out», never exported. A hide inserts a row, «Show in my canvas tabs» soft-deletes it.
+Written by every role, also in an archived workspace (`canvas.hide_tab`, AD-09's note). Migration
+`20261218120000_canvas_tab_hidden.sql`; the local data file's format 20 (an empty table).
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| standard columns | | | |
+| `user_id` | uuid | no | the person (→ `app_user`); always the row's `created_by` (CHECK `canvas_tab_hidden_own_ck`) |
+| `project_id` | uuid | no | the project whose tabs it leaves (→ `project`); the same canvas stays in the person's other projects (D-S3) |
+| `canvas_id` | uuid | no | → `canvas`; one live row per person, project and canvas (partial unique index `canvas_tab_hidden_live_ux`) |
+
 ### `canvas`
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
@@ -813,6 +826,9 @@ because they are business logic or must work on any database:
 
 Per-user, per-browser preferences stay in the browser: panel widths, folded groups and sections, notation,
 the last view of each canvas, navigation history. They can move to a `user_preference` table later.
+
+Since slice 64 one person's view state is on the server, kept for every computer and browser: the canvases hidden from
+their tabs (`canvas_tab_hidden`, AD-51). The others stay in the browser.
 
 ## 13. What changed from v1.0
 

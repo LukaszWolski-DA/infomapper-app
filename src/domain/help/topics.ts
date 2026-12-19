@@ -187,6 +187,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "On a project's pages the top bar's path ends at the project; its menu switches project, opens `Project home` or makes a new project.",
       "The project home shows its figures, then `Canvases` first, with `+ New canvas` and `Add from another project` beside the heading, then `Model consistency` and `Model checks`.",
       "A canvas opens as a tab above the drawing; its count chip says how many cards it holds. A canvas can belong to several projects.",
+      "A canvas tab's ⋯ → `Hide from my canvas tabs` keeps a canvas out of your own tabs in this project (colleagues still see it; it stays in the project, its tile faded). The project home's eye on a tile does the same. `+N hidden ▾` at the end of the tabs lists them: a name opens one as a temporary tab, the eye shows it again, `Show all in my tabs` shows them all.",
       "In the object browser, `Only what this project uses` narrows the list to what the project's canvases show.",
     ],
     walk: [
@@ -289,6 +290,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     how: [
       "In any details panel, `Show on canvas` opens a canvas where the object is, selects it and centres it; on another project's canvas the app says «Switched to the project …».",
       "Not on any canvas? The panel says «Not on any canvas.» Drag it from the object browser onto one.",
+      "A canvas you hid from your tabs is chosen last: only when no other canvas shows the object, and then it opens as a temporary tab.",
       "With nothing selected, the details panel lists the canvas's `Model checks`; click one to select its object.",
       "The project home's `Model consistency` and `Model checks` show one line per check with its severity, name and count; High is open, the others open with a click.",
       "The status bar's `Model checks` counts them for this canvas.",
@@ -2401,6 +2403,41 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { topic: "k_theme", why: "per browser" },
     ],
     open: { canvas: "overview" },
+  },
+  // slice 64 (D-T12): «Add context…», a guide, last in chapter F; its place the example's overview with Bike selected (the
+  // example is read only, so the walk shows the place and sends the reader to their own workspace for the dialog)
+  {
+    id: "f_context",
+    chapter: "F",
+    kind: "guide",
+    title: "Add context to a canvas",
+    short: "Put an object's sources, targets, related entities and requirements on the canvas around it, in one step.",
+    problem:
+      "You start a new canvas for a question: where does Bike come from, and what does it feed? Placing its source tables, the facts it feeds and the requirements on it one by one takes long, and you would rather not go to InfoCatalog for its lineage each time.",
+    callout: { label: "Rule of thumb.", text: "Start with One step; take the whole chain only when the canvas is for that lineage alone." },
+    how: [
+      "Right-click an entity's, a fact's, a dimension's or a source table's card → `Add context…`, or press `Add context…` after `Show on canvas` in its details panel (it needs the object's card on this canvas).",
+      "`Lineage` follows mappings: `Sources` (towards the source tables), `Targets` (towards what it feeds), `Source to target` or `None`. The default: Source to target for a logical entity, Sources for a fact or a dimension, Targets for a source table.",
+      "`How far`: `One step` (one hop between cards) or `The whole chain`.",
+      "`Also related entities`: the ends of its relationships, one step. `Also requirements`: `Linked to it` (what its Requirements section lists) or `Also through its lineage` (also those of every object the lineage adds).",
+      "The preview counts what is added and what is on the canvas already. Over 30 cards it suggests One step or a new canvas; it adds at most 200 at once.",
+      "`Add {n} cards` places sources in columns to the left by distance, targets to the right, related entities below and requirement cards after the targets, never on a card or in a frame. Everything added is selected; one `Undo` takes it all off.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The overview, with Bike selected." },
+      { do: "Look at its details panel's head.", see: "`Show on canvas`; the example is read only, so `Add context…` is not offered there." },
+      { do: "In your own workspace, right-click an entity's card.", see: "`Add context…` after `Show its sources`, in the card's menu." },
+    ],
+    notes: [
+      { title: "Not on a live canvas:", text: "each card there needs its label first, so add them one at a time." },
+      { title: "Cards already on the canvas stay where they are;", text: "the preview counts them apart." },
+    ],
+    related: [
+      { topic: "j_lineage", why: "the same lineage in InfoCatalog" },
+      { topic: "f_focus", why: "seeing only what an object touches" },
+      { topic: "a_show", why: "bringing one object into view" },
+    ],
+    open: { canvas: "overview", select: { t: "entity", key: "entity:bike" } },
   },
   // ---- G. InfoCube (slice 53, Help 3: `docs/prd/help-3-topics.md`, the changes in `slice-53-acceptance.md`; D-G1's order) ----
   {

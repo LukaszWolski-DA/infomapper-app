@@ -23,7 +23,7 @@ import { ProjectHeading } from "./_components/project-heading";
 import { ProjectLabels } from "./_components/project-labels";
 import { ProjectNotes } from "./_components/project-notes";
 import { ProjectRequirements } from "./_components/project-requirements";
-import { CanvasAddButtons, CanvasTiles } from "./_components/project-tiles";
+import { CanvasAddButtons, CanvasTiles, HiddenTabsCount } from "./_components/project-tiles";
 
 /** What `projectLabels` needs to know about the cards on some canvases. */
 function labelContext(model: WorkspaceModel, items: readonly CanvasItem[]): ProjectLabelContext {
@@ -94,7 +94,7 @@ export default async function ProjectHomePage({ params }: PageProps<"/w/[workspa
   const firstCanvasId = view.canvases[0]!.id;
   // Model checks (slice 20, PRD items 1–2): the project's scope, after consistency; 20 lines per group rendered here
   const canvasIds = view.canvases.map((c) => c.id);
-  const checks = homeChecks(await projectModelChecks(shell.workspace, model, items, canvasIds, { data: homeData, lookup: requirementIndex.lookup }), { workspaceId: ws, projectId: view.project.id, canvasIds, items });
+  const checks = homeChecks(await projectModelChecks(shell.workspace, model, items, canvasIds, { data: homeData, lookup: requirementIndex.lookup }), { workspaceId: ws, projectId: view.project.id, canvasIds, items, hidden: view.hidden });
   const consistencyHref = (canvasId: string, query: string) => `${canvasHref(ws, view.project.id, canvasId || firstCanvasId)}?${query}`;
 
   // Open notes: canvas by canvas in tab order; each opens its canvas with the note selected (S3A-05)
@@ -149,6 +149,7 @@ export default async function ProjectHomePage({ params }: PageProps<"/w/[workspa
               {/* slice 49 (S49-04, LF-26): Canvases first under the stats, the two add buttons beside the heading (LF-28) */}
               <div className="mb-2.5 mt-7 flex flex-wrap items-center gap-2">
                 <h3 className="text-[13px] font-semibold text-im-ink">Canvases</h3>
+                <HiddenTabsCount view={view} />
                 <CanvasAddButtons view={view} />
               </div>
               <CanvasTiles view={view} thumbnails={thumbnails} frames={frameCounts} />

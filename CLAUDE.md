@@ -261,6 +261,12 @@ table `naming_rule`), two Normal model check groups «Names that break the namin
 and «Business keys in the source, not in the model» (with «Mark as business key»; AD-28's note went), the import's
 warnings and the rules in the AI instructions, model/v1 revision 2's `dictionaries.naming_rules`, the model export dialog's
 refusal inside it, and Ctrl+click (Cmd+click on a Mac) as Shift+click on the canvas. One migration.
+Slice 64 (D-109, D-110, AD-51) is three small things. **Hiding canvases:** «Hide from my canvas tabs» in a tab's and a
+tile's menu and an eye on every tile, per person and project, on the server (`canvas_tab_hidden`), every role, in an
+archived workspace too, no undo step; «+N hidden ▾» and a temporary tab; «Show on canvas» prefers a visible canvas.
+**«Add context…»:** in the card menu and the entity and table panels, a dialog with the lineage from AD-42's one function
+by direction and distance, related entities and requirements, a preview, one undo step, everything added selected; a
+fact's «Show its sources» through InfoCube's feeds. **One scrollbar** on the workspace home. One migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -919,6 +925,16 @@ list up to date in each sub-slice):
   every place that read Shift. **A later rule** goes into `naming.ts` and its line through `nameLineDetail`; **a later
   kind** is a stored value in the CHECK and, if a module's, given by its `namingKindOf`; **a later reader of whether a name
   breaks a rule** uses `nameJudge`.
+- **Hidden canvas tabs and «Add context…»** (slice 64, D-109, D-110, AD-51): the table `canvas_tab_hidden` (own id, a
+  show soft-deletes, outside undo, baseline «out», format 20), the port `canvases.hiddenTabs`, the action `canvas.hide_tab`
+  (every role, in `ALLOWED_WHEN_ARCHIVED`), the pure rules `src/domain/model/canvas-tabs.ts` (`hiddenInProject`, `tabStrip`,
+  `nextAfterHide`, `hiddenPlaces`), the commands `src/domain/commands/canvas-tabs.ts`, read in `loadProjectView`
+  (`ProjectView.hidden`, `hiddenTabs`, `canHideTabs`); the browser's one store `src/app/_components/hidden-tabs.ts`
+  (`useHiddenTabs`, `useTabHiding`), the strip's `HiddenMenu`, the tiles' eye, `bestCanvas`'s `hidden`. The lineage by
+  direction and distance is `lineage.ts`' `stepsOf`; the plan `contextGroups` (`src/domain/model/context.ts`) and the
+  placement `contextLayout` (`src/domain/canvas/context.ts`); the command `placeContext` (one change group); the dialog
+  `src/app/_panels/context-dialog.tsx`, the canvas's `addContext` and `contextHere`. **A later per-person view state on
+  the server** follows AD-51; **a later reader of what feeds an object by distance** uses `stepsOf`.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).

@@ -360,3 +360,40 @@ describe("slice 42: a source system is the union of its tables (S42-01)", () => 
     expect(gone.lineageOf(t("source_system", ids.crm))).toBeNull();
   });
 });
+
+describe("steps (slice 64, D-T2): one direction at a time, with distances between cards", () => {
+  const names: Record<string, string> = { [ids.customer]: "Customer", [X.dim]: "Dim", [ids.crmCustomer]: "crm.customer", [X.web]: "web_users" };
+  const shown = (s: ReturnType<typeof on.stepsOf>) => s && { entities: s.entities.map((x) => `${names[x.id]}@${x.distance}`), tables: s.tables.map((x) => `${names[x.id]}@${x.distance}`) };
+
+  it("a dimension's sources: its logical entity one step up, the tables two (the calculation inside Customer is no step)", () => {
+    expect(shown(on.stepsOf({ kind: "entity", id: X.dim }, "up", { oneStep: true }))).toEqual({ entities: ["Customer@1"], tables: [] });
+    expect(shown(on.stepsOf({ kind: "entity", id: X.dim }, "up"))).toEqual({ entities: ["Customer@1"], tables: ["crm.customer@2", "web_users@2"] });
+  });
+
+  it("a table's targets: the entity it maps into, then the dimension it feeds through a calculation and a feed", () => {
+    expect(shown(on.stepsOf({ kind: "source_table", id: ids.crmCustomer }, "down", { oneStep: true }))).toEqual({ entities: ["Customer@1"], tables: [] });
+    expect(shown(on.stepsOf({ kind: "source_table", id: ids.crmCustomer }, "down"))).toEqual({ entities: ["Customer@1", "Dim@2"], tables: [] });
+    // a table has nothing upstream
+    expect(shown(on.stepsOf({ kind: "source_table", id: ids.crmCustomer }, "up"))).toEqual({ entities: [], tables: [] });
+  });
+
+  it("a logical entity both ways; without InfoCube's feeds nothing reaches the dimension", () => {
+    expect(shown(on.stepsOf({ kind: "entity", id: ids.customer }, "up"))).toEqual({ entities: [], tables: ["crm.customer@1", "web_users@1"] });
+    expect(shown(on.stepsOf({ kind: "entity", id: ids.customer }, "down"))).toEqual({ entities: ["Dim@1"], tables: [] });
+    expect(shown(off.stepsOf({ kind: "entity", id: ids.customer }, "down"))).toEqual({ entities: [], tables: [] });
+    expect(on.stepsOf({ kind: "entity", id: id(999) }, "up")).toBeNull();
+  });
+
+  it("reaches, up and down together, exactly the lineage's entities and tables", () => {
+    for (const start of [{ kind: "entity", id: ids.customer }, { kind: "entity", id: X.dim }, { kind: "source_table", id: ids.crmCustomer }, { kind: "source_table", id: X.web }] as const) {
+      const both = [on.stepsOf(start, "up")!, on.stepsOf(start, "down")!];
+      const lin = on.lineageOf(start)!;
+      const entities = new Set(both.flatMap((s) => s.entities.map((x) => x.id)));
+      if (start.kind === "entity") entities.add(start.id);
+      const tables = new Set(both.flatMap((s) => s.tables.map((x) => x.id)));
+      if (start.kind === "source_table") tables.add(start.id);
+      expect([...entities].sort()).toEqual([...lin.entities].sort());
+      expect([...tables].sort()).toEqual([...lin.tables].sort());
+    }
+  });
+});

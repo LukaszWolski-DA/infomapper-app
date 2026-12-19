@@ -473,3 +473,67 @@ export function requirementCardsGone(ctx: CommandContext, workspaceId: Uuid, ite
     .filter((i) => isLive(i, workspaceId) && i.requirement_id !== null && requirementIds.has(i.requirement_id))
     .map((i) => softDelete(ctx, "canvas_item", i));
 }
+
+// ---- «Add context…» (slice 64, AC-7, D-T5) ----
+
+const placeContextInput = z
+  .object({
+    canvasId: uuidSchema,
+    /** The object whose context it is: on this canvas (the dialog anchors on its card). */
+    start: z
+      .object({ entityId: uuidSchema.optional(), sourceTableId: uuidSchema.optional() })
+      .strict()
+      .refine((v) => (v.entityId === undefined) !== (v.sourceTableId === undefined), "Give either an entity or a source table."),
+    cards: z.array(z.unknown()).max(200),
+    requirementCards: z.array(z.unknown()).max(200),
+    frames: frameRefsSchema,
+  })
+  .strict()
+  .refine((v) => v.cards.length + v.requirementCards.length >= 1, "Nothing to place.")
+  .refine((v) => v.cards.length + v.requirementCards.length <= 200, "Place at most 200 cards at once.");
+export type PlaceContextInput = z.input<typeof placeContextInput>;
+
+export interface PlaceContextState extends PlaceManyOnCanvasState {
+  requirements: readonly Requirement[];
+}
+
+/** The undo step's name (AC-7). */
+export const contextLabel = (name: string) => `Add the context of ${name}`;
+export const CONTEXT_START_NOT_HERE = "Place it on this canvas first.";
+
+/**
+ * «Add context…»'s cards in one change group, so one undo takes them all off again (AC-7): the entities and source
+ * tables by `placeManyOnCanvas`'s rules (refused on a live canvas, never one already there, a card that lands in a frame
+ * joins it) and the requirement cards by `placeRequirementCards`', at most 200 cards together (D-S11).
+ */
+export function placeContext(ctx: CommandContext, access: WorkspaceAccess, state: PlaceContextState, input: unknown): CommandResult<{ canvasItemIds: Uuid[] }> {
+  const parsed = begin(access, "canvas.edit_items", placeContextInput, input);
+  if (!parsed.ok) return fail(parsed.error);
+  const { canvasId, start, cards, requirementCards, frames } = parsed.data;
+  const workspaceId = access.workspace.id;
+  if (!isLive(state.canvas, workspaceId) || state.canvas.id !== canvasId) return fail(notFound("canvas"));
+  if (state.canvas.live_label_id) return fail(domainError("invalid", LIVE_ONE_AT_A_TIME));
+  const startRow = start.entityId
+    ? state.entities.find((e) => e.id === start.entityId && isLive(e, workspaceId))
+    : state.sourceTables.find((t) => t.id === start.sourceTableId && isLive(t, workspaceId));
+  if (!startRow) return fail(notFound(start.entityId ? "entity" : "source table"));
+  const startHere = state.items.some((i) => isLive(i, workspaceId) && i.canvas_id === canvasId && (start.entityId ? i.entity_id === start.entityId : i.source_table_id === start.sourceTableId));
+  if (!startHere) return fail(domainError("invalid", CONTEXT_START_NOT_HERE));
+  const writes: Write[] = [];
+  const ids: Uuid[] = [];
+  if (cards.length) {
+    const r = placeManyOnCanvas(ctx, access, state, { canvasId, cards, frames });
+    if (!r.ok) return r;
+    writes.push(...r.writeSet.writes);
+    ids.push(...r.value.canvasItemIds);
+  }
+  if (requirementCards.length) {
+    const r = placeRequirementCards(ctx, access, state, { canvasId, cards: requirementCards });
+    if (!r.ok) return r;
+    writes.push(...r.writeSet.writes);
+    ids.push(...r.value.canvasItemIds);
+  }
+  const result = done(ctx, access, { canvasItemIds: ids }, writes);
+  if (result.ok) result.writeSet.label = contextLabel(startRow.name);
+  return result;
+}

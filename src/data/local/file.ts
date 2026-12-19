@@ -108,7 +108,7 @@ export async function readDb(file: string): Promise<DevDb> {
  * null; names are kept (slice 23, F2, F15; no change events, no log line). From 15, the stereotypes (slice 24,
  * `upgrade-16.ts`). From 16, every workspace gets `infodoc` false (slice 25, F4; no change events, no log line). From 17,
  * the empty `invitation` and `password_reset` (slice 33). From 18, the empty `naming_rule` (slice 63; no change events, no
- * log line).
+ * log line). From 19, the empty `canvas_tab_hidden` (slice 64; no change events, no log line).
  */
 export function upgradeDb(db: DevDb, now: string, newId: () => string): { report: Upgrade8Report | null; passwordsGiven: number; ownStereotypes: number } {
   let report: Upgrade8Report | null = null;
@@ -229,7 +229,11 @@ export function upgradeDb(db: DevDb, now: string, newId: () => string): { report
   }
   // slice 63: the naming rules, empty (no change events, no log line)
   if ((db.format as number) === 18) {
-    Object.assign(db, { naming_rule: (db as Partial<DevDb>).naming_rule ?? [], format: DEV_DB_FORMAT });
+    Object.assign(db, { naming_rule: (db as Partial<DevDb>).naming_rule ?? [], format: 19 });
+  }
+  // slice 64: a person's canvases hidden from their tabs, empty (no change events, no log line)
+  if ((db.format as number) === 19) {
+    Object.assign(db, { canvas_tab_hidden: (db as Partial<DevDb>).canvas_tab_hidden ?? [], format: DEV_DB_FORMAT });
   }
   return { report, passwordsGiven, ownStereotypes };
 }

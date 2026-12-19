@@ -273,6 +273,23 @@ function namingScreens(db: DevDb): void {
   for (const r of DATA_WAREHOUSE_PRESET) d.naming_rule.push({ id: uuidv7(), workspace_id: SEED_IDS.wsRetailDwh, version: 1, created_at: at, created_by: by, updated_at: at, updated_by: by, deleted_at: null, ...r });
 }
 
+/**
+ * Slice 64: Łukasz hides "Customer & orders" and the narrow canvas from his tabs in the star's project (Order management):
+ * its home's tiles faded and counted, the star's strip with «+2 hidden ▾», the narrow canvas a temporary tab.
+ */
+function hiddenTabsScreens(db: DevDb): void {
+  const d = db as unknown as Record<string, Row[]>;
+  const ws = named(db, "workspace", "Retail Co – DWH").id;
+  const star = named(db, "canvas", "Sales star", ws).id;
+  const project = d.project_canvas!.find((l) => l.canvas_id === star)!.project_id as string;
+  const at = new Date().toISOString();
+  const by = SEED_IDS.userLukasz;
+  d.canvas_tab_hidden ??= [];
+  for (const l of d.project_canvas!.filter((x) => x.project_id === project && x.canvas_id !== star && !x.deleted_at)) {
+    d.canvas_tab_hidden.push({ id: uuidv7(), workspace_id: ws, version: 1, created_at: at, created_by: by, updated_at: at, updated_by: by, deleted_at: null, user_id: by, project_id: project, canvas_id: l.canvas_id });
+  }
+}
+
 // ---------- the screens ----------
 interface Screen {
   readonly id: string;
@@ -683,6 +700,27 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       then: async (page: Page) => {
         await page.getByTestId("button-delete-entity").click();
         await page.getByRole("dialog").waitFor();
+      },
+    },
+    // slice 64: «+N hidden ▾» open on the star's strip, a hidden canvas as a temporary tab, «Add context…»'s dialog from the
+    // entity panel's button (the kind line with both buttons is canvas-entity's and canvas-source-table's)
+    {
+      id: "canvas-hidden-tabs",
+      path: star,
+      ready: NODE,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-hidden-tabs"]');
+        await page.getByTestId("menu-hidden-tabs").waitFor();
+      },
+    },
+    { id: "canvas-temporary-tab", path: `${w}/p/${ids.starProject}/c/${ids.narrow}`, ready: '[data-testid="tab-canvas"][data-temporary="true"]' },
+    {
+      id: "dialog-add-context",
+      path: `${canvas}?card=entity:${ids.entity}`,
+      ready: NODE,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="panel-inspector"] [data-testid="button-add-context"]');
+        await page.getByTestId("dialog-add-context").waitFor();
       },
     },
     // slice 37, step 3b: the toolbox, a concept's menu, the import wizard, the rich-text dialog and the concept picker
@@ -2030,6 +2068,8 @@ async function main() {
     // slice 63: the preset «Data warehouse» in Retail Co: the conventions tab's box with its rules and count, and the
     // project home's naming and BK lines with their buttons
     namingScreens(d);
+    // slice 64: canvases hidden from Łukasz's tabs in Order management
+    hiddenTabsScreens(d);
     // slice 49 (step 8): a free frame far from the cards of "Customer & orders", for the frame panel's screen
     {
       const ws = named(d, "workspace", "Retail Co – DWH").id;

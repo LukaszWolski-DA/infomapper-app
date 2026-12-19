@@ -16,11 +16,11 @@ import { helpMarkError, helpPlain } from "@/domain/help/inline";
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
 describe("the help's topics", () => {
-  it("are 81, with unique ids: 19 guides, 56 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2; slice 56: chapter F's 9; slice 57: chapter H's 7; slice 58: chapter J's 7; slice 59: chapter K's 4; slice 60: chapter F's guide; slice 61: chapter A's guide)", () => {
-    expect(HELP_TOPICS).toHaveLength(96);
-    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(96);
+  it("are 81, with unique ids: 19 guides, 56 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2; slice 56: chapter F's 9; slice 57: chapter H's 7; slice 58: chapter J's 7; slice 59: chapter K's 4; slice 60: chapter F's guide; slice 61: chapter A's guide; slice 64: chapter F's guide)", () => {
+    expect(HELP_TOPICS).toHaveLength(97);
+    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(97);
     const count = (k: string) => HELP_TOPICS.filter((t) => t.kind === k).length;
-    expect([count("guide"), count("term"), count("module")]).toEqual([34, 56, 6]);
+    expect([count("guide"), count("term"), count("module")]).toEqual([35, 56, 6]);
     // slice 61 (D-S9): chapter A's guide «Export the model», after «Show on canvas and model checks»
     expect(HELP_TOPICS.filter((t) => t.chapter === "A").map((t) => t.id)).toEqual(["a_orgs", "a_projects", "a_panels", "a_nav", "a_show", "a_export", "a_help"]);
     // slice 59 (Help 5b, D-K1, D-K2, D-T1): chapter K's four guides on the example's workspace home, its tabs or its
@@ -40,8 +40,10 @@ describe("the help's topics", () => {
     // slice 56 (Help 4b, D-F2): chapter F's order, topic 9 «The page outline»; slice 60 (D-S10): the guide «A canvas in a
     // new window» last
     expect(HELP_TOPICS.filter((t) => t.chapter === "F").map((t) => t.title)).toEqual([
-      "Frames", "Notes", "Labels and pins", "Live canvases and the working context", "Focus and the layers", "The Changes view", "Names or aliases on a canvas", "IE and UML notation", "The page outline", "A canvas in a new window",
+      "Frames", "Notes", "Labels and pins", "Live canvases and the working context", "Focus and the layers", "The Changes view", "Names or aliases on a canvas", "IE and UML notation", "The page outline", "A canvas in a new window", "Add context to a canvas",
     ]);
+    // slice 64 (D-T12): the guide «Add context to a canvas» last
+    expect(HELP_TOPICS.find((t) => t.id === "f_context")!.kind).toBe("guide");
     expect(HELP_TOPICS.find((t) => t.id === "f_window")!.kind).toBe("guide");
     // slice 55 (Help 4a): chapter E's order; chapter I the module, then its two guides
     expect(HELP_TOPICS.filter((t) => t.chapter === "E").map((t) => t.id)).toEqual(["e_kinds", "e_breakdown", "e_linking", "e_coverage", "e_cards", "e_focus"]);
@@ -212,7 +214,7 @@ describe("Open in example", () => {
   // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(96);
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(97);
     // slice 55 (the PRD, D-R3; Łukasz, 12 December 2026): Creating a baseline opens the Baselines tab, as the module
     // Baselines has since Help 1: the one place two topics share, as a guide whose reader cannot create a baseline in the
     // read-only example has nothing else to open
@@ -228,7 +230,7 @@ describe("Open in example", () => {
     const SHARED: Record<string, string> = { i_create: "m_baselines", h_documents: "m_infodoc", j_entry: "m_infocatalog", k_archive: "a_orgs", f_window: "k_theme", a_export: "a_orgs", c_naming: "c_conventions" };
     for (const [t, other] of Object.entries(SHARED)) expect(places[t]!.href, t).toBe(places[other]!.href);
     const hrefs = HELP_TOPICS.filter((t) => !SHARED[t.id]).map((t) => places[t.id]!.href);
-    expect(new Set(hrefs).size, "no two topics share a place").toBe(89);
+    expect(new Set(hrefs).size, "no two topics share a place").toBe(90);
     expect(Object.fromEntries(HELP_TOPICS.map((t) => [t.id, places[t.id]!.where]))).toEqual(PLACE_WORDS);
     expect(places[EXAMPLE_OVERVIEW_PLACE]).toEqual({ href: expect.stringContaining(exampleId("canvas:overview")), where: "on its overview" });
   });
@@ -455,4 +457,6 @@ const PLACE_WORDS: Record<string, string> = {
   f_notation: "on the canvas Topic: Notation, with the relationship Customer rents Rental selected",
   f_outline: "on the canvas Topic: Page outline, with Bike selected",
   f_window: "on its overview",
+  // slice 64
+  f_context: "on the canvas Overview: logical model, with Bike selected",
 };

@@ -257,6 +257,8 @@ export function createPostgresDataStore(schema: StoreSchema = CORE_SCHEMA): Data
         const rows = await inTransaction((db) => tablesOf(db, workspaceId, ["project", "canvas", "project_canvas"], (t) => t !== "project_canvas"));
         return liveProjectCanvasesOf(asStored(rows), workspaceId).filter((l) => l.canvas_id === canvasId);
       },
+      hiddenTabs: async (workspaceId, userId) =>
+        (await read("canvas_tab_hidden", "workspace_id = $1 and user_id = $2 and deleted_at is null", workspaceId, userId)) as never,
     },
 
     model: {
