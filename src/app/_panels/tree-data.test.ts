@@ -89,6 +89,10 @@ describe("filtering the tree", () => {
     const shown = filterSystems(tree.systems, { q: "first", canvasOnly: false });
     expect(shown[0]!.total).toBe(1);
     expect(shown[0]!.schemas[0]!.items[0]!.hint).toBe("column first_name");
+    // the column found, by its id, so its row is selected as an attribute's (D-72's note)
+    expect(shown[0]!.schemas[0]!.items[0]!.hitId).toBe(ids.colFirstName);
+    // a hit on the table's name names no column
+    expect(filterSystems(tree.systems, { q: "orders", canvasOnly: false })[0]!.schemas[0]!.items[0]!.hitId).toBeUndefined();
     expect(filterSystems(tree.systems, { q: "nothing like this", canvasOnly: false })).toEqual([]);
   });
 
