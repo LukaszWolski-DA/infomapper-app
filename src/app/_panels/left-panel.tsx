@@ -193,7 +193,8 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
 
   /**
    * A click: show the card that is here, else place the element in a free spot of the view. An entity found by one of
-   * its attributes (`hitId`, slice 17, D-72) then shows that row, selected (a collapsed card or a hiding filter opens).
+   * its attributes (`hitId`, slice 17, D-72), or a table by one of its columns (D-72's note), then shows that row,
+   * selected (a collapsed card or a hiding filter opens).
    */
   const open = async (target: CardTarget, cardId: string | null, rows: number, hitId?: string) => {
     closeLeftOverlay();
@@ -448,7 +449,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                     </GroupHead>
                   </div>
                   {isOpen(shut, sub, q) &&
-                    items.map(({ item: t, hint }) => (
+                    items.map(({ item: t, hint, hitId }) => (
                       <TreeItem
                         key={t.id}
                         indent={TREE_CHILD_2}
@@ -459,7 +460,7 @@ export function LeftPanel({ workspaceId, canvasId, tree, editable, conceptFrames
                         missing={t.retired ? "retired" : t.missing ? "table" : t.columnsMissing ? "columns" : null}
                         presence={t.presence}
                         dragData={{ target: { sourceTableId: t.id }, rows: t.fields.length }}
-                        onClick={() => void open({ sourceTableId: t.id }, t.cardId, t.fields.length)}
+                        onClick={() => void open({ sourceTableId: t.id }, t.cardId, t.fields.length, hitId)}
                       />
                     ))}
                 </div>

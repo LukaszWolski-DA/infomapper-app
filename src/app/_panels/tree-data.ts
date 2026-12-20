@@ -57,6 +57,8 @@ export interface TreeTable {
   name: string;
   /** Column names, for the search and the card's rows. */
   fields: string[];
+  /** The columns' ids, in the order of `fields`: a hit on one selects its row, as an attribute's (D-72's note). */
+  fieldIds: Uuid[];
   /** The right side (slice 7a, item 33): “{format} file”, “view” or “{n} cols”. */
   meta: string;
   /** Missing from source (slice 7a): the table, or some of its columns; a retired one is not missing but historical (7b). */
@@ -182,6 +184,7 @@ export function buildTree(
   }
   for (const c of model.sourceColumns) {
     fieldsOf.set(c.source_table_id, [...(fieldsOf.get(c.source_table_id) ?? []), c.name]);
+    fieldIdsOf.set(c.source_table_id, [...(fieldIdsOf.get(c.source_table_id) ?? []), c.id]);
     if (c.missing_since && !c.retired_since) columnsMissing.add(c.source_table_id);
   }
 
@@ -244,6 +247,7 @@ export function buildTree(
           id: t.id,
           name: t.name,
           fields,
+          fieldIds: fieldIdsOf.get(t.id) ?? [],
           meta,
           missing: !!t.missing_since && !t.retired_since,
           columnsMissing: columnsMissing.has(t.id),
