@@ -1158,6 +1158,14 @@ local adapter no pool is made.
     page) or with the label `full-e2e` on the pull request (it tests the branch's head commit). A push starts none; a
     second full run for the same branch cancels the first. A run with the input `parts` (e.g. `1 7`) is for trying the
     workflow and is **not a full run** (its summary says so).
+  - **A part that hangs** (chore/e2e-part-timeout, 20 December 2026): a part's and a check round's test step stop at 30
+    minutes (`timeout-minutes` on the step; the slowest normal part took 16 in 90 runs), inside the job's 45. A step of
+    its own under `always()` then writes `part.json` (`finished` false, `exit` null) and copies the memory logs, and the
+    uploads run, so the part's artifact names the test that began and never ended (the memory log's `begin` without its
+    `end`), which the summary prints. A stopped part leaves no blob and no trace of that test: rerun it alone with the
+    single-file check. **A runner that stops answering is caught by no limit inside the job** (run 50648067227, attempt
+    1: no step after the test step ran, no log); the summary then lists the part among "Parts that left no blob" with no
+    folder of its own, and its tests are missing from the counts (`scripts/lib/e2e-summary-rules.ts`).
   - **Heap peaks** (chore heap findings, 13 November 2026): a full run's heap peaks include garbage not yet collected;
     with a forced GC, slices 20 to 26 retain 4 to 8 MB a test (the 6 MB below holds). The retained growth is React's
     development-only async tracking in the RSC server bundled with Next.js (`pendingOperations` keeps every rendered
@@ -1183,8 +1191,8 @@ local adapter no pool is made.
   - **The single-file check:** `gh workflow run e2e.yml --ref <branch> -f files="e2e/<folder>/<spec>.ts ..." -f
     rounds=3`: `rounds` jobs side by side, each with its own fresh dev server, each running the files once (paths under
     `e2e/` only, checked before a server starts).
-  - **What a run leaves** (14 days, on the run's page): the job summary (the commit, counts, failed tests, each part's
-    time, heap peak against the runner's restart threshold, lowest available memory and restarts printed, and the folder
+  - **What a run leaves** (14 days, on the run's page): the job summary (the commit, counts, the parts that left no blob,
+    tests that began and never ended, failed tests, each part's time ("stopped" for a part stopped at its limit), heap peak against the runner's restart threshold, lowest available memory and restarts printed, and the folder
     times); the artifact `report` (the merged HTML report with the failures' traces, and `report.json`); per part
     `part-<n>` (`test-results/part-<n>/`: traces, `server.log` with the dev server's output, the memory log
     `e2e-memory-ci-part<n>.*.jsonl`, `part.json`); per check round `check-round-<n>`. Download with
