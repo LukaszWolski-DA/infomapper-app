@@ -144,7 +144,7 @@ jobs:
       # stops answering is caught by no limit inside the job: e2e-report then lists the part as one that left no blob.
       - name: Part ${{ matrix.part }}
         id: run
-        timeout-minutes: 30
+        timeout-minutes: 5
         env:
           PART: ${{ matrix.part }}
           E2E_BLOB: "1"
