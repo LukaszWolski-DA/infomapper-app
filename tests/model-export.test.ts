@@ -136,6 +136,49 @@ describe("model/v1 (slice 61)", () => {
     expect(parse(modelExportText(file, "yaml"), { version: "1.1" })).toEqual(file);
   });
 
+  // chore/alias-tests (Łukasz, 20 December 2026): an attribute's alias reaches the file from its own row
+  const fileAttributes = (file: Record<string, unknown>) =>
+    (file.entities as { attributes?: { id: string; alias?: string; copy_of_id?: string }[] }[]).flatMap((e) => e.attributes ?? []);
+  const inBoth = (db: ReturnType<typeof demoDb>) => {
+    const file = modelExportFile(snapshotOf(db, DEMO_WS), LIVE);
+    return [parse(modelExportText(file, "yaml"), { version: "1.2" }), JSON.parse(modelExportText(file, "json"))] as Record<string, unknown>[];
+  };
+
+  it("an attribute's alias is in the file, in YAML and in JSON; without one the key is absent", () => {
+    let id = "";
+    const db = demoDb((d) => {
+      const a = (d.attribute as Attribute[]).find((x) => x.workspace_id === DEMO_WS && x.deleted_at === null && x.copied_from_attribute_id === null && x.alias === null)!;
+      a.alias = "Numer zamówienia";
+      id = a.id;
+    });
+    for (const file of inBoth(db)) {
+      const attributes = fileAttributes(file);
+      expect(attributes.find((a) => a.id === id)).toHaveProperty("alias", "Numer zamówienia");
+      const without = attributes.filter((a) => a.id !== id);
+      expect(without.length).toBeGreaterThan(0);
+      for (const a of without) expect(a).not.toHaveProperty("alias");
+    }
+  });
+
+  it("a copy keeps its own alias after its original's alias changes (P10, D-63)", () => {
+    const live = (d: ReturnType<typeof demoDb>) => (d.attribute as Attribute[]).filter((x) => x.workspace_id === DEMO_WS && x.deleted_at === null);
+    const copy = live(demoDb()).find((x) => x.copied_from_attribute_id !== null && live(demoDb()).some((o) => o.id === x.copied_from_attribute_id))!;
+    const originalId = copy.copied_from_attribute_id!;
+    const db = demoDb((d) => {
+      live(d).find((x) => x.id === copy.id)!.alias = "Klient (kopia)";
+      live(d).find((x) => x.id === originalId)!.alias = "Klient";
+    });
+    const changed = demoDb((d) => {
+      live(d).find((x) => x.id === copy.id)!.alias = "Klient (kopia)";
+      live(d).find((x) => x.id === originalId)!.alias = "Numer klienta";
+    });
+    for (const [file, original] of [...inBoth(db).map((f) => [f, "Klient"] as const), ...inBoth(changed).map((f) => [f, "Numer klienta"] as const)]) {
+      const attributes = fileAttributes(file);
+      expect(attributes.find((a) => a.id === copy.id)).toMatchObject({ alias: "Klient (kopia)", copy_of_id: originalId });
+      expect(attributes.find((a) => a.id === originalId)).toHaveProperty("alias", original);
+    }
+  });
+
   it("keeps the levels apart: entities and relationships are logical, facts and dimensions are InfoCube's", () => {
     const file = demo();
     const cube = file.cube as { facts: { name: string }[]; dimensions: { name: string }[] };
