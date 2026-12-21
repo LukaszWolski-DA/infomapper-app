@@ -923,6 +923,18 @@ Twice a test page stopped answering in GitHub's runners as InfoCatalog's item dr
 A third time in slice 54's first full run (run 48987082403, 12 December 2026, part 19): S39-05's catalog drawer for REQ-104 never filled its Context ("Customer & orders" not shown), the test timed out after 60 s, and the fixture annotated «page not answering: save check skipped after 10 s» and «no pause: script not running» (so no stack). It passed 3 of 3 alone (check 48988748253) and in the next full run (48989114144). Three occurrences so far, all as InfoCatalog's item drawer opens: S41-05, S41-01, S39-05. No fix in slice 54.
 Since chore/pause-trap-slice-48 (13 December 2026) the trap covers `e2e/slice-48` too, so the next occurrence there (the help's example window, «S48-03-figures … times out», below) leaves a frozen page's stack, popups included. This entry stays open until then.
 
+### A part that hangs, and a runner that stops answering (chore/e2e-part-timeout)
+In full run 50648067227 (20 December 2026), attempt 1, part 17 (`slice-25` and `slice-26`) was stopped by GitHub at the
+job's 45 minutes. No step after its test step ran: no upload, no `part.json`, no log (404), so the spec it hung on is
+not known. It passed on the re-run in 6 minutes. In 124 attempts no test was seen to hang on a runner that still
+answered; the most likely cause is the runner itself (the VM or its agent), which nothing inside the job can catch.
+**What the limits catch:** a test step that runs past 30 minutes (a part's or a check round's) is stopped; the steps
+after it write `part.json` (`finished` false) and upload the part's folder, and the summary names the test that began and
+never ended. The stopped part leaves no blob and no trace of that test (accepted: its name is enough to rerun it
+alone). **What they do not catch:** a runner that stops answering; the summary then lists the part under "Parts that
+left no blob" without a folder of its own, and the merged report's counts are without its tests. Proved with a
+throwaway hanging spec and a 5-minute limit in run 50671803715 (part 27 stopped at 5 minutes, its folder uploaded, the test named).
+
 ### S7B-01's re-import toast, once in CI (e2e only; fix/settle-page-not-answering)
 In full run 48887446838 (11 December 2026, part 6) S7B-01's re-import toast read «Imported into CRM: 7 missing from source,
 2 to resolve» where the spec expects «…, 8 to resolve (2 high)». It passed 3 of 3 alone (check 48890033474) and in every
