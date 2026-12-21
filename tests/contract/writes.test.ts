@@ -22,7 +22,7 @@ import { Client } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { STORE_SCHEMA, UNDO_TABLES } from "@/compose/tables";
 import { buildWriteSet, type CommandContext, type CommandResult, type Write, type WriteSet } from "@/domain/changes";
-import { addAttribute, deleteAttribute } from "@/domain/commands/attribute";
+import { addAttribute, deleteAttribute, pasteAttribute, updateAttribute } from "@/domain/commands/attribute";
 import { moduleCascade } from "@/domain/commands/module-cascade";
 import { entryAt, saveCatalogEntry, type EntryState, type EntryTarget } from "@/modules/infocatalog/domain/entry";
 import type { CatalogEditor, CatalogEntry } from "@/modules/infocatalog/domain/types";
@@ -501,6 +501,38 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
     await step("naming: undo clear", ok(revertChangeGroup(ctxOf(ANNA), anna, { events: cleared.events, rows: await store.model.loadForUndo(RETAIL) }, "undo", UNDO_TABLES)));
     answers["naming: live after the undo"] = (await store.model.load(RETAIL)).namingRules.length;
   }
+
+  // chore/alias-tests (Łukasz, 20 December 2026): an entity's and an attribute's alias written through their commands,
+  // read back, cleared and read back as null; a pasted copy takes the original's alias once and keeps it after the
+  // original's is cleared (P10), so the reads compared at the end hold an attribute's alias
+  {
+    let ma = await store.model.load(RETAIL);
+    const entityNow = () => ma.entities.find((e) => e.name === "Product")!;
+    const entityAlias = (alias: string) =>
+      ok(updateEntity(ctxOf(ANNA), anna, { entity: entityNow(), entities: ma.entities, concept: null, stereotypes: ma.stereotypes }, { entityId: entityNow().id, expectedVersion: entityNow().version, alias }));
+    await step("alias: entity written", entityAlias("  Produkt "));
+    ma = await store.model.load(RETAIL);
+    answers["alias: entity read back"] = entityNow().alias;
+    await step("alias: entity cleared", entityAlias(""));
+    ma = await store.model.load(RETAIL);
+    answers["alias: entity after clearing"] = entityNow().alias;
+
+    const original = ma.attributes.find((a) => a.entity_id === entityNow().id && a.copied_from_attribute_id === null)!;
+    const attributeNow = () => ma.attributes.find((a) => a.id === original.id)!;
+    const attributeAlias = (alias: string) =>
+      ok(updateAttribute(ctxOf(ANNA), anna, { attribute: attributeNow(), attributes: ma.attributes, entities: ma.entities }, { attributeId: original.id, expectedVersion: attributeNow().version, alias }));
+    await step("alias: attribute written", attributeAlias(" Numer produktu "));
+    ma = await store.model.load(RETAIL);
+    answers["alias: attribute read back"] = attributeNow().alias;
+    const into = ma.entities.find((e) => e.model_level === "logical" && e.id !== entityNow().id)!;
+    const pasted = ok(pasteAttribute(ctxOf(ANNA), anna, { entity: into, original: attributeNow(), originalEntity: entityNow(), attributes: ma.attributes }, { entityId: into.id, attributeId: original.id }));
+    await step("alias: pasted copy", pasted);
+    await step("alias: attribute cleared", attributeAlias(""));
+    ma = await store.model.load(RETAIL);
+    answers["alias: attribute after clearing"] = attributeNow().alias;
+    const copy = ma.attributes.find((a) => a.id === pasted.value.attributeId);
+    answers["alias: the copy keeps its own"] = copy ? [copy.alias, copy.copied_from_attribute_id === original.id] : null;
+  }
   return answers;
 }
 
@@ -627,6 +659,17 @@ const EXPECTED: Record<string, unknown> = {
   "naming: live after clearing": 0,
   "naming: undo clear": { ok: true },
   "naming: live after the undo": 6,
+  // chore/alias-tests
+  "alias: entity written": { ok: true },
+  "alias: entity read back": "Produkt",
+  "alias: entity cleared": { ok: true },
+  "alias: entity after clearing": null,
+  "alias: attribute written": { ok: true },
+  "alias: attribute read back": "Numer produktu",
+  "alias: pasted copy": { ok: true },
+  "alias: attribute cleared": { ok: true },
+  "alias: attribute after clearing": null,
+  "alias: the copy keeps its own": ["Numer produktu", true],
 };
 
 describe("the writes on the local adapter (S30-10)", () => {
