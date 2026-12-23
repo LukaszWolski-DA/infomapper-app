@@ -1,15 +1,10 @@
 // The agent's access tables in the local data file (slice 65, step 3a), mirroring
 // supabase/migrations/20261223120000_agent_read.sql: absent until their first row, as a module's (AD-33), so the file's
-// format stays. The call log is no table here: an append-only file beside the data file (`<name>.agent-calls.jsonl`), one
-// line of JSON per call, so a call never rewrites the data file.
+// format stays. Rules only: the composition root takes them, and with it the browser's bundle, so nothing here may import
+// Node's modules (`tests/table-registry.test.ts`); the reads and the call log are `./agent-access.ts`.
 
-import { appendFile, mkdir } from "node:fs/promises";
-import path from "node:path";
-import type { AccessToken, AccessTokenWorkspace, AgentAccessTable, AgentCall, AgentReadWorkspace, TokenRead } from "@/domain/agent/access";
-import type { AgentAccessRepository } from "../ports";
-import { assertAgentReadOn } from "../agent-read";
-import { assertNotProduction } from "./file";
-import { model, rowsOf, type AnyRow, type DevDb, type TableRules } from "./schema";
+import type { AccessToken, AccessTokenWorkspace, AgentAccessTable, AgentReadWorkspace } from "@/domain/agent/access";
+import { model, type AnyRow, type TableRules } from "./schema";
 
 /** The tables in the file (the AD-31 schema check reads this interface). */
 export interface AgentAccessDb {
@@ -34,32 +29,3 @@ export const AGENT_ACCESS_RULES: Readonly<Record<AgentAccessTable, TableRules>> 
   },
   access_token_workspace: { key: ["access_token_id", "workspace_id"], foreignKeys: { access_token_id: "access_token", workspace_id: "workspace" } },
 };
-
-/** The reads, by the file's rows. */
-export function localAgentReads(load: () => Promise<Readonly<DevDb>>): Pick<AgentAccessRepository, "tokenByHash" | "tokensOfUser" | "switchOf"> {
-  const tokens = async (keep: (t: AccessToken) => boolean): Promise<TokenRead[]> => {
-    assertAgentReadOn();
-    const db = await load();
-    const links = rowsOf(db, "access_token_workspace") as unknown as AccessTokenWorkspace[];
-    return (rowsOf(db, "access_token") as unknown as AccessToken[]).filter(keep).map((token) => ({ token, workspaceIds: links.filter((l) => l.access_token_id === token.id).map((l) => l.workspace_id) }));
-  };
-  return {
-    tokenByHash: async (tokenHash) => (await tokens((t) => t.token_hash === tokenHash))[0] ?? null,
-    tokensOfUser: (userId) => tokens((t) => t.user_id === userId),
-    switchOf: async (workspaceId) => {
-      assertAgentReadOn();
-      return (rowsOf(await load(), "agent_read_workspace") as unknown as AgentReadWorkspace[]).find((r) => r.workspace_id === workspaceId && r.deleted_at === null) ?? null;
-    },
-  };
-}
-
-/** The call log beside the data file. */
-export const agentCallsFile = (file: string): string => path.join(path.dirname(file), `${path.basename(file, ".json")}.agent-calls.jsonl`);
-
-export async function appendAgentCall(file: string, call: AgentCall): Promise<void> {
-  assertAgentReadOn();
-  assertNotProduction();
-  const { id, access_token_id, user_id, tool, workspace_id, occurred_at } = call;
-  await mkdir(path.dirname(file), { recursive: true });
-  await appendFile(agentCallsFile(file), `${JSON.stringify({ id, access_token_id, user_id, tool, workspace_id, occurred_at })}\n`, "utf8");
-}

@@ -20,7 +20,7 @@ import { STORE_SCHEMA } from "@/compose";
 import { AGENT_INPUTS, runAgentTool } from "@/compose/agent-read";
 import { EXAMPLE_IDS, getDataStore } from "@/data";
 import { AGENT_READ_ENV, AGENT_READ_OFF } from "@/data/agent-read";
-import { agentCallsFile } from "@/data/local/agent-tables";
+import { agentCallsFile } from "@/data/local/agent-access";
 import { DEV_DB_FORMAT, findViolation } from "@/data/local/schema";
 import { SEED_IDS, SEED_USERS } from "@/data/local/seed";
 import { AGENT_TOOL_NAMES, AGENT_TOOL_TEXTS } from "@/domain/agent/tools";

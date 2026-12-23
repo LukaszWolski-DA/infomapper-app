@@ -9,7 +9,7 @@ import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { STORE_SCHEMA } from "@/compose/tables";
 import { AGENT_READ_ENV } from "@/data/agent-read";
-import { agentCallsFile } from "@/data/local/agent-tables";
+import { agentCallsFile } from "@/data/local/agent-access";
 import type { DevDb } from "@/data/local/schema";
 import { SEED_IDS } from "@/data/local/seed";
 import { createLocalDataStore } from "@/data/local/store";

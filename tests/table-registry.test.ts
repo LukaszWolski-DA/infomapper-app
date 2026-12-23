@@ -4,7 +4,7 @@
 // The build already fails when a module's table is missing from `src/compose/tables.ts`'s records; this checks the
 // migrations against them at run time.
 
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -55,6 +55,32 @@ describe("the table registry against the migrations (slice 15a)", () => {
     // slice 25 (R2-4a2): InfoDocumenter's documents are outside undo, the first module table there
     expect(UNDO_TABLES.outside.has("document_definition")).toBe(true);
     expect(STORE_SCHEMA.undoable).not.toContain("document_definition");
+  });
+});
+
+/** What a file imports for its values (`import type` and the like are erased), resolved in `src/`; Node's modules by name. */
+function valueImports(file: string): string[] {
+  const text = readFileSync(file, "utf8");
+  return [...text.matchAll(/^(?:import|export)\s+(?!type\b)(?:([^"';]*?)\s+from\s+)?"([^"]+)"/gm)]
+    .filter(([, names]) => !/^\{\s*(?:type\s+\w+(?:\s+as\s+\w+)?\s*,?\s*)+\}$/.test(names ?? ""))
+    .flatMap(([, , from]) => {
+      if (from!.startsWith("node:")) return [from!];
+      const base = from!.startsWith("@/") ? path.resolve(__dirname, "../src", from!.slice(2)) : from!.startsWith(".") ? path.resolve(path.dirname(file), from!) : null;
+      if (!base) return [];
+      return [`${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")].filter((f) => existsSync(f)).slice(0, 1);
+    });
+}
+
+describe("the registry in the browser's bundle (slice 65)", () => {
+  it("reaches no module of Node: pages take the composition root's tables, and the production build refuses one there", () => {
+    const seen = new Map<string, string[]>([[path.resolve(__dirname, "../src/compose/tables.ts"), []]]);
+    for (const [file, way] of seen) {
+      for (const next of valueImports(file)) {
+        expect(next.startsWith("node:"), [...way, file, next].map((f) => path.basename(f)).join(" → ")).toBe(false);
+        if (!seen.has(next)) seen.set(next, [...way, file]);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(10);
   });
 });
 
