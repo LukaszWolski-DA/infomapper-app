@@ -330,7 +330,7 @@ function TokenRow({ token: t, example, pending, onAsk, onRemove }: { token: Toke
 }
 
 const SUB = "block text-[12px] text-im-ink-3";
-const PICK = "grid grid-cols-[16px_minmax(0,1fr)] items-start gap-2.5 rounded-md border border-im-line px-2.5 py-2";
+const PICK = "grid min-h-target grid-cols-[16px_minmax(0,1fr)] items-start gap-2.5 rounded-md border border-im-line px-2.5 py-2";
 
 function NewToken({ data, draft, pending, onDraft, onCancel, onCreate, children }: { data: TokensView; draft: Draft; pending: boolean; onDraft: (d: Draft) => void; onCancel: () => void; onCreate: () => void; children: ReactNode }) {
   return (
