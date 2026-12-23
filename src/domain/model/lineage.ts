@@ -21,6 +21,9 @@
 //   table, each card reached with its distance in hops between cards: a mapping (table → logical entity) and a feed
 //   (logical entity → fact or dimension) are one step each; a calculation inside an entity is none. One step stops at
 //   distance 1. Up and down from one start together reach exactly `lineageOf`'s entities and tables.
+// - **Paths** (slice 65): the same walk and the same distances, with the rows: an attribute or a column may be the start,
+//   and the attributes, columns, mappings and feeds reached are named too, as far as a depth. An attribute's or a column's
+//   distance is its card's hops along that path, so a calculation's inputs inside the start's entity are at distance 0.
 
 import type { Uuid } from "../ids";
 import type { Entity, Relationship, SourceSystem, SourceTable } from "../types";
@@ -93,6 +96,27 @@ export interface LineageIndex {
    * unknown start.
    */
   stepsOf: (start: StepStart, direction: StepDirection, options?: { oneStep?: boolean }) => LineageSteps | null;
+  /**
+   * Slice 65: what a start's paths reach in one direction, rows and links too, each with its distance (`stepsOf`'s rule),
+   * nearest first, then in the model's order; `depth`: this distance at most, absent: to the ends. Null for an unknown
+   * start.
+   */
+  pathsOf: (start: PathStart, direction: StepDirection, options?: { depth?: number }) => LineagePaths | null;
+}
+
+/** Where a path starts (slice 65): a card (`StepStart`), or a row of one. */
+export interface PathStart {
+  readonly kind: "entity" | "attribute" | "source_table" | "source_column";
+  readonly id: Uuid;
+}
+/** Slice 65: what the paths reach. The start itself, its own card and a starting card's own rows are left out. */
+export interface LineagePaths extends LineageSteps {
+  /** Attributes of both levels; at distance 0, attributes of the start's own entity reached through a calculation. */
+  readonly attributes: readonly LineageStep[];
+  readonly columns: readonly LineageStep[];
+  /** The links followed, each at the distance of the end it leads to. */
+  readonly mappings: readonly LineageStep[];
+  readonly feeds: readonly LineageStep[];
 }
 
 /** Where «Add context…» starts: an entity of either level or a source table. */
@@ -627,9 +651,81 @@ export function lineageIndex(index: RequirementIndex, model: LineageModel): Line
     return { entities: listed(entityAt, entityOrder), tables: listed(tableAt, tableOrder) };
   };
 
+  // slice 65: `stepsOf`'s walk, from a row too, with every row and link it passes; its cards are `stepsOf`'s (tested)
+  const pathsOf = (start: PathStart, direction: StepDirection, { depth = Number.POSITIVE_INFINITY }: { depth?: number } = {}): LineagePaths | null => {
+    if (!exists(start)) return null;
+    const at = { attributes: new Map<Uuid, number>(), columns: new Map<Uuid, number>(), entities: new Map<Uuid, number>(), tables: new Map<Uuid, number>(), mappings: new Map<Uuid, number>(), feeds: new Map<Uuid, number>() };
+    // a level of attributes at a time: a calculation inside an entity stays on its level, a feed leads to the next one
+    let level: Uuid[] = [];
+    let next: Uuid[] = [];
+    const reach = (map: Map<Uuid, number>, id: Uuid, d: number) => {
+      if (d <= depth && !map.has(id)) map.set(id, d);
+    };
+    const follow = (columnId: Uuid) => {
+      for (const m of l.mappingsOfColumn.get(columnId) ?? []) {
+        reach(at.mappings, m.id, 1);
+        next.push(m.attribute_id);
+      }
+    };
+    if (start.kind === "attribute") level.push(start.id);
+    else if (start.kind === "entity") level.push(...(l.attributesOf.get(start.id) ?? []).map((a) => a.id));
+    else if (direction === "down") {
+      if (start.kind === "source_column") follow(start.id);
+      else for (const c of l.columnsOf.get(start.id) ?? []) follow(c.id);
+    }
+    for (let d = 0; (level.length || next.length) && d <= depth; d++) {
+      for (let i = 0; i < level.length; i++) {
+        const id = level[i]!;
+        if (!l.attribute.has(id) || at.attributes.has(id)) continue;
+        at.attributes.set(id, d);
+        const own = entityOf(id);
+        if (own) reach(at.entities, own, d);
+        const to = (other: Uuid) => (entityOf(other) === own ? level : next).push(other);
+        if (direction === "up") {
+          for (const m of l.mappingsOfAttribute.get(id) ?? []) {
+            reach(at.mappings, m.id, d + 1);
+            for (const c of l.inputsOf.get(m.id) ?? []) {
+              reach(at.columns, c.id, d + 1);
+              reach(at.tables, c.source_table_id, d + 1);
+            }
+          }
+          for (const input of l.calculationInputs(id)) to(input);
+          for (const f of l.feedsOf(id)) {
+            reach(at.feeds, f.id, d + 1);
+            f.inputs.forEach(to);
+          }
+        } else {
+          for (const u of users.get(id) ?? NONE) to(u);
+          for (const f of feedsReading.get(id) ?? []) {
+            reach(at.feeds, f.feed.id, d + 1);
+            to(f.target);
+          }
+        }
+      }
+      level = next;
+      next = [];
+    }
+    const own = start.kind === "entity" ? start.id : start.kind === "attribute" ? entityOf(start.id) : undefined;
+    if (own) at.entities.delete(own);
+    if (start.kind === "attribute") at.attributes.delete(start.id);
+    if (start.kind === "entity") for (const a of l.attributesOf.get(start.id) ?? []) at.attributes.delete(a.id);
+    const listed = (map: ReadonlyMap<Uuid, number>, order: ReadonlyMap<Uuid, number>): LineageStep[] =>
+      ordered(map.keys(), order)
+        .map((id) => ({ id, distance: map.get(id)! }))
+        .sort((a, b) => a.distance - b.distance);
+    return {
+      entities: listed(at.entities, entityOrder),
+      tables: listed(at.tables, tableOrder),
+      attributes: listed(at.attributes, l.attributeOrder),
+      columns: listed(at.columns, columnOrder),
+      mappings: listed(at.mappings, mappingOrder),
+      feeds: listed(at.feeds, feedOrder),
+    };
+  };
+
   const feedsReadingOf = (attributeId: Uuid): readonly LineageFeed[] =>
     ordered(new Set((feedsReading.get(attributeId) ?? []).map((f) => f.feed.id)), feedOrder).map((feedId) => ({ feedId, target: feedById.get(feedId)!.target }));
   const entityItemRequirements = (entityId: Uuid): readonly Uuid[] => ordered(entityItemOf.get(entityId) ?? [], requirementOrder);
 
-  return { lineageOf, impactOf, requirementsOf, systemsOf, feedsReading: feedsReadingOf, entityItemRequirements, stepsOf };
+  return { lineageOf, impactOf, requirementsOf, systemsOf, feedsReading: feedsReadingOf, entityItemRequirements, stepsOf, pathsOf };
 }
