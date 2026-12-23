@@ -10,7 +10,7 @@ in the slice writes to a model.
 | | |
 | --- | --- |
 | Branch | `slice/65-agent-read`, from `dev` |
-| Pull request | [LukaszWolski-DA/infomapper-app#194](https://github.com/LukaszWolski-DA/infomapper-app/pull/194) into `dev`, a **draft, not merged**; no Auto-fix (Łukasz) |
+| Pull request | [LukaszWolski-DA/infomapper-app#194](https://github.com/LukaszWolski-DA/infomapper-app/pull/194) into `dev`, **merged** on 23 December 2026 as `de81f97e` (section 10) |
 | Step 1, reconnaissance | done, reported in chat |
 | Step 2, the tool layer | done, CI green on `013e84e6` |
 | Step 3a, tables, tokens, `/mcp` | accepted by Łukasz with one condition (the rollback), which is met; CI and Schema green on `5fba9890` |
@@ -205,3 +205,16 @@ InfoMapper's 401 has no text today. The follow-up is in `docs/ideas.md`.
 **Claude Desktop's config folder:** in the version from the Microsoft Store on Łukasz's laptop (19.56994) it is not
 `%APPDATA%\Claude` but `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc`. The file already held the app's own settings, so the
 entry has to be added to it, never put in place of the whole file; «Developer» was not in its Settings.
+
+## 10. Merge, acceptance on dev and the tag (23 December 2026)
+
+- **The closing run.** The full e2e run [51422141414](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51422141414)
+  on `da30406f` passed: 1,337 passed, 0 failed, 17 skipped; the highest heap peak 1,764 MB (part 8, for the first time above
+  1,700 MB). CI's `check` and Schema's `migrations` and `smoke` passed on the same commit.
+- **The merge.** The annotated tag `before-slice-65` is on `f2722c9c`, `dev` before the merge. PR
+  [#194](https://github.com/LukaszWolski-DA/infomapper-app/pull/194) was merged into `dev` as `de81f97e`.
+- **Acceptance.** Łukasz checked `dev` after the merge: KB opens normally, and there is no agent box and no menu item online.
+  The annotated tag `slice-65` is on the merge commit.
+- **Still open.** The migration `20261223120000_agent_read.sql` is not run on `infomapper-dev`; it runs before agents are turned
+  on there (AD-52, with the rollback). The follow-ups are in `docs/ideas.md`; Claude's change to the `infomapper-modeling` skill
+  (A11) is outside this repository.
