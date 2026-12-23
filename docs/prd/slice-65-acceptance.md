@@ -14,7 +14,7 @@ in the slice writes to a model.
 | Step 1, reconnaissance | done, reported in chat |
 | Step 2, the tool layer | done, CI green on `013e84e6` |
 | Step 3a, tables, tokens, `/mcp` | accepted by Łukasz with one condition (the rollback), which is met; CI and Schema green on `5fba9890` |
-| Step 3b, screens, help, closing | built from prototype iteration 23 (section 7); it waits for Łukasz's acceptance and his approval of D-111 and AD-53 |
+| Step 3b, screens, help, closing | built from prototype iteration 23 (section 7); accepted by Łukasz on the demo on 23 December 2026 with one finding (section 9); D-111, AD-53 and AD-52's two changes approved the same day |
 | Full e2e run after step 3a | [51384289880](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51384289880) on `5b9ad41e`: 1,330 passed, 0 failed, 17 skipped; no part above 1,591 MB |
 | The migration | **not run** on `infomapper-dev` (section 5) |
 
@@ -183,5 +183,25 @@ nothing else; the box's place after Process takes two changed lines of the setti
    read in InfoMapper?», «Where does Customer.email in Retail Co – DWH come from?», «What do the model checks find?».
 5. Back in `Settings`: the token is counted and «Last reads» lists the calls, with no question or answer.
 6. Turn the switch off: Claude no longer finds the workspace; the example still works. Turn it on again.
-7. `Access tokens…` → `Revoke`: Claude's next call is refused. Remove the `infomapper` entry from Claude Desktop's config.
+7. `Access tokens…` → `Revoke`: InfoMapper refuses the agent's next call, and Claude Desktop shows InfoMapper's tools as unavailable (section 9). Remove the `infomapper` entry from Claude Desktop's config.
 8. As Anna Nowak: the box is read only. Stop the demo and start it with `npm run demo` alone: no box, no menu item, no topic.
+
+## 9. Łukasz's acceptance (23 December 2026)
+
+Passed on the demo with Claude Desktop. **One finding:** after a token is revoked, Claude Desktop says «Server "infomapper"
+unavailable», not that the token is refused. InfoMapper answers 401; `mcp-remote` with `--no-oauth` turns it into a connection
+failure. The help topic now says what a person sees, and where to look.
+
+**What `mcp-remote` 0.18.0 passes on** (tried with a stub server, no InfoMapper and no token):
+
+| The server refuses | When the bridge starts | During a session |
+| --- | --- | --- |
+| 401 with a text | the bridge ends; the text is only in its log | the client gets the text, wrapped in «mcp-remote: Error POSTing to endpoint: …» |
+| 200 with a JSON-RPC error | the bridge ends; the text is only in its log | the client gets the text as it is |
+| 200 with a tool's error (`isError`) | not tried | the client gets the text as a tool's answer |
+
+InfoMapper's 401 has no text today. The follow-up is in `docs/ideas.md`.
+
+**Claude Desktop's config folder:** in the version from the Microsoft Store on Łukasz's laptop (19.56994) it is not
+`%APPDATA%\Claude` but `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc`. The file already held the app's own settings, so the
+entry has to be added to it, never put in place of the whole file; «Developer» was not in its Settings.
