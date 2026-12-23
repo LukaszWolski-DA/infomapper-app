@@ -23,6 +23,7 @@ import { accessChangedRefusal, type AccessNow, type CheckedAccess } from "@/doma
 import { countChecks, countRefusal, crossesWorkspaces, needsOrganizationLock, type CountCheck, type CountRows } from "@/domain/commands/count-rules";
 import { BUSY_MESSAGE, domainError, notFound, staleVersion, type DomainError } from "@/domain/errors";
 import type { Uuid } from "@/domain/ids";
+import { agentWriteRefusal } from "../agent-read";
 import type { ApplyOptions, ApplyResult } from "../ports";
 import type { AnyRow, StoreSchema } from "../rows";
 import { stampPlaces, tablesInKeyOrder } from "./load";
@@ -108,6 +109,8 @@ export async function applyWriteSet(pool: Pool, schema: StoreSchema, writeSet: W
   // slice 35 (F2): a baseline's content is written by its insert only
   const rewrite = snapshotWriteRefusal(writeSet.writes);
   if (rewrite) return { ok: false, error: domainError("invalid", rewrite) };
+  const off = agentWriteRefusal(writeSet.writes);
+  if (off) return { ok: false, error: off };
   const client = await pool.connect();
   const started = performance.now();
   let lockWait = 0;

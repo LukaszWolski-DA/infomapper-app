@@ -14,6 +14,7 @@
 // - A row field its table has no column for is refused before anything is written (it would be dropped silently).
 // - Counts per table are compared with the rows given before the commit; a difference rolls everything back.
 
+import { AGENT_ACCESS_TABLES } from "@/domain/agent/access";
 import type { AnyRow, StoreSchema } from "../rows";
 import type { Queryable } from "./pool";
 import { readTable, timeColumnOf } from "./tables";
@@ -190,8 +191,22 @@ export function placeAll(data: Readonly<Record<string, unknown>>): { tables: Rec
   return { tables, crowded };
 }
 
-/** How a table's rows belong to one organization: by their workspace, by the organization, or not at all (people). */
-function ownership(table: string, columns: ReadonlySet<string>): "workspace" | "organization" | "own" | "person" {
+/**
+ * Tables no copy and no backup of an organization holds: its development password, and (slice 65) the agents' switches
+ * and tokens, so a copy or a restore never opens a workspace to an agent.
+ */
+export const NEVER_COPIED: ReadonlySet<string> = new Set(["organization_access", ...AGENT_ACCESS_TABLES]);
+
+/** The tables the database has, or that rows are given for (then the insert says what is missing): since slice 65 a database without its migration loads too. */
+const inDatabase = (order: readonly string[], columns: ReadonlyMap<string, unknown>, rows: Readonly<Record<string, readonly AnyRow[]>>): string[] =>
+  order.filter((t) => columns.has(t) || (rows[t]?.length ?? 0) > 0);
+
+/**
+ * How a table's rows belong to one organization: by their workspace, by the organization, or not at all (people; slice 65:
+ * their tokens, and the agents' call log, which is only ever added to).
+ */
+function ownership(table: string, columns: ReadonlySet<string>): "workspace" | "organization" | "own" | "person" | "kept" {
+  if (table === "access_token" || table === "agent_call") return "kept";
   if (table === "app_user") return "person";
   if (table === "organization") return "own";
   if (columns.has("workspace_id")) return "workspace";
@@ -231,6 +246,7 @@ export async function replaceOrganization(
   for (const table of Object.keys(given)) {
     if (table === "format") continue;
     if (!schema.rules[table]) throw new Error(`The store does not know the table ${table}: nothing was written.`);
+    if ((AGENT_ACCESS_TABLES as readonly string[]).includes(table)) throw new Error(`The table ${table} is never copied: nothing was written.`);
   }
   await db.query("begin");
   try {
@@ -271,14 +287,15 @@ export async function replaceOrganization(
       ]),
     ];
 
-    const order = tablesInKeyOrder(schema, await databaseReferences(db));
-    const known = new Set(order);
+    const all = tablesInKeyOrder(schema, await databaseReferences(db));
+    const known = new Set(all);
+    const order = inDatabase(all, columns, rows);
     // tables only the database has (the undo history) go first, then the store's in the reverse of the keys' order
     const extra = [...columns.keys()].filter((t) => !known.has(t)).sort();
     const removed: Record<string, number> = {};
     for (const table of [...extra, ...[...order].reverse()]) {
       const how = ownership(table, columns.get(table) ?? new Set());
-      if (how === "person") continue;
+      if (how === "person" || how === "kept") continue;
       const [where, param] = how === "workspace" ? ["workspace_id = any($1::uuid[])", workspaces] : how === "organization" ? ["organization_id = $1", organizationId] : ["id = $1", organizationId];
       const r = await db.query<{ n: string }>(`with d as (delete from ${ident(table)} where ${where} returning 1) select count(*) as n from d`, [param]);
       const n = Number(r.rows[0]!.n);
@@ -293,6 +310,7 @@ export async function replaceOrganization(
     const counts: OrganizationReport["counts"] = [];
     for (const table of order) {
       const how = ownership(table, columns.get(table) ?? new Set());
+      if (how === "kept") continue;
       const n = (sql: string, params: unknown[]) => db.query<{ n: string }>(sql, params).then((r) => Number(r.rows[0]!.n));
       const stored =
         how === "person"
@@ -337,14 +355,14 @@ export async function readOrganization(
     const workspaces = (await db.query<{ id: string }>("select id from workspace where organization_id = $1", [organizationId])).rows.map((r) => r.id);
     const out: Record<string, AnyRow[]> = {};
     for (const table of Object.keys(schema.rules)) {
-      if (table === "organization_access") continue;
+      if (NEVER_COPIED.has(table)) continue;
       const known = columns.get(table);
       if (!known) {
         notInDatabase.push(table);
         continue;
       }
       const how = ownership(table, known);
-      if (how === "person") continue;
+      if (how === "person" || how === "kept") continue;
       const read =
         how === "workspace"
           ? { where: "workspace_id = any($1::uuid[])", params: [workspaces] }
@@ -386,7 +404,8 @@ export async function loadRows(
   }
   await db.query("begin");
   try {
-    const stray = strayFields(Object.fromEntries(Object.entries(data).filter(([t]) => t !== "format")), await databaseColumns(db));
+    const columns = await databaseColumns(db);
+    const stray = strayFields(Object.fromEntries(Object.entries(data).filter(([t]) => t !== "format")), columns);
     if (stray.length) throw new Error(`Fields no column holds, nothing was loaded: ${stray.join(", ")}`);
     if (options.reset) {
       // slice 31 (Q8): a refusal inside the reset's transaction, before anything is emptied
@@ -397,7 +416,7 @@ export async function loadRows(
     } else if (await hasRows(db)) {
       throw new Error("The database has rows already: nothing was loaded. Run with --reset to replace them.");
     }
-    const order = tablesInKeyOrder(schema, await databaseReferences(db));
+    const order = inDatabase(tablesInKeyOrder(schema, await databaseReferences(db)), columns, data);
     const crowded = await insertStamped(db, order, data);
     const counts: LoadReport["counts"] = [];
     for (const table of order) {

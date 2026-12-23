@@ -22,7 +22,7 @@ import { addExampleDocument } from "@/modules/infodocumenter/data/example";
 import { addExampleCatalog } from "@/modules/infocatalog/data/example";
 import { baselineContentOfRows } from "./baselines";
 import { DOCUMENT_SECTION_KINDS } from "./documents";
-import { STORE_SCHEMA, type ComposedDb } from "./tables";
+import { STORE_SCHEMA, type ExampleDb } from "./tables";
 
 /** Where the committed example lives, from the repository's root. */
 export const EXAMPLE_DB_FILE = "src/data/example/example-db.json";
@@ -31,7 +31,7 @@ export const EXAMPLE_BASELINES_FILE = "src/data/example/example-baselines.json";
 
 /** The example's rows and its baselines' contents. */
 export interface ExampleBuild {
-  db: ComposedDb;
+  db: ExampleDb;
   baselines: Readonly<Record<string, BaselineContent>>;
 }
 
@@ -44,7 +44,7 @@ type ExampleBaselineSpec = { readonly key: string; readonly name: string; readon
  * came after it (`addExampleLaterChanges`), "Hand-over to developers" (slice 55, D-T3) after that. No change event, as the
  * seed's other rows.
  */
-export function addExampleBaseline(db: ComposedDb, spec: ExampleBaselineSpec = EXAMPLE_BASELINE): { row: Baseline; content: BaselineContent } {
+export function addExampleBaseline(db: ExampleDb, spec: ExampleBaselineSpec = EXAMPLE_BASELINE): { row: Baseline; content: BaselineContent } {
   const now = baselineContentOfRows(db, EXAMPLE_IDS.workspace);
   if (!now) throw new Error("Example: no workspace for the baseline");
   // a copy: the later changes update some of these rows in place
@@ -71,7 +71,7 @@ export function addExampleBaseline(db: ComposedDb, spec: ExampleBaselineSpec = E
 
 /** The example: its rows, every table of the file (the empty ones included) in a fixed order, and its baselines' contents. */
 export function buildExample(): ExampleBuild {
-  const db: ComposedDb = {
+  const db: ExampleDb = {
     ...emptyDb(),
     cube_entity: [],
     cube_measure: [],
@@ -104,10 +104,10 @@ export function buildExample(): ExampleBuild {
 }
 
 /** The example's rows (`buildExample`'s). */
-export const buildExampleDb = (): ComposedDb => buildExample().db;
+export const buildExampleDb = (): ExampleDb => buildExample().db;
 
 /** The committed file's text: the rows as JSON, two spaces, a final new line. */
-export const exampleDbText = (db: ComposedDb = buildExampleDb()): string => `${JSON.stringify(db, null, 2)}\n`;
+export const exampleDbText = (db: ExampleDb = buildExampleDb()): string => `${JSON.stringify(db, null, 2)}\n`;
 
 /** The committed baselines' text, the same way. */
 export const exampleBaselinesText = (baselines: ExampleBuild["baselines"] = buildExample().baselines): string => `${JSON.stringify(baselines, null, 2)}\n`;

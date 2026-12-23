@@ -3,6 +3,8 @@
 // adapter (`./local/schema.ts`, which re-exports these under their old names) and the Postgres adapter (`./postgres/`)
 // both run them, so no rule is copied.
 
+import { AGENT_ACCESS_TABLES } from "@/domain/agent/access";
+
 /** A stored row as a plain record. */
 export type AnyRow = Record<string, unknown>;
 
@@ -102,5 +104,7 @@ export function readRows(db: object, table: string, schema: StoreSchema): AnyRow
 export function assertWorkspaceTable(schema: StoreSchema, table: string): void {
   const rules = schema.rules[table];
   if (!rules) throw new Error(`The store does not know the table ${table}.`);
+  // slice 65: the agents' tables are read through `agentAccess` only, which asks INFOMAPPER_AGENT_READ first
+  if ((AGENT_ACCESS_TABLES as readonly string[]).includes(table)) throw new Error(`The table ${table} is read through agentAccess only.`);
   if (rules.foreignKeys.workspace_id !== "workspace") throw new Error(`The table ${table} is an organization's, not a workspace's.`);
 }

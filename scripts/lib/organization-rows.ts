@@ -2,12 +2,13 @@
 //
 // - The organization, its workspaces and every row of its workspaces (module rows and the history included, soft-deleted
 //   rows too), its organization rows (members, licences) except `organization_access`: the organization's development
-//   password is never copied (C1.2; on Postgres nothing reads it).
+//   password is never copied (C1.2; on Postgres nothing reads it); since slice 65 neither are the agents' switches and tokens.
 // - The people its rows name (every column that refers to `app_user`, by the store's rules): its members and anyone who
 //   wrote there. A person named but missing from the file is refused.
 // - A change event whose images hold a secret column's value instead of its marker is refused (`SECRET_COLUMNS`: the
 //   organization's password; since slice 33 a link's token hash and a person's Auth account): no hash leaves the laptop.
 import { SECRET_CHANGED, SECRET_COLUMNS, SECRET_UNCHANGED } from "../../src/domain/changes";
+import { NEVER_COPIED } from "../../src/data/postgres/load";
 import type { StoreSchema } from "../../src/data/rows";
 
 type Row = Record<string, unknown>;
@@ -26,7 +27,7 @@ export function organizationRows(db: Tables, organizationId: string, schema: Sto
   const workspaces = new Set((db.workspace ?? []).filter((w) => w.organization_id === organizationId).map((w) => w.id as string));
   const out: Record<string, Row[]> = {};
   for (const [table, rows] of Object.entries(db)) {
-    if (table === "format" || table === "app_user" || table === "organization_access" || !Array.isArray(rows)) continue;
+    if (table === "format" || table === "app_user" || NEVER_COPIED.has(table) || !Array.isArray(rows)) continue;
     const mine = rows.filter((r) =>
       table === "organization" ? r.id === organizationId : "workspace_id" in r ? workspaces.has(r.workspace_id as string) : "organization_id" in r ? r.organization_id === organizationId : false,
     );
