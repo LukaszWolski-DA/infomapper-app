@@ -28,6 +28,7 @@ import { CORE_SCHEMA } from "../local/schema";
 import { byMemberName, newestImportFirst, oldestChangeFirst } from "../order";
 import type { DataStore } from "../ports";
 import { assertWorkspaceTable, type AnyRow, type StoreSchema } from "../rows";
+import { postgresAgentAccess } from "./agent-access";
 import { getPool, readTransaction, type Queryable } from "./pool";
 import { dropStep, historyState, nextStep } from "./undo-history";
 import { applyWriteSet } from "./write";
@@ -351,6 +352,9 @@ export function createPostgresDataStore(schema: StoreSchema = CORE_SCHEMA): Data
       next: (workspaceId, userId, mode) => nextStep(pool, schema, workspaceId, userId, mode),
       drop: (workspaceId, userId, mode, changeGroupId) => dropStep(pool, workspaceId, userId, mode, changeGroupId),
     },
+
+    // slice 65: tokens, switches and the call log, only while INFOMAPPER_AGENT_READ is on
+    agentAccess: postgresAgentAccess(pool, schema),
 
     // slice 25 (F1), slice 29 (F3): one read-only transaction, so every table comes from one state of the data
     snapshot: async (workspaceId, tables) => {

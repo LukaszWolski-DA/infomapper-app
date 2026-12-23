@@ -58,7 +58,8 @@ export const fail = (error: DomainError): { ok: false; error: DomainError } => (
 /**
  * The object a change event is about. Tables with an `id` use it; link tables without one use the
  * key that names the moved thing: the canvas for project_canvas, the label for project_pinned_label, the user for
- * workspace_member and organization_member, the organization for organization_access.
+ * workspace_member and organization_member, the organization for organization_access, the token for
+ * access_token_workspace (slice 65).
  */
 function objectId(write: Write): Uuid {
   switch (write.table) {
@@ -71,6 +72,8 @@ function objectId(write: Write): Uuid {
       return write.kind === "insert" ? write.row.user_id : write.before.user_id;
     case "organization_access":
       return write.kind === "insert" ? write.row.organization_id : write.before.organization_id;
+    case "access_token_workspace":
+      return write.kind === "insert" ? write.row.access_token_id : write.before.access_token_id;
     default:
       return write.kind === "insert" ? write.row.id : write.before.id;
   }
@@ -86,6 +89,8 @@ export const SECRET_COLUMNS: Partial<Record<WritableTable, readonly string[]>> =
   invitation: ["token_hash"],
   password_reset: ["token_hash"],
   app_user: ["auth_user_id"],
+  // slice 65: an agent's token
+  access_token: ["token_hash"],
 };
 /**
  * Columns a change event's images leave out entirely (slice 35, step 1's F2): a baseline's content, which only its

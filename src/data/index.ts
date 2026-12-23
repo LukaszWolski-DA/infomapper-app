@@ -3,6 +3,9 @@
 // slice B. The two never mix: each mode builds only its own store. Since slice 48 the help's example, read only and
 // never stored, stands in front of either (`withExample`).
 
+import { AGENT_HELP_TOPIC } from "@/domain/help/topics";
+import { isAgentReadOn } from "./agent-read";
+import { helpPlaces as allHelpPlaces, type HelpPlace } from "./example/places";
 import { withExample } from "./example/router";
 import { devDbPath } from "./local/file";
 import { CORE_SCHEMA, type LocalSchema } from "./local/schema";
@@ -16,7 +19,16 @@ export type { DataStore } from "./ports";
 export { dataMode, isPostgresMode, type DataMode } from "./mode";
 export { EXAMPLE_IDS } from "./example/ids";
 export { exampleCatalogReadable, isExampleOrganization, isExampleWorkspace } from "./example/store";
-export { helpPlaces, type HelpPlace } from "./example/places";
+export type { HelpPlace } from "./example/places";
+
+/**
+ * The help topics this server offers, each with its place in the example: the topic about connecting an agent only where
+ * agents may read (slice 65, A12). The help lists a topic only while it has a place here.
+ */
+export function helpPlaces(): Readonly<Record<string, HelpPlace>> {
+  const all = allHelpPlaces();
+  return isAgentReadOn() ? all : Object.fromEntries(Object.entries(all).filter(([id]) => id !== AGENT_HELP_TOPIC));
+}
 
 /**
  * `schema`: the tables the store knows (slice 15a, AD-33); InfoMapper's alone by default. Code that writes or undoes

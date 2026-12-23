@@ -76,11 +76,14 @@ export function SettingsForm({
   editable,
   dataVaultUses = 0,
   modules,
+  agents,
 }: {
   initial: SettingsValues;
   editable: boolean;
   dataVaultUses?: number;
   modules?: ReactNode;
+  /** «Agent access (read)» after Process (slice 65), while this server takes agents. */
+  agents?: ReactNode;
 }) {
   const { saveRow } = useAction();
   const toast = useToast();
@@ -102,8 +105,8 @@ export function SettingsForm({
 
   const dis = !editable;
   return (
-    // slice 49 (S49-04, LF-22, B10): one column of at most 760 px: General, Modules, Methodology, Process, Model
-    // conventions; every setting, "?" and right as before (Archive on the Overview, Organization access in People)
+    // slice 49 (S49-04, LF-22, B10): one column of at most 760 px: General, Modules, Methodology, Process, Agent
+    // access (slice 65), Model conventions; every setting, "?" and right as before (Archive on the Overview, Organization access in People)
     <div className="mt-3.5 flex max-w-[760px] flex-col gap-4" data-testid="form-workspace-settings">
       <div className={BOX}>
         <h4 className={BOX_TITLE}>General</h4>
@@ -208,6 +211,8 @@ export function SettingsForm({
         </div>
       </div>
 
+      {agents}
+
       <div className={BOX} data-testid="box-model-conventions">
         <h4 className={BOX_TITLE}>Model conventions</h4>
         <p className="m-0 text-[12.5px] text-im-ink-2">
@@ -288,8 +293,8 @@ function ConceptColourLine({ workspaceId, concept, editable }: { workspaceId: st
 }
 
 /** A settings section's box and its title (slice 49: 13 px semibold `ink`, the type hierarchy's section heading). */
-const BOX = "rounded-lg bg-im-surface px-4 py-3.5 shadow-[0_0_0_1px_var(--im-line)]";
-const BOX_TITLE = "m-0 mb-1 text-[13px] font-semibold text-im-ink";
+export const BOX = "rounded-lg bg-im-surface px-4 py-3.5 shadow-[0_0_0_1px_var(--im-line)]";
+export const BOX_TITLE = "m-0 mb-1 text-[13px] font-semibold text-im-ink";
 
 /** A field whose control is a group (segments, slice 49): its label names the group, and a click on it chooses nothing. */
 function GroupField({ label, help, children }: { label: string; help?: HelpTermKey; children: (labelledBy: string) => React.ReactNode }) {

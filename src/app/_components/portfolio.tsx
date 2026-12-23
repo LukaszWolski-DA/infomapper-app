@@ -159,10 +159,10 @@ export function PortfolioPage() {
           {P.across.map((a) => (
             <li key={a.title} data-testid="item-portfolio-across" className="flex flex-col gap-1 text-body leading-[19px] text-im-ink-2">
               <b className="flex items-center gap-2 text-[14px] font-semibold text-im-ink">
-                <StatusMark status="idea" />
+                <StatusMark status={a.status} />
                 <span>
                   {a.title}
-                  <span className="font-normal text-im-ink-3">{nextSuffix("idea")}</span>
+                  <span className="font-normal text-im-ink-3">{nextSuffix(a.status)}</span>
                 </span>
               </b>
               <span>{a.text}</span>

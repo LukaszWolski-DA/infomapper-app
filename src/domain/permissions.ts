@@ -8,6 +8,8 @@ import type { Organization, OrganizationLicence, OrganizationMember, Workspace, 
 export const WORKSPACE_ACTIONS = [
   "workspace.view",
   "workspace.edit_settings",
+  // slice 65 (AD-52): stopping agents from reading, also in an archived workspace
+  "workspace.stop_agent_read",
   "workspace.archive",
   "workspace.unarchive",
   "project.create",
@@ -47,6 +49,8 @@ const ALL_ROLES: readonly WorkspaceRole[] = ["owner", "admin", "modeler", "revie
 export const ROLE_PERMISSIONS: Record<WorkspaceAction, readonly WorkspaceRole[]> = {
   "workspace.view": ALL_ROLES,
   "workspace.edit_settings": ["owner", "admin"],
+  // slice 65 (AD-52): letting agents read is `workspace.edit_settings`; stopping them is always allowed to the same roles
+  "workspace.stop_agent_read": ["owner", "admin"],
   "workspace.archive": ["owner"],
   "workspace.unarchive": ["owner"],
   "project.create": EDITORS,
@@ -83,11 +87,12 @@ export const ROLE_PERMISSIONS: Record<WorkspaceAction, readonly WorkspaceRole[]>
 };
 
 /** Actions that remain possible while the workspace is archived (AD-09). */
-const ALLOWED_WHEN_ARCHIVED: ReadonlySet<WorkspaceAction> = new Set(["workspace.view", "workspace.unarchive", "canvas.hide_tab"]);
+const ALLOWED_WHEN_ARCHIVED: ReadonlySet<WorkspaceAction> = new Set(["workspace.view", "workspace.unarchive", "workspace.stop_agent_read", "canvas.hide_tab"]);
 
 const ACTION_TEXT: Record<WorkspaceAction, string> = {
   "workspace.view": "open this workspace",
   "workspace.edit_settings": "change the workspace settings",
+  "workspace.stop_agent_read": "change the workspace settings",
   "workspace.archive": "archive this workspace",
   "workspace.unarchive": "unarchive this workspace",
   "project.create": "create projects",

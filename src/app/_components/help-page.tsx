@@ -116,7 +116,8 @@ function HelpOverlay({ topic, places, example }: { topic: HelpTopic; places: Rea
             <div key={c} data-testid="help-chapter" data-chapter={c}>
               <div className="mx-2 mb-1 mt-3 text-label uppercase tracking-wide text-im-ink-3">{chapterName(c)}</div>
               {/* slice 57 (D-V4, D-T4): a topic listed in a second chapter too (`also`) */}
-              {HELP_TOPICS.filter((t) => t.chapter === c || t.also === c).map((t) => (
+              {/* slice 65: a topic without a place is one this server does not offer (`helpPlaces`, src/data/index.ts) */}
+              {HELP_TOPICS.filter((t) => (t.chapter === c || t.also === c) && places[t.id]).map((t) => (
                 <button
                   key={t.id}
                   type="button"
@@ -254,7 +255,7 @@ function HelpOverlay({ topic, places, example }: { topic: HelpTopic; places: Rea
             </Section>
             <Section title={HELP_TEXTS.related} testId="help-related">
               <div className="grid grid-cols-2 gap-2 max-[761px]:grid-cols-1">
-                {topic.related.map((r) => (
+                {topic.related.filter((r) => !("topic" in r) || places[r.topic]).map((r) => (
                   <Related key={"topic" in r ? r.topic : r.soon} related={r} />
                 ))}
               </div>

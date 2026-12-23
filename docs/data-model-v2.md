@@ -772,6 +772,48 @@ copied file) is moved into the folder on read; no format step (the table is opti
 
 ---
 
+### The agents' read access (slice 65, D-111, AD-52, AD-53)
+
+Four tables of `20261223120000_agent_read.sql`, read and written only while `INFOMAPPER_AGENT_READ=on`; outside undo, never in a
+baseline, an export, a copy (`pg:kb`) or a backup; Row Level Security on, no policy. The migration is run on `infomapper-dev`
+only when Łukasz goes online (AD-52, with the way back). The local data file's format stays 20: a file without them has none.
+
+**`agent_read_workspace`**: a live row says that agents may read the workspace. Turning it off soft-deletes the row.
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| standard columns | | | `created_by` and `created_at` are who turned it on and when |
+| `workspace_id` | uuid | no | → `workspace`; one live row per workspace (partial unique index `agent_read_workspace_live_uq`) |
+
+**`access_token`**: a person's token for an agent. Never the token itself.
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | no | |
+| `user_id` | uuid | no | → `app_user`: whose rights it has |
+| `name` | text | no | 1 to 80 characters, trimmed (CHECK); used by none of the person's other working tokens, in any case (the domain) |
+| `token_hash` | text | no | the token's SHA-256 in hex (CHECK), unique; never in a change event, a page or a log |
+| `created_at`, `expires_at` | timestamptz | no | 30 or 90 days apart (the domain); `expires_at` later (CHECK) |
+| `revoked_at` | timestamptz | yes | revoked, or an expired one removed from the list |
+| `last_used_at` | timestamptz | yes | written every five minutes at most, without a change event, never back |
+
+**`access_token_workspace`**: the workspaces a token may read, fixed when it is made; none for a token of the help's example alone.
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `access_token_id`, `workspace_id` | uuid | no | the key; → `access_token`, `workspace` |
+| `created_at` | timestamptz | no | |
+
+**`agent_call`**: the log of the agents' calls, added to only; locally a file beside the data file. Never what was asked or answered.
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `id` | uuid | no | |
+| `access_token_id`, `user_id` | uuid | no | → `access_token`, `app_user` |
+| `tool` | text | no | the tool's name, 1 to 60 characters (CHECK) |
+| `workspace_id` | uuid | yes | null when the call named none the token reads; no foreign key: the help's example has no row |
+| `occurred_at` | timestamptz | no | |
+
 ## 11. Rules kept in the domain layer
 
 The database guarantees keys, references, closed value lists and uniqueness. These rules live in `domain` (AD-19),

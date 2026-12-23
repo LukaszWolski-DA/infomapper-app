@@ -10,7 +10,7 @@ import type { ModuleTable } from "@/domain/types";
 import type { DevDb } from "@/data/local/schema";
 import type { DataStore } from "@/data/ports";
 import { pgClientConfig } from "@/data/postgres/config";
-import { loadRows, spreadCrowded } from "@/data/postgres/load";
+import { loadRows, NEVER_COPIED, spreadCrowded } from "@/data/postgres/load";
 import { seedRows } from "../../scripts/lib/seed-rows";
 
 export type Row = Record<string, unknown> & { id?: string; workspace_id?: string; deleted_at?: string | null };
@@ -124,8 +124,8 @@ export function contractRows(): DevDb {
   return db;
 }
 
-/** The modules' workspace tables (slice 44: an organization's own table, the catalog editors, is read on its own). */
-export const MODULE_TABLES = Object.keys(STORE_SCHEMA.rules).filter((t) => !(t in contractRows()) && STORE_SCHEMA.rules[t]!.foreignKeys.workspace_id === "workspace") as ModuleTable[];
+/** The modules' workspace tables (slice 44: an organization's own table, the catalog editors, is read on its own; slice 65: so are the agents'). */
+export const MODULE_TABLES = Object.keys(STORE_SCHEMA.rules).filter((t) => !NEVER_COPIED.has(t) && !(t in contractRows()) && STORE_SCHEMA.rules[t]!.foreignKeys.workspace_id === "workspace") as ModuleTable[];
 
 /** Every read, keyed by a readable name, for every workspace and person of the rows. */
 export async function readEverything(store: DataStore, db: DevDb): Promise<Record<string, unknown>> {
@@ -228,8 +228,25 @@ export function assertLocalDatabase(url: string): void {
   if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) throw new Error("The contract database must be on this machine: the suite empties it.");
 }
 
-/** The migrations applied to an empty database, then the rows loaded (every table emptied first); the loader's report. */
-export async function preparePostgres(url: string, db: DevDb) {
+/** A suite's own database beside the contract one, `{name}_{suffix}`, made when missing. */
+export async function ownDatabase(contractUrl: string, suffix: string): Promise<string> {
+  assertLocalDatabase(contractUrl);
+  const url = new URL(contractUrl);
+  const name = `${url.pathname.slice(1)}_${suffix}`;
+  if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error("The contract database's name is not a plain name.");
+  const admin = new Client(pgClientConfig(contractUrl));
+  await admin.connect();
+  try {
+    if (!(await admin.query("select 1 from pg_database where datname = $1", [name])).rows.length) await admin.query(`create database "${name}"`);
+  } finally {
+    await admin.end();
+  }
+  url.pathname = `/${name}`;
+  return url.toString();
+}
+
+/** The migrations (all, or those `migrations` keeps) applied to an empty database, then the rows loaded (every table emptied first); the loader's report. */
+export async function preparePostgres(url: string, db: DevDb, migrations: (file: string) => boolean = () => true) {
   assertLocalDatabase(url);
   const client = new Client(pgClientConfig(url));
   await client.connect();
@@ -237,7 +254,7 @@ export async function preparePostgres(url: string, db: DevDb) {
     const tables = Number((await client.query<{ n: number }>("select count(*) as n from information_schema.tables where table_schema = 'public'")).rows[0]!.n);
     if (!tables) {
       const dir = path.resolve(__dirname, "../../supabase/migrations");
-      for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) await client.query(fs.readFileSync(path.join(dir, f), "utf8"));
+      for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".sql") && migrations(x)).sort()) await client.query(fs.readFileSync(path.join(dir, f), "utf8"));
     }
     return await loadRows(client, STORE_SCHEMA, db as unknown as Record<string, Row[]>, { reset: true });
   } finally {

@@ -36,8 +36,8 @@ const catalogRightsOf = (db: DevDb, userId: Uuid, unlocked: ReadonlySet<Uuid>, s
   editors: schema.catalogEditors ? (rowsOf(db, schema.catalogEditors as StoreTable) as unknown as CatalogEditorRow[]) : [],
 });
 
-/** Every port but the undo history and the write, read from the rows `load` gives (in their current shape). */
-export type LocalReads = Omit<DataStore, "undoHistory" | "apply">;
+/** Every port but the undo history, the agents' access (`./agent-tables.ts`) and the write, read from the rows `load` gives (in their current shape). */
+export type LocalReads = Omit<DataStore, "undoHistory" | "apply" | "agentAccess">;
 
 /**
  * The reads over the rows `load` answers. `readContent`: a baseline's stored content by its id, or null (the file

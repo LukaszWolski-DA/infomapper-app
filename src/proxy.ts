@@ -38,6 +38,12 @@ import {
  */
 const LINK_PATH = /^\/(invite|reset)\/[^/]+$/;
 
+/**
+ * Slice 65: the agents' endpoint, this path only. No cookie stands for an agent: the route checks the request's own token
+ * (`agentSession`), and answers 404 while `INFOMAPPER_AGENT_READ` is unset.
+ */
+const AGENT_PATH = "/mcp";
+
 /** A thumbnail's drawing (`/w/{workspaceId}/thumbnail/{canvasId}`). */
 const THUMBNAIL_PATH = /^\/w\/[^/]+\/thumbnail\/[^/]+$/;
 
@@ -59,7 +65,7 @@ const MODEL_IMPORT_PATH = /^\/w\/[^/]+\/model-import$/;
 export async function proxy(request: NextRequest) {
   if (isMeasurementBuild() && !isLocalHost(request.headers.get("host"))) return new NextResponse("Not found", { status: 404 });
   const { pathname } = request.nextUrl;
-  if (pathname === "/sign-in" || LINK_PATH.test(pathname)) return NextResponse.next();
+  if (pathname === "/sign-in" || pathname === AGENT_PATH || LINK_PATH.test(pathname)) return NextResponse.next();
   // a resource the page fetches: 401 without a session, never the sign-in page; no preference cookies
   const thumbnail = THUMBNAIL_PATH.test(pathname) || EXPORT_PATH.test(pathname) || HELP_FIGURE_PATH.test(pathname) || MODEL_EXPORT_PATH.test(pathname) || (MODEL_IMPORT_PATH.test(pathname) && request.method === "GET");
   if (isPostgresMode()) return postgresProxy(request, thumbnail);

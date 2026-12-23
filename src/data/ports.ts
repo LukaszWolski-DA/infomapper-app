@@ -11,6 +11,7 @@ import type { HistoryChange, UndoState, UndoStep } from "@/domain/model/undo-his
 import type { MappingLog } from "@/domain/model/mapping-rules";
 import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import type { BaselineContent } from "@/domain/baseline/content";
+import type { AgentCall, AgentReadWorkspace, TokenRead } from "@/domain/agent/access";
 import type { CatalogRead, CatalogScope } from "@/domain/catalog/read";
 import type { CatalogEditorRow, CatalogOrganization } from "@/domain/permissions";
 import type {
@@ -308,6 +309,28 @@ export interface UndoHistoryRepository {
   drop(workspaceId: Uuid, userId: Uuid, mode: "undo" | "redo", changeGroupId: Uuid): Promise<void>;
 }
 
+/**
+ * An agent's read access (slice 65, step 3a). **Only while `INFOMAPPER_AGENT_READ=on`:** every call throws otherwise, before
+ * it reads anything (`assertAgentReadOn`), so nothing else in the app may call it. A token's and a switch's writes go
+ * through `apply`; `used` and `logCall` are the store's bookkeeping, no command and no change event.
+ */
+export interface AgentAccessRepository {
+  /** The token with this hash, whatever its state, with its workspaces; or null. */
+  tokenByHash(tokenHash: string): Promise<TokenRead | null>;
+  /** The person's tokens, expired and revoked ones too. */
+  tokensOfUser(userId: Uuid): Promise<TokenRead[]>;
+  /** Every person's tokens that list the workspace, expired and revoked ones too (step 3b: how many read it). */
+  tokensOfWorkspace(workspaceId: Uuid): Promise<TokenRead[]>;
+  /** The workspace's live switch row (on), or null (off). */
+  switchOf(workspaceId: Uuid): Promise<AgentReadWorkspace | null>;
+  /** Sets the token's `last_used_at`; never back. */
+  used(tokenId: Uuid, at: string): Promise<void>;
+  /** Adds one call to the log: the table `agent_call`, or locally a line in the file beside the data file. */
+  logCall(call: AgentCall): Promise<void>;
+  /** The newest `limit` calls that read this workspace, newest first (step 3b's «Last reads»). */
+  lastCalls(workspaceId: Uuid, limit: number): Promise<AgentCall[]>;
+}
+
 export type ApplyResult = { ok: true } | { ok: false; error: DomainError };
 
 /** How a write set is applied (slice 30). */
@@ -344,6 +367,8 @@ export interface DataStore {
   baselines: BaselineRepository;
   /** Slice 39: InfoCatalog's read (`CatalogRepository`). */
   catalog: CatalogRepository;
+  /** Slice 65: tokens, switches and the call log of the agents; the agent's own code only. */
+  agentAccess: AgentAccessRepository;
   /**
    * One consistent read of a live workspace (slice 25, F1): its model, requirements, projects and cards, people and the
    * named module tables' live rows, all from one state of the data. Null when the workspace is not live. A table the

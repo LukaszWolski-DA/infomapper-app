@@ -15,7 +15,7 @@ test("S59-03: no greyed topic anywhere; the related topics that waited for chapt
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(98); // slice 64: + chapter F's «Add context to a canvas»; slice 63: + chapter C's «Naming rules»; slice 62: + chapter C's «Import a model from a file»; slice 61: + chapter A's «Export the model»
+  await expect(page.getByTestId("help-topic")).toHaveCount(99); // slice 65: + chapter K's «Connecting Claude Desktop (MCP)»; slice 64: + chapter F's «Add context to a canvas»; slice 63: + chapter C's «Naming rules»; slice 62: + chapter C's «Import a model from a file»; slice 61: + chapter A's «Export the model»
   await expect(page.getByTestId("help-soon")).toHaveCount(0);
   // every topic's page (Documents from a baseline is listed in H and I: its first button)
   for (const t of HELP_TOPICS) {

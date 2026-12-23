@@ -24,7 +24,7 @@ import { workspaceSnapshotOf, type ModuleRowsOf } from "@/domain/model/workspace
 import type { ModuleTable } from "@/domain/types";
 import { buildDocument } from "@/modules/infodocumenter/domain/document";
 import type { DocumentDefinition } from "@/modules/infodocumenter/domain/types";
-import type { ComposedDb } from "./tables";
+import type { ExampleDb } from "./tables";
 
 export interface ExampleGaps {
   /** Model check lines: "{group title}: {name} — {detail}". */
@@ -54,7 +54,7 @@ export interface ExampleGaps {
   documents: string[];
 }
 
-export function exampleGaps(db: ComposedDb, baselines: Readonly<Record<string, BaselineContent>> = {}): ExampleGaps {
+export function exampleGaps(db: ExampleDb, baselines: Readonly<Record<string, BaselineContent>> = {}): ExampleGaps {
   const live = <R extends { deleted_at: string | null }>(rows: readonly R[]) => rows.filter((r) => r.deleted_at === null);
   const model = workspaceModelOf(db as unknown as StoredRows, EXAMPLE_IDS.workspace);
   const rows = cubePageRows(live(db.cube_entity), live(db.cube_measure), live(db.cube_key), live(db.cube_mapping), live(db.cube_mapping_input), live(db.cube_attribute));
@@ -126,7 +126,7 @@ export function exampleGaps(db: ComposedDb, baselines: Readonly<Record<string, B
 }
 
 /** Slice 57: the figures of the example's documents whose names are smaller than the document's smallest size. */
-function documentGaps(db: ComposedDb, baselines: Readonly<Record<string, BaselineContent>>): string[] {
+function documentGaps(db: ExampleDb, baselines: Readonly<Record<string, BaselineContent>>): string[] {
   const rows = db as unknown as StoredRows & Readonly<Record<string, readonly unknown[]>>;
   const modules = Object.fromEntries(DOCUMENT_TABLES.map((t) => [t, rows[t] ?? []])) as ModuleRowsOf<ModuleTable>;
   const live = workspaceSnapshotOf(rows, EXAMPLE_IDS.workspace, modules);

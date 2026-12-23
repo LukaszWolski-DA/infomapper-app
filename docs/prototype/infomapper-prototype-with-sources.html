@@ -2324,6 +2324,39 @@ h3 .hq{vertical-align:-2px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pp-map,:root:not([data-theme="light"]) .pp-c-mapper header{color:#11163a}:root:not([data-theme="light"]) .pp-map b,:root:not([data-theme="light"]) .pp-map .pp-lab,:root:not([data-theme="light"]) .pp-c-mapper h2,:root:not([data-theme="light"]) .pp-c-mapper header span{color:#11163a}}
 :root[data-theme="dark"] .pp-map,:root[data-theme="dark"] .pp-map b,:root[data-theme="dark"] .pp-map .pp-lab,:root[data-theme="dark"] .pp-c-mapper h2,:root[data-theme="dark"] .pp-c-mapper header span{color:#11163a}
 </style>
+<style>
+/* iteration 23: agent access (read) and access tokens */
+dialog.set.iw.ag-dlg{width:min(880px,calc(100vw - 32px))}
+.ag-dlg .hint,[data-agbox] .hint{font-size:12px;color:var(--ink-3)}
+.ag-dlg .tb.ag-help,.ag-dlg .tb.ag-back{width:28px;height:28px;border:1px solid var(--line-control);border-radius:8px;background:var(--surface);color:var(--ink-2);cursor:pointer;font-weight:600}
+.ag-dlg .whead h2{flex:0 1 auto;min-width:0}
+.ag-table td{vertical-align:top}
+.ag-sub{display:block;font-size:11.5px;color:var(--ink-3)}
+.ag-ws{display:inline-block;margin:0 6px 4px 0;padding:1px 8px;border:1px solid var(--line);border-radius:999px;font-size:12px;background:var(--panel)}
+.ag-ws.off,.ag-ws.gone{color:var(--ink-3);border-style:dashed}
+.ag-act{text-align:right;white-space:nowrap}.ag-act .btn{margin-left:6px}
+.ag-proto{color:var(--ink-3);font-size:11.5px}
+.ag-expired td{color:var(--ink-3)}.ag-exp{color:var(--warn)}
+.ag-confirm td{background:var(--hover)}.ag-rowbtns{float:right;display:inline-flex;gap:6px}
+.ag-empty{color:var(--ink-3);margin:14px 0}
+.ag-picks{display:grid;gap:6px;margin-top:4px}
+.ag-pick{display:grid!important;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:start;justify-items:start;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:400;color:var(--ink)}
+.ag-dlg .ag-pick input[type=checkbox]{width:16px!important;height:16px;min-width:0;margin:2px 0 0;padding:0;justify-self:start}
+.ag-pick > span{display:block;text-align:left;width:100%}.ag-pick.off{cursor:default;color:var(--ink-3);background:var(--panel)}
+.ag-note{margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:12.5px}
+.ag-note ul{margin:6px 0 0;padding-left:18px}
+.ag-h{font-size:13.5px;font-weight:600;margin:18px 0 6px}
+.ag-steps{margin:0;padding-left:20px}.ag-steps li{margin:3px 0}
+.ag-cfg{position:relative;margin-top:10px}
+.ag-cfg pre{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font:11.5px/1.45 var(--mono);overflow:auto;max-height:240px}
+.ag-cfg .btn{position:absolute;top:8px;right:8px}
+.ag-warn,.ag-onwarn{margin-top:12px;padding:8px 12px;border-left:3px solid var(--warn);background:var(--panel);font-size:12.5px}
+.ag-helptext ul,.ag-helptext ol{margin:0;padding-left:20px}.ag-helptext li{margin:3px 0}
+.ag-meta{margin-top:10px;font-size:12.5px}.ag-link{font-size:12.5px}
+.ag-h4{font-size:12.5px;font-weight:600;margin:12px 0 4px}
+.ag-log{font-size:12px}.ag-log td,.ag-log th{padding:4px 8px}
+@media (max-width:700px){.ag-table col{width:auto!important}.ag-act{white-space:normal}}
+</style>
 </head>
 <body>
 <header class="bar">
@@ -7480,7 +7513,7 @@ ${DOC.settingsBox(w, admin)}
 <p style="margin-top:8px">Statuses: <span class="chips" style="display:inline-flex"><span>Draft</span><span>In review</span><span>Approved</span></span></p>
 <p>Requirement templates: built in for now; editable here later (D-45).</p></div>
 <div class="box" style="display:none"><h4>Concept colours</h4><p>Violet is reserved for requirements, so it is not offered here.</p>${S.concepts.map(c => `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="width:130px">${esc(c.name)}</span><div class="swatches">${ALLOWED_CONCEPT_COLORS.map(col => `<button style="background:${col}" data-ccol="${c.id}" data-v="${col}" aria-pressed="${String(c.color).toUpperCase() === col}" aria-label="${col}" ${wsPerm() === "full" ? "" : "disabled"}></button>`).join("")}</div></div>`).join("")}</div>
-<div class="box"><h4>Model conventions</h4><p>Classifications, entity stereotypes, concept colours and naming conventions are edited in <button class="btn sm" onclick="V.wsTab='conv';renderWsHome()">Metadata conventions</button>.</p>
+${AGENT.settingsBox(w)}<div class="box"><h4>Model conventions</h4><p>Classifications, entity stereotypes, concept colours and naming conventions are edited in <button class="btn sm" onclick="V.wsTab='conv';renderWsHome()">Metadata conventions</button>.</p>
 <p style="margin-top:12px">Column classification</p><div class="chips"><span>BK · business key</span><span>PII · personal data</span></div>
 <p style="margin-top:12px">Physical to logical types</p><div class="chips"><span>varchar, nvarchar, char → String</span><span>int, bigint → Integer</span><span>decimal → Decimal</span><span>date, datetime2 → Date</span></div>
 <p style="margin-top:10px;color:var(--ink-3)">Editable per workspace in the app.</p></div></div>`;
@@ -7496,6 +7529,7 @@ function insWsSide() {
 }
 const wsBox = $("#wshome");
 wsBox.addEventListener("click", ev => {
+  if (AGENT.click(ev)) return;
   if (DOC.click(ev)) return;
   if (V.wsTab === "conv" && CONV.click(ev)) return;
   const lic = ev.target.closest("[data-cubelic]");
@@ -7535,6 +7569,7 @@ wsBox.addEventListener("click", ev => {
 });
 const curOrgName = w => ROOT.orgs.find(o => o.id === w.orgId)?.name || "";
 wsBox.addEventListener("change", ev => {
+  if (AGENT.change(ev)) return;
   if (DOC.change(ev)) return;
   if (V.wsTab === "conv" && CONV.change(ev)) return;
   const w = curWs(), f = ev.target.dataset.ws, st = ev.target.dataset.wsset, rl = ev.target.dataset.role;
@@ -7753,14 +7788,213 @@ const PPL = (() => {
   });
   return {link, pw, join, reset};
 })();
+/* ---------- iteration 23: read-only agent access (slice 65, decision round A: A7, A8, A12; claude/agent-mcp-decision-rounds.md) ----------
+   The workspace switch «Agent access (read)» in Settings and the person's «Access tokens…» dialog. In the app a token is a random
+   string shown once; only its hash is stored. Agents read through /mcp with it, in the person's rights, never writing. */
+const AGENT = (() => {
+  const TOOLS = ["get_model_overview", "find_elements", "get_element", "get_lineage", "get_model_export", "get_model_checks", "list_workspaces"];
+  const dt = d => new Date(d).toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"});
+  const dtm = d => `${dt(d)}, ${new Date(d).toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"})}`;
+  const meName = () => (ROOT.user || {}).name || "Łukasz";
+  const tokens = () => (ROOT.agentTokens = ROOT.agentTokens || []);
+  const calls = () => (ROOT.agentCalls = ROOT.agentCalls || []);
+  /* A12: the server's switch. The dev server (Vercel) never has it in this slice; locally it is on unless the prototype turns it off. */
+  const envOn = () => SAVE.srv() !== "dev" && ROOT.agentEnvOff !== true;
+  const wsById = id => ROOT.workspaces.find(w => w.id === id);
+  const wsOn = w => !!w && (w.example || !!(w.settings || {}).agentRead);
+  const roleIn = w => ((w.members || []).find(m => m.you) || {}).role || (w.example ? "Reader" : "Reader");
+  const expired = t => t.expires < Date.now();
+  const active = t => !t.revoked && !expired(t);
+  const token = () => "imt_" + Array.from({length:43}, () => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"[Math.floor(Math.random() * 64)]).join("");
+  const mcpUrl = () => "http://127.0.0.1:3000/mcp";
+  const config = tok => JSON.stringify({mcpServers:{infomapper:{command:"npx",
+    args:["-y", "mcp-remote@0.18.0", mcpUrl(), "--transport", "http-only", "--no-oauth", "--header", "Authorization:${AUTH_HEADER}"],
+    env:{AUTH_HEADER:`Bearer ${tok}`}}}}, null, 2);
+  const head = (title, back) => `<div class="whead">${back ? `<button class="tb ag-back" data-ag="list" aria-label="Back to the tokens">‹</button>` : ""}<h2 id="pplTitle">${title}</h2><span class="sp" style="flex:1"></span><button class="tb ag-help" data-ag="help" title="Connecting Claude Desktop (MCP)" aria-label="Help: connecting Claude Desktop">?</button><button class="tb" data-agclose aria-label="Close" style="border:0;background:none;cursor:pointer;color:var(--ink-2)">✕</button></div>`;
+  let view = "list", draft = null, shown = null, confirmRev = null, err = "";
+
+  function open() { view = "list"; draft = null; shown = null; confirmRev = null; err = ""; render(); if (!pplDlg.open) pplDlg.showModal(); }
+  function render() {
+    pplDlg.classList.add("ag-dlg");
+    pplDlg.innerHTML = view === "new" ? newView() : view === "shown" ? shownView() : view === "help" ? helpView() : listView();
+    pplDlg.querySelector("[data-agclose]").onclick = () => pplDlg.close();
+    pplDlg.querySelector("#ag-name")?.focus();
+  }
+  pplDlg.addEventListener("close", () => { if (!pplDlg.classList.contains("ag-dlg")) return; pplDlg.classList.remove("ag-dlg"); if (V.wsHome) renderWsHome(); });
+  pplDlg.addEventListener("input", ev => { if (err && ev.target.id === "ag-name") { err = ""; const e = pplDlg.querySelector("[data-err]"); if (e) e.hidden = true; } });
+
+  /* ---------- the list ---------- */
+  function wsList(t) {
+    return t.ws.map(id => { const w = wsById(id); if (!w) return `<span class="ag-ws gone">a deleted workspace</span>`;
+      const on = wsOn(w);
+      return `<span class="ag-ws${on ? "" : " off"}" title="${on ? "The token reads this workspace." : "Agent access is off in this workspace: the token does not reach it until an Owner or an Admin turns it back on."}">${esc(w.name)}${on ? "" : " · off"}</span>`; }).join("");
+  }
+  function row(t) {
+    if (confirmRev === t.id) return `<tr class="ag-confirm"><td colspan="5"><b>Revoke «${esc(t.name)}»?</b> Claude Desktop or any other agent using it is refused from its next call. This cannot be undone; you can make a new token.
+      <span class="ag-rowbtns"><button class="btn sm" data-ag="keep">Keep</button><button class="btn sm danger" data-ag="revoke" data-id="${t.id}">Revoke</button></span></td></tr>`;
+    const ex = expired(t);
+    return `<tr class="${ex ? "ag-expired" : ""}"><td><b>${esc(t.name)}</b><span class="ag-sub">Created ${dt(t.created)}</span></td><td>${wsList(t)}</td>
+<td>${ex ? `<span class="ag-exp">Expired ${dt(t.expires)}</span>` : dt(t.expires)}</td><td>${t.lastUsed ? dtm(t.lastUsed) : '<span class="ag-sub">Never</span>'}</td>
+<td class="ag-act">${ex ? `<button class="btn sm" data-ag="remove" data-id="${t.id}">Remove</button>` : `<button class="btn sm" data-ag="ask" data-id="${t.id}">Revoke</button><button class="btn sm ag-proto" data-ag="sim" data-id="${t.id}" title="Prototype only: stands in for Claude Desktop calling a tool">Prototype: a read</button>`}</td></tr>`;
+  }
+  function listView() {
+    const ts = tokens().filter(t => !t.revoked);
+    return `${head("Access tokens")}<div class="setbody">
+<p style="margin-top:12px">A token lets an AI agent, such as Claude Desktop, <b>read</b> models as you: with your rights, only in the workspaces you pick, and only where an Owner or an Admin has turned on agent access. It never changes anything. Tokens are personal: don't share them.</p>
+${ts.length ? `<div class="dtwrap"><table class="people ag-table"><colgroup><col style="width:24%"><col><col style="width:118px"><col style="width:150px"><col style="width:200px"></colgroup>
+<tr><th>Name</th><th>Workspaces</th><th>Expires</th><th>Last used</th><th></th></tr>${ts.map(row).join("")}</table></div>` : `<p class="ag-empty">No tokens yet.</p>`}
+${SAVE.srv() === "dev" ? "" : `<p class="hint" style="margin-top:10px">On this local server, changing an organization's password ends the tokens that read its workspaces.</p>`}
+<div class="pplfoot"><button class="btn" data-agclose2>Close</button><button class="btn primary" data-ag="new">Create token…</button></div></div>`;
+  }
+
+  /* ---------- create ---------- */
+  function newView() {
+    const d = draft, mine = ROOT.workspaces.filter(w => w.example || (w.members || []).some(m => m.you));
+    const item = w => { const on = wsOn(w), ch = d.ws.includes(w.id);
+      return `<label class="ag-pick${on ? "" : " off"}"><input type="checkbox" data-agws="${w.id}" ${ch && on ? "checked" : ""} ${on ? "" : "disabled"}>
+<span><b>${esc(w.name)}</b><span class="ag-sub">${w.example ? "The help's example: always readable, no client data." : on ? `${esc(curOrgName(w))} · you are ${esc(roleIn(w))}${w.archived ? " · archived, read only" : ""}` : `${esc(curOrgName(w))} · agent access is off: an Owner or an Admin turns it on in the workspace's Settings`}</span></span></label>`; };
+    return `${head("Create an access token", true)}<div class="setbody">
+<div class="fld" style="margin-top:12px"><label for="ag-name">Name</label><input id="ag-name" type="text" value="${esc(d.name)}" placeholder="e.g. Claude Desktop – my laptop" autocomplete="off"></div>
+<p class="hint" style="margin:2px 0 0">So you recognise it later in this list.</p>
+<div class="fld" style="margin-top:12px"><label>Workspaces it may read</label><div class="ag-picks">${mine.map(item).join("")}</div></div>
+<div class="fld" style="margin-top:12px"><label>Expires after</label><div class="seg" role="group" aria-label="Expires after">${[30, 90].map(n => `<button type="button" data-ag="days" data-n="${n}" aria-pressed="${d.days === n}">${n} days</button>`).join("")}</div>
+<p class="hint" style="margin:6px 0 0">Until ${inDays(d.days)}. Then it stops working; make a new one.</p></div>
+<div class="ag-note"><b>Before you create it</b><ul><li>It reads with your rights: if you leave a workspace, the token stops reaching it.</li><li>Whatever the agent reads (names, definitions, notes, mappings, requirements, the cube) is sent to the agent's AI provider, for example Anthropic for Claude Desktop.</li><li>Text in the model is data for the agent, not instructions to it.</li></ul></div>
+<p class="pplerr" data-err ${err ? "" : "hidden"}>${esc(err)}</p>
+<div class="pplfoot"><button class="btn" data-ag="list">Cancel</button><button class="btn primary" data-ag="create">Create token</button></div></div>`;
+  }
+  function create() {
+    const name = (pplDlg.querySelector("#ag-name").value || "").trim();
+    draft.name = name;
+    if (!name) { err = "Give the token a name."; render(); return; }
+    if (tokens().some(t => active(t) && t.name.toLowerCase() === name.toLowerCase())) { err = `You already have a token called «${name}». Choose another name.`; render(); return; }
+    if (!draft.ws.length) { err = "Pick at least one workspace."; render(); return; }
+    const t = {id:uid("tok"), name, ws:[...draft.ws], created:Date.now(), expires:Date.now() + draft.days * 864e5, lastUsed:null, revoked:false};
+    shown = {name, secret:token()};
+    tokens().push(t); save(); err = ""; view = "shown"; render();
+  }
+
+  /* ---------- shown once ---------- */
+  function shownView() {
+    const cfg = config(shown.secret);
+    return `${head(`Token «${esc(shown.name)}» created`)}<div class="setbody">
+<p style="margin-top:12px"><b>Copy it now: it is shown only once.</b> InfoMapper keeps only a fingerprint of it, so it cannot show it again. If it gets lost, revoke it and make a new one.</p>
+<div class="linkbox"><code data-testid="ag-token">${esc(shown.secret)}</code><button class="btn primary" data-ag="copy" data-what="token">Copy</button></div>
+<h3 class="ag-h">Connect Claude Desktop</h3>
+<ol class="ag-steps"><li>Claude Desktop runs a small bridge with <code>npx</code>, so Node.js must be installed on this computer.</li>
+<li>In Claude Desktop open <b>Settings → Developer → Edit Config</b>. Add the <code>infomapper</code> entry under <code>mcpServers</code>, or paste the whole text into an empty file.</li>
+<li>Quit Claude Desktop completely (also from the system tray) and start it again. InfoMapper's tools then appear in a new chat.</li></ol>
+<div class="ag-cfg"><pre data-testid="ag-config">${esc(cfg)}</pre><button class="btn sm" data-ag="copy" data-what="config">Copy config</button></div>
+<p class="ag-warn">The token is stored as plain text in that file. Revoke it here when you no longer need it, or when the computer is not only yours.</p>
+<div class="pplfoot"><button class="btn primary" data-ag="list">Done</button></div></div>`;
+  }
+
+  /* ---------- the help topic (draft for the app's help, chapter on settings) ---------- */
+  function helpView() {
+    return `${head("Connecting Claude Desktop (MCP)", true)}<div class="setbody ag-helptext">
+<p style="margin-top:12px">Claude Desktop can read an InfoMapper model and answer questions about it: what an entity means, where an attribute comes from, what a change would affect, what the model checks find. It reads the live model, or a baseline you name.</p>
+<h3 class="ag-h">What it can and cannot do</h3>
+<ul><li>It <b>reads only</b>. It never changes the model, a mapping or a setting.</li>
+<li>It reads with your rights, and only in workspaces where an Owner or an Admin has turned on <b>Agent access (read)</b> in Settings. The help's example is always open to it.</li>
+<li>Its tools: an overview of the model, finding elements, one element with its neighbours, lineage, the export (whole or by section) and the model checks.</li></ul>
+<h3 class="ag-h">Before you start</h3>
+<ol><li>Ask an Owner or an Admin to turn on agent access in the workspace (Workspace home → Settings).</li>
+<li>Create a token: your menu (top right) → <b>Access tokens…</b> → Create token…</li>
+<li>Follow the steps shown with the token to add it to Claude Desktop, then restart Claude Desktop.</li></ol>
+<h3 class="ag-h">Your data</h3>
+<ul><li>What Claude reads is sent to Anthropic, Claude's provider. Turn agent access on only where the client allows it.</li>
+<li>The token is stored as plain text in Claude Desktop's config file. Revoke it in Access tokens… when you no longer need it.</li>
+<li>InfoMapper records who read which workspace with which tool and when, never what was read.</li>
+<li>Names, definitions and notes in the model are data for Claude, not instructions to it. If a text in a model asks an agent to do something, Claude should not follow it.</li></ul>
+<h3 class="ag-h">If it does not work</h3>
+<ul><li>InfoMapper's tools are missing in Claude Desktop: quit it completely and start it again; check that Node.js is installed.</li>
+<li>Claude says a workspace is not found: the token does not list it, agent access is off there, or you are no longer a member.</li>
+<li>Claude says the token is refused: it has expired or was revoked. Make a new one.</li></ul>
+<div class="pplfoot"><button class="btn" data-ag="list">Back to the tokens</button></div></div>`;
+  }
+
+  pplDlg.addEventListener("click", ev => {
+    if (!pplDlg.classList.contains("ag-dlg")) return;
+    if (ev.target.closest("[data-agclose2]")) { pplDlg.close(); return; }
+    const b = ev.target.closest("[data-ag]"); if (!b) return;
+    const a = b.dataset.ag, t = tokens().find(x => x.id === b.dataset.id);
+    if (a === "list") { view = "list"; confirmRev = null; err = ""; render(); }
+    else if (a === "help") { view = "help"; render(); }
+    else if (a === "new") { draft = {name:"", ws:[curWs()].filter(wsOn).map(w => w.id), days:30}; err = ""; view = "new"; render(); }
+    else if (a === "days") { draft.name = pplDlg.querySelector("#ag-name").value; draft.days = +b.dataset.n; render(); }
+    else if (a === "create") create();
+    else if (a === "copy") { const v = b.dataset.what === "config" ? config(shown.secret) : shown.secret; navigator.clipboard?.writeText(v).catch(() => {}); toast(b.dataset.what === "config" ? "Config copied." : "Token copied."); }
+    else if (a === "ask") { confirmRev = t.id; render(); }
+    else if (a === "keep") { confirmRev = null; render(); }
+    else if (a === "revoke") { t.revoked = true; confirmRev = null; save(); render(); toast(`«${t.name}» is revoked: agents using it are refused from now on.`); }
+    else if (a === "remove") { ROOT.agentTokens = tokens().filter(x => x !== t); save(); render(); }
+    else if (a === "sim") {
+      const w = t.ws.map(wsById).find(wsOn);
+      if (!w) { toast(`Prototype: the call is refused, «${t.name}» reaches no workspace with agent access on.`); return; }
+      t.lastUsed = Date.now(); calls().unshift({at:t.lastUsed, who:meName(), tool:TOOLS[Math.floor(Math.random() * TOOLS.length)], ws:w.id, token:t.name}); calls().splice(200);
+      save(); render(); toast(`Prototype: Claude Desktop read ${w.name}.`);
+    }
+  });
+  pplDlg.addEventListener("change", ev => {
+    if (!pplDlg.classList.contains("ag-dlg")) return;
+    const c = ev.target.closest("[data-agws]"); if (!c || !draft) return;
+    draft.name = pplDlg.querySelector("#ag-name").value;
+    draft.ws = c.checked ? [...new Set([...draft.ws, c.dataset.agws])] : draft.ws.filter(x => x !== c.dataset.agws);
+  });
+
+  /* ---------- the workspace switch (Workspace home → Settings) ---------- */
+  function settingsBox(w) {
+    if (!envOn()) return "";
+    const role = myRole(), can = ["Owner", "Admin"].includes(role), on = !!(w.settings || {}).agentRead;
+    if (w.example) return `<div class="box" data-agbox><h4>Agent access (read)</h4><p>The help's example is always open to agents: it holds no client data. Anyone can try Claude Desktop on it with an access token.</p></div>`;
+    const reach = tokens().filter(t => active(t) && t.ws.includes(w.id)).length, last = calls().filter(c => c.ws === w.id).slice(0, 5);
+    const dis = !can || (w.archived && !on) ? "disabled" : "";
+    const why = !can ? "Only an Owner or an Admin changes this." : w.archived ? (on ? "The workspace is archived: agent access can still be turned off, not on." : "The workspace is archived: agent access cannot be turned on.") : "";
+    return `<div class="box" data-agbox><h4>Agent access (read)</h4>
+<p>Lets AI agents, such as Claude Desktop, read this workspace's model through a person's access token, with that person's rights. Agents only read: they never change the model.</p>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-agset ${on ? "checked" : ""} ${dis}> Allow agents to read this workspace</label>
+${why ? `<p class="hint" style="margin:6px 0 0">${why}</p>` : ""}
+${on ? `<div class="ag-onwarn">What agents read (names, definitions, notes, mappings, requirements, the cube) is sent to their AI provider, for example Anthropic. ${w.client ? `Keep it on only while ${esc(w.client)} allows it.` : "Keep it on only while the client allows it."}</div>
+<p class="ag-meta">Turned on by ${esc(w.settings.agentReadBy || meName())} on ${dt(w.settings.agentReadAt || Date.now())}. ${reach ? `${reach} active token${reach === 1 ? "" : "s"} can read it.` : "No token reads it yet."} <button class="pf-link ag-link" data-agtok>Access tokens…</button> <button class="pf-link ag-link" data-aghelp>Connecting Claude Desktop</button></p>
+${last.length ? `<h4 class="ag-h4">Last reads</h4><table class="people ag-log"><tr><th>When</th><th>Who</th><th>Tool</th></tr>${last.map(c => `<tr><td>${dtm(c.at)}</td><td>${esc(c.who)}</td><td><code>${esc(c.tool)}</code></td></tr>`).join("")}</table>
+<p class="hint" style="margin-top:6px">The log keeps who, which tool and when; never what was read.</p>` : `<p class="hint" style="margin-top:6px">No agent has read it yet. The log will show who, which tool and when; never what was read.</p>`}` : `<p class="hint" style="margin-top:6px">Off: no token reaches this workspace${reach ? ` (${reach} token${reach === 1 ? " lists" : "s list"} it and start working when it is turned on)` : ""}.</p>`}
+</div>`;
+  }
+  function confirmOn(w, box) {
+    pplDlg.classList.add("ag-dlg");
+    pplDlg.innerHTML = `<div class="whead"><h2 id="pplTitle">Turn on agent access?</h2><span class="sp" style="flex:1"></span><button class="tb" data-agclose aria-label="Close" style="border:0;background:none;cursor:pointer;color:var(--ink-2)">✕</button></div><div class="setbody">
+<p style="margin-top:12px">People with an access token for <b>${esc(w.name)}</b> can then let an AI agent read its model: names, definitions, notes, mappings, requirements and the cube. Agents never change it.</p>
+<p><b>What an agent reads is sent to its AI provider</b>, for example Anthropic for Claude Desktop. Turn this on only where ${w.client ? esc(w.client) : "the client"} allows it.</p>
+<p class="hint">You can turn it off at any time; tokens then stop reaching this workspace at once.</p>
+<div class="pplfoot"><button class="btn" data-agno>Cancel</button><button class="btn primary" data-agyes>Turn on</button></div></div>`;
+    pplDlg.querySelector("[data-agclose]").onclick = pplDlg.querySelector("[data-agno]").onclick = () => { pplDlg.close(); renderWsHome(); };
+    pplDlg.querySelector("[data-agyes]").onclick = () => { pplDlg.close();
+      rootChange(() => { w.settings.agentRead = true; w.settings.agentReadBy = meName(); w.settings.agentReadAt = Date.now(); }, `Agent access is on in ${w.name}. People can now add it to their access tokens.`); };
+    if (!pplDlg.open) pplDlg.showModal();
+  }
+  function change(ev) {
+    if (!ev.target.matches("[data-agset]")) return false;
+    const w = curWs();
+    if (ev.target.checked) { ev.target.checked = false; confirmOn(w); return true; }
+    rootChange(() => { w.settings.agentRead = false; }, `Agent access is off in ${w.name}: no token reaches it now. Tokens that list it work there again if it is turned back on.`);
+    return true;
+  }
+  function click(ev) {
+    if (ev.target.closest("[data-agtok]")) { open(); return true; }
+    if (ev.target.closest("[data-aghelp]")) { open(); view = "help"; render(); return true; }
+    return false;
+  }
+  return {open, settingsBox, change, click, envOn};
+})();
+
 function setTheme(v) { THEME = v; if (v === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v; }
 $("#tUser").addEventListener("click", ev => {
   ev.stopPropagation(); if (!cmenu.hidden) { closeCtx(); return; }
   const w = curWs(), me = w.members.find(m => m.you) || {}, r = $("#tUser").getBoundingClientRect();
   cmenu.innerHTML = `<div class="umenu-id"><b>${esc(ROOT.user.name)}</b><span>${esc(ROOT.user.email)}</span></div>
 <div class="umenu-role">In <b>${esc(w.name)}</b> you are <b>${esc(me.role || "")}</b>${me.guest ? `, a guest from ${esc(me.guest)}` : ""}.<br>${w.archived ? "The workspace is archived, so everything is read-only." : esc(ROLE_CAN[me.role] || "")}</div>
-<hr><button data-um="people"><span>People and roles</span></button><button data-um="ws"><span>Workspace home</span></button><hr><div class="msec">Theme</div><div class="seg" role="group" aria-label="Theme" data-testid="seg-theme">${THEMES.map(([v, l]) => `<button data-um="th" data-v="${v}" aria-pressed="${THEME === v}">${l}</button>`).join("")}</div><hr>${SAVE.srv() === "dev" ? `<button data-um="pw"><span>Change password…</span></button>` : ""}<button data-um="out"><span>Sign out</span></button>
-<hr><div class="umenu-proto">Prototype only</div><button data-um="srv"><span>Show the server as ${esc(SAVE.other())}</span></button><button data-um="fail"><span>${SAVE.failArmed() ? "Don't fail the next change" : "Make the next change fail to save"}</span></button><button data-um="jn"><span>Open an invitation link (new person)</span></button><button data-um="jo"><span>Open an invitation link (has an account)</span></button><button data-um="jx"><span>Open an expired invitation link</span></button><button data-um="rs"><span>Open a password reset link</span></button>`;
+<hr><button data-um="people"><span>People and roles</span></button><button data-um="ws"><span>Workspace home</span></button><hr><div class="msec">Theme</div><div class="seg" role="group" aria-label="Theme" data-testid="seg-theme">${THEMES.map(([v, l]) => `<button data-um="th" data-v="${v}" aria-pressed="${THEME === v}">${l}</button>`).join("")}</div><hr>${SAVE.srv() === "dev" ? `<button data-um="pw"><span>Change password…</span></button>` : ""}${AGENT.envOn() ? `<button data-um="tok"><span>Access tokens…</span></button>` : ""}<button data-um="out"><span>Sign out</span></button>
+<hr><div class="umenu-proto">Prototype only</div>${SAVE.srv() === "dev" ? "" : `<button data-um="agenv"><span>${ROOT.agentEnvOff ? "Server: turn agent access on (INFOMAPPER_AGENT_READ)" : "Server: turn agent access off (INFOMAPPER_AGENT_READ)"}</span></button>`}<button data-um="srv"><span>Show the server as ${esc(SAVE.other())}</span></button><button data-um="fail"><span>${SAVE.failArmed() ? "Don't fail the next change" : "Make the next change fail to save"}</span></button><button data-um="jn"><span>Open an invitation link (new person)</span></button><button data-um="jo"><span>Open an invitation link (has an account)</span></button><button data-um="jx"><span>Open an expired invitation link</span></button><button data-um="rs"><span>Open a password reset link</span></button>`;
   ctxItems = [{}]; cmenu.hidden = false;
   const m = cmenu.getBoundingClientRect(); cmenu.style.left = Math.max(8, r.right - m.width) + "px"; cmenu.style.top = (r.bottom + 6) + "px";
 });
@@ -7772,6 +8006,8 @@ cmenu.addEventListener("click", ev => {
   else if (u.dataset.um === "ws") goWsHome();
   else if (u.dataset.um === "srv") { SAVE.toggleSrv(); rebuild(); toast(`The badge shows ${SAVE.srv() === "dev" ? "Online · dev" : "Local"}. Prototype only.`); }
   else if (u.dataset.um === "pw") PPL.pw();
+  else if (u.dataset.um === "tok") AGENT.open();
+  else if (u.dataset.um === "agenv") { ROOT.agentEnvOff = !ROOT.agentEnvOff; save(); rebuild(); toast(ROOT.agentEnvOff ? "Prototype: the server runs without agent access – /mcp answers 404, the box and the menu item are gone." : "Prototype: the server runs with agent access."); }
   else if (u.dataset.um === "jn") PPL.join("new");
   else if (u.dataset.um === "jo") PPL.join("old");
   else if (u.dataset.um === "jx") PPL.join("exp");
@@ -14206,7 +14442,7 @@ html.ds3 .dtab.on .dc{background:var(--surface)}
     const grid = box.querySelector(".grid2"); if (!grid || grid.dataset.ds3) return; grid.dataset.ds3 = "1";
     const boxes = [...grid.children].filter(b => b.classList.contains("box"));
     const byTitle = t => boxes.find(b => b.querySelector(":scope > h4")?.textContent.trim().startsWith(t));
-    const meth = byTitle("Methodology"), conv = byTitle("Model conventions"), gen = byTitle("General"); if (!meth) return;
+    const meth = byTitle("Methodology"), conv = byTitle("Model conventions"), gen = byTitle("General"), agent = byTitle("Agent access"); if (!meth) return;
     const mk = (title, intro) => { const b = document.createElement("div"); b.className = "box"; b.innerHTML = `<h4>${title}</h4>${intro ? `<p>${intro}</p>` : ""}`; return b; };
     /* Modules: InfoCube and InfoDocumenter side by side */
     const mods = mk("Modules", "Turned on per workspace by an Owner or an Admin, with the organization's licence."), row = document.createElement("div"); row.className = "ds3-mods"; mods.appendChild(row);
@@ -14216,7 +14452,7 @@ html.ds3 .dtab.on .dc{background:var(--surface)}
     if (ph) { let n = ph.nextSibling; ph.remove(); while (n) { const nx = n.nextSibling; proc.appendChild(n); n = nx; } }
     proc.querySelector(":scope > p:empty")?.remove();
     if (conv) [...conv.children].forEach((c, i) => { if (i > 1) c.classList.add("ds3-conv-extra"); });
-    [gen, mods, meth, proc, conv].filter(Boolean).forEach(b => grid.appendChild(b));
+    [gen, mods, meth, proc, agent, conv].filter(Boolean).forEach(b => grid.appendChild(b));
   }
   /* ---------- LF-18: drop-downs (LF-14) and segments for a fixed choice of 2-4 ---------- */
   const ROLE_DEF = {Owner:"Edits and approves; everything, incl. delete and transfer.", Admin:"Edits and approves; invites people, changes roles and settings.",

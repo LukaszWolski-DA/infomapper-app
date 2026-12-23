@@ -9,7 +9,10 @@ import { countChecks, countRefusal } from "@/domain/commands/count-rules";
 import { domainError, notFound, staleVersion, type DomainError } from "@/domain/errors";
 import type { Uuid } from "@/domain/ids";
 import { dropNextRedo, dropNextUndo, emptyHistory, historyKey, nextRedo, nextUndo, stateOfHistory, withChange, type UndoHistory } from "@/domain/model/undo-history";
+import { agentWriteRefusal, assertAgentReadOn } from "../agent-read";
 import type { ApplyOptions, ApplyResult, DataStore } from "../ports";
+import { appendAgentCall, lastAgentCalls, localAgentReads } from "./agent-access";
+import type { AgentAccessDb } from "./agent-tables";
 import { localReads } from "./reads";
 import { assertNotProduction, readBaselineContent, readDbCached, readDbStamped, writeDb } from "./file";
 import type { CatalogEditorRow } from "@/domain/permissions";
@@ -73,6 +76,14 @@ export function createLocalDataStore(file: string, schema: LocalSchema = CORE_SC
       },
     },
 
+    // slice 65: tokens and switches from the file, the calls into a file of their own beside it
+    agentAccess: {
+      ...localAgentReads(load),
+      used: (tokenId, at) => serialise(file, () => markUsed(file, tokenId, at)),
+      logCall: (call) => appendAgentCall(file, call),
+      lastCalls: (workspaceId, limit) => lastAgentCalls(file, workspaceId, limit),
+    },
+
     apply: (writeSet, options) => serialise(file, () => applyToFile(file, writeSet, schema, options)),
   };
 }
@@ -91,7 +102,18 @@ async function applyToFile(file: string, writeSet: WriteSet, schema: LocalSchema
   return { ok: false, error: staleVersion() };
 }
 
+/** Sets a token's `last_used_at` (slice 65). Bookkeeping: a file changed meanwhile by another process is left as it is. */
+async function markUsed(file: string, tokenId: Uuid, at: string): Promise<void> {
+  assertAgentReadOn();
+  const { db, stamp } = await readDbStamped(file);
+  const tokens = (db as Readonly<DevDb & Partial<AgentAccessDb>>).access_token ?? [];
+  if (!tokens.some((t) => t.id === tokenId && (t.last_used_at === null || t.last_used_at < at))) return;
+  await writeDb(file, { ...db, access_token: tokens.map((t) => (t.id === tokenId ? { ...t, last_used_at: at } : t)) } as DevDb, { ifUnchanged: stamp });
+}
+
 async function applyOnce(file: string, writeSet: WriteSet, schema: LocalSchema, options: ApplyOptions): Promise<ApplyResult | "changed"> {
+  const off = agentWriteRefusal(writeSet.writes);
+  if (off) return { ok: false, error: off };
   const read = await readDbStamped(file);
   // Copy on write (slice 7a): the cached file is frozen, so only the tables this write touches get new arrays; their
   // written rows are new objects, every other row is shared with the cache.

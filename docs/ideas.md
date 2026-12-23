@@ -1722,3 +1722,19 @@ the DWH or the reporting tool).
 - A rename that also renames the copies of an attribute (they keep their own names today) and texts that name it.
 - InfoDocumenter's conventions section printing the rules in words (D-S10 b).
 
+## From slice 65 (agents read a model over MCP, 23 December 2026)
+
+- A clean-up of the agents' call log: `agent_call` on Postgres and the local `<data file's name>.agent-calls.jsonl` only grow
+  (how long to keep a call, and what removes it).
+- An agent that proposes changes for review (the portfolio's «Your own AI agent»): writes nothing by itself, a person accepts.
+- A person's name in «Last reads» as a link to their calls, and the whole log for owners and admins.
+- A workspace's owner ending other people's access for one workspace without turning agents off for everyone.
+- A clearer refusal for a revoked or expired token (Łukasz's acceptance, 23 December 2026): Claude Desktop says only «Server
+  "infomapper" unavailable». `mcp-remote` 0.18.0 passes a refusal's text to the client during a session, but not when it starts:
+  then it ends and the text stays in its log (tried with a stub, `docs/prd/slice-65-acceptance.md`, section 9). So a text in
+  `/mcp`'s 401 helps only a chat that is already open; the first connection needs the extension below.
+- «Download the extension for Claude Desktop» in the token dialog (a `.mcpb` file, a Desktop Extension): connecting without
+  editing JSON, without installing Node.js and without looking for the config folder. Its own bridge could also say that a token
+  is revoked or has expired. Why, from the acceptance: the config folder of Claude Desktop from the Microsoft Store is not
+  `%APPDATA%\Claude` (it was `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc`), «Developer» was not in its Settings, and the
+  file already held the app's own settings, which pasting the whole config over it would lose.

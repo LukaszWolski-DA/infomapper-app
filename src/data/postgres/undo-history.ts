@@ -7,6 +7,7 @@
 
 import type { PoolClient } from "pg";
 import type { WriteSet } from "@/domain/changes";
+import type { AgentCall } from "@/domain/agent/access";
 import type { Uuid } from "@/domain/ids";
 import { UNDO_LIMIT, type HistoryChange, type UndoState, type UndoStep } from "@/domain/model/undo-history";
 import type { ChangeEvent, Timestamp } from "@/domain/types";
@@ -31,8 +32,10 @@ export interface UndoStepRow {
 /** The tables only the Postgres adapter has: outside the domain's tables, the local file and undo (the registry's class). */
 export interface PostgresOnlyTables {
   undo_step: UndoStepRow[];
+  /** Slice 65: the agents' call log (`./agent-access.ts`); locally a file of its own. */
+  agent_call: AgentCall[];
 }
-export const POSTGRES_ONLY_TABLES = ["undo_step"] as const;
+export const POSTGRES_ONLY_TABLES = ["undo_step", "agent_call"] as const;
 
 type Mode = "undo" | "redo";
 const other = (mode: Mode): Mode => (mode === "undo" ? "redo" : "undo");

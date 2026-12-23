@@ -113,14 +113,16 @@ describe("domainTables (the domain's row types, per table of the local adapter)"
         "catalog_entry",
         // slice 44: InfoCatalog's catalog editors (an organization's rows)
         "catalog_editor",
+        // slice 65: an agent's access
+        "agent_read_workspace", "access_token", "access_token_workspace",
       ].sort(),
     );
     for (const t of NOT_IN_DOMAIN_YET) expect(tables.map((x) => x.table)).not.toContain(t);
   });
 
-  it("reads the tables only the Postgres adapter has (slice 30: undo_step)", () => {
+  it("reads the tables only the Postgres adapter has (slice 30: undo_step; slice 65: agent_call)", () => {
     const own = domainTables(POSTGRES_ONLY_FILE, "PostgresOnlyTables");
-    expect(own.map((t) => t.table)).toEqual(["undo_step"]);
+    expect(own.map((t) => t.table)).toEqual(["undo_step", "agent_call"]);
     expect(own[0]!.columns).toEqual([
       { name: "workspace_id", kind: "uuid", nullable: false },
       { name: "user_id", kind: "uuid", nullable: false },
@@ -130,7 +132,10 @@ describe("domainTables (the domain's row types, per table of the local adapter)"
       { name: "label", kind: "text", nullable: false },
       { name: "created_at", kind: "timestamptz", nullable: false },
     ]);
+    // who, tool, workspace, time: no column could hold a question or an answer
+    expect(own[1]!.columns.map((c) => c.name)).toEqual(["id", "access_token_id", "user_id", "tool", "workspace_id", "occurred_at"]);
     expect(tables.map((t) => t.table)).not.toContain("undo_step");
+    expect(tables.map((t) => t.table)).not.toContain("agent_call");
   }, 60_000);
 
   it("tells the column types and nullability from the declared types, inherited columns included", () => {

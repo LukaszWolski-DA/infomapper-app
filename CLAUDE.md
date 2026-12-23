@@ -267,6 +267,12 @@ archived workspace too, no undo step; «+N hidden ▾» and a temporary tab; «S
 **«Add context…»:** in the card menu and the entity and table panels, a dialog with the lineage from AD-42's one function
 by direction and distance, related entities and requirements, a preview, one undo step, everything added selected; a
 fact's «Show its sources» through InfoCube's feeds. **One scrollbar** on the workspace home. One migration.
+Slice 65 (D-111, AD-52, AD-53) lets agents read a model over MCP, off unless the server has `INFOMAPPER_AGENT_READ=on` (then
+nothing of it shows and no new table is read): seven read-only tools at `/mcp` with a person's access token, in that person's
+rights; the Settings box «Agent access (read)» per workspace (owners and admins; off always, on never in an archived one; the
+last five calls), «Access tokens…» in the person's menu (shown once with Claude Desktop's config, 30 or 90 days, revoked in
+the row), the example readable by every token; chapter K's guide «Connecting Claude Desktop (MCP)». One migration, **not run on
+`infomapper-dev` until Łukasz goes online** (AD-52, with the rollback).
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -935,6 +941,19 @@ list up to date in each sub-slice):
   placement `contextLayout` (`src/domain/canvas/context.ts`); the command `placeContext` (one change group); the dialog
   `src/app/_panels/context-dialog.tsx`, the canvas's `addContext` and `contextHere`. **A later per-person view state on
   the server** follows AD-51; **a later reader of what feeds an object by distance** uses `stepsOf`.
+- **Agents' read access** (slice 65, D-111, AD-52, AD-53): the variable is read in `src/data/agent-read.ts` (`isAgentReadOn`) only.
+  The tools: `src/domain/agent/` (`tools.ts`, `answer.ts`, …) and `src/compose/agent-read.ts` (`runAgentTool`), over the
+  export, the lineage and the checks as they are; **a later tool** reads through them and never writes. The access:
+  `src/domain/agent/access.ts` (`tokenLive`, `tokenWorkspaces`, `endedByPassword`), the commands
+  `src/domain/commands/agent-access.ts`, the port `agentAccess`, `src/app/_lib/agent-session.ts` (asked at every request) and
+  `agent-tokens.ts` (`tokensView`, `agentBoxView`, `makeToken`, `revokeToken`, `switchAgentRead`) behind
+  `src/app/_actions/agent-access.ts`; what the screens get is `src/domain/agent/view.ts` (never a hash). The screens:
+  `src/app/_components/access-tokens.tsx` (its answers inside the dialog, D-107) and
+  `src/app/w/[workspaceId]/_components/agent-access-box.tsx`; Claude Desktop's config `src/domain/agent/connect.ts`. The core
+  action `workspace.stop_agent_read` is allowed in an archived workspace. **Never log, show or store a token**, nor print one in
+  a test's failure. `helpPlaces` (`src/data/index.ts`) leaves `AGENT_HELP_TOPIC` out while the variable is off, and the help lists
+  only topics with a place: **a later topic a server may not offer** goes the same way. The e2e server has the variable on;
+  the smoke set covers a server without it (`S65-smoke-agents-off`).
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).

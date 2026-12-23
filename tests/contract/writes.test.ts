@@ -18,7 +18,6 @@ import { readFileSync } from "node:fs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { Client } from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { STORE_SCHEMA, UNDO_TABLES } from "@/compose/tables";
 import { buildWriteSet, type CommandContext, type CommandResult, type Write, type WriteSet } from "@/domain/changes";
@@ -52,10 +51,9 @@ import type { DevDb } from "@/data/local/schema";
 import { SEED_IDS } from "@/data/local/seed";
 import { createLocalDataStore } from "@/data/local/store";
 import type { ApplyOptions, ApplyResult, DataStore } from "@/data/ports";
-import { pgClientConfig } from "@/data/postgres/config";
 import { getPool } from "@/data/postgres/pool";
 import { createPostgresDataStore } from "@/data/postgres/store";
-import { assertLocalDatabase, contractClock, contractRows, preparePostgres, readEverything, spreadAll } from "./shared";
+import { contractClock, contractRows, ownDatabase, preparePostgres, readEverything, spreadAll } from "./shared";
 
 const clock = () => contractClock("01a1c000");
 
@@ -86,26 +84,9 @@ async function localStore(db: DevDb): Promise<Store> {
 
 const CONTRACT_DB = process.env.INFOMAPPER_CONTRACT_DB;
 
-/** The writes' own database on the contract server, made when missing. */
-async function writesDatabase(): Promise<string> {
-  assertLocalDatabase(CONTRACT_DB!);
-  const url = new URL(CONTRACT_DB!);
-  const name = `${url.pathname.slice(1)}_writes`;
-  if (!/^[a-z_][a-z0-9_]*$/.test(name)) throw new Error("The contract database's name is not a plain name.");
-  const admin = new Client(pgClientConfig(CONTRACT_DB!));
-  await admin.connect();
-  try {
-    if (!(await admin.query("select 1 from pg_database where datname = $1", [name])).rows.length) await admin.query(`create database "${name}"`);
-  } finally {
-    await admin.end();
-  }
-  url.pathname = `/${name}`;
-  return url.toString();
-}
-
 let pgUrl: string | null = null;
 async function postgresStore(db: DevDb): Promise<Store> {
-  pgUrl ??= await writesDatabase();
+  pgUrl ??= await ownDatabase(CONTRACT_DB!, "writes");
   await preparePostgres(pgUrl, db);
   process.env.INFOMAPPER_DATABASE_URL = pgUrl;
   return { store: createPostgresDataStore(STORE_SCHEMA), done: async () => undefined };
