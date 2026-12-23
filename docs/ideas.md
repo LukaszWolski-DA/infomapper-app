@@ -1722,3 +1722,7 @@ the DWH or the reporting tool).
 - A rename that also renames the copies of an attribute (they keep their own names today) and texts that name it.
 - InfoDocumenter's conventions section printing the rules in words (D-S10 b).
 
+## From slice 65 (agents read a model over MCP, 23 December 2026)
+
+- A clean-up of the agents' call log: `agent_call` on Postgres and the local `<data file's name>.agent-calls.jsonl` only grow
+  (how long to keep a call, and what removes it).
