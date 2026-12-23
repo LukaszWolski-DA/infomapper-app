@@ -1726,3 +1726,6 @@ the DWH or the reporting tool).
 
 - A clean-up of the agents' call log: `agent_call` on Postgres and the local `<data file's name>.agent-calls.jsonl` only grow
   (how long to keep a call, and what removes it).
+- An agent that proposes changes for review (the portfolio's «Your own AI agent»): writes nothing by itself, a person accepts.
+- A person's name in «Last reads» as a link to their calls, and the whole log for owners and admins.
+- A workspace's owner ending other people's access for one workspace without turning agents off for everyone.
