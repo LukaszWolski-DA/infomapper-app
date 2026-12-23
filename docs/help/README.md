@@ -166,7 +166,7 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
   every key is drawn; every topic a key names exists; this file lists every topic still to come (none since slice 59).
-- `tests/help-topics.test.ts`: the 97 topics with their sections by kind, their marks, their related topics, the
+- `tests/help-topics.test.ts`: the 98 topics with their sections by kind, their marks, their related topics, the
   chapters (since slice 57 a topic may be listed in a second chapter too, `also`: Documents from a baseline and changes
   since it, in H and I), nothing still to come (since slice 59); every topic's place built from the seed, no two the same (named exceptions: Creating a baseline opens the Baselines tab, as the module Baselines does, since slice 55; Documents and
   presets the Documentation tab, as the module InfoDocumenter does, since slice 57; The catalog entry the example's
@@ -187,7 +187,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (97: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4, slice 60's 1, slice 61's 1, slice 62's 1, slice 63's 1, slice 64's 1)
+## The active topics (98: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4, slice 60's 1, slice 61's 1, slice 62's 1, slice 63's 1, slice 64's 1, slice 65's 1)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -228,6 +228,7 @@ and its topics too, or put the label back.
 | K. People, roles and settings | Archiving a workspace | guide | `k_archive` |
 | K. People, roles and settings | Settings | guide | `k_settings` |
 | K. People, roles and settings | Theme | guide | `k_theme` |
+| K. People, roles and settings | Connecting Claude Desktop (MCP) | guide | `k_mcp` |
 | L. A Data Vault 2.0 reading | Data Vault 2.0 mode | module | `m_dv2` |
 | I. Baselines | Baselines | module | `m_baselines` |
 | B. Sources | Source systems and tables | guide | `b_systems` |
@@ -385,3 +386,8 @@ Data Vault reading of a table», D-K2).
   (Help 2b, done: Weather and the City Mobility Report; Help 3, done: the four new facts; Help 4a, done: BR-4 to BR-8
   and the baseline Hand-over to developers; Help 4b, done: labels, a live canvas, notes, frames, names and the page outline; Help 4c, done: the specification from the live model and the sign-off package in Polish from the hand-over (the second import file not in it); Help 5a, done: FLEET's and Customer.email's catalog entries). Help 1's own additions (fix/help-1-content): Business key flags,
   Data Vault 2.0 mode, the baseline and its two later changes, one document, three catalog entries.
+
+- **Done in slice 65 (Connecting Claude Desktop):** chapter K's guide «Connecting Claude Desktop (MCP)» (`k_mcp`), last in the
+  chapter, with the "?" of the dialog «Access tokens» and of the Settings box «Agent access (read)». It is the one topic a
+  server may not offer: while `INFOMAPPER_AGENT_READ` is not on, `helpPlaces` (`src/data/index.ts`) gives it no place, and
+  the help lists only topics with a place, among the related ones too. No other topic's text names it.

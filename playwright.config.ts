@@ -86,8 +86,9 @@ export default defineConfig({
         // a fresh build folder every run: the server is stopped by force at the end, so nothing of the last run is reused
         command: `npx tsx scripts/clean-e2e-build.ts .next-e2e && npm run reset-dev-data && npx tsx scripts/e2e-server.ts ${E2E_PORT} ${SERVER_LOG}`,
         url: `${baseURL}/sign-in`,
-        // the test hooks (slice 4p) are on in the e2e dev server only
-        env: { INFOMAPPER_DEV_DB: E2E_DB, NEXT_DIST_DIR: ".next-e2e", INFOMAPPER_TEST_HOOKS: "1", ...memoryEnv },
+        // the test hooks (slice 4p) are on in the e2e dev server only; agents may read (slice 65), as online they may not
+        // yet: the smoke set covers a server without it
+        env: { INFOMAPPER_DEV_DB: E2E_DB, NEXT_DIST_DIR: ".next-e2e", INFOMAPPER_TEST_HOOKS: "1", INFOMAPPER_AGENT_READ: "on", ...memoryEnv },
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
       },

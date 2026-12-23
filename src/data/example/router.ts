@@ -49,7 +49,7 @@ export const ROUTES: { [R in Repository]: "workspace" | { [M in keyof DataStore[
   changeEvents: "workspace",
   undoHistory: "workspace",
   // slice 65: tokens and the call log are the adapter's, the example's calls too; the example has no switch to read
-  agentAccess: { tokenByHash: ADAPTER, tokensOfUser: ADAPTER, switchOf: byWorkspace, used: ADAPTER, logCall: ADAPTER },
+  agentAccess: { tokenByHash: ADAPTER, tokensOfUser: ADAPTER, tokensOfWorkspace: byWorkspace, switchOf: byWorkspace, used: ADAPTER, logCall: ADAPTER, lastCalls: byWorkspace },
 };
 
 /** Whether a write set writes a row of the example or a change event in its log. */

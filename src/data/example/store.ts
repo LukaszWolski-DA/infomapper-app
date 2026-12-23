@@ -76,8 +76,8 @@ export function exampleStore(schema: LocalSchema): DataStore {
       getMember: async (workspaceId, userId) => (isExampleWorkspace(workspaceId) ? exampleReader(userId) : null),
     },
     // slice 65: every signed-in person's agent reads the example without a switch; no token names it (the router sends
-    // only `switchOf` here)
-    agentAccess: { tokenByHash: async () => null, tokensOfUser: async () => [], switchOf: async () => null, used: async () => undefined, logCall: async () => undefined },
+    // only the reads by workspace here)
+    agentAccess: { tokenByHash: async () => null, tokensOfUser: async () => [], tokensOfWorkspace: async () => [], switchOf: async () => null, used: async () => undefined, logCall: async () => undefined, lastCalls: async () => [] },
     undoHistory: { state: async () => stateOfHistory(emptyHistory), next: async () => null, drop: async () => undefined },
     apply: async () => ({ ok: false, error: exampleWriteRefusal(workspace) }),
   };

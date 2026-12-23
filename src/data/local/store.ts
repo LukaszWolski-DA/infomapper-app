@@ -11,7 +11,7 @@ import type { Uuid } from "@/domain/ids";
 import { dropNextRedo, dropNextUndo, emptyHistory, historyKey, nextRedo, nextUndo, stateOfHistory, withChange, type UndoHistory } from "@/domain/model/undo-history";
 import { agentWriteRefusal, assertAgentReadOn } from "../agent-read";
 import type { ApplyOptions, ApplyResult, DataStore } from "../ports";
-import { appendAgentCall, localAgentReads } from "./agent-access";
+import { appendAgentCall, lastAgentCalls, localAgentReads } from "./agent-access";
 import type { AgentAccessDb } from "./agent-tables";
 import { localReads } from "./reads";
 import { assertNotProduction, readBaselineContent, readDbCached, readDbStamped, writeDb } from "./file";
@@ -81,6 +81,7 @@ export function createLocalDataStore(file: string, schema: LocalSchema = CORE_SC
       ...localAgentReads(load),
       used: (tokenId, at) => serialise(file, () => markUsed(file, tokenId, at)),
       logCall: (call) => appendAgentCall(file, call),
+      lastCalls: (workspaceId, limit) => lastAgentCalls(file, workspaceId, limit),
     },
 
     apply: (writeSet, options) => serialise(file, () => applyToFile(file, writeSet, schema, options)),

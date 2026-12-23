@@ -91,7 +91,7 @@ export interface TokenWorkspace {
 }
 
 /** An organization's new password ends the tokens made before it, for that organization's workspaces. */
-const endedByPassword = (token: AccessToken, w: TokenWorkspace) => w.passwordChangedAt !== null && Date.parse(token.created_at) <= Date.parse(w.passwordChangedAt);
+export const endedByPassword = (token: AccessToken, w: Pick<TokenWorkspace, "passwordChangedAt">) => w.passwordChangedAt !== null && Date.parse(token.created_at) <= Date.parse(w.passwordChangedAt);
 
 /**
  * The workspaces the token reads now, or null when it no longer works: every workspace it was made for is in an

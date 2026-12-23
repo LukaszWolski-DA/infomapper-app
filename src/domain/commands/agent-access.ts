@@ -3,7 +3,7 @@
 // events never hold the hash (`SECRET_COLUMNS`); none is an undo step.
 
 import { z } from "zod";
-import type { AccessToken, AgentReadWorkspace, TokenRead } from "../agent/access";
+import { tokenLive, type AccessToken, type AgentReadWorkspace, type TokenRead } from "../agent/access";
 import { buildWriteSet, fail, newRowColumns, type CommandContext, type CommandResult, type Write } from "../changes";
 import { domainError, notFound } from "../errors";
 import type { Uuid } from "../ids";
@@ -20,9 +20,17 @@ export const SWITCH_UNCHANGED = (on: boolean) => `Agents ${on ? "may read this w
 
 const switchInput = z.object({ on: z.boolean() }).strict();
 
-/** Turns the workspace's switch on or off: its owners and admins, as its other settings. `row`: its live row, or null. */
+/** The person already has a working token of this name (step 3b): the list tells tokens apart by their names. */
+export const TOKEN_NAME_TAKEN = (name: string) => `You already have a token called «${name}». Choose another name.`;
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Turns the workspace's switch on or off: its owners and admins. On as its other settings, so never in an archived
+ * workspace; off always, there too (AD-52). `row`: its live row, or null.
+ */
 export function setAgentRead(ctx: CommandContext, access: WorkspaceAccess, row: AgentReadWorkspace | null, input: unknown): CommandResult<{ on: boolean }> {
-  const parsed = begin(access, "workspace.edit_settings", switchInput, input);
+  const stops = switchInput.safeParse(input).data?.on === false;
+  const parsed = begin(access, stops ? "workspace.stop_agent_read" : "workspace.edit_settings", switchInput, input);
   if (!parsed.ok) return fail(parsed.error);
   const { on } = parsed.data;
   if (on === (row !== null)) return fail(domainError("invalid", SWITCH_UNCHANGED(on)));
@@ -34,8 +42,8 @@ export function setAgentRead(ctx: CommandContext, access: WorkspaceAccess, row: 
 
 const createInput = z
   .object({
-    name: z.string().trim().min(1, "Enter a name.").max(80, "The name can have at most 80 characters."),
-    workspaceIds: z.array(uuidSchema).min(1, "Choose at least one workspace.").max(100, "At most 100 workspaces."),
+    name: z.string().trim().min(1, "Give the token a name.").max(80, "The name can have at most 80 characters."),
+    workspaceIds: z.array(uuidSchema).max(100, "At most 100 workspaces."),
     days: z.union([z.literal(TOKEN_DAYS[0]), z.literal(TOKEN_DAYS[1])], "Choose 30 or 90 days.").default(TOKEN_DAYS[0]),
     tokenHash: z.string().regex(/^[0-9a-f]{64}$/, "Not a token's hash."),
   })
@@ -49,12 +57,16 @@ export interface MadeToken {
 
 /**
  * A token for the actor, for workspaces they are a member of (any role, an archived one too: a token only reads). Whether
- * agents may read a workspace is its switch's, asked at every call.
+ * agents may read a workspace is its switch's, asked at every call. Without a workspace it reads the help's example only,
+ * which every token reads and which has no row here; then there is no workspace's log to write into, as for a revoke.
+ * `own`: the person's tokens; the name of one that still works is taken.
  */
-export function createAccessToken(ctx: CommandContext, accesses: readonly WorkspaceAccess[], input: unknown): CommandResult<MadeToken> {
+export function createAccessToken(ctx: CommandContext, accesses: readonly WorkspaceAccess[], own: readonly AccessToken[], input: unknown): CommandResult<MadeToken> {
   const parsed = parseInput(createInput, input);
   if (!parsed.ok) return fail(parsed.error);
   const { name, days, tokenHash } = parsed.data;
+  const taken = own.find((t) => t.user_id === ctx.actorId && tokenLive(t, ctx.now) && sameName(t.name, name));
+  if (taken) return fail(domainError("conflict", TOKEN_NAME_TAKEN(name)));
   const ids = [...new Set(parsed.data.workspaceIds)];
   for (const id of ids) {
     const access = accesses.find((a) => a.workspace.id === id);
@@ -73,12 +85,12 @@ export function createAccessToken(ctx: CommandContext, accesses: readonly Worksp
     revoked_at: null,
     last_used_at: null,
   };
-  const writeSet = buildWriteSet(ctx, ids[0]!, [
+  const writeSet = buildWriteSet(ctx, ids[0] ?? row.id, [
     { kind: "insert", table: "access_token", row },
     ...ids.map((workspace_id): Write => ({ kind: "insert", table: "access_token_workspace", row: { access_token_id: row.id, workspace_id, created_at: ctx.now } })),
   ]);
   // each workspace's log says only that the token reads that workspace; the token itself is in the first one's
-  writeSet.events = writeSet.events.map((e, i) => (i === 0 ? e : { ...e, workspace_id: ids[i - 1]! }));
+  writeSet.events = ids.length ? writeSet.events.map((e, i) => (i === 0 ? e : { ...e, workspace_id: ids[i - 1]! })) : [];
   return { ok: true, value: { tokenId: row.id, name, expiresAt: row.expires_at }, writeSet };
 }
 

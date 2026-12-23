@@ -31,6 +31,8 @@ import { pendingInvitations, resetRefusal } from "@/domain/commands/invitations"
 import { resetReachOf } from "@/app/_lib/people-links";
 import { invitationsReady, NOT_SET_UP } from "@/app/_lib/supabase-admin";
 import { inviteDate } from "@/ui/invite-date";
+import { agentBoxView } from "@/app/_lib/agent-tokens";
+import { AgentAccessBox } from "./_components/agent-access-box";
 import { SettingsForm } from "./_components/settings-form";
 import { BaselinesTab } from "./_components/baselines";
 import { ModelExportButton } from "./_components/model-export";
@@ -141,6 +143,9 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
 
   // slice 39 (S39-05): InfoCatalog's "Open in InfoMapper" found the item on no canvas; its name is read here
   const offCanvas = query.gone === OFF_CANVAS && typeof query.item === "string" ? await offCanvasNotice(workspaceId, query.item) : null;
+
+  // slice 65: the switch for agents, null while this server takes none
+  const agents = tab === "settings" ? await agentBoxView(access, users) : null;
 
   // slice 38 (B3): the organization's other workspaces this person has, as the workspace switcher lists them
   const otherWorkspaces = shell.workspaces.filter((w) => w.id !== workspace.id);
@@ -473,6 +478,7 @@ export default async function WorkspaceHomePage({ params, searchParams }: PagePr
             <SettingsForm
               editable={canHere("workspace.edit_settings")}
               modules={await settingsBoxes(store, access)}
+              agents={agents && <AgentAccessBox view={agents} />}
               dataVaultUses={dataVaultUses(indexOf(model))}
               initial={{
                 workspaceId: workspace.id,

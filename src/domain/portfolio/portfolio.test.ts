@@ -20,7 +20,7 @@ describe("the portfolio (slice 54)", () => {
     expect(PORTFOLIO.platform.chips).toHaveLength(8);
     expect(PORTFOLIO.next.map((n) => [n.status, n.title])).toEqual([
       ["idea", "Re-import a changed file"],
-      ["idea", "Your own AI agent"],
+      ["build", "Your own AI agent"],
       ["idea", "Working together, live"],
       ["idea", "Installed at the client"],
     ]);
@@ -29,7 +29,7 @@ describe("the portfolio (slice 54)", () => {
   });
 
   it("every status is one of the four; Next never says Live", () => {
-    const all = [...PORTFOLIO.next.map((n) => n.status), ...PORTFOLIO.columns.flatMap((c) => c.next.map((n) => n.status))];
+    const all = [...PORTFOLIO.next.map((n) => n.status), ...PORTFOLIO.across.map((n) => n.status), ...PORTFOLIO.columns.flatMap((c) => c.next.map((n) => n.status))];
     for (const s of all) expect(PORTFOLIO_STATUSES).toContain(s);
     for (const c of PORTFOLIO.columns) {
       expect(c.today.length, c.name).toBeGreaterThan(0);

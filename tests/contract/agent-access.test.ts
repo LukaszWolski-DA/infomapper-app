@@ -50,12 +50,14 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
   seen["switch: read off"] = await a.switchOf(WS);
   await apply("switch: on again", ok(setAgentRead(ctxOf(LUKASZ), await accessOf(store, WS), null, { on: true })).writeSet);
 
-  const make = async (n: number, workspaceIds: string[], days?: number) =>
-    ok(createAccessToken(ctxOf(LUKASZ), await Promise.all(workspaceIds.map((id) => accessOf(store, id))), { name: `Token ${n}`, workspaceIds, tokenHash: HASH(n), ...(days ? { days } : {}) }));
+  const make = async (n: number, workspaceIds: string[], days?: number, name = `Token ${n}`) =>
+    ok(createAccessToken(ctxOf(LUKASZ), await Promise.all(workspaceIds.map((id) => accessOf(store, id))), (await a.tokensOfUser(LUKASZ)).map((t) => t.token), { name, workspaceIds, tokenHash: HASH(n), ...(days ? { days } : {}) }));
   const first = await make(1, [WS, OTHER]);
   await apply("token: made", first.writeSet);
   await apply("token: a second", (await make(2, [WS], 90)).writeSet);
-  await apply("token: the same hash", (await make(1, [WS])).writeSet);
+  await apply("token: the same hash", (await make(1, [WS], undefined, "Another name")).writeSet);
+  // step 3b: for the help's example alone, no workspace and no change event
+  await apply("token: for the example alone", (await make(3, [])).writeSet);
   const sorted = async (hash: string) => {
     const r = await a.tokenByHash(hash);
     return r && { ...r, workspaceIds: [...r.workspaceIds].sort() };
@@ -63,6 +65,7 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
   seen["token: by hash"] = await sorted(HASH(1));
   seen["token: unknown hash"] = await a.tokenByHash(HASH(9));
   seen["token: of the person"] = (await a.tokensOfUser(LUKASZ)).map((t) => t.token.name);
+  seen["token: of a workspace"] = [(await a.tokensOfWorkspace(WS)).map((t) => t.token.name).sort(), (await a.tokensOfWorkspace(OTHER)).map((t) => t.token.name)];
   seen["token: of another"] = await a.tokensOfUser(SEED_IDS.userAnna);
 
   const tokenId = first.value.tokenId;
@@ -75,6 +78,11 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
   await apply("token: revoked", ok(revokeAccessToken(ctxOf(LUKASZ), await a.tokenByHash(HASH(1)))).writeSet);
   seen["token: after"] = await sorted(HASH(1));
   await a.logCall(CALL(tokenId, "2026-12-23T10:00:00.000Z"));
+  // step 3b: a workspace's newest calls, never another's and never one that named no workspace
+  for (const [i, workspace] of [WS, OTHER, WS, WS].entries())
+    await a.logCall({ ...CALL(tokenId, `2026-12-23T10:0${i + 1}:00.000Z`), id: `01a1d000-0000-7000-8000-0000000000b${i}`, workspace_id: workspace });
+  seen["calls: the last two"] = await a.lastCalls(WS, 2);
+  seen["calls: all of the other"] = await a.lastCalls(OTHER, 5);
 
   for (const ws of [WS, OTHER])
     seen[`events ${ws}`] = (await store.changeEvents.list(ws))
@@ -113,7 +121,9 @@ describe("the agents' access on the local adapter (slice 65)", () => {
       "token: the same hash": "conflict",
       "token: by hash": { token: { name: "Token 1", revoked_at: null, last_used_at: null }, workspaceIds: [WS, OTHER].sort() },
       "token: unknown hash": null,
-      "token: of the person": ["Token 1", "Token 2"],
+      "token: for the example alone": "ok",
+      "token: of the person": ["Token 1", "Token 2", "Token 3"],
+      "token: of a workspace": [["Token 1", "Token 2"], ["Token 1"]],
       "token: of another": [],
       "token: last used, never back": "2026-12-23T10:00:00.000Z",
       "token: revoked on old rows": "stale_version",
@@ -121,7 +131,9 @@ describe("the agents' access on the local adapter (slice 65)", () => {
     });
     expect((local["token: after"] as { token: { revoked_at: string | null } }).token.revoked_at).not.toBeNull();
     expect(JSON.stringify(Object.entries(local).filter(([k]) => k.startsWith("events")))).not.toContain(HASH(1));
-    expect(fs.readFileSync(agentCallsFile(file), "utf8").trim().split("\n")).toHaveLength(1);
+    expect(fs.readFileSync(agentCallsFile(file), "utf8").trim().split("\n")).toHaveLength(5);
+    expect((local["calls: the last two"] as AgentCall[]).map((c) => c.occurred_at)).toEqual(["2026-12-23T10:04:00.000Z", "2026-12-23T10:03:00.000Z"]);
+    expect(local["calls: all of the other"]).toHaveLength(1);
   });
 });
 
@@ -151,8 +163,8 @@ describe.skipIf(!CONTRACT_DB)("the agents' access on Postgres (slice 65)", () =>
   });
 
   it("logs a call as a row of who, tool, workspace and time", async () => {
-    const { rows } = await withClient((c) => c.query("select * from agent_call"));
-    expect(rows).toHaveLength(1);
+    const { rows } = await withClient((c) => c.query("select * from agent_call order by occurred_at"));
+    expect(rows).toHaveLength(5);
     expect(rows[0]).toMatchObject({ tool: "list_workspaces", user_id: LUKASZ, workspace_id: null });
   });
 

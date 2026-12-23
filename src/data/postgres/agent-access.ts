@@ -1,7 +1,7 @@
 // The agent's access on Postgres (slice 65, step 3a): the same reads as the local adapter's, `last_used_at` and the call
 // log (`agent_call`, which only this adapter has). Nothing here runs while `INFOMAPPER_AGENT_READ` is unset. Server only.
 
-import type { AccessToken, AccessTokenWorkspace, TokenRead } from "@/domain/agent/access";
+import type { AccessToken, AccessTokenWorkspace, AgentCall, TokenRead } from "@/domain/agent/access";
 import { assertAgentReadOn } from "../agent-read";
 import type { AgentAccessRepository } from "../ports";
 import type { StoreSchema } from "../rows";
@@ -22,6 +22,7 @@ export function postgresAgentAccess(pool: Pool, schema: StoreSchema): AgentAcces
   return {
     tokenByHash: async (tokenHash) => (await tokens("token_hash = $1", tokenHash))[0] ?? null,
     tokensOfUser: (userId) => tokens("user_id = $1", userId),
+    tokensOfWorkspace: (workspaceId) => tokens("id in (select access_token_id from access_token_workspace where workspace_id = $1)", workspaceId),
     switchOf: async (workspaceId) => {
       assertAgentReadOn();
       return ((await readTable(pool, schema, "agent_read_workspace", { where: "workspace_id = $1 and deleted_at is null", params: [workspaceId] }))[0] as never) ?? null;
@@ -33,6 +34,11 @@ export function postgresAgentAccess(pool: Pool, schema: StoreSchema): AgentAcces
     logCall: async (c) => {
       assertAgentReadOn();
       await pool.query("insert into agent_call (id, access_token_id, user_id, tool, workspace_id, occurred_at) values ($1, $2, $3, $4, $5, $6)", [c.id, c.access_token_id, c.user_id, c.tool, c.workspace_id, c.occurred_at]);
+    },
+    lastCalls: async (workspaceId, limit) => {
+      assertAgentReadOn();
+      const { rows } = await pool.query("select id, access_token_id, user_id, tool, workspace_id, occurred_at from agent_call where workspace_id = $1 order by occurred_at desc, id desc limit $2", [workspaceId, limit]);
+      return rows as AgentCall[];
     },
   };
 }

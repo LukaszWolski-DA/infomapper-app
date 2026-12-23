@@ -12,7 +12,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from "react";
 import type { DocLanguage } from "@/domain/types";
 import { DOC_LANGUAGE_LABEL, DOC_LANGUAGE_OPTIONS, DOC_LANGUAGE_SHORT } from "@/ui/doc-languages";
 import { cn } from "@/ui/lib/utils";
@@ -28,6 +28,7 @@ import { signOut } from "../_actions/session";
 import { createProjectAction, createWorkspaceAction } from "../_actions/workspace";
 import { useAction } from "./use-action";
 import { ThemeChoice } from "./theme-choice";
+import { AccessTokensDialog, TOKEN_TEXTS } from "./access-tokens";
 import { ChangePasswordDialog } from "./change-password";
 import type { ActionResult } from "../_lib/run-command";
 import type { ShellData } from "../_lib/shell";
@@ -457,7 +458,7 @@ function NameThenEnter({
 
 /** Initials, role and colour by what the role allows: neutral, amber (review) or red (read-only or archived). */
 function UserIndicator({ shell }: { shell: ShellData }) {
-  const { user, workspace, role, guest, standing } = shell;
+  const { user, workspace, role, guest, standing, agentRead } = shell;
   const initials = user.name
     .split(/\s+/)
     .filter(Boolean)
@@ -470,6 +471,9 @@ function UserIndicator({ shell }: { shell: ShellData }) {
   const guestFrom = user.homeOrganizations.join(", ");
   // slice 33 (PT4): "Change password…" online only, a dialog of its own outside the menu
   const [changingPassword, setChangingPassword] = useState(false);
+  // slice 65: «Access tokens…», the same way
+  const [tokens, setTokens] = useState(false);
+  const closeTokens = useCallback(() => setTokens(false), []);
   const title = `${user.name}: ${workspace.archived ? "this workspace is archived (read-only)" : `${ROLE_LABEL[role]} in ${workspace.name}`}${guest ? `, guest from ${guestFrom}` : ""}`;
 
   return (
@@ -528,6 +532,14 @@ function UserIndicator({ shell }: { shell: ShellData }) {
             </button>
           </DropdownMenuItem>
         )}
+        {/* slice 65 (step 3b): only while this server lets agents read */}
+        {agentRead && (
+          <DropdownMenuItem asChild className={itemClass} onSelect={() => setTokens(true)}>
+            <button type="button" data-testid="button-access-tokens" className="w-full">
+              {TOKEN_TEXTS.menuItem}
+            </button>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild className={itemClass}>
           <button type="button" data-testid="button-sign-out" className="w-full" onClick={() => void signOut()}>
             Sign out
@@ -535,6 +547,7 @@ function UserIndicator({ shell }: { shell: ShellData }) {
         </DropdownMenuItem>
       </DropdownMenuContent>
       {changingPassword && <ChangePasswordDialog email={user.email} onClose={() => setChangingPassword(false)} />}
+      {tokens && <AccessTokensDialog workspaceId={workspace.id} onClose={closeTokens} />}
     </DropdownMenu>
   );
 }

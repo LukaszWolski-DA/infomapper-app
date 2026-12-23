@@ -2,7 +2,7 @@
 // the file's date, the legend, the five columns with Today and Next, and "Next across InfoLabs", with the PRD's content.
 
 import { expect, test } from "./fixtures";
-import { allApps, column, grantCatalogLicence, infolabs, landing, nextSuffix, PORTFOLIO, PORTFOLIO_TEXTS, signInTo, START_PAGE } from "./helpers";
+import { allApps, column, grantCatalogLicence, infolabs, landing, nextSuffix, PORTFOLIO, PORTFOLIO_TEXTS, signInTo, START_PAGE, STATUS_WORDS } from "./helpers";
 
 test("S54-02: the page lists what each app does today and what comes next, and leads back to the start page", async ({ page }) => {
   await grantCatalogLicence();
@@ -38,7 +38,7 @@ test("S54-02: the page lists what each app does today and what comes next, and l
 
   const across = page.getByTestId("section-portfolio-across");
   await expect(across.locator("h2")).toHaveText("Next across InfoLabs");
-  await expect(across.getByTestId("item-portfolio-across").locator("b")).toHaveText(PORTFOLIO.across.map((a) => `${a.title} · idea`));
+  await expect(across.getByTestId("item-portfolio-across").locator("b")).toHaveText(PORTFOLIO.across.map((a) => `${a.title} · ${STATUS_WORDS[a.status].toLowerCase()}`));
   await expect(across).toContainText("Demo data only, for showing InfoLabs and for trying AI agents.");
 
   await page.getByTestId("button-start-page").click();

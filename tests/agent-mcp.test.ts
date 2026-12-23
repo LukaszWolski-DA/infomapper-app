@@ -13,12 +13,12 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { agentSession } from "@/app/_lib/agent-session";
-import { makeToken, revokeToken, switchAgentRead } from "@/app/_lib/agent-tokens";
+import { agentBoxView, makeToken, revokeToken, switchAgentRead, tokensView } from "@/app/_lib/agent-tokens";
 import type { Session } from "@/app/_lib/session";
 import { DELETE, GET, POST } from "@/app/mcp/route";
 import { STORE_SCHEMA } from "@/compose";
 import { AGENT_INPUTS, runAgentTool } from "@/compose/agent-read";
-import { EXAMPLE_IDS, getDataStore } from "@/data";
+import { EXAMPLE_IDS, getDataStore, helpPlaces } from "@/data";
 import { AGENT_READ_ENV, AGENT_READ_OFF } from "@/data/agent-read";
 import { agentCallsFile } from "@/data/local/agent-access";
 import { DEV_DB_FORMAT, findViolation } from "@/data/local/schema";
@@ -60,9 +60,9 @@ afterAll(async () => {
   for (const d of dirs) await rm(d, { recursive: true, force: true });
 });
 
-async function tokenFor(session = LUKASZ, workspaceIds: string[] = [WS], on = true) {
+async function tokenFor(session = LUKASZ, workspaceIds: string[] = [WS], on = true, name = "Claude Desktop") {
   if (on) expect(await switchAgentRead(LUKASZ, WS, true)).toMatchObject({ ok: true });
-  const made = await makeToken(session, { name: "Claude Desktop", workspaceIds });
+  const made = await makeToken(session, { name, workspaceIds });
   if (!made.ok) throw new Error(made.message);
   return made.value;
 }
@@ -184,7 +184,7 @@ describe("the token at every call", () => {
     expect(await workspacesOf(token)).toBeNull();
     expect((await post(bearer(token))).status).toBe(401);
     await new Promise((r) => setTimeout(r, 5));
-    expect(await workspacesOf((await tokenFor(LUKASZ, [WS], false)).token)).toContain(WS);
+    expect(await workspacesOf((await tokenFor(LUKASZ, [WS], false, "A new one")).token)).toContain(WS);
   });
 
   it("notes its last use, once in a while, without a change event", async () => {
@@ -222,15 +222,92 @@ describe("making and revoking a token on the server", () => {
     expect(await revokeToken(sessionOf("anna"), tokenId)).toMatchObject({ ok: false, code: "not_found" });
     expect(await revokeToken(sessionOf("lukasz", []), tokenId)).toMatchObject({ ok: true });
     expect(await workspacesOf(token)).toBeNull();
-    // the archive refuses the switch, as every other setting
-    expect(await switchAgentRead(LUKASZ, WS, false)).toMatchObject({ ok: false, code: "archived" });
+    // step 3b (AD-52): the archive never keeps agents in; it does keep them out
+    expect(await switchAgentRead(LUKASZ, WS, false)).toMatchObject({ ok: true });
+    expect(await switchAgentRead(LUKASZ, WS, true)).toMatchObject({ ok: false, code: "archived" });
   });
 
-  it("refuses a locked organization, a workspace of others, a reader's switch, and the example", async () => {
+  it("refuses a locked organization, a workspace of others, a modeler's switch, and a name in use", async () => {
     expect(await makeToken(sessionOf("lukasz", []), { name: "T", workspaceIds: [WS] })).toMatchObject({ ok: false, code: "locked" });
     expect(await makeToken(sessionOf("marek", [SEED_IDS.orgRetailCo, SEED_IDS.orgInfoMate]), { name: "T", workspaceIds: [ARCHIVED] })).toMatchObject({ ok: false, code: "forbidden" });
     expect(await switchAgentRead(ANNA, WS, true)).toMatchObject({ ok: false, code: "forbidden" });
-    expect(await makeToken(LUKASZ, { name: "T", workspaceIds: [EXAMPLE_IDS.workspace] })).toMatchObject({ ok: false, message: "Choose at least one workspace." });
+    expect(await makeToken(LUKASZ, { name: "T", workspaceIds: [] })).toMatchObject({ ok: true });
+    expect(await makeToken(LUKASZ, { name: "t ", workspaceIds: [] })).toMatchObject({ ok: false, message: "You already have a token called «t». Choose another name." });
+  });
+
+  // step 3b: enough to try Claude Desktop without anybody's switch
+  it("makes a token for the help's example alone", async () => {
+    const { token } = await tokenFor(LUKASZ, [EXAMPLE_IDS.workspace], false);
+    expect(await workspacesOf(token)).toEqual([EXAMPLE_IDS.workspace]);
+    expect((await readFileDb()).access_token_workspace ?? []).toEqual([]);
+  });
+});
+
+describe("what the two screens show (step 3b)", () => {
+  const value = <T>(r: { ok: true; value: T } | { ok: false; message: string }): T => {
+    if (!r.ok) throw new Error(r.message);
+    return r.value;
+  };
+  const accessOf = async (id: string, userId: string) => {
+    const store = getDataStore(STORE_SCHEMA);
+    return { workspace: (await store.workspaces.get(id))!, member: await store.workspaces.getMember(id, userId) };
+  };
+
+  it("lists a person's tokens with what each reaches now, never a hash, and the workspaces to pick", async () => {
+    await tokenFor(LUKASZ, [WS, ARCHIVED]);
+    const view = value(await tokensView(LUKASZ));
+    expect(view.tokens).toHaveLength(1);
+    expect(view.tokens[0]).toMatchObject({ name: "Claude Desktop", expired: false, lastUsedAt: null });
+    expect(view.tokens[0]!.workspaces.map((w) => [w.name, w.reach]).sort()).toEqual([["Bank X – Risk DWH", "off"], ["Retail Co – DWH", "on"]]);
+    expect(JSON.stringify(view)).not.toMatch(/[0-9a-f]{64}/);
+    expect(view).toMatchObject({ example: "Example – Bike rental", local: true });
+    expect(view.choices.find((c) => c.id === WS)).toMatchObject({ on: true, role: "owner", archived: false });
+    expect(view.choices.find((c) => c.id === ARCHIVED)).toMatchObject({ on: false, archived: true });
+    expect(view.choices.some((c) => c.id === EXAMPLE_IDS.workspace)).toBe(false);
+    expect(value(await tokensView(ANNA)).tokens).toEqual([]);
+    // an expired token stays in the list; a revoked one is gone from it
+    const later = new Date(Date.now() + 40 * 24 * 3_600_000).toISOString();
+    expect(value(await tokensView(LUKASZ, later)).tokens[0]!.expired).toBe(true);
+    await revokeToken(LUKASZ, view.tokens[0]!.id);
+    expect(value(await tokensView(LUKASZ)).tokens).toEqual([]);
+  });
+
+  it("names no workspace of a locked organization, one the person left or a deleted one, and marks one ended by a password", async () => {
+    await tokenFor(LUKASZ, [WS, ARCHIVED]);
+    const locked = value(await tokensView(sessionOf("lukasz", [])));
+    expect(locked.choices).toEqual([]);
+    expect(locked.tokens[0]!.workspaces.map((w) => [w.name, w.reach])).toEqual([[null, "locked"], [null, "locked"]]);
+    await change((db) => {
+      db.workspace_member = db.workspace_member!.filter((m) => !(m.workspace_id === ARCHIVED && m.user_id === SEED_IDS.userLukasz));
+      db.organization_access!.find((a) => a.organization_id === SEED_IDS.orgInfoMate)!.changed_at = new Date().toISOString();
+    });
+    expect(value(await tokensView(LUKASZ)).tokens[0]!.workspaces.map((w) => [w.name, w.reach])).toEqual([["Retail Co – DWH", "ended"], [null, "left"]]);
+    await change((db) => Object.assign(db.workspace!.find((w) => w.id === ARCHIVED)!, { deleted_at: "2026-12-23T10:00:00.000Z" }));
+    expect(value(await tokensView(LUKASZ)).tokens[0]!.workspaces.map((w) => w.reach)).toContain("deleted");
+  });
+
+  it("gives the box the switch, the working tokens of everyone, and the last five calls to owners and admins only", async () => {
+    expect(await agentBoxView(await accessOf(WS, SEED_IDS.userLukasz), [])).toMatchObject({ manages: true, on: null, tokens: 0, reads: [] });
+    const { token } = await tokenFor();
+    await tokenFor(ANNA, [WS], false);
+    const client = await connected(token);
+    for (let i = 0; i < 6; i++) await ask(client, "find_elements", { workspace_id: WS, query: "a-secret-question" });
+    await ask(client, "get_model_checks", { workspace_id: WS });
+    await ask(client, "list_workspaces");
+    await client.close();
+    const box = (await agentBoxView(await accessOf(WS, SEED_IDS.userLukasz), []))!;
+    expect(box).toMatchObject({ name: "Retail Co – DWH", archived: false, example: false, on: { by: "Łukasz" }, tokens: 2 });
+    expect(box.reads!.map((r) => [r.who, r.tool])).toEqual([["Łukasz", "get_model_checks"], ...Array.from({ length: 4 }, () => ["Łukasz", "find_elements"])]);
+    expect(JSON.stringify(box)).not.toContain("a-secret-question");
+    expect(await agentBoxView(await accessOf(WS, SEED_IDS.userAnna), [])).toMatchObject({ manages: false, tokens: 2, reads: null });
+    expect(await agentBoxView(await accessOf(EXAMPLE_IDS.workspace, SEED_IDS.userLukasz), [])).toMatchObject({ example: true, on: null, reads: null });
+  });
+
+  it("offers the help topic only while agents may read", () => {
+    expect(helpPlaces()).toHaveProperty("k_mcp");
+    vi.stubEnv(AGENT_READ_ENV, "");
+    expect(helpPlaces()).not.toHaveProperty("k_mcp");
+    expect(Object.keys(helpPlaces())).toHaveLength(98); // the other 97 topics and the example's overview
   });
 });
 
@@ -259,6 +336,8 @@ describe("the endpoint's door", () => {
       expect(await makeToken(LUKASZ, { name: "T", workspaceIds: [WS] })).toMatchObject(off);
       expect(await revokeToken(LUKASZ, tokenId)).toMatchObject(off);
       expect(await switchAgentRead(LUKASZ, WS, false)).toMatchObject(off);
+      expect(await tokensView(LUKASZ)).toMatchObject(off);
+      expect(await agentBoxView({ workspace: { id: WS } } as never, [])).toBeNull();
       await expect(getDataStore(STORE_SCHEMA).agentAccess.tokenByHash("0".repeat(64))).rejects.toThrow(AGENT_READ_OFF);
       await expect(getDataStore(STORE_SCHEMA).agentAccess.used(tokenId, new Date().toISOString())).rejects.toThrow(AGENT_READ_OFF);
       expect(await readFile(file, "utf8")).toBe(before);

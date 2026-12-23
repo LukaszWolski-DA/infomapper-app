@@ -23,6 +23,8 @@ const expected: Record<WorkspaceRole, WorkspaceAction[]> = {
     "baseline.create", "baseline.rename", "baseline.delete",
     // slice 64: one's own canvas tabs
     "canvas.hide_tab",
+    // slice 65: stopping agents from reading
+    "workspace.stop_agent_read",
   ],
   modeler: [
     "workspace.view", "project.create", "project.edit", "project.delete", "canvas.create", "canvas.rename", "canvas.edit_projects", "canvas.edit_items",
@@ -88,7 +90,7 @@ describe("role permissions (AD-05)", () => {
 describe("archived workspace (AD-09)", () => {
   it("refuses every change, for every role, with the archived message", () => {
     for (const role of WORKSPACE_ROLES) {
-      for (const action of WORKSPACE_ACTIONS.filter((a) => a !== "workspace.view" && a !== "workspace.unarchive" && a !== "canvas.hide_tab")) {
+      for (const action of WORKSPACE_ACTIONS.filter((a) => a !== "workspace.view" && a !== "workspace.unarchive" && a !== "canvas.hide_tab" && a !== "workspace.stop_agent_read")) {
         expect(checkPermission(access(role, archived), action)).toEqual({ code: "archived", message: ARCHIVED_MESSAGE });
       }
     }
@@ -96,6 +98,11 @@ describe("archived workspace (AD-09)", () => {
 
   it("lets every member hide and show canvases in their own tabs (slice 64, D-S2, AD-51)", () => {
     for (const role of WORKSPACE_ROLES) expect(can(access(role, archived), "canvas.hide_tab")).toBe(true);
+  });
+
+  it("lets its owners and admins stop agents from reading it, and nobody let them in (slice 65, AD-52)", () => {
+    for (const role of WORKSPACE_ROLES) expect(can(access(role, archived), "workspace.stop_agent_read"), role).toBe(role === "owner" || role === "admin");
+    for (const role of WORKSPACE_ROLES) expect(can(access(role, archived), "workspace.edit_settings"), role).toBe(false);
   });
 
   it("can still be viewed by every member", () => {

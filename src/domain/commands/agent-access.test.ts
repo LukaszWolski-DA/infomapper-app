@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { access, archived, ids, makeCtx, NOW, T0 } from "../__fixtures__/domain";
 import { lastUsedDue, tokenLive, tokenWorkspaces, type AccessToken, type TokenWorkspace } from "../agent/access";
-import { createAccessToken, revokeAccessToken, setAgentRead, TOKEN_REVOKED_ALREADY } from "./agent-access";
+import { createAccessToken, revokeAccessToken, setAgentRead, TOKEN_NAME_TAKEN, TOKEN_REVOKED_ALREADY } from "./agent-access";
 
 const HASH = "ab".repeat(32);
 const OTHER = "01900000-0000-7000-8000-000000000011";
 const input = { name: " Claude Desktop ", workspaceIds: [ids.ws], tokenHash: HASH };
-const made = (patch: object = {}, accesses = [access("reader")]) => createAccessToken(makeCtx(), accesses, { ...input, ...patch });
+const made = (patch: object = {}, accesses = [access("reader")], own: AccessToken[] = []) => createAccessToken(makeCtx(), accesses, own, { ...input, ...patch });
 const ok = <T extends { ok: boolean }>(r: T) => {
   if (!r.ok) throw new Error(JSON.stringify(r));
   return r as Extract<T, { ok: true }>;
@@ -27,6 +27,16 @@ describe("the workspace's switch (slice 65)", () => {
   it("is refused to everyone else", () => {
     for (const role of ["modeler", "reviewer", "reader", null] as const) expect(setAgentRead(makeCtx(), access(role), null, { on: true })).toMatchObject({ ok: false, error: { code: "forbidden" } });
   });
+
+  // step 3b (AD-52): stopping agents is never stopped by the archive; letting them in is
+  it("is turned off in an archived workspace too, by the same roles, and never on there", () => {
+    const row = (ok(setAgentRead(makeCtx(), access("owner"), null, { on: true })).writeSet.writes[0] as unknown as { row: never }).row;
+    for (const role of ["owner", "admin"] as const) {
+      expect(ok(setAgentRead(makeCtx(), access(role, archived), row, { on: false })).writeSet.writes).toMatchObject([{ kind: "update", row: { deleted_at: NOW } }]);
+      expect(setAgentRead(makeCtx(), access(role, archived), null, { on: true })).toMatchObject({ ok: false, error: { code: "archived" } });
+    }
+    for (const role of ["modeler", "reviewer", "reader", null] as const) expect(setAgentRead(makeCtx(), access(role), row, { on: false })).toMatchObject({ ok: false, error: { code: "forbidden" } });
+  });
 });
 
 describe("making a token (slice 65)", () => {
@@ -40,9 +50,19 @@ describe("making a token (slice 65)", () => {
     expect(ok(made({ workspaceIds: [ids.ws, ids.ws] }, [access("reader", archived)])).writeSet.writes).toHaveLength(2);
     expect(made({}, [access(null)])).toMatchObject({ ok: false, error: { code: "forbidden" } });
     expect(made({ workspaceIds: [OTHER] })).toMatchObject({ ok: false, error: { code: "not_found" } });
-    expect(made({ workspaceIds: [] })).toMatchObject({ ok: false, error: { message: "Choose at least one workspace." } });
-    expect(made({ name: " " })).toMatchObject({ ok: false, error: { message: "Enter a name." } });
+    expect(made({ name: " " })).toMatchObject({ ok: false, error: { message: "Give the token a name." } });
     expect(made({ tokenHash: "the token itself" })).toMatchObject({ ok: false });
+  });
+
+  // step 3b: every token reads the help's example, which is no row of this data
+  it("is made without a workspace too, for the help's example alone, with no log to write into", () => {
+    expect(ok(made({ workspaceIds: [] }, [])).writeSet).toMatchObject({ events: [], writes: [{ kind: "insert", table: "access_token" }] });
+  });
+
+  it("has a name no other working token of the person has, in any case", () => {
+    const own = tokenOf({ name: "claude desktop" });
+    expect(made({}, undefined, [own])).toMatchObject({ ok: false, error: { code: "conflict", message: TOKEN_NAME_TAKEN("Claude Desktop") } });
+    for (const free of [tokenOf({ name: "Other" }), { ...own, revoked_at: T0 }, { ...own, expires_at: NOW }, { ...own, user_id: ids.someoneElse }]) expect(made({}, undefined, [free]).ok).toBe(true);
   });
 
   it("never writes the hash into the change log, and writes each workspace's log its own line", () => {

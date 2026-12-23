@@ -70,11 +70,11 @@ export interface Portfolio {
   platform: { label: string; chips: readonly string[] };
   next: readonly NextCard[];
   columns: readonly PortfolioColumn[];
-  across: readonly { title: string; text: string }[];
+  across: readonly NextCard[];
 }
 
 export const PORTFOLIO: Portfolio = {
-  asOf: "18 December 2026",
+  asOf: "23 December 2026",
   flow: [
     {
       key: "sources",
@@ -136,7 +136,7 @@ export const PORTFOLIO: Portfolio = {
   },
   next: [
     { status: "idea", title: "Re-import a changed file", text: "See what changed and decide." },
-    { status: "idea", title: "Your own AI agent", text: "InfoLabs as an MCP server: your agent reads the model, explains it and proposes changes for review." },
+    { status: "build", title: "Your own AI agent", text: "Claude Desktop reads a model over MCP and explains it, with your access token. Proposing changes for review comes after." },
     { status: "idea", title: "Working together, live", text: "Who else is on the canvas, and other people's changes as they happen." },
     { status: "idea", title: "Installed at the client", text: "A container on the client's servers, with their own sign-in." },
   ],
@@ -160,6 +160,8 @@ export const PORTFOLIO: Portfolio = {
       ],
       next: [
         // slice 59 (F1, AD-01): an invitation makes a member today; guests from another organization come later
+        // slice 65: built and off by default (`INFOMAPPER_AGENT_READ`); it moves to `today` when it is on online
+        { status: "build", text: "AI agents read a model over MCP, with a person's access token" },
         { status: "idea", text: "Guests from other organizations" },
         { status: "idea", text: "Sign-in with the client's SSO" },
         { status: "idea", text: "Production release for other organizations" },
@@ -255,10 +257,10 @@ export const PORTFOLIO: Portfolio = {
     },
   ],
   across: [
-    { title: "Your own AI agent", text: "InfoLabs as an MCP server: any agent reads the model, explains it and proposes changes for review. No keys kept by us." },
-    { title: "Working together, live", text: "Who else is on the canvas, and other people's changes as they happen; a load test first." },
-    { title: "Installed at the client", text: "A container with PostgreSQL and the client's sign-in." },
-    { title: "A public demo environment", text: "Demo data only, for showing InfoLabs and for trying AI agents." },
+    { status: "build", title: "Your own AI agent", text: "InfoLabs as an MCP server: any agent reads the model and explains it, which is in build, and later proposes changes for review. No keys kept by us." },
+    { status: "idea", title: "Working together, live", text: "Who else is on the canvas, and other people's changes as they happen; a load test first." },
+    { status: "idea", title: "Installed at the client", text: "A container with PostgreSQL and the client's sign-in." },
+    { status: "idea", title: "A public demo environment", text: "Demo data only, for showing InfoLabs and for trying AI agents." },
   ],
 };
 

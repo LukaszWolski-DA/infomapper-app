@@ -2,6 +2,7 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { EXAMPLE_IDS, getDataStore, helpPlaces, isExampleWorkspace, isPostgresMode, type HelpPlace } from "@/data";
+import { isAgentReadOn } from "@/data/agent-read";
 import type { Uuid } from "@/domain/ids";
 import { can, checkCreateWorkspace, isArchived, isGuest } from "@/domain/permissions";
 import type { AppUser, Workspace, WorkspaceMember, WorkspaceRole } from "@/domain/types";
@@ -54,6 +55,8 @@ export interface ShellData {
   example: boolean;
   /** Slice 48 (step 2c): the example's overview, which "Open the example" opens in its window; null in the example. */
   exampleHref: string | null;
+  /** Slice 65: this server lets agents read (`INFOMAPPER_AGENT_READ`): the person's menu has «Access tokens…». */
+  agentRead: boolean;
   /** Slice 48 (step 3a): each help topic's place in the example ("Open in example"), by the topic's id. */
   helpPlaces: Readonly<Record<string, HelpPlace>>;
 }
@@ -191,6 +194,7 @@ export async function loadShellFor(user: AppUser, where: Where, unlocked: Readon
     organizationSettings: shownSettings(myOrgMemberships.find((m) => m.organization_id === organization.id)?.role ?? null, licences),
     example,
     exampleHref: example ? null : canvasHref(EXAMPLE_IDS.workspace, EXAMPLE_IDS.project("a"), EXAMPLE_IDS.canvas("overview")),
+    agentRead: isAgentReadOn(),
     helpPlaces: helpPlaces(),
   };
 }

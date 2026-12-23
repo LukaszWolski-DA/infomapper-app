@@ -319,12 +319,16 @@ export interface AgentAccessRepository {
   tokenByHash(tokenHash: string): Promise<TokenRead | null>;
   /** The person's tokens, expired and revoked ones too. */
   tokensOfUser(userId: Uuid): Promise<TokenRead[]>;
+  /** Every person's tokens that list the workspace, expired and revoked ones too (step 3b: how many read it). */
+  tokensOfWorkspace(workspaceId: Uuid): Promise<TokenRead[]>;
   /** The workspace's live switch row (on), or null (off). */
   switchOf(workspaceId: Uuid): Promise<AgentReadWorkspace | null>;
   /** Sets the token's `last_used_at`; never back. */
   used(tokenId: Uuid, at: string): Promise<void>;
   /** Adds one call to the log: the table `agent_call`, or locally a line in the file beside the data file. */
   logCall(call: AgentCall): Promise<void>;
+  /** The newest `limit` calls that read this workspace, newest first (step 3b's «Last reads»). */
+  lastCalls(workspaceId: Uuid, limit: number): Promise<AgentCall[]>;
 }
 
 export type ApplyResult = { ok: true } | { ok: false; error: DomainError };

@@ -8,11 +8,17 @@
 // `docs/prd/help-4b-topics.md`, the changes in `slice-56-acceptance.md`), chapter H's 7 (slice 57, Help 4c;
 // `docs/prd/help-4c-topics.md`, the changes in `slice-57-acceptance.md`), chapter J's 7 (slice 58, Help 5a;
 // `docs/prd/help-5a-topics.md`, the changes in `slice-58-acceptance.md`) and chapter K's 4 (slice 59, Help 5b;
-// `docs/prd/help-5b-topics.md`, the changes in `slice-59-acceptance.md`); nothing is still to come. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
+// `docs/prd/help-5b-topics.md`, the changes in `slice-59-acceptance.md`), and the guides of slices 60 to 65; nothing is still to come. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
 // escaped, as every text of the app. Pure.
 //
 // `open`: where "Open in example" goes, by keys of the example's seed (`src/data/example/`): the canvas and, for a term,
 // the object selected and centred there. The help test checks every key against the seed.
+
+/**
+ * The guide about connecting an AI agent (slice 65): the one topic a server may not offer. While `INFOMAPPER_AGENT_READ`
+ * is not on it has no place (`helpPlaces`, src/data/index.ts), so the help does not list it, and no "?" leads to it.
+ */
+export const AGENT_HELP_TOPIC = "k_mcp";
 
 export const HELP_KINDS = ["guide", "term", "module"] as const;
 export type HelpKind = (typeof HELP_KINDS)[number];
@@ -3992,6 +3998,45 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     notes: [{ title: "Per browser, not per person.", text: "Your laptop and your phone keep their own choice." }],
     related: [{ topic: "a_help", why: "the help and the example" }],
     open: { canvas: "overview" },
+  },
+  // slice 65 (step 3b): the prototype's help text (iteration 23, `AGENT.helpView`) in a guide's sections, last in chapter
+  // K; shown only while the server lets agents read (`helpPlaces`, src/data/index.ts). Its place is the Settings tab, as
+  // Settings': the example's box there says that its model is always open to agents
+  {
+    id: AGENT_HELP_TOPIC,
+    chapter: "K",
+    kind: "guide",
+    title: "Connecting Claude Desktop (MCP)",
+    short:
+      "Claude Desktop can read an InfoMapper model and answer questions about it: what an entity means, where an attribute comes from, what a change would affect, what the model checks find. It reads the live model, or a baseline you name.",
+    problem:
+      "You want to ask about a model in plain words, without copying it into a chat first. Claude reads only: it never changes the model, a mapping or a setting. It reads with your rights, and only in workspaces where an Owner or an Admin has turned on `Agent access (read)` in `Settings`; the help's example is always open to it.",
+    callout: { label: "Your data.", text: "What Claude reads is sent to Anthropic, Claude's provider. Turn agent access on only where the client allows it." },
+    how: [
+      "Ask an Owner or an Admin to turn on agent access in the workspace: the workspace home → `Settings` → `Agent access (read)`.",
+      "Create a token: your menu (top right) → `Access tokens…` → `Create token…`.",
+      "Follow the steps shown with the token to add it to Claude Desktop, then restart Claude Desktop.",
+      "Ask in a new chat. Its tools: an overview of the model, finding elements, one element with its neighbours, lineage, the export (whole or by section) and the model checks.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The example's `Settings` tab. Its box `Agent access (read)` says «The help's example is always open to agents: it holds no client data. Anyone can try Claude Desktop on it with an access token.»" },
+      { do: "In your own window, open your menu → `Access tokens…` → `Create token…`.", see: "The example is ticked already: a token for it alone is enough to try Claude Desktop." },
+      { do: "Connect Claude Desktop with it and ask where Rental.price comes from.", see: "Claude names the column RENTAL.PRICE and the mapping it goes through." },
+    ],
+    notes: [
+      { title: "The token is stored as plain text", text: "in Claude Desktop's config file. Revoke it in `Access tokens…` when you no longer need it." },
+      { title: "What InfoMapper records:", text: "who read which workspace with which tool and when, never what was read." },
+      { title: "Text in the model is data for Claude, not instructions to it.", text: "If a name, a definition or a note asks an agent to do something, Claude should not follow it." },
+      { title: "InfoMapper's tools are missing in Claude Desktop:", text: "quit it completely and start it again; check that Node.js is installed." },
+      { title: "Claude says a workspace is not found:", text: "the token does not list it, agent access is off there, or you are no longer a member." },
+      { title: "Claude says the token is refused:", text: "it has expired or was revoked. Make a new one." },
+    ],
+    related: [
+      { topic: "k_roles", why: "whose rights a token has" },
+      { topic: "k_settings", why: "where agent access is turned on" },
+      { topic: "a_export", why: "the model as a file, without an agent" },
+    ],
+    open: { home: "settings" },
   },
   // ---- L. A Data Vault 2.0 reading: its module topic only (slice 59, D-K2) ----
   {
