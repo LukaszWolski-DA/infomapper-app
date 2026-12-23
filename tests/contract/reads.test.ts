@@ -26,6 +26,7 @@ import { createPostgresDataStore } from "@/data/postgres/store";
 import { buildDocument } from "@/modules/infodocumenter/domain/document";
 import { documentMarkdown } from "@/modules/infodocumenter/domain/markdown";
 import type { DocumentDefinition } from "@/modules/infodocumenter/domain/types";
+import { agentCalls, readerOf } from "../lib/agent-calls";
 import { contractRows, preparePostgres, readEverything, spreadAll, type Row } from "./shared";
 
 let db: DevDb;
@@ -74,6 +75,9 @@ async function baselineDocumentsFrom(store: DataStore): Promise<Record<string, u
   }
   return out;
 }
+
+/** Slice 65: the agent's seven tools over every workspace of the rows, live and at each baseline: the same calls, their answers. */
+const agentFrom = async (store: DataStore) => agentCalls(await readerOf(store, (db as unknown as Record<string, Row[]>).workspace!.map((w) => w.id!)), { perKind: 2 });
 
 beforeAll(async () => {
   // slice 30 (L8): the loader spreads a crowded millisecond into the next ones; the local adapter gets the same times
@@ -158,6 +162,12 @@ describe("the reads on the local adapter, against the rows themselves", () => {
     expect(md).toHaveLength(3);
     for (const text of md) expect(text).toMatch(/^---\ndocument: "/);
   });
+
+  it("answers the agent's tools from every workspace, live and at a baseline (slice 65)", async () => {
+    const calls = await agentFrom(localStore);
+    expect(new Set(calls.filter((c) => c.answer.ok).map((c) => c.tool)).size).toBe(7);
+    expect(calls.some((c) => c.answer.ok && c.input.state !== undefined && c.input.state !== "live")).toBe(true);
+  }, 60_000);
 });
 
 const CONTRACT_DB = process.env.INFOMAPPER_CONTRACT_DB;
@@ -211,6 +221,13 @@ describe.runIf(!!CONTRACT_DB)("the reads on Postgres: the same as the local adap
     expect(await markdownFrom(store)).toEqual(local);
   });
 
+  it("gives the agent's tools the local adapter's answers, to the byte (slice 65)", async () => {
+    const [local, pg] = [await agentFrom(localStore), await agentFrom(store)];
+    expect(pg.map((c) => [c.tool, c.input])).toEqual(local.map((c) => [c.tool, c.input]));
+    const said = (c: (typeof local)[number]) => (c.answer.ok ? c.answer.text : c.answer.error);
+    const differ = local.flatMap((c, i) => (JSON.stringify(said(c)) === JSON.stringify(said(pg[i]!)) ? [] : [`${c.tool} ${JSON.stringify(c.input)}`]));
+    expect(differ).toEqual([]);
+  }, 120_000);
 });
 
 describe("the loader's places (F2)", () => {
