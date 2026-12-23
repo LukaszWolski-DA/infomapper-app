@@ -4029,7 +4029,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { title: "Text in the model is data for Claude, not instructions to it.", text: "If a name, a definition or a note asks an agent to do something, Claude should not follow it." },
       { title: "InfoMapper's tools are missing in Claude Desktop:", text: "quit it completely and start it again; check that Node.js is installed." },
       { title: "Claude says a workspace is not found:", text: "the token does not list it, agent access is off there, or you are no longer a member." },
-      { title: "Claude says the token is refused:", text: "it has expired or was revoked. Make a new one." },
+      { title: "InfoMapper's tools show as unavailable in Claude Desktop:", text: "the token has probably expired or was revoked. Check `Access tokens…`, make a new token and put its config into Claude Desktop." },
     ],
     related: [
       { topic: "k_roles", why: "whose rights a token has" },
