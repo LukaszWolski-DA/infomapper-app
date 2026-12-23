@@ -90,7 +90,7 @@ export function changedAtTables(snapshot: WorkspaceSnapshot<ModuleTable>): strin
  * Without a counting change log entry (a seeded workspace has none): the newest `updated_at` of the live rows the file is
  * built from. Never later than a change the log would give.
  */
-function newestRow(snapshot: WorkspaceSnapshot<ModuleTable>): string {
+export function newestRow(snapshot: WorkspaceSnapshot<ModuleTable>): string {
   let latest = snapshot.workspace.created_at;
   const see = (rows: readonly { updated_at?: string; deleted_at?: string | null }[]) => {
     for (const r of rows) if (r.deleted_at === null && r.updated_at && r.updated_at > latest) latest = r.updated_at;
