@@ -42,11 +42,16 @@ export function synthetic(options: { naming?: boolean } = {}): ChecksDb {
     }
     attrs.push(list);
   }
-  const attribute = (id: string) => db.attribute.find((a) => a.id === id)!;
+  // an index and a count per entity: 3,000 copies, each scanning 20,000 attributes, took 40 s in CI
+  const byId = new Map(db.attribute.map((a) => [a.id, a]));
+  const attribute = (id: string) => byId.get(id)!;
+  const held = new Map(entities.map((id) => [id, 10]));
   const copy = (entity: number, of: string, name: string) => {
     const o = attribute(of);
-    const a = { ...o, ...std(), entity_id: entities[entity]!, name, sort_order: 10 + db.attribute.filter((x) => x.entity_id === entities[entity]).length, is_primary_key: false, is_foreign_key: true, copied_from_attribute_id: of };
+    const a = { ...o, ...std(), entity_id: entities[entity]!, name, sort_order: 10 + held.get(entities[entity]!)!, is_primary_key: false, is_foreign_key: true, copied_from_attribute_id: of };
     db.attribute.push(a);
+    byId.set(a.id, a);
+    held.set(a.entity_id, held.get(a.entity_id)! + 1);
     return a.id;
   };
   // 2,000 logical relationships, 1:N; most many sides hold a copy of the key, some a copy of a copy, some none

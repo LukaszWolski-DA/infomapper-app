@@ -38,14 +38,14 @@ test("S20-01: the demo's lines, and three changes with their undo", async ({ pag
   await expect(checkLines(page, "wrong")).toHaveText(["Customer.last_order_idcopy of Sales Order.order_id, but Customer is the one side of “places”"]);
   await expect(checkLines(page, "nokey")).toHaveText(["Country – Customer Address (locates)Customer Address has no copy of country_code"]);
 
-  // Customer.segment_code to Integer: the approved direct feed into Dim Customer no longer fits (High, first)
+  // Customer.segment_code to Integer: the approved direct feed into Dim Customer no longer fits (High, after InfoMapper's own)
   await openCanvas(page, canvasUrl(), WHOLE_CO);
   await hydrated(page);
   await clickVisible(rowNamed(page, "Customer", "segment_code"));
   await chooseOption(page.getByTestId("select-attribute-type"), "integer");
   await expect(page.getByTestId("panel-attribute")).toHaveAttribute("data-version", "2");
   await home(page);
-  expect(await groupCounts(page)).toEqual([["wrong", 1], ["feeds", 1], ...DEMO.slice(1)]);
+  expect(await groupCounts(page)).toEqual([...DEMO.slice(0, 2), ["feeds", 1], ...DEMO.slice(2)]);
   await expect(checkLines(page, "feeds")).toHaveText(["Customer.segment_code → Dim Customer.segment_codetype conflict: Customer.segment_code is Integer, Dim Customer.segment_code is String"]);
   await undoButton(page).click();
   await expectToast(page, /^Undone: /);
