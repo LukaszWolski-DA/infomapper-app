@@ -19,6 +19,7 @@ import { agentModel, CORE_KINDS, listOf, type Fragment } from "@/domain/agent/el
 import { AGENT_ANSWERS, AGENT_TOOL_NAMES, AGENT_TOOL_TEXTS, type AgentAnswerOf, type AgentToolName } from "@/domain/agent/tools";
 import { Attribute, Column, Concept, Entity, Mapping, Project, Relationship, Requirement, SourceRelationship, SourceSystem, Table } from "@/domain/export/model-v1";
 import { lineOf, modelChecks } from "@/domain/model/checks";
+import { unfinished } from "@/domain/model/unfinished";
 import { lineageIndex } from "@/domain/model/lineage";
 import { agentCalls, readerOf, type AgentCall } from "./lib/agent-calls";
 import { DEMO_WS, EXAMPLE_WS, LARGE_WS, largeDb } from "./lib/model-export";
@@ -173,6 +174,18 @@ describe("the tools say what the app says", () => {
     const high = await ask("get_model_checks", { severity: "high" });
     expect(high.checks).toEqual(c.checks.filter((x) => x.severity === "high"));
     expect((await ask("get_model_checks", { group: "bk" })).checks).toEqual(c.checks.filter((x) => x.group === "bk"));
+
+    // slice 66 (D-T5): what is not finished yet, apart from the checks
+    const lacking = unfinished(input, state.modules.moduleUnfinished(input));
+    expect(c.not_finished.kinds).toEqual(lacking.map((k) => ({ kind: k.id, title: k.title, count: k.items.length })));
+    expect(c.not_finished.items.map((x) => [x.kind, x.name, x.message])).toEqual(lacking.flatMap((k) => k.items.map((i) => [k.id, i.text().name, i.text().detail])));
+    expect(c.not_finished.items.length).toBeGreaterThan(0);
+    for (const filtered of [high, await ask("get_model_checks", { group: "bk" })]) expect(filtered.not_finished).toEqual({ kinds: c.not_finished.kinds, items: [] });
+    const all = await ask("get_model_checks", { not_finished: "all" });
+    expect([all.groups, all.checks, all.not_finished]).toEqual([[], [], c.not_finished]);
+    const one = await ask("get_model_checks", { not_finished: "nodef" });
+    expect([one.checks, one.not_finished.kinds.map((k) => k.kind)]).toEqual([[], ["nodef"]]);
+    expect(one.not_finished.items).toEqual(c.not_finished.items.filter((x) => x.kind === "nodef"));
   });
 
   it("get_element: Customer.email with its mappings, and a fact with its dimensional mappings", async () => {

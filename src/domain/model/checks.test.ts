@@ -15,7 +15,7 @@ const custOrderId = uid(12);
 
 type Model = Pick<
   WorkspaceModel,
-  "entities" | "attributes" | "relationships" | "attributeInputs" | "lostOriginals" | "mappings" | "mappingInputs" | "sourceTables" | "sourceColumns" | "concepts" | "classifications" | "classificationLinks" | "namingRules"
+  "entities" | "attributes" | "relationships" | "attributeInputs" | "lostOriginals" | "mappings" | "mappingInputs" | "sourceTables" | "sourceColumns" | "concepts" | "classifications" | "classificationLinks" | "namingRules" | "sourceRelationships" | "sourceRelationshipColumns"
 >;
 
 /** Customer 1 – n Sales Order 1 – n Order Line; Sales Order.order_id is the key; Order Line.order_id a copy of it. */
@@ -40,6 +40,8 @@ function base(): Model {
     classifications: [],
     classificationLinks: [],
     namingRules: [],
+    sourceRelationships: [],
+    sourceRelationshipColumns: [],
   };
 }
 

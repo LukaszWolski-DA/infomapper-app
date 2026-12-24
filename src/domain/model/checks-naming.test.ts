@@ -24,7 +24,7 @@ import { lookupModel } from "./requirements";
 const uid = (n: number) => `01900000-0000-7000-8000-6${String(n).padStart(11, "0")}`;
 const T = "2026-12-17T10:00:00.000Z";
 
-type Model = Parameters<typeof lookupModel>[0] & Pick<WorkspaceModel, "concepts" | "classifications" | "classificationLinks" | "namingRules" | "lostOriginals" | "attributeInputs" | "relationships" | "sourceTables">;
+type Model = Parameters<typeof lookupModel>[0] & Pick<WorkspaceModel, "concepts" | "classifications" | "classificationLinks" | "namingRules" | "lostOriginals" | "attributeInputs" | "relationships" | "sourceTables" | "sourceRelationships" | "sourceRelationshipColumns">;
 
 /** Customer (customer_id PK, customer_number mapped from crm.customers.cust_id, BK in the source). */
 function base(over: Partial<Model> = {}): Model {
@@ -42,10 +42,13 @@ function base(over: Partial<Model> = {}): Model {
     mappings: [mapping({ attribute_id: ids.email })],
     mappingInputs: [mappingInput(ids.inEmail, { source_column_id: ids.colCustId })],
     sourceTables: [sourceTable()],
-    sourceColumns: [sourceColumn(ids.colCustId, { name: "cust_id" })],
+    // a type that fits its attribute (slice 66: "Types that do not fit")
+    sourceColumns: [sourceColumn(ids.colCustId, { name: "cust_id", data_type: "varchar", type_length: 20 })],
     classifications: builtins(),
     classificationLinks: [classificationLink("BK", { columnId: ids.colCustId })],
     namingRules: [],
+    sourceRelationships: [],
+    sourceRelationshipColumns: [],
     ...over,
   };
 }
@@ -172,6 +175,6 @@ describe("Names that break the naming rules (N4–N6)", () => {
   });
 
   it("the home's intro names the new topics", () => {
-    expect(CHECK_TEXTS.intro([])).toContain("names, naming rules, business keys, calculations, copied keys");
+    expect(CHECK_TEXTS.intro([])).toContain("names, naming rules, business keys, copied keys, where keys are loaded from, types, rules, calculations");
   });
 });

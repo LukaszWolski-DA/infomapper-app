@@ -22,7 +22,6 @@ test("S7B-13: each group with its severity, hint and lines after the re-imports;
   await expect(section(page).getByTestId("consistency-title")).toHaveText([
     CONSISTENCY_TEXT.gone,
     CONSISTENCY_TEXT.noSource,
-    CONSISTENCY_TEXT.conflicts,
     CONSISTENCY_TEXT.review,
     CONSISTENCY_TEXT.requirements,
     CONSISTENCY_TEXT.systems,

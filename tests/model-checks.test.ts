@@ -77,19 +77,23 @@ const demo = (): Db => {
 const attr = (db: Db, entity: string, name: string) => db.attribute.find((a) => a.workspace_id === WS && a.name === name && db.entity.find((e) => e.id === a.entity_id)?.name === entity)!;
 
 describe("the demo (step 1, Q12, recounted after answer 1)", () => {
-  it("gives Order management 15 lines and Customer 360 9", () => {
+  it("gives Order management 19 lines and Customer 360 11 (slice 66: 4 and 2 more)", () => {
     const db = demo();
-    expect(counts(checksOf(db, SEED_IDS.projOrderManagement))).toEqual({ wrong: 1, dup: 1, calc: 1, norel: 1, nokey: 1, under: 10 });
-    expect(counts(checksOf(db, SEED_IDS.projCustomer360))).toEqual({ wrong: 1, calc: 1, under: 7 });
+    expect(counts(checksOf(db, SEED_IDS.projOrderManagement))).toEqual({ wrong: 1, types: 2, factkey: 1, dup: 1, calc: 1, norel: 1, nokey: 1, dimbk: 1, under: 10 });
+    expect(counts(checksOf(db, SEED_IDS.projCustomer360))).toEqual({ wrong: 1, types: 2, calc: 1, under: 7 });
     const c = checksOf(db, SEED_IDS.projOrderManagement);
     // the "under" lines follow the targets' order in the model; compared as a set
     const shown = c.groups.map((g) => [g.id, linesOf(g).map((l) => `${l.name} · ${l.detail}`).sort()]);
     expect(shown).toEqual([
       ["wrong", ["Customer.last_order_id · copy of Sales Order.order_id, but Customer is the one side of “places”"]],
+      // slice 66: the seed's two Drafts whose types do not fit; Fact Sales' unfed Ship date key
+      ["types", ["order_line.item_code → Order Line.product_id · Draft: varchar(30) into integer", "web_users.email → Customer.email · Draft: varchar(255) into string(120)"]],
+      ["factkey", ["Fact Sales.ship_date_key · the key to Dim Date (Ship date) has no dimensional mapping and is not calculated"]],
       ["dup", ["Product: product_name, Product_Name · 2 attributes, one name"]],
       ["calc", ["Sales Order.total_amount · calculated from 0, also 1 mapping"]],
       ["norel", ["Product.country_code · copy of Country.country_code; Product and Country are not related"]],
       ["nokey", ["Country – Customer Address (locates) · Customer Address has no copy of country_code"]],
+      ["dimbk", ["Dim Product · no attribute is marked as a business key"]],
       [
         "under",
         [
@@ -110,9 +114,9 @@ describe("the demo (step 1, Q12, recounted after answer 1)", () => {
   it("counts each canvas's lines (the status bar, answer 4)", () => {
     const db = demo();
     const c = checksOf(db, null);
-    expect(onCanvas(db, c, SEED_IDS.canvasCustomerOrders)).toEqual({ n: 9, high: true });
-    expect(onCanvas(db, c, SEED_IDS.canvasOrderLines)).toEqual({ n: 9, high: false });
-    expect(onCanvas(db, c, salesStarCanvasId(WS))).toEqual({ n: 15, high: true });
+    expect(onCanvas(db, c, SEED_IDS.canvasCustomerOrders)).toEqual({ n: 11, high: true });
+    expect(onCanvas(db, c, SEED_IDS.canvasOrderLines)).toEqual({ n: 10, high: true });
+    expect(onCanvas(db, c, salesStarCanvasId(WS))).toEqual({ n: 19, high: true });
   });
   it("runs once, in Retail Co – DWH only", () => {
     const db = demo();
@@ -123,15 +127,16 @@ describe("the demo (step 1, Q12, recounted after answer 1)", () => {
 });
 
 describe("the plain seed and the earlier fixtures (answer 1 (b), answer 11)", () => {
-  it("has no line in the plain e2e seed: its hand-typed foreign keys carry the keys", () => {
+  it("has only its two Drafts' types in the plain e2e seed (slice 66): its hand-typed foreign keys carry the keys", () => {
     const db = buildSeed() as Db;
-    expect(checksOf(db, SEED_IDS.projOrderManagement).count).toBe(0);
-    expect(checksOf(db, null).count).toBe(0);
+    expect(counts(checksOf(db, SEED_IDS.projOrderManagement))).toEqual({ types: 2 });
+    expect(counts(checksOf(db, null))).toEqual({ types: 2 });
   });
-  it("gives slice 19's fixture data only the star's uncovered feeds", () => {
+  it("gives slice 19's fixture data the star's uncovered feeds and slice 66's lines", () => {
     const db = buildSeed() as Db;
     addTypesDemoData(db);
-    expect(counts(checksOf(db, SEED_IDS.projOrderManagement))).toEqual({ under: 10 });
+    // slice 66: its star has no business keys yet (they come with slice 20's step), and the Ship date key is not fed
+    expect(counts(checksOf(db, SEED_IDS.projOrderManagement))).toEqual({ types: 2, factkey: 1, dimbk: 4, under: 10 });
   });
 });
 
@@ -143,7 +148,8 @@ describe("S20-01's changes, read as the rules see them", () => {
     const feeds = c.groups.find((g) => g.id === "feeds")!;
     expect(linesOf(feeds).map((l) => `${l.name} · ${l.detail}`)).toEqual(["Customer.segment_code → Dim Customer.segment_code · type conflict: Customer.segment_code is Integer, Dim Customer.segment_code is String"]);
     expect([feeds.high, feeds.module, feeds.items[0]!.go.t, (feeds.items[0]!.go as { kind: string }).kind]).toEqual([true, "InfoCube", "ext", CHECK_MAPPING_KIND]);
-    expect(c.groups.map((g) => g.id).slice(0, 2)).toEqual(["wrong", "feeds"]);
+    expect(c.groups.map((g) => g.id).slice(0, 2)).toEqual(["wrong", "types"]);
+    expect(c.groups.filter((g) => g.high).map((g) => g.id)).toEqual(["wrong", "types", "feeds", "factkey"]);
   });
   it("deleting Sales Order.order_id leaves its two copies lost", () => {
     const db = demo();
@@ -161,7 +167,9 @@ describe("S20-01's changes, read as the rules see them", () => {
     expect(linesOf(facts).map((l) => [l.name, l.detail, l.go, l.marks, l.hintOf])).toEqual([["Fact Sales", "No grain yet. Write what one row of this fact stands for.", { t: "entity", id: sales.id }, [{ t: "entity", id: sales.id }], sales.id]]);
     const entityOf = new Map(modelOf(db).attributes.map((a) => [a.id, a.entity_id]));
     const x = checkIndex(c, (id) => entityOf.get(id));
-    expect([x.hintsOf(sales.id), x.panel({ t: "entity", id: sales.id }).length, x.entityMark(sales.id)?.high]).toEqual([1, 0, false]);
+    expect([x.hintsOf(sales.id), x.panel({ t: "entity", id: sales.id }).map((l) => l.group.id)]).toEqual([1, ["factkey"]]);
+    // slice 66: the header is High for the Ship date key's line; the hint itself is Normal
+    expect(x.entityMark(sales.id)).toMatchObject({ high: true, groups: ["factkey", "facts"] });
   });
 });
 
@@ -197,7 +205,7 @@ describe("InfoCube off (Q11)", () => {
     const db = demo();
     const c = checksOf(db, SEED_IDS.projOrderManagement, false);
     expect([c.groups.some((g) => g.module), c.topics, c.allWell]).toEqual([false, [], []]);
-    expect(checksOf(db, null, true).topics).toEqual(["InfoCube"]);
+    expect(checksOf(db, null, true).topics).toEqual(["facts and dimensions (InfoCube)"]);
   });
   it("names the mapping's selection kind as the canvas does", () => {
     expect(CHECK_MAPPING_KIND).toBe(CUBE_MAPPING_KIND);

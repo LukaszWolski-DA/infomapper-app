@@ -2,7 +2,8 @@
 // whole model in scope, against `tests/lib/fixtures/check-lines-before-66.json`. The fixture was written once with `dev`'s
 // code at 4b8d724b, before a rule or a seed changed, by `checkLinesOf` itself; it is not rebuilt.
 
-import { cubeModuleChecks } from "@/compose/checks";
+import { createHash } from "node:crypto";
+import { cubeModuleChecks, moduleUnfinished } from "@/compose/checks";
 import { DATA_WAREHOUSE_PRESET } from "@/compose/naming";
 import { addNewestDemoData } from "@/compose/seed";
 import type { DevDb } from "@/data/local/schema";
@@ -14,7 +15,9 @@ import { cubeRequirementFeeds, mappingIndex } from "@/modules/infocube/domain/ma
 import { cubePageRows } from "@/modules/infocube/domain/view";
 import { lineOf, modelChecks, type CheckInput } from "@/domain/model/checks";
 import { lookupModel } from "@/domain/model/requirements";
+import { unfinished } from "@/domain/model/unfinished";
 import { workspaceModelOf, type StoredRows } from "@/domain/model/workspace-model";
+import { synthetic, SYNTHETIC_WS } from "../../scripts/lib/synthetic-checks";
 
 export type CheckDb = DevDb & InfoCubeDb;
 /** The groups the app had before slice 66, in their order. */
@@ -73,3 +76,34 @@ export const linesOfSeeds = (): Record<string, GroupLines[]> => {
     "example with the naming preset": checkLinesOf(withNamingPreset(exampleSeed as unknown as CheckDb, example), example),
   };
 };
+
+// ---- slice 66's reference: every group and "Not finished yet", written before the rules were made cheaper ----
+
+const parts = (refs: readonly { t: string }[]) => refs.map((r) => r.t).join("+");
+
+/** Every line of every group and unfinished kind on a seed, sorted, with what it opens, its panels and its marks. */
+export function referenceOf(db: CheckDb, ws: string): Record<string, string[]> {
+  const { input, rows, on } = checkInputOf(db, ws);
+  const out: Record<string, string[]> = {};
+  for (const g of modelChecks(input, cubeModuleChecks(on, rows, input)).groups) out[g.id] = g.items.map(lineOf).map((l) => `${l.name} · ${l.detail} · opens ${l.go.t}, panels ${parts(l.panels)}, marks ${parts(l.marks)}`).sort();
+  for (const k of unfinished(input, moduleUnfinished(on, rows, input))) out[`unfinished:${k.id}`] = k.items.map((i) => ({ i, l: i.text() })).map(({ i, l }) => `${l.name} · ${l.detail} · opens ${i.go.t}`).sort();
+  return out;
+}
+
+export const referenceOfSeeds = () => ({
+  plain: referenceOf(buildSeed() as CheckDb, SEED_IDS.wsRetailDwh),
+  demo: referenceOf(newestDemo(), SEED_IDS.wsRetailDwh),
+  example: referenceOf(exampleSeed as unknown as CheckDb, EXAMPLE_IDS.workspace),
+});
+
+/** The synthetic model's lines in their order with every id (its ids are fixed): the whole text per group. */
+export function syntheticLines(): Record<string, string> {
+  const { input, rows, on } = checkInputOf(Object.assign({ stereotype: [] }, synthetic({ naming: true })) as CheckDb, SYNTHETIC_WS);
+  const out: Record<string, string> = {};
+  for (const g of modelChecks(input, cubeModuleChecks(on, rows, input)).groups) out[g.id] = g.items.map((i) => JSON.stringify([i.text(), i.go, i.panels, i.marks, i.entities])).join("\n");
+  for (const k of unfinished(input, moduleUnfinished(on, rows, input))) out[`unfinished:${k.id}`] = k.items.map((i) => JSON.stringify([i.text(), i.go, i.entities])).join("\n");
+  return out;
+}
+
+/** The synthetic lines are 27,000: the fixture keeps each group's count and SHA-256. */
+export const syntheticHashes = () => Object.fromEntries(Object.entries(syntheticLines()).map(([id, text]) => [id, `${text.split("\n").length} ${createHash("sha256").update(text).digest("hex")}`]));
