@@ -444,6 +444,14 @@ chain (D-S3). No group is new: a primary key that may be empty can no longer be 
 `project-home-empty-keys`. No overlap, spill, cut text, small target, control past the edge or text under 12 px. Reports `slice-67-20261224-1406` and, for the dialog,
 `slice-67-dialog-20261224-1412`: in the first the dialog's screen did not come up, since the check's own test data was made wrongly (corrected in `scripts/ui-check.ts`).
 
+**Checks.** Laptop, one at a time: lint and typecheck clean; `npm test` 3,582 passed, 33 skipped, 0 failed. CI and Schema green on `cd7d7bf3`.
+
+**The first full run [51593536391](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51593536391)** on `cd7d7bf3`: 1,356 passed, **1 failed**, 17 skipped. S58-02 failed at
+its sign-in, before the catalog: the server answered `POST /sign-in` with 500, «SyntaxError: Unexpected end of JSON input», a JSON file read while it was cut off.
+Slice 50 had the same error once (its section 12). Which file is not proven: the log has no frame of the app's code, and 1,420 of the request's 1,508 ms were Next.js's own.
+Alone, S58-02 passed three rounds out of three
+([51596133758](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51596133758)). No spec and no code was changed for it.
+
 ### Łukasz's review on dev, after the merge
 
 Steps 5, 13 and 19 undo what the step before did, so your model stays as it was. Where a change is meant to stay, the step says so.
