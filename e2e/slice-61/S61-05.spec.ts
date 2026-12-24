@@ -24,9 +24,9 @@ test("S61-05: the guide, its \"?\" by the dialog's title, and the portfolio's li
   await expect(help(page)).toHaveAttribute("data-topic", "a_export");
   await expect(exportDialog(page)).toHaveCount(0);
 
-  // the guide: chapter A, after Show on canvas and model checks
+  // the guide: chapter A, after Show on canvas and model checks and, since slice 66, Not finished yet
   const a = page.locator("[data-testid=help-chapter][data-chapter=A] [data-testid=help-topic]");
-  await expect(a.nth(5)).toHaveText(/^Export the model/);
+  await expect(a.nth(6)).toHaveText(/^Export the model/);
   await expect(a.nth(4)).toHaveText(/^Show on canvas and model checks/);
   await openTopic(page, "a_export");
   await expect(page.getByTestId("help-where")).toHaveText("A. Getting started · Export the model");
