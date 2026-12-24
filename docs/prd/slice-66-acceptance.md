@@ -387,3 +387,46 @@ The home shows the new groups from step 2 on, because it draws every group it ge
 
 The PRD's «Not in this slice» stands. No defect in shared infrastructure was found. The missed bars of § 10 are the only thing seen
 in passing.
+
+## 18. Łukasz's answers to step 1 (24 December 2026)
+
+- **D-S1 to D-S10:** (a) in every one. **D-T1 to D-T8:** accepted.
+- **Titles, hints and line texts:** accepted, with these changes:
+
+| Text | New wording |
+| --- | --- |
+| E3, hint | The rule's SQL has a mistake. Correct it before anyone builds from it. (Not every database refuses a bare `WHEN 0`: MySQL accepts it.) |
+| E4, hint | A direct mapping copies the value, so its rule is never used. Remove the rule, or switch the mapping to Transformation. |
+| E6, fact keys, title | Fact keys without a mapping |
+| E6, dimensions, hint | Mark the attribute that identifies a row in the source. |
+| U5, title | Primary keys that may be empty |
+| U6, title | Dictionaries with only an id |
+
+- **AC-5's numbers for KB change** (counted on Łukasz's export, counts only). New errors, 3: E2 1, E4 1, dimension without a
+  business key 1; E1, E3, E5 and fact keys 0. Unfinished, 51: U1 3, U3 14, U4 0, U5 18, U6 3, U7 13. The PRD's 8 for U3 left out
+  facts and dimensions without a definition.
+- **Speed.** The check files and the bench are identical in the tag `slice-63` and in `dev`, so the missed old bars are not a slower
+  rule. That the laptop's state is the cause is an assumption. D-S10's bars hold, measured with and without the new rules in turns
+  in one sitting.
+
+## 19. Step 2, stopped at the bars (24 December 2026)
+
+**Two of D-S10's three bars are missed**, so step 2 stopped before its tests, its pull request and its full run.
+`npx tsx scripts/bench-checks-against.ts --browser`: tag `slice-65` against this branch, 25 rounds in turns, medians, on D-T6's
+synthetic model with naming rules:
+
+| Figure | Before | Now | Difference | Bar |
+| --- | --- | --- | --- | --- |
+| Canvas, marks and counts, Node | 75.2 ms | 115.8 ms | +40.6 ms | +20 ms: **missed** |
+| The home, every line, Node | 77.7 ms | 130.8 ms | +53.1 ms | +30 ms: **missed** |
+| Performance test, the home | 1.1 ms | 4.7 ms | – | 15 ms in total: met |
+| Canvas, marks and counts, Chromium | 67.1 ms | 118.8 ms | +51.7 ms | reported |
+
+**The split is only rough.** Leaving one part out at a time gave, for the canvas, E2 27 ms, E1, E3 and E4 together 27 ms and E5
+22 ms; but a part the canvas never runs showed 10 ms, so each figure can be wrong by about that much. A longer repeat drifted
+(the whole at 196 to 244 ms), gave the same order, and was stopped. The three parts cost about the same; none stands out.
+
+**Step 1's estimate** (about 10 ms) was too low. It came from a throwaway version on the older synthetic model.
+
+**The 13 earlier groups** give the same lines on the plain seed, the demo and the example, with and without the naming preset,
+before and after the seeds' corrections.
