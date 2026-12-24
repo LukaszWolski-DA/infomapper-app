@@ -452,6 +452,10 @@ Slice 50 had the same error once (its section 12). Which file is not proven: the
 Alone, S58-02 passed three rounds out of three
 ([51596133758](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51596133758)). No spec and no code was changed for it.
 
+**The full run [51596610020](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51596610020)** on `b4d0b27d` (only this document changed since `cd7d7bf3`):
+**1,357 passed, none failed, 17 skipped**, no expected failures, 16 min 41 s, 27 parts of 2.4 to 10.7 min. CI and Schema green on the same commit. The highest heap peak is
+1,693 MB (part 12); parts 8 and 20 were above 1,700 MB in the first run only (1,727 and 1,712 MB), so no part is cut.
+
 ### Łukasz's review on dev, after the merge
 
 Steps 5, 13 and 19 undo what the step before did, so your model stays as it was. Where a change is meant to stay, the step says so.
