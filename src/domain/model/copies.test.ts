@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { attribute, entity, ids, makeCtx, NOW } from "../__fixtures__/domain";
 import { nextVersion, type Write } from "../changes";
 import type { Attribute } from "../types";
-import { attributePath, copiesBelow, copiesStopFollowing, followOriginals, liveCopiesOf, namedList, pathsOf } from "./copies";
+import { attributePath, copiesBelow, copiesStopFollowing, followOriginals, keysOfCopy, leadsTo, liveCopiesOf, namedList, originalsOf, pathsOf } from "./copies";
 
 const { customerId, salesOrder, customer } = ids;
 const C1 = "01900000-0000-7000-8000-0000000c0001";
@@ -71,7 +71,7 @@ describe("followOriginals (slice 10c, F1)", () => {
   });
 
   it("stops at a loop instead of walking it for ever", () => {
-    // the links cannot loop by construction (F17); a hand-made loop still ends
+    // a circle is refused where a link is set (slice 67); one made by two writes at the same moment still ends
     const rows = [attribute(C1, { copied_from_attribute_id: C2 }), attribute(C2, { copied_from_attribute_id: C1, data_type: "date" })];
     const { writes } = followOriginals(makeCtx(), rows, [updateOf(rows, C1, { name: "x" })]);
     expect(writes.length).toBeLessThanOrEqual(2);
@@ -102,5 +102,26 @@ describe("copies and their names (slice 10c, F4, F7)", () => {
     expect(copiesStopFollowing(["Order.customer_id", "Invoice.customer_id"])).toBe("these copies stop following it: Order.customer_id, Invoice.customer_id");
     expect(namedList(["A.x", "B.x", "C.x", "D.x", "E.x", "F.x", "G.x", "H.x"])).toBe("A.x, B.x, C.x, D.x, E.x and 3 more");
     expect(namedList(["A.x", "B.x", "C.x", "D.x", "E.x"])).toBe("A.x, B.x, C.x, D.x, E.x");
+  });
+});
+
+describe("the chain of originals (slice 67)", () => {
+  const live = (rows: readonly Attribute[]) => (id: string) => rows.find((a) => a.id === id && a.deleted_at === null);
+  it("walks it from the nearest, and names the primary keys on it", () => {
+    const rows = family().map((a) => (a.id === C1 ? { ...a, is_primary_key: true } : a));
+    expect(originalsOf(byId(rows, C2), live(rows)).map((a) => a.id)).toEqual([C1, customerId]);
+    expect(keysOfCopy(byId(rows, C2), live(rows)).map((a) => a.id)).toEqual([C1, customerId]);
+    expect(keysOfCopy(byId(family(), C2), live(family())).map((a) => a.id)).toEqual([customerId]);
+    // a lost link ends it: the keys nearer than it still count
+    const lost = rows.filter((a) => a.id !== customerId);
+    expect(keysOfCopy(byId(lost, C2), live(lost)).map((a) => a.id)).toEqual([C1]);
+  });
+  it("tells whether a key leads back to an attribute, and ends on a loop", () => {
+    const rows = family();
+    expect(leadsTo(byId(rows, C2), customerId, live(rows))).toBe(true);
+    expect(leadsTo(byId(rows, C1), C1, live(rows))).toBe(true);
+    expect(leadsTo(byId(rows, customerId), C2, live(rows))).toBe(false);
+    const loop = [attribute(C1, { copied_from_attribute_id: C2 }), attribute(C2, { copied_from_attribute_id: C1 })];
+    expect(leadsTo(loop[0]!, C3, live(loop))).toBe(false);
   });
 });

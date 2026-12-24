@@ -21,7 +21,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { STORE_SCHEMA, UNDO_TABLES } from "@/compose/tables";
 import { buildWriteSet, type CommandContext, type CommandResult, type Write, type WriteSet } from "@/domain/changes";
-import { addAttribute, deleteAttribute, pasteAttribute, updateAttribute } from "@/domain/commands/attribute";
+import { addAttribute, deleteAttribute, linkAsCopy, pasteAttribute, turnOffCanBeEmpty, updateAttribute } from "@/domain/commands/attribute";
 import { moduleCascade } from "@/domain/commands/module-cascade";
 import { entryAt, saveCatalogEntry, type EntryState, type EntryTarget } from "@/modules/infocatalog/domain/entry";
 import type { CatalogEditor, CatalogEntry } from "@/modules/infocatalog/domain/types";
@@ -514,6 +514,63 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
     const copy = ma.attributes.find((a) => a.id === pasted.value.attributeId);
     answers["alias: the copy keeps its own"] = copy ? [copy.alias, copy.copied_from_attribute_id === original.id] : null;
   }
+  // slice 67: «Link as a copy of…» on both adapters: the link, its type and Personal data and the copy below it in one
+  // write; a write from the version read before; its undo and redo; then «Turn off for all» over two primary keys written
+  // past the domain's rule, a stale one, and its undo
+  {
+    let mk = await store.model.load(RETAIL);
+    const named = (name: string) => mk.entities.find((e) => e.name === name && e.model_level === "logical")!;
+    const byId = (id: string) => mk.attributes.find((a) => a.id === id)!;
+    const adding = async (name: string, entityName: string, attributeName: string) => {
+      const made = ok(addAttribute(ctxOf(ANNA), anna, { entity: named(entityName), attributes: mk.attributes }, { entityId: named(entityName).id, name: attributeName }));
+      await step(name, made);
+      mk = await store.model.load(RETAIL);
+      return made.value.attributeId;
+    };
+    const setting = async (name: string, id: string, input: object) => {
+      await step(name, ok(updateAttribute(ctxOf(ANNA), anna, { attribute: byId(id), attributes: mk.attributes, entities: mk.entities }, { attributeId: id, expectedVersion: byId(id).version, ...input })));
+      mk = await store.model.load(RETAIL);
+    };
+    const keyId = await adding("keys: an attribute to be a key", "Country", "contract_key");
+    await setting("keys: marked as a primary key", keyId, { isPrimaryKey: true, isPii: true, type: { dataType: "decimal", precision: 12, scale: 0 } });
+    answers["keys: never empty"] = [byId(keyId).is_primary_key, byId(keyId).is_nullable];
+    const refId = await adding("keys: a foreign key", "Product", "contract_ref");
+    await setting("keys: marked as a foreign key", refId, { isForeignKey: true, type: { dataType: "string", length: 20 } });
+    const below = ok(pasteAttribute(ctxOf(ANNA), anna, { entity: named("Sales Order"), original: byId(refId), originalEntity: named("Product"), attributes: mk.attributes }, { entityId: named("Sales Order").id, attributeId: refId }));
+    await step("keys: a copy of the foreign key", below);
+    mk = await store.model.load(RETAIL);
+    const link = () =>
+      ok(linkAsCopy(ctxOf(ANNA), anna, { attribute: byId(refId), original: byId(keyId), attributes: mk.attributes, entities: mk.entities }, { attributeId: refId, expectedVersion: byId(refId).version, originalId: keyId, originalVersion: byId(keyId).version }));
+    const read = () => [refId, below.value.attributeId].map((id) => [byId(id).name, byId(id).data_type, byId(id).type_length, byId(id).type_precision, byId(id).is_pii, byId(id).copied_from_attribute_id === (id === refId ? keyId : refId)]);
+    const linked = link();
+    const again = link();
+    await step("link: as a copy", linked);
+    await step("link: from the version read before", again);
+    mk = await store.model.load(RETAIL);
+    answers["link: read back"] = read();
+    const unlinked = ok(revertChangeGroup(ctxOf(ANNA), anna, { events: linked.events, rows: await store.model.loadForUndo(RETAIL) }, "undo", UNDO_TABLES));
+    await step("link: undo", unlinked);
+    mk = await store.model.load(RETAIL);
+    answers["link: after its undo"] = read();
+    await step("link: redo", ok(revertChangeGroup(ctxOf(ANNA), anna, { events: unlinked.events, rows: await store.model.loadForUndo(RETAIL) }, "redo", UNDO_TABLES)));
+    mk = await store.model.load(RETAIL);
+    answers["link: after its redo"] = read();
+
+    const keys = [keyId, mk.attributes.find((a) => a.entity_id === named("Product").id && a.is_primary_key)!.id];
+    const emptyCtx = ctxOf(ANNA);
+    await step("turn off: two keys that may be empty", buildWriteSet(emptyCtx, RETAIL, keys.map((id) => update("attribute", byId(id), next(emptyCtx, byId(id), { is_nullable: true })))));
+    mk = await store.model.load(RETAIL);
+    const turnOff = () => ok(turnOffCanBeEmpty(ctxOf(ANNA), anna, { attributes: mk.attributes }, { rows: keys.map((id) => ({ attributeId: id, expectedVersion: byId(id).version })) }));
+    const off = turnOff();
+    const late = turnOff();
+    await step("turn off: both", off);
+    await step("turn off: from the versions read before", late);
+    mk = await store.model.load(RETAIL);
+    answers["turn off: read back"] = keys.map((id) => byId(id).is_nullable);
+    await step("turn off: undo", ok(revertChangeGroup(ctxOf(ANNA), anna, { events: off.events, rows: await store.model.loadForUndo(RETAIL) }, "undo", UNDO_TABLES)));
+    mk = await store.model.load(RETAIL);
+    answers["turn off: after its undo"] = keys.map((id) => byId(id).is_nullable);
+  }
   return answers;
 }
 
@@ -528,6 +585,26 @@ function sortedKeys(v: unknown): unknown {
 const hex = (n: number) => n.toString(16).padStart(64, "d");
 
 const EXPECTED: Record<string, unknown> = {
+  // slice 67
+  "keys: an attribute to be a key": { ok: true },
+  "keys: marked as a primary key": { ok: true },
+  "keys: a foreign key": { ok: true },
+  "keys: marked as a foreign key": { ok: true },
+  "keys: a copy of the foreign key": { ok: true },
+  "link: as a copy": { ok: true },
+  "link: undo": { ok: true },
+  "link: redo": { ok: true },
+  "turn off: two keys that may be empty": { ok: true },
+  "turn off: both": { ok: true },
+  "turn off: undo": { ok: true },
+  "keys: never empty": [true, false],
+  "link: from the version read before": { ok: false, code: "stale_version", message: "Someone changed this meanwhile." },
+  "link: read back": [["contract_ref", "decimal", null, 12, true, true], ["contract_ref", "decimal", null, 12, true, true]],
+  "link: after its undo": [["contract_ref", "string", 20, null, false, false], ["contract_ref", "string", 20, null, false, true]],
+  "link: after its redo": [["contract_ref", "decimal", null, 12, true, true], ["contract_ref", "decimal", null, 12, true, true]],
+  "turn off: from the versions read before": { ok: false, code: "stale_version", message: "Someone changed this meanwhile." },
+  "turn off: read back": [false, false],
+  "turn off: after its undo": [true, true],
   "baseline: create": { ok: true },
   "create concept": { ok: true },
   "concept definition": { ok: true },

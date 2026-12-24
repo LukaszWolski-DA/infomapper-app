@@ -24,7 +24,7 @@ import { normClassification } from "../model/classifications";
 import { entityWithoutStereotype } from "../model/stereotypes";
 import { KIND_LABELS } from "../model/naming";
 import { derivationIndex } from "../model/derivations";
-import { followOriginals } from "../model/copies";
+import { followOriginals, leadsTo } from "../model/copies";
 import { levelWritesRefusal } from "../model/levels";
 import { keyTakenMessage, requirementKey, restoreKeyTakenMessage } from "../model/requirements";
 import type { Uuid } from "../ids";
@@ -480,7 +480,8 @@ export function revertChangeGroup(
     stereotypeNameClash(after, touched) ??
     stereotypeGone(after, touched) ??
     namingRuleClash(after, touched) ??
-    calculationCycle(after, touched);
+    calculationCycle(after, touched) ??
+    copyCircle(after, touched, mode);
   if (keyClash) return fail(keyClash);
   // slice 19 (F6): each module's own check, for the tables the revert touched
   for (const table of new Set(touched.map((t) => t.table))) {
@@ -569,6 +570,26 @@ function calculationCycle(rows: Map<string, Map<string, AnyRow>>, touched: reado
       const name = (rows.get("attribute")?.get(attributeId)?.name as string | undefined) ?? "an attribute";
       return domainError("invalid", calculationCycleMessage(name));
     }
+  }
+  return null;
+}
+
+/** Slice 67 (D-T4): a revert that brings back a link that closes a circle of copies (another link was made meanwhile). */
+export const copyCircleMessage = (attribute: string, mode: "undo" | "redo" = "undo") => `${mode === "undo" ? "Undoing" : "Redoing"} this would make ${attribute} a copy of itself.`;
+
+function copyCircle(rows: Map<string, Map<string, AnyRow>>, touched: readonly { table: string; key: string }[], mode: "undo" | "redo"): DomainError | null {
+  const attributes = rows.get("attribute") as unknown as Map<string, Attribute> | undefined;
+  const live = (id: Uuid) => {
+    const a = attributes?.get(id);
+    return a?.deleted_at === null ? a : undefined;
+  };
+  for (const { table, key } of touched) {
+    if (table !== "attribute") continue;
+    const a = live(key);
+    const original = a?.copied_from_attribute_id ? live(a.copied_from_attribute_id) : undefined;
+    if (!a || !original || !leadsTo(original, a.id, live)) continue;
+    const entity = rows.get("entity")?.get(a.entity_id)?.name as string | undefined;
+    return domainError("invalid", copyCircleMessage(entity ? `${entity}.${a.name}` : a.name, mode));
   }
   return null;
 }

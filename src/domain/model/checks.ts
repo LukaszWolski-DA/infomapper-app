@@ -28,6 +28,7 @@
 import type { Uuid } from "../ids";
 import type { Attribute, CanvasItem, Entity, Mapping, MappingStatus, NamingRuleKind, Relationship, SourceColumn, WorkspaceModel } from "../types";
 import { classificationIndex } from "./classifications";
+import { keysOfCopy } from "./copies";
 import { nameJudge, nameLineDetail, rulesByKind, type KeyFacts } from "./naming";
 import { cutLine } from "./plain-text";
 import type { ModelLookup } from "./requirements";
@@ -357,6 +358,15 @@ export function infoMapperGroups({ model, lookup, scope }: CheckInput, kindOf?: 
     return k;
   };
 
+  /** Every primary key on a copy's chain of originals (slice 67, D-S3), kept once per attribute. */
+  const chains = new Map<Uuid, readonly Attribute[]>();
+  const attributeOf = (id: Uuid) => attributeById.get(id);
+  const keysOf = (a: Attribute): readonly Attribute[] => {
+    let k = chains.get(a.id);
+    if (k === undefined) chains.set(a.id, (k = keysOfCopy(a, attributeOf)));
+    return k;
+  };
+
   const wrong: CheckItem[] = [], dup: CheckItem[] = [], calc: CheckItem[] = [], lost: CheckItem[] = [], norel: CheckItem[] = [], nokey: CheckItem[] = [];
 
   // logical relationships between two entities, by entity
@@ -434,8 +444,10 @@ export function infoMapperGroups({ model, lookup, scope }: CheckInput, kindOf?: 
       // keys copied without a relationship (logical)
       if (!isLogical) continue;
       if (ones) optional.copy(a, first, ones);
-      const key = keyOf(a);
-      if (!key?.is_primary_key || key.entity_id === e.id || related?.has(key.entity_id)) continue;
+      // slice 67 (D-S3): of every primary key on its chain, none is this entity's or a related one's; the line names the last
+      const keys = keysOf(a);
+      if (!keys.length || keys.some((k) => k.entity_id === e.id || related?.has(k.entity_id))) continue;
+      const key = keys[keys.length - 1]!;
       norel.push({ go: at(a), panels: [at(a)], marks: [at(a)] as CheckMark[], entities: [e.id], text: () => ({ name: path(a), detail: CHECK_TEXTS.notRelated(path(key), e.name, entityName(key.entity_id)) }) });
     }
     keySource.loads(e.id, loads);
@@ -454,8 +466,8 @@ export function infoMapperGroups({ model, lookup, scope }: CheckInput, kindOf?: 
     if (!h) {
       h = { keys: new Set(), names: new Set() };
       for (const a of attributesOf(entityId)) {
-        const key = keyOf(a);
-        if (key) h.keys.add(key.id);
+        // slice 67 (D-S3): a copy holds every primary key on its chain, not only the one at its end
+        if (a.copied_from_attribute_id) for (const key of keysOf(a)) h.keys.add(key.id);
         if (a.is_foreign_key) h.names.add(keyName(a));
       }
       held.set(entityId, h);

@@ -13,6 +13,8 @@ export interface UnfinishedItem {
   readonly go: CheckRef;
   /** The entity it is about: the home's scope and the canvas its line opens. */
   readonly entities: readonly Uuid[];
+  /** Slice 67: the row a button on the whole kind corrects, with the version shown («Turn off for all»). */
+  readonly fix?: { readonly id: Uuid; readonly version: number };
   readonly text: () => { name: string; detail: string };
 }
 export interface UnfinishedKind {
@@ -33,6 +35,10 @@ export const UNFINISHED_TEXTS = {
   nodef: { title: "No definition", detail: "no definition" },
   nopk: { title: "No primary key", detail: "no attribute is a primary key" },
   pkempty: { title: "Primary keys that may be empty", detail: "a primary key cannot be empty: turn “Can be empty” off" },
+  /** Slice 67: the kind's button, its title and its toast. */
+  turnOff: (n: number) => (n === 1 ? "Turn off" : `Turn off for all ${n}`),
+  turnOffTitle: "Turns “Can be empty” off for these primary keys, in one step. Model checks may then show foreign keys that disagree with their relationship.",
+  turnedOff: (n: number) => `“Can be empty” turned off for ${n} primary key${n === 1 ? "" : "s"}`,
   dictid: { title: "Dictionaries with only an id", detail: (names: readonly string[]) => `only ${names.join(", ")}: no name or description to show` },
 } as const;
 
@@ -54,7 +60,7 @@ export function unfinished({ model, lookup, scope }: CheckInput, modules: readon
       // an attribute whose columns all left the source keeps its mapping: model consistency lists it (D-S7 a)
       if (!a.is_calculated && !lookup.mappingsOfAttribute.get(a.id)?.length) nosource.push(ofAttribute(e, about, a, UNFINISHED_TEXTS.nosource.detail));
       if (!hasWords(a.definition_text)) nodef.push(ofAttribute(e, about, a, UNFINISHED_TEXTS.nodef.detail));
-      if (a.is_primary_key && a.is_nullable) pkempty.push(ofAttribute(e, about, a, UNFINISHED_TEXTS.pkempty.detail));
+      if (a.is_primary_key && a.is_nullable) pkempty.push({ ...ofAttribute(e, about, a, UNFINISHED_TEXTS.pkempty.detail), fix: { id: a.id, version: a.version } });
     }
     if (!attributes.some((a) => a.is_primary_key)) nopk.push(ofEntity(e, () => UNFINISHED_TEXTS.nopk.detail));
     // only ids: every attribute a primary key, a foreign key or a copy; a business key is something to show (D-S8 a) unless it is one of them
