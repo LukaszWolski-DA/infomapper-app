@@ -303,6 +303,10 @@ Data Vault reading of a table», D-K2).
 
 ### Notes for later help slices
 
+- **Done in slice 67 (Primary keys are never empty, Link as a copy of…, D-113):** no new topic, no new "?" and no seed change;
+  four topics say more: Keys and foreign key copies (the primary key's rule, `Link as a copy of…`), Copy and paste an
+  attribute (the two other ways a copy comes about), Not finished yet (`Turn off for all`, and why Model checks may then
+  show new lines), Import a model from a file (the correction and its warning).
 - **Done in slice 66 (More model checks, Not finished yet, D-S9):** chapter A's guide «Not finished yet» (`a_unfinished`),
   after «Show on canvas and model checks», on the project home of Learn: C, whose one line is the example's new deliberate
   gap: Weather.wind_speed_kmh has no definition. The "?" (`unfinished`) beside the section's title, outside the fold's

@@ -137,6 +137,8 @@ export const PLAN_TEXTS = {
   /** Slice 63 (N8, prototype 20's `NR.importWarnings`): one per kind and broken rule, with its count and three names. */
   namingRule: (n: number, kind: string, why: string, names: readonly string[]) =>
     `${n} ${kind} name${n === 1 ? "" : "s"}: ${why} (${names.slice(0, 3).join(", ")}${names.length > 3 ? ", …" : ""}). They are imported as written; Model checks then offer “Rename to …”.`,
+  /** Slice 67 (D-S2): a file that says a primary key may be empty; one warning for all of them. */
+  emptyKeys: (paths: string[]) => `A primary key can never be empty (${namedList(paths)}): “Can be empty” is off.`,
   lostText: (labels: string[]) => `Definitions with text Markdown does not keep, a tag or a heading level (${namedList(labels)}): check ${labels.length === 1 ? "it" : "them"} after the import.`,
 } as const;
 
@@ -237,6 +239,8 @@ export function planLdm(read: LdmRead, ws: LdmWorkspace): LdmPlan {
   const stereotypeByCode = new Map(ws.stereotypes.map((s) => [s.code.toLowerCase(), s.code]));
   const stereotypeByName = new Map(ws.stereotypes.map((s) => [nameKey(s.name), s.code]));
   const dictionaryName = new Map(read.dictionary.map((d) => [d.code, d.name]));
+  /** Primary keys the file says may be empty (slice 67, D-S2). */
+  const emptyKeys: string[] = [];
   const badStereotypes = new Map<string, { labels: string[]; at: Pos["at"] }>();
   let stereotypeNames = 0;
   const stereotypeOf = (raw: string | null, entity: ReadEntity): string => {
@@ -323,12 +327,14 @@ export function planLdm(read: LdmRead, ws: LdmWorkspace): LdmPlan {
         foreignKey: a.foreignKey,
         businessKey: a.businessKey,
         personalData: a.personalData,
-        nullable: a.nullable ?? !a.primaryKey,
+        // slice 67 (D-S2): a primary key is never empty, whatever the file says
+        nullable: a.primaryKey ? false : (a.nullable ?? true),
         definition: rich(a.definition, `${e.name}.${a.name}`),
         copyOf: null,
         calculated: null,
         added: false,
       });
+      if (a.primaryKey && a.nullable) emptyKeys.push(`${name}.${aname}`);
       attributeOf.set(akey, { entity: planned, read: a });
       if (a.id !== null) attributeById.set(a.id, akey);
     });
@@ -338,6 +344,7 @@ export function planLdm(read: LdmRead, ws: LdmWorkspace): LdmPlan {
     byEntityKey.set(key, planned);
     plannedEntities.push(planned);
   });
+  if (emptyKeys.length) warnings.push({ message: PLAN_TEXTS.emptyKeys(emptyKeys) });
   for (const [raw, b] of badStereotypes) warn(PLAN_TEXTS.stereotype(raw, b.labels, firstStereotype?.name ?? "Object"), b.at);
   if (stereotypeNames) warnings.push({ message: toleratedWarning("stereotype_name", stereotypeNames) });
 

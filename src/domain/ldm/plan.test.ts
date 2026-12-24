@@ -149,6 +149,17 @@ describe("the plan's rules", () => {
     expect(p.keyCopies[0]).toMatchObject({ existing: true, converted: true });
   });
 
+  it("a primary key is never empty: one warning names every one the file says may be (slice 67)", () => {
+    const p = plan(
+      file(
+        "  - { name: A, concept: C, attributes: [{ name: a_id, type: integer, primary_key: true, nullable: true }, { name: note, type: string, nullable: true }] }\n  - { name: B, concept: C, attributes: [{ name: b_id, type: integer, primary_key: true, nullable: true }, { name: b_no, type: integer, primary_key: true, nullable: false }] }",
+      ),
+    );
+    expect(messages(p, "warnings")).toEqual(["A primary key can never be empty (A.a_id, B.b_id): “Can be empty” is off."]);
+    expect(p.entities.flatMap((e) => e.attributes.map((a) => [a.name, a.nullable]))).toEqual([["a_id", false], ["note", true], ["b_id", false], ["b_no", false]]);
+    expect(messages(p, "errors")).toEqual([]);
+  });
+
   it("names every attribute it turns into a key copy, also when its type stays (Łukasz, step 2)", () => {
     const p = plan(
       file(

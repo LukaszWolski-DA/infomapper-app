@@ -1,9 +1,10 @@
 // Copies of attributes (slice 10c, D-63): an attribute pasted from another one keeps a link to it
 // (`copied_from_attribute_id`) and follows its data type with its parameters and Personal data. One rule in one place
 // (acceptance F1): after any write, every live copy below a written attribute takes its own original's followed fields,
-// in the same change group. `updateAttribute` and undo and redo (`revertChangeGroup`) call it.
-// The links form a forest by construction (F17: a link is set only on a new row, to a row that exists already); the
-// walks keep a visited set anyway.
+// in the same change group. `updateAttribute`, `linkAsCopy` and undo and redo (`revertChangeGroup`) call it.
+// The links form a forest: a paste links a new row to an existing one, and since slice 67 a link may also be set on an
+// existing foreign key (`linkAsCopy`), so a circle is refused there and by undo and redo (`leadsTo`). Two links written at
+// the same moment could still close one (docs/known-limitations.md), so every walk keeps a visited set.
 
 import { nextVersion, type CommandContext, type Write } from "../changes";
 import type { Uuid } from "../ids";
@@ -34,6 +35,30 @@ function childrenOf(attributes: Iterable<Attribute>): Map<Uuid, Attribute[]> {
 
 /** The live copies of an attribute, made from it directly: they lose their original when it goes (F7). */
 export const liveCopiesOf = (attributes: readonly Attribute[], id: Uuid): Attribute[] => childrenOf(attributes).get(id) ?? [];
+
+/**
+ * The chain of originals above an attribute, the nearest first (slice 67): it stops at a lost link and at an attribute met
+ * already. `attribute` answers live attributes only.
+ */
+export function originalsOf(start: Pick<Attribute, "id" | "copied_from_attribute_id">, attribute: (id: Uuid) => Attribute | undefined): Attribute[] {
+  const out: Attribute[] = [];
+  let next = start.copied_from_attribute_id;
+  while (next !== null) {
+    const id: Uuid = next;
+    const original = attribute(id);
+    if (!original || id === start.id || out.some((o) => o.id === id)) break;
+    out.push(original);
+    next = original.copied_from_attribute_id;
+  }
+  return out;
+}
+
+/** Whether `from` is the attribute `id` or a copy of it, directly or through others: linking `id` to it closes a circle. */
+export const leadsTo = (from: Attribute, id: Uuid, attribute: (id: Uuid) => Attribute | undefined): boolean =>
+  from.id === id || originalsOf(from, attribute).some((o) => o.id === id);
+
+/** The primary keys a copy stands for: every one on its chain of originals (slice 67, D-S3), the nearest first. */
+export const keysOfCopy = (a: Attribute, attribute: (id: Uuid) => Attribute | undefined): Attribute[] => originalsOf(a, attribute).filter((o) => o.is_primary_key);
 
 /**
  * Every live copy below an attribute, copies of copies included: the rows a save of its followed fields also writes,

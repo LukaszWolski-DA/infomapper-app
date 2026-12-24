@@ -37,7 +37,7 @@ import { CORE_DATA_WAREHOUSE } from "../model/naming";
 import { buildWriteSet, type CommandResult, type WriteSet } from "../changes";
 import type { WorkspaceAccess } from "../permissions";
 import type { Attribute, Canvas, CanvasItem, ChangeEvent, Label, Stereotype, WorkspaceRole } from "../types";
-import { addAttribute, createAttributeFromColumn, deleteAttribute, pasteAttribute, reorderAttribute, updateAttribute } from "./attribute";
+import { addAttribute, createAttributeFromColumn, deleteAttribute, linkAsCopy, pasteAttribute, reorderAttribute, turnOffCanBeEmpty, updateAttribute } from "./attribute";
 import { deleteCanvas, duplicateCanvas, moveCanvas, renameCanvas, setCanvasLook } from "./canvas";
 import { removeFromCanvas } from "./canvas-item";
 import { moveOnCanvas } from "./frame";
@@ -1250,3 +1250,59 @@ describe("naming rules (slice 63): one undo step each", () => {
   });
 });
 
+
+describe("primary keys and «Link as a copy of…» (slice 67): one undo step each", () => {
+  const FK = "01900000-0000-7000-8000-0000000c0011";
+  const attr = (rows: Rows, id: string) => find(rows, "attribute", id) as unknown as Attribute;
+  const undo = (rows: Rows, events: readonly ChangeEvent[], mode: "undo" | "redo" = "undo") => revertChangeGroup(makeCtx(), modeler, { events, rows }, mode);
+  /** The seed with Sales Order.cust_ref, a foreign key of its own that is a primary key too, so it can be linked to. */
+  const withForeignKey = (): Rows => {
+    const rows = seed();
+    rows.attribute.push(attribute(FK, { entity_id: ids.salesOrder, name: "cust_ref", data_type: "string", type_length: 20, is_foreign_key: true, is_pii: false }));
+    return rows;
+  };
+  const link = (rows: Rows, id: string, to: string) =>
+    ok(linkAsCopy(makeCtx(), modeler, { attribute: attr(rows, id), original: attr(rows, to), attributes: rows.attribute as Attribute[], entities: rows.entity }, { attributeId: id, expectedVersion: attr(rows, id).version, originalId: to, originalVersion: attr(rows, to).version }));
+
+  it("a marking's undo gives back both flags, redo takes both", () => {
+    const rows = seed();
+    const { afterDo, afterUndo, undone } = doAndUndo(rows, (r) => ok(updateAttribute(ctx, modeler, { attribute: attr(r, ids.email), attributes: r.attribute as Attribute[] }, { attributeId: ids.email, expectedVersion: 1, isPrimaryKey: true })));
+    expect(attr(afterDo, ids.email)).toMatchObject({ is_primary_key: true, is_nullable: false });
+    expect(content(afterUndo)).toEqual(content(rows));
+    const redone = undo(afterUndo, ok(undone).events, "redo");
+    expect(content(apply(afterUndo, ok(redone)))).toEqual(content(afterDo));
+  });
+
+  it("«Turn off for all» comes back whole", () => {
+    const rows = seed();
+    rows.attribute = rows.attribute.map((a) => ({ ...a, is_nullable: true }));
+    const { afterDo, afterUndo } = doAndUndo(rows, (r) => ok(turnOffCanBeEmpty(ctx, modeler, { attributes: r.attribute as Attribute[] }, { rows: [ids.customerId, ids.orderId].map((attributeId) => ({ attributeId, expectedVersion: 1 })) })));
+    expect(afterDo.attribute.map((a) => a.is_nullable)).toEqual([false, true, false]);
+    expect(content(afterUndo)).toEqual(content(rows));
+  });
+
+  it("a link's undo gives back the type and takes the link off; redo links again", () => {
+    const rows = withForeignKey();
+    const { afterDo, afterUndo, undone } = doAndUndo(rows, (r) => link(r, FK, ids.customerId));
+    expect(attr(afterDo, FK)).toMatchObject({ copied_from_attribute_id: ids.customerId, data_type: "integer", type_length: null });
+    expect(content(afterUndo)).toEqual(content(rows));
+    expect(content(apply(afterUndo, ok(undo(afterUndo, ok(undone).events, "redo"))))).toEqual(content(afterDo));
+  });
+
+  it("refuses an undo and a redo that would close a circle", () => {
+    // cust_ref follows customer_id, stops, and customer_id follows cust_ref: undoing the stop would close the circle
+    const rows = withForeignKey();
+    rows.attribute = rows.attribute.map((a) => (a.id === ids.customerId ? { ...a, is_foreign_key: true } : a));
+    const linked = apply(rows, link(rows, FK, ids.customerId));
+    const stop = ok(updateAttribute(ctx, modeler, { attribute: attr(linked, FK), attributes: linked.attribute as Attribute[] }, { attributeId: FK, expectedVersion: attr(linked, FK).version, stopFollowing: true }));
+    const stopped = apply(linked, stop);
+    const other = apply(stopped, link(stopped, ids.customerId, FK));
+    const message = "Undoing this would make Sales Order.cust_ref a copy of itself.";
+    expect(undo(other, stop.events)).toMatchObject({ ok: false, error: { code: "invalid", message } });
+    // a link undone, then the other way round: its redo is refused too
+    const first = link(rows, FK, ids.customerId);
+    const undone = ok(undo(apply(rows, first), first.events));
+    const back = apply(apply(rows, first), undone);
+    expect(undo(apply(back, link(back, ids.customerId, FK)), undone.events, "redo")).toMatchObject({ ok: false, error: { code: "invalid", message: "Redoing this would make Sales Order.cust_ref a copy of itself." } });
+  });
+});

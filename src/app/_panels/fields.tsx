@@ -663,11 +663,12 @@ export function TextArea({
 export const Seg = Segmented;
 
 /** A flag that toggles (prototype .flag). */
-export function Flag({ on, label, onToggle, disabled }: { on: boolean; label: string; onToggle: () => void; disabled?: boolean }) {
+export function Flag({ on, label, onToggle, disabled, describedBy }: { on: boolean; label: string; onToggle: () => void; disabled?: boolean; /** The id of the text that says why (slice 67). */ describedBy?: string }) {
   return (
     <button
       type="button"
       aria-pressed={on}
+      aria-describedby={describedBy}
       disabled={disabled}
       onClick={onToggle}
       className={filterChipVariants({ on })}

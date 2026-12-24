@@ -1724,17 +1724,11 @@ the DWH or the reporting tool).
 
 ## Left by slice 66 (more model checks, 24 December 2026)
 
-- **«Can be empty» goes off when an attribute becomes a primary key.** A new attribute may be empty, and stays so when it is made a
-  primary key; a pasted key takes the setting along. This would stop most lines of «Primary keys that may be empty» and of
-  «Optional keys against their relationship» before they appear. Do this one first.
 - **«Create dimension from this…» keeps the business key mark** of the attributes it copies. Today every new dimension gets the line
   «Dimensions without a business key» until somebody marks its key.
 - **«Accepted, with a reason»**, stored on a check's line: today a deliberate exception stays a line, and the reason goes into a note.
 - **The two rule checks for InfoCube's dimensional mappings:** «Rules that cannot run» and «Direct mappings that keep a rule», with
   «Remove the rule». A dimensional mapping keeps its rule after a switch in the same way.
-- **«Link as a copy of…» on an existing foreign key.** The older check «Relationships without a copied key» also reports a key that
-  is there under another name and was not made by pasting. The link would cure it: the foreign key keeps its name, its id and its
-  mappings, and the check then knows which key it copies.
 
 ## From slice 65 (agents read a model over MCP, 23 December 2026)
 

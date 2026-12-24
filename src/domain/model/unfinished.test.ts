@@ -50,6 +50,14 @@ describe("not finished yet", () => {
     expect(run({ attributes: [key({ is_nullable: true })] })).toEqual({ pkempty: [text] });
     expect(run({ attributes: [key({ is_nullable: true, copied_from_attribute_id: ids.orderId })] })).toEqual({ pkempty: [text] });
   });
+  it("gives the key's id and version to the kind's button (slice 67), and words it", () => {
+    const attributes = [key({ is_nullable: true, version: 7 })];
+    const model = { entities: [entity(ids.customer, D)], attributes, relationships: [], attributeInputs: [], lostOriginals: [], concepts: [], classifications: [], classificationLinks: [], namingRules: [], sourceRelationships: [], sourceRelationshipColumns: [], sourceTables: [], sourceColumns: [], mappings: [], mappingInputs: [] };
+    const kinds = unfinished({ model, lookup: lookupModel(model), scope: null });
+    expect(kinds.flatMap((k) => k.items.map((i) => [k.id, i.fix]))).toEqual([["nosource", undefined], ["pkempty", { id: ids.customerId, version: 7 }]]);
+    expect([UNFINISHED_TEXTS.turnOff(1), UNFINISHED_TEXTS.turnOff(24)]).toEqual(["Turn off", "Turn off for all 24"]);
+    expect([UNFINISHED_TEXTS.turnedOff(1), UNFINISHED_TEXTS.turnedOff(24)]).toEqual(["“Can be empty” turned off for 1 primary key", "“Can be empty” turned off for 24 primary keys"]);
+  });
   it("Dictionaries with only an id: a name or a business key is content (D-S8 a)", () => {
     const dictionary = [entity(ids.customer, { ...D, stereotype: "dictionary" })];
     expect(run({ entities: dictionary, attributes: [key()] })).toEqual({ dictid: ["Customer | only customer_id: no name or description to show"] });

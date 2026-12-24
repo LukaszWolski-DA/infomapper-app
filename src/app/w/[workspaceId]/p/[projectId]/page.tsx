@@ -99,7 +99,7 @@ export default async function ProjectHomePage({ params }: PageProps<"/w/[workspa
   const checkWhere = { workspaceId: ws, projectId: view.project.id, canvasIds, items, hidden: view.hidden };
   const checks = homeChecks(await projectModelChecks(shell.workspace, model, items, canvasIds, homeRead), checkWhere);
   // "Not finished yet" (slice 66): what the model still lacks, in the same scope; no check, no mark, not counted above
-  const lacking = homeUnfinished(await projectUnfinished(shell.workspace, model, items, canvasIds, homeRead), checkWhere);
+  const lacking = homeUnfinished(await projectUnfinished(shell.workspace, model, items, canvasIds, homeRead), checkWhere, undefined, undefined, shell.standing === "full");
   const consistencyHref = (canvasId: string, query: string) => `${canvasHref(ws, view.project.id, canvasId || firstCanvasId)}?${query}`;
 
   // Open notes: canvas by canvas in tab order; each opens its canvas with the note selected (S3A-05)

@@ -107,6 +107,9 @@ interface Ids {
   /** Slice 47: a relationship of Customer, and a column of a table on no canvas ("Show on canvas" disabled). */
   relationship: string;
   nowhereColumn: string;
+  /** Slice 67: a primary key, and a foreign key that is no copy. */
+  readonly primaryKey: string;
+  readonly unlinkedKey: string;
 }
 type Row = Record<string, unknown> & { id: string; workspace_id?: string; deleted_at?: string | null };
 const rows = (db: DevDb, table: string) => ((db as unknown as Record<string, Row[]>)[table] ?? []).filter((r) => !r.deleted_at);
@@ -173,6 +176,20 @@ function keptRuleScreen(db: DevDb): void {
   Object.assign(rows(db, "mapping").find((m) => m.attribute_id === email && m.status === "approved" && m.kind === "direct")!, { rule_expression: "TRIM(email_addr)" });
 }
 
+/**
+ * Slice 67: Sales Order.order_number a foreign key that is no copy, pasted into Order Line (the dialog names it), and Order
+ * Line's key as before the slice, when a primary key could be empty (the home's «Turn off»).
+ */
+function linkScreens(db: DevDb): void {
+  const ws = named(db, "workspace", "Retail Co – DWH").id;
+  const logical = (name: string) => rows(db, "entity").find((e) => e.workspace_id === ws && e.name === name && e.model_level === "logical")!.id;
+  const number = rows(db, "attribute").find((a) => a.entity_id === logical("Sales Order") && a.name === "order_number")!;
+  number.is_foreign_key = true;
+  const line = logical("Order Line");
+  (db as unknown as Record<string, Row[]>).attribute!.push({ ...number, id: uuidv7(), entity_id: line, sort_order: 90, copied_from_attribute_id: number.id });
+  rows(db, "attribute").find((a) => a.id === attributeOf(db, line, "order_line_id"))!.is_nullable = true;
+}
+
 function idsOf(db: DevDb): Ids {
   const ws = named(db, "workspace", "Retail Co – DWH").id;
   const project = named(db, "project", "Customer 360", ws).id;
@@ -206,6 +223,8 @@ function idsOf(db: DevDb): Ids {
     document: named(db, "document_definition", "Order management – S2T for the ETL team", ws).id,
     dictionary: named(db, "document_definition", "Retail Co – data dictionary", ws).id,
     segmentCode: attributeOf(db, entity, "segment_code"),
+    primaryKey: attributeOf(db, entity, "customer_id"),
+    unlinkedKey: rows(db, "attribute").find((a) => a.workspace_id === ws && a.name === "order_number" && a.is_foreign_key && !a.copied_from_attribute_id)!.id,
     email: attributeOf(db, entity, "email"),
     noEntry: attributeOf(db, entity, "last_order_id"),
     crm: named(db, "source_system", "CRM", ws).id,
@@ -396,6 +415,18 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.locator('[data-testid="section-unfinished"]').scrollIntoViewIfNeeded();
       },
     },
+    // slice 67: «Turn off» in «Primary keys that may be empty»
+    {
+      id: "project-home-empty-keys",
+      path: `${w}/p/${SEED_IDS.projOrderManagement}`,
+      ready: '[data-testid="unfinished-fold"]',
+      then: async (page: Page) => {
+        for (const at of ['[data-testid="unfinished-fold"]', '[data-testid="unfinished-kind"][data-kind="pkempty"]']) {
+          if ((await page.locator(at).getAttribute("data-open")) !== "true") await hydratedClick(page, `${at} [data-testid="check-fold"]`);
+        }
+        await page.getByTestId("button-turn-off-empty").scrollIntoViewIfNeeded();
+      },
+    },
     { id: "canvas", path: canvas, ready: NODE },
     ...leftTabs.map((tab) => ({
       id: `canvas-left-${tab.replace(/^tab-/, "")}`,
@@ -416,6 +447,20 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     { id: "canvas-mapping", path: `${canvas}?map=${ids.mapping}`, ready: NODE },
     // slice 66: the checks' box and «Remove the rule» in the mapping panel
     { id: "canvas-mapping-rule", path: `${canvas}?map=${ids.ruleMapping}`, ready: '[data-testid="button-remove-rule"]' },
+    // slice 67: a primary key's disabled box with its reason, a foreign key's «Link as a copy of…», and the dialog with a
+    // difference and a copy below
+    { id: "canvas-attribute-key", path: `${canvas}?row=${ids.primaryKey}`, ready: '[data-testid="hint-never-empty"]' },
+    { id: "canvas-attribute-link", path: `${canvas}?row=${ids.unlinkedKey}`, ready: '[data-testid="button-link-copy"]' },
+    {
+      id: "dialog-link-copy",
+      path: `${canvas}?row=${ids.unlinkedKey}`,
+      ready: '[data-testid="button-link-copy"]',
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-link-copy"]');
+        await page.locator('[data-testid="item-link-key"][data-key="Customer.customer_id"] input').check();
+        await page.getByTestId("link-copies").waitFor();
+      },
+    },
     { id: "canvas-requirement", path: `${canvas}?req=${ids.requirement}`, ready: NODE },
     // slice 47: "Show on canvas" in the column's and the relationship's panels, and disabled for a column on no canvas
     { id: "canvas-column", path: `${canvas}?row=${ids.crmColumn}`, ready: NODE },
@@ -2098,6 +2143,7 @@ async function main() {
     // slice 64: canvases hidden from Łukasz's tabs in Order management
     hiddenTabsScreens(d);
     keptRuleScreen(d);
+    linkScreens(d);
     // slice 49 (step 8): a free frame far from the cards of "Customer & orders", for the frame panel's screen
     {
       const ws = named(d, "workspace", "Retail Co – DWH").id;

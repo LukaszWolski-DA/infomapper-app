@@ -176,6 +176,7 @@ export const PORTFOLIO: Portfolio = {
       today: [
         "Concepts, entities, attributes and relationships with roles",
         "Stereotypes, aliases, calculated attributes, foreign key copies",
+        "Link an existing foreign key to the key it stands for",
         "Shared canvases with frames, notes and labels",
         "Source import and re-import with changes to resolve",
         "Mappings: direct copy, transformation, several inputs; the type check",
@@ -193,7 +194,7 @@ export const PORTFOLIO: Portfolio = {
       ],
       next: [
         { status: "idea", text: "Attributes calculated across entities, for reports" },
-        { status: "idea", text: "Foreign keys that follow their original" },
+        { status: "idea", text: "Foreign keys that take their original's name, definition and alias" },
         { status: "idea", text: "Physical model: technical attributes, conventions, a generator" },
         { status: "idea", text: "XMI from Enterprise Architect" },
       ],

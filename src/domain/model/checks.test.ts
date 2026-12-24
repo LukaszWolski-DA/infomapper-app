@@ -162,6 +162,16 @@ describe("keys copied without a relationship (logical)", () => {
     );
     expect(groups(m).norel!.map((l) => [l.name, l.detail])).toEqual([["Product.customer_id", "copy of Customer.customer_id; Product and Customer are not related"]]);
   });
+  it("looks at every primary key on the chain: one related entity's is enough (slice 67, D-S3)", () => {
+    // Customer.customer_id → Sales Order's key, a copy of it → Order Line.order_id: related to Sales Order, not to Customer
+    const attributes = base().attributes.map((a) => (a.id === ids.orderId ? { ...a, is_foreign_key: true, copied_from_attribute_id: ids.customerId } : a));
+    const m = with_(base(), { attributes });
+    expect(groups(m).norel).toEqual([]);
+    expect(groups(m).nokey).toEqual([]);
+    // none of them related: one line, naming the key at the end
+    const far = add(with_(m, { entities: [...m.entities, entity(PRODUCT, { name: "Product" })] }), attribute(uid(77), { entity_id: PRODUCT, name: "order_id", is_primary_key: false, copied_from_attribute_id: ids.orderId }));
+    expect(groups(far).norel!.map((l) => [l.name, l.detail])).toEqual([["Product.order_id", "copy of Customer.customer_id; Product and Customer are not related"]]);
+  });
   it("is logical only: a dimensional copy is InfoCube's hint", () => {
     const m = add(with_(base(), { entities: [...base().entities, entity(PRODUCT, { name: "Fact", model_level: "dimensional" })] }), attribute(uid(74), { entity_id: PRODUCT, name: "k", copied_from_attribute_id: uid(75) }), attribute(uid(75), { entity_id: uid(76), name: "pk" }));
     expect(groups(m).norel).toEqual([]);

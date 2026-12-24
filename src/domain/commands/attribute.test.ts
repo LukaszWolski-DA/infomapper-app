@@ -3,8 +3,9 @@ import { access, archived, attribute, builtins, entity, fixtureLinks, ids, makeC
 import { writtenVersions } from "../changes";
 import type { Attribute } from "../types";
 import { COPIED_GONE, FOLLOWS_LOST_REFUSAL, FOLLOWS_REFUSAL } from "../model/copies";
+import { LINK_TEXTS, NEVER_EMPTY } from "../model/copy-link";
 import { contextTargets } from "../model/live";
-import { addAttribute, createAttributeFromColumn, deleteAttribute, pasteAttribute, reorderAttribute, updateAttribute } from "./attribute";
+import { addAttribute, createAttributeFromColumn, deleteAttribute, LINK_AS_COPY_LABEL, linkAsCopy, pasteAttribute, reorderAttribute, TURN_OFF_LABEL, turnOffCanBeEmpty, updateAttribute } from "./attribute";
 
 const { customer, customerId, email, mapEmail, inEmail } = ids;
 const ref = { attributeId: email, expectedVersion: 1 };
@@ -398,7 +399,7 @@ describe("following and Stop following (slice 10c, items 6, 9, 10; F1 to F5)", (
     expect(update(family(), C1, { type: { dataType: "date" } })).toMatchObject(refusal);
     expect(update(family(), C1, { isPii: true })).toMatchObject(refusal);
     expect(update(family(), C2, { isPii: true })).toMatchObject({ error: { message: FOLLOWS_REFUSAL("Sales Order.customer_id") } });
-    const own = update(family(), C1, { name: "client_id", isNullable: true, isForeignKey: false, isPrimaryKey: true, definition: "<p>Its own.</p>" });
+    const own = update(family(), C1, { name: "client_id", isNullable: true, isForeignKey: false, isBusinessKey: true, definition: "<p>Its own.</p>" });
     if (!own.ok) throw new Error(own.error.message);
     expect(rowsOf(own).map((row) => row.id)).toEqual([C1]);
     // a type patch that changes nothing is no change of a followed field
@@ -457,5 +458,121 @@ describe("pasteAttribute within one level (slice 15a, O6)", () => {
 
   it("refuses when the original's entity is not the one given (the original is gone)", () => {
     expect(paste(logical(salesOrder), logical(salesOrder))).toMatchObject({ ok: false, error: { code: "not_found" } });
+  });
+});
+
+// ---- slice 67 (D-113) ----
+
+describe("a primary key is never empty (slice 67)", () => {
+  const update = (a: Attribute, input: object) => updateAttribute(makeCtx(), access("modeler"), { attribute: a, attributes: [a] }, { attributeId: a.id, expectedVersion: 1, ...input });
+  const rowOf = (r: ReturnType<typeof update>) => {
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.writeSet.writes).toHaveLength(1);
+    return (r.writeSet.writes[0] as { row: Attribute }).row;
+  };
+  const refused = { ok: false, error: { code: "invalid", message: NEVER_EMPTY } };
+
+  it("turns “Can be empty” off in the same write when one is marked, at both levels", () => {
+    expect(rowOf(update(attribute(email), { isPrimaryKey: true }))).toMatchObject({ is_primary_key: true, is_nullable: false });
+    expect(rowOf(update(attribute(email, { is_nullable: false }), { isPrimaryKey: true }))).toMatchObject({ is_primary_key: true, is_nullable: false });
+  });
+  it("refuses to turn it on for a primary key, alone or together with the marking", () => {
+    expect(update(attribute(customerId), { isNullable: true })).toMatchObject(refused);
+    expect(update(attribute(email), { isPrimaryKey: true, isNullable: true })).toMatchObject(refused);
+    expect(update(attribute(customerId, { is_nullable: true }), { isNullable: true })).toMatchObject(refused);
+  });
+  it("leaves the box off when the key is unmarked, where it may then be turned on", () => {
+    expect(rowOf(update(attribute(customerId), { isPrimaryKey: false }))).toMatchObject({ is_primary_key: false, is_nullable: false });
+    expect(rowOf(update(attribute(customerId), { isPrimaryKey: false, isNullable: true }))).toMatchObject({ is_primary_key: false, is_nullable: true });
+  });
+  it("lets an older key that may be empty be edited as it is, and turned off", () => {
+    const older = attribute(customerId, { is_nullable: true });
+    expect(rowOf(update(older, { name: "id" }))).toMatchObject({ name: "id", is_nullable: true });
+    expect(rowOf(update(older, { isNullable: false }))).toMatchObject({ is_nullable: false });
+  });
+});
+
+describe("turnOffCanBeEmpty (slice 67)", () => {
+  const { orderId } = ids;
+  const rows = [attribute(customerId, { is_nullable: true }), attribute(orderId, { is_nullable: true, version: 4 }), attribute(email)];
+  const both = [{ attributeId: customerId, expectedVersion: 1 }, { attributeId: orderId, expectedVersion: 4 }];
+  const run = (list: object[], attributes = rows, who = access("modeler")) => turnOffCanBeEmpty(makeCtx(), who, { attributes }, { rows: list });
+
+  it("turns every one off in one named change group", () => {
+    const r = run(both);
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.value).toEqual({ count: 2 });
+    expect(r.writeSet.writes.map((w) => (w as { row: Attribute }).row).map((a) => [a.id, a.is_nullable, a.version])).toEqual([[customerId, false, 2], [orderId, false, 5]]);
+    expect(new Set(r.writeSet.events.map((e) => e.change_group_id)).size).toBe(1);
+    expect(r.writeSet.label).toBe(TURN_OFF_LABEL);
+  });
+  it("is all or nothing: a row changed, gone or no longer such a key refuses the whole", () => {
+    expect(run([both[0]!, { attributeId: orderId, expectedVersion: 3 }])).toMatchObject({ ok: false, error: { code: "stale_version" } });
+    expect(run(both, [rows[0]!, attribute(orderId, { is_nullable: true, version: 4, deleted_at: NOW })])).toMatchObject({ ok: false, error: { code: "not_found" } });
+    expect(run([both[0]!, { attributeId: email, expectedVersion: 1 }])).toMatchObject({ ok: false, error: { code: "stale_version" } });
+    expect(run([])).toMatchObject({ ok: false, error: { code: "invalid" } });
+  });
+  it("is for editors, never in an archived workspace", () => {
+    expect(run(both, rows, access("reviewer"))).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(run(both, rows, access("owner", archived))).toMatchObject({ ok: false, error: { code: "archived" } });
+  });
+});
+
+describe("linkAsCopy (slice 67)", () => {
+  const { salesOrder, orderId } = ids;
+  const FK = "01900000-0000-7000-8000-0000000c0011";
+  const BELOW = "01900000-0000-7000-8000-0000000c0012";
+  const fk = (over: Partial<Attribute> = {}) =>
+    attribute(FK, { entity_id: salesOrder, name: "cust_ref", data_type: "string", type_length: 20, is_primary_key: false, is_foreign_key: true, is_pii: false, is_nullable: true, definition_html: "<p>Who.</p>", definition_text: "Who.", alias: "Client", ...over });
+  const model = (over: Partial<Attribute> = {}) => [
+    attribute(customerId, { is_pii: true, version: 3 }),
+    attribute(orderId),
+    fk(over),
+    attribute(BELOW, { entity_id: salesOrder, name: "parent_ref", data_type: "string", type_length: 20, is_primary_key: false, copied_from_attribute_id: FK }),
+  ];
+  const entities = [entity(customer), entity(salesOrder)];
+  const link = (rows: Attribute[], original: string = customerId, input: object = {}, over: object = {}, who = access("modeler")) =>
+    linkAsCopy(makeCtx(), who, { attribute: rows.find((a) => a.id === FK) ?? null, original: rows.find((a) => a.id === original) ?? null, attributes: rows, entities, ...over }, { attributeId: FK, expectedVersion: 1, originalId: original, originalVersion: rows.find((a) => a.id === original)?.version ?? 1, ...input });
+  const invalid = (message: string) => ({ ok: false, error: { code: "invalid", message } });
+
+  it("links it, takes the key's type and Personal data, keeps the rest, and brings its own copies along in one step", () => {
+    const r = link(model());
+    if (!r.ok) throw new Error(r.error.message);
+    const rows = r.writeSet.writes.map((w) => (w as { row: Attribute }).row);
+    expect(rows.map((a) => [a.id, a.data_type, a.type_length, a.is_pii, a.version])).toEqual([[FK, "integer", null, true, 2], [BELOW, "integer", null, true, 2]]);
+    expect(rows[0]).toMatchObject({ copied_from_attribute_id: customerId, name: "cust_ref", alias: "Client", definition_text: "Who.", is_foreign_key: true, is_nullable: true, sort_order: 0 });
+    expect(r.value.attribute).toEqual(rows[0]);
+    expect(r.writeSet).toMatchObject({ label: LINK_AS_COPY_LABEL, followers: [BELOW] });
+    expect(new Set(r.writeSet.events.map((e) => e.change_group_id)).size).toBe(1);
+    expect(writtenVersions(r.writeSet.writes)).toEqual({ [FK]: 2, [BELOW]: 2 });
+  });
+  it("writes its own row alone when nothing differs", () => {
+    const rows = [attribute(customerId), fk({ data_type: "integer", type_length: null }), attribute(BELOW, { entity_id: salesOrder, is_primary_key: false, data_type: "integer", type_length: null, is_pii: false, copied_from_attribute_id: FK })];
+    const r = link(rows);
+    expect(r.ok && r.writeSet.writes).toHaveLength(1);
+  });
+  it("refuses a circle, direct or through others, naming both", () => {
+    expect(link(model({ is_primary_key: true }), FK)).toMatchObject(invalid(LINK_TEXTS.itself));
+    const rows = model().map((a) => (a.id === orderId ? { ...a, copied_from_attribute_id: BELOW } : a));
+    expect(link(rows, orderId)).toMatchObject(invalid("Sales Order.order_id is itself a copy of Sales Order.cust_ref, directly or through others."));
+  });
+  it("refuses a copy, an attribute that is no foreign key, the other level and a dimensional key", () => {
+    expect(link(model({ copied_from_attribute_id: orderId }))).toMatchObject(invalid(LINK_TEXTS.copyAlready));
+    expect(link(model({ is_foreign_key: false }))).toMatchObject(invalid(LINK_TEXTS.notForeign));
+    const dim = { model_level: "dimensional" as const };
+    expect(link(model(), customerId, {}, { entities: [entity(customer, dim), entity(salesOrder)] })).toMatchObject(invalid(LINK_TEXTS.otherLevel));
+    expect(link(model(), customerId, {}, { entities: [entity(customer, dim), entity(salesOrder, dim)] })).toMatchObject(invalid(LINK_TEXTS.logicalOnly));
+  });
+  it("refuses a key that is gone, no primary key any more, or changed since it was shown", () => {
+    const gone = { ok: false, error: { code: "not_found", message: LINK_TEXTS.keyGone } };
+    const key = (over: Partial<Attribute>) => model().map((a) => (a.id === customerId ? { ...a, ...over } : a));
+    expect(link(key({ deleted_at: NOW }))).toMatchObject(gone);
+    expect(link(key({ is_primary_key: false }))).toMatchObject(gone);
+    expect(link(model(), customerId, { originalVersion: 2 })).toMatchObject({ ok: false, error: { code: "stale_version", message: "Customer.customer_id changed meanwhile. Check what changes and link again." } });
+    expect(link(model(), customerId, { expectedVersion: 7 })).toMatchObject({ ok: false, error: { code: "stale_version" } });
+  });
+  it("is for editors, never in an archived workspace", () => {
+    expect(link(model(), customerId, {}, {}, access("reader"))).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(link(model(), customerId, {}, {}, access("owner", archived))).toMatchObject({ ok: false, error: { code: "archived" } });
   });
 });

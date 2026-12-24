@@ -4,11 +4,12 @@
 
 import { z } from "zod";
 import { fail, newRowColumns, nextVersion, type CommandContext, type CommandResult, type Write } from "../changes";
-import { domainError, notFound, type DomainError } from "../errors";
+import { domainError, notFound, staleVersion, type DomainError } from "../errors";
 import type { Uuid } from "../ids";
 import { indexOf } from "../model/classifications";
-import { attributePath, changesFollowed, COPIED_GONE, followOriginals, FOLLOWS_LOST_REFUSAL, FOLLOWS_REFUSAL } from "../model/copies";
-import { CROSS_LEVEL_PASTE_MESSAGE, mappingTargetRefusal, sameLevel } from "../model/levels";
+import { attributePath, changesFollowed, COPIED_GONE, followOriginals, FOLLOWS_LOST_REFUSAL, FOLLOWS_REFUSAL, leadsTo } from "../model/copies";
+import { LINK_TEXTS, NEVER_EMPTY } from "../model/copy-link";
+import { CROSS_LEVEL_PASTE_MESSAGE, isLogical, mappingTargetRefusal, sameLevel } from "../model/levels";
 import { plainTextPair } from "../model/plain-text";
 import { sanitizeRich } from "../model/rich-text";
 import { attributeNamedAfter } from "../model/mapping-choice";
@@ -221,6 +222,10 @@ export function updateAttribute(
       if (t.type[key] !== before[key]) Object.assign(patch, { [key]: t.type[key] });
     }
   }
+  // slice 67 (D-113): a primary key is never empty. Marking one turns “Can be empty” off in the same write; asking for both
+  // is refused; an older key that may be empty keeps it until somebody turns it off, and its other edits go through.
+  if (data.isNullable && (data.isPrimaryKey ?? before.is_primary_key)) return fail(domainError("invalid", NEVER_EMPTY));
+  if (data.isPrimaryKey && !before.is_primary_key && before.is_nullable) patch.is_nullable = false;
   for (const [field, column] of FLAGS) {
     const value = data[field];
     if (value !== undefined && value !== before[column]) patch[column] = value;
@@ -247,6 +252,96 @@ function followsRefusal(state: UpdateAttributeState, originalId: Uuid): DomainEr
   const live = state.attributes?.some((a) => a.id === originalId && a.deleted_at === null);
   const path = attributePath(originalId, state.attributes ?? [], state.entities ?? [], state.lostOriginals) ?? "its original";
   return domainError("invalid", live ? FOLLOWS_REFUSAL(path) : FOLLOWS_LOST_REFUSAL(path));
+}
+
+// ---- «Turn off for all» (slice 67, D-113) ----
+
+export const TURN_OFF_LABEL = "Turn off “Can be empty”";
+/** At most this many primary keys in one call. */
+export const TURN_OFF_LIMIT = 5000;
+
+const turnOffInput = z
+  .object({ rows: z.array(z.object({ attributeId: uuidSchema, expectedVersion: versionSchema }).strict()).min(1).max(TURN_OFF_LIMIT, `At most ${TURN_OFF_LIMIT} at once.`) })
+  .strict();
+export type TurnOffCanBeEmptyInput = z.input<typeof turnOffInput>;
+
+/**
+ * Turns “Can be empty” off on the primary keys the project home listed, each with the version it showed: one change group,
+ * all or nothing. A row changed meanwhile, or no longer such a key, refuses the whole. Copies follow a type, never this.
+ */
+export function turnOffCanBeEmpty(ctx: CommandContext, access: WorkspaceAccess, state: { attributes: readonly Attribute[] }, input: unknown): CommandResult<{ count: number }> {
+  const parsed = begin(access, "model.edit", turnOffInput, input);
+  if (!parsed.ok) return fail(parsed.error);
+  const byId = new Map(state.attributes.map((a) => [a.id, a]));
+  const wanted = new Map(parsed.data.rows.map((r) => [r.attributeId, r.expectedVersion]));
+  const writes: Write[] = [];
+  for (const [id, version] of wanted) {
+    const got = current(byId.get(id), access, id, version, "attribute");
+    if (!got.ok) return fail(got.error);
+    if (!got.row.is_primary_key || !got.row.is_nullable) return fail(staleVersion());
+    writes.push({ kind: "update", table: "attribute", before: got.row, row: nextVersion(ctx, got.row, { is_nullable: false }) });
+  }
+  const result = done(ctx, access, { count: writes.length }, writes);
+  if (result.ok) result.writeSet.label = TURN_OFF_LABEL;
+  return result;
+}
+
+// ---- «Link as a copy of…» (slice 67, D-113) ----
+
+export const LINK_AS_COPY_LABEL = "Link as a copy";
+
+const linkInput = z.object({ attributeId: uuidSchema, expectedVersion: versionSchema, originalId: uuidSchema, originalVersion: versionSchema }).strict();
+export type LinkAsCopyInput = z.input<typeof linkInput>;
+
+export interface LinkAsCopyState {
+  attribute: Attribute | null;
+  /** The primary key it is to stand for; null or deleted when it is gone. */
+  original: Attribute | null;
+  /** The workspace's live attributes: the chain of originals and the copies below. */
+  attributes: readonly Attribute[];
+  entities: readonly Entity[];
+}
+
+/**
+ * Links an existing logical foreign key to the primary key it stands for: from then on it is a copy as a pasted one is
+ * (D-63). It keeps its row, name, texts, flags, mappings and links; its type and Personal data become the key's, and its
+ * own copies' with it, in the same change group. `originalVersion` is the key as the dialog showed it (D-T3): a key changed
+ * since then refuses, so what was said before the click is what happens. A key that leads back to it is refused.
+ */
+export function linkAsCopy(ctx: CommandContext, access: WorkspaceAccess, state: LinkAsCopyState, input: unknown): CommandResult<{ attribute: Attribute }> {
+  const parsed = begin(access, "model.edit", linkInput, input);
+  if (!parsed.ok) return fail(parsed.error);
+  const { attributeId, expectedVersion, originalId, originalVersion } = parsed.data;
+  const workspaceId = access.workspace.id;
+  const got = current(state.attribute, access, attributeId, expectedVersion, "attribute");
+  if (!got.ok) return fail(got.error);
+  const before = got.row;
+  const invalid = (message: string) => fail(domainError("invalid", message));
+  if (before.copied_from_attribute_id !== null) return invalid(LINK_TEXTS.copyAlready);
+  if (!before.is_foreign_key) return invalid(LINK_TEXTS.notForeign);
+  if (originalId === attributeId) return invalid(LINK_TEXTS.itself);
+  const original = state.original;
+  const entityOf = (a: Attribute) => state.entities.find((e) => e.id === a.entity_id && isLive(e, workspaceId));
+  const from = isLive(original, workspaceId) && original.id === originalId ? entityOf(original) : undefined;
+  if (!original || !from || !original.is_primary_key) return fail(domainError("not_found", LINK_TEXTS.keyGone));
+  const own = entityOf(before);
+  if (!own) return fail(notFound("entity"));
+  if (!sameLevel(own, from)) return invalid(LINK_TEXTS.otherLevel);
+  if (!isLogical(own)) return invalid(LINK_TEXTS.logicalOnly);
+  const live = new Map(state.attributes.filter((a) => isLive(a, workspaceId)).map((a) => [a.id, a]));
+  const originalPath = `${from.name}.${original.name}`;
+  if (leadsTo(original, before.id, (id) => live.get(id))) return invalid(LINK_TEXTS.circle(originalPath, `${own.name}.${before.name}`));
+  if (original.version !== originalVersion) return fail(domainError("stale_version", LINK_TEXTS.keyChanged(originalPath)));
+
+  const row = nextVersion(ctx, before, { copied_from_attribute_id: original.id });
+  const followed = followOriginals(ctx, state.attributes, [{ kind: "update", table: "attribute", before, row }]);
+  const first = followed.writes[0]!;
+  const result = done(ctx, access, { attribute: first.table === "attribute" ? first.row : row }, followed.writes);
+  if (result.ok) {
+    result.writeSet.label = LINK_AS_COPY_LABEL;
+    if (followed.followers.length) result.writeSet.followers = followed.followers;
+  }
+  return result;
 }
 
 // ---- paste a copy (slice 10c, D-63) ----

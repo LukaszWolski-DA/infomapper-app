@@ -1780,6 +1780,19 @@ page. A change made by someone else shows with the next fresh page, as the rest 
 As model consistency, the home computes its model checks when it loads. "Show all" reads its group again from the model
 as it stands, so a change made meanwhile may show there before the rest of the section.
 
+## Copies of attributes (slice 67, D-113)
+
+### Two people can close a circle of copies in the same second
+
+«Link as a copy of…», undo and redo refuse a link that would make an attribute a copy of itself, directly or through others.
+They check it against the copies read just before the write, not again inside it. Two people who link A to B and B to A in the
+same moment can therefore both succeed.
+
+- **What then happens:** nothing hangs, every reader of a chain of copies stops at an attribute it has seen. The two attributes
+  follow each other's type and Personal data until somebody presses «Stop following» on one of them.
+- **Accepted** (Łukasz, 24 December 2026, D-S6): a check inside the write would read the workspace's copies on every write that
+  sets a link. Calculated attributes have the same gap (slice 18).
+
 ## InfoDocumenter (slices 25 to 27)
 
 ### Module switches and licences are positional arguments
