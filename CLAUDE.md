@@ -278,6 +278,10 @@ Model consistency, rules that cannot run, optional keys against their relationsh
 «Remove the rule», and InfoCube's fact keys without a mapping and dimensions without a business key), the checks' box in the
 mapping panel, and «Not finished yet» on the project home (what the model still lacks: shut at first, its kinds too; no
 severity, mark or count), also in the agent's `get_model_checks`. Chapter A's guide «Not finished yet». No migration.
+Slice 67 (D-113) is keys: a primary key is never empty (marking one turns «Can be empty» off in the same step, the box then
+disabled with its reason; the import corrects a file), «Turn off for all {n}» on «Primary keys that may be empty», and «Link as
+a copy of…» in a logical foreign key's panel: a dialog with the related entities' primary keys first, what changes before the
+click, one undo step. No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -2106,6 +2110,12 @@ DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test
   written. An attribute's delete asks a second click when it has mappings or copies (`ConfirmDelete`'s `then`,
   `armedDeleteText`, `copiesStopFollowing`); D-47's dialog has the row `copiesImpactRow`. **A later command that writes
   an attribute's type or Personal data:** pass its write set through `followOriginals`.
+  **Slice 67 (D-113):** a primary key is never empty: `updateAttribute` holds the rule, the import its own part in
+  `planLdm`. **A later command that writes `is_primary_key` or `is_nullable`** keeps it. `linkAsCopy` and
+  `turnOffCanBeEmpty` are in `attribute.ts`, the dialog's choices, differences and texts in
+  `src/domain/model/copy-link.ts`. A chain of copies never closes: `leadsTo` (`copies.ts`) is asked by the dialog, the
+  command and undo (`copyCircle`); **a later write that sets `copied_from_attribute_id`** asks it too. Which primary keys a
+  copy stands for is `keysOfCopy` (every one on its chain).
 - **Names and aliases** (slice 11, D-64): `entity.alias` and `attribute.alias` (format 11 added them and the four mode
   columns as null; a paste copies the alias once, it is not followed). A canvas's modes are `canvas.entity_names` and
   `attribute_names` (null = name; names stored as null), a card's exceptions `canvas_item.entity_names` and

@@ -20,7 +20,8 @@ the same closed lists and the same rich text (CommonMark of the editor's subset;
 - **References by name:** an entity's `concept`, a relationship's `from` and `to`, a copy's `copy_of` and a calculation's
   inputs (`Entity.attribute`) name objects of the file.
 - **Defaults:** `stereotype` absent is the workspace's first; `type` absent or unknown is `string` (a warning);
-  `nullable` absent is `true`, but `false` for a primary key.
+  `nullable` absent is `true`, but `false` for a primary key. A primary key with `nullable: true` is imported as
+  `false`, with one warning that names the attributes (slice 67, D-113): a primary key can never be empty.
 - **The import writes the foreign keys:** for every one-to-many relationship the one side's primary key is copied onto the
   many side, as a copy that follows its original (D-63). An attribute of the many side that is already a copy of it, or a
   hand-written one of its name, stands for it. A relationship to an entity itself names the copy by its one end's role.
@@ -36,7 +37,8 @@ Errors stop the import and are listed all at once, each with its line: an unread
 gets `_IMP`), an entity without a concept of the file, a relationship's end that is not an entity of the file, a missing
 or unreadable cardinality, a relationship to itself without its one end's role, an id twice or naming nothing, a
 calculation reading another entity, itself or its own result. Warnings go ahead: an unknown stereotype or type, an
-attribute without a name or twice in its entity (skipped), an entity without attributes, a key the format does not know,
+attribute without a name or twice in its entity (skipped), an entity without attributes, a primary key that
+may be empty (corrected), a key the format does not know,
 many to many (no key copy), a one side without a primary key (no copy), a copy whose original is not in the file, a
 definition Markdown does not keep whole. A concept's or entity's name the workspace already has gets `_IMP`, `_IMP2` …
 (compared as the model checks compare names).

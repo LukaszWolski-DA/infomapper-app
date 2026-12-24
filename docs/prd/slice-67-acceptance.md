@@ -419,3 +419,66 @@ failures; the longest part 13.2 min (1), the highest heap peak 1,622 MB (27). No
   is refused with «Only a foreign key of the logical model can be linked.» (no screen offers it).
 - `undo.ts` names its function `copyCircle`, not a case of the calculations' one. The code already names the decision D-113, which step 3 writes.
 - «Turn off for all» sends its limit's refusal (over 5,000 keys) as «At most 5000 at once.»; not reachable in a real model.
+
+## 15. Step 3 (24 December 2026)
+
+**Łukasz's answer.** Step 2 accepted, with its three new texts and the pictures. **AC-5 holds:** Claude ran the branch's checks on Łukasz's export of KB, outside the
+repository: «Optional keys against their relationship» shows exactly the 8 lines predicted.
+
+**Help.** Four topics say more; no new topic, no new "?", no change of the example:
+
+- Keys and foreign key copies: the primary key's rule, `Link as a copy of…`, and what happens with another type, an unrelated entity, a circle.
+- Copy and paste an attribute: the two other ways a copy comes about.
+- Not finished yet: `Turn off for all`, and why Model checks may then show new lines, and why that is right.
+- Import a model from a file: the correction and its warning.
+
+**The docs.** `docs/decisions.md`: D-113 with D-T1 to D-T9, notes under D-63, D-75 and D-112. `docs/formats/ldm-v1.md`, `docs/known-limitations.md` (D-S6), `CLAUDE.md`.
+`docs/ideas.md`: the two ideas this slice builds are gone; «A foreign key copy follows its original's name, definition and alias» stays. The portfolio: one line under
+«Today», the idea's clearer words; its date was 24 December 2026 already. Not in the plan: the column `copied_from_attribute_id` in `docs/data-model-v2.md` now also says
+«linked to as a copy» (words only).
+
+**Did this slice change the checks?** (CLAUDE.md) Yes. «Relationships without a copied key» and «Keys copied without a relationship» read every primary key on a copy's
+chain (D-S3). No group is new: a primary key that may be empty can no longer be made, and its kind in «Not finished yet» stays for older ones.
+
+**ui:check** (alone; 1280, 1440 and 1920 px in light and dark, 390 px in light): four new screens, `canvas-attribute-key`, `canvas-attribute-link`, `dialog-link-copy` and
+`project-home-empty-keys`. No overlap, spill, cut text, small target, control past the edge or text under 12 px. Reports `slice-67-20261224-1406` and, for the dialog,
+`slice-67-dialog-20261224-1412`: in the first the dialog's screen did not come up, since the check's own test data was made wrongly (corrected in `scripts/ui-check.ts`).
+
+### Łukasz's review on dev, after the merge
+
+Steps 5, 13 and 19 undo what the step before did, so your model stays as it was. Where a change is meant to stay, the step says so.
+
+**A primary key is never empty**
+
+1. Open a canvas and click an attribute that is not a primary key and has «Can be empty» on.
+2. Click «Primary key» in its panel.
+3. See that «Can be empty» went off and is greyed out.
+4. Read under the flags: «A primary key can never be empty.»
+5. Click Undo: both are as before.
+
+**Turn off for all**
+
+6. Open the home of a project that has primary keys that may be empty.
+7. Open «Not finished yet», then «Primary keys that may be empty».
+8. Note the number on the button «Turn off for all».
+9. Note the number beside «Optional keys against their relationship» under Model checks, if it is there.
+10. Click «Turn off for all».
+11. See that the kind is gone from the list.
+12. Look at «Optional keys against their relationship»: it may show more lines. They are real differences between a foreign key and its relationship.
+13. Click Undo if you only wanted to try it. If you want your primary keys corrected, leave it: this change is meant to stay.
+
+**Link as a copy of…**
+
+14. Under Model checks open «Relationships without a copied key» and click a line whose foreign key is there under another name.
+15. Click that foreign key on the canvas, then «Link as a copy of…» in its panel.
+16. Choose the primary key it stands for: the related entities' keys are at the top.
+17. Read what changes, then click «Link».
+18. See «Copied from» with the key's name in the panel, and that the foreign key kept its own name.
+19. Click Undo if you only wanted to try it. If the link is right, leave it: it is meant to stay, and the line is gone from the project's home.
+
+**Help and the start page**
+
+20. Open Help and read «Keys and foreign key copies».
+21. Read «Not finished yet»: it says why new lines may come after «Turn off for all».
+22. Click «All apps», then «See everything InfoLabs does».
+23. See «Link an existing foreign key to the key it stands for» under InfoMapper.

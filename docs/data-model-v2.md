@@ -314,7 +314,7 @@ never the other way. The level is the one column of InfoMapper's that InfoCube n
 | `is_pii` | boolean | no | personal data |
 | `is_nullable` | boolean | no | |
 | `definition_html`, `definition_text` | text | yes | rich text (D-42) |
-| `copied_from_attribute_id` | uuid | yes | FK `attribute`: the attribute this one was pasted from (slice 10c, D-63); null when not made by paste and after “Stop following”; may point to a soft-deleted attribute (the copy's lost reference) |
+| `copied_from_attribute_id` | uuid | yes | FK `attribute`: the attribute this one was pasted from (slice 10c, D-63) or linked to as a copy (slice 67, D-113); null when it is no copy and after “Stop following”; may point to a soft-deleted attribute (the copy's lost reference) |
 | `is_calculated` | boolean | no | calculated from other attributes of its entity (slice 18, D-73); false by default; may be true with no inputs yet |
 | `calc_rule` | text | yes | its rule, plain text like a mapping's rule; only while calculated (CHECK `attribute_calc_ck`) |
 
