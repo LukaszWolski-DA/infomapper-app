@@ -1069,6 +1069,20 @@ and a heap under 2 GB passed.
 - **If it comes back:** keep the trace and the memory log (`E2E_MEMORY_LOG=1`) and read the heap at that moment; if the
   heap was well over 1.5 GB, move the cuts or add a part (`e2e/parts.ts`).
 
+### A sign-in answered 500 with «Unexpected end of JSON input» (seen twice, slices 50 and 67)
+
+A test failed at its development sign-in: the server answered 500 with «SyntaxError: Unexpected end of JSON input», a JSON file
+read while it was cut off. The page then says «Something went wrong.», and the top bar never shows. Not memory: in slice 67
+the runner had more than 11 GB free.
+
+- **Seen:** S48-01 as Marek Lis on the laptop (slice 50, step 3); S58-02 in slice 67's first closing run
+  ([51593536391](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51593536391), part 26, its second test). Each file
+  passed three rounds out of three alone, and slice 67's next full run was clean.
+- **The cause is not proven.** Slice 50 took it for a read of the reseeded e2e file. That file is written to a temporary file and
+  renamed, so a half-written one should never be read. In slice 67 the error had no frame of the app's code, and 1,420 of the
+  request's 1,508 ms were Next.js's own; that points to a file of the development server's build, read while it was written.
+- **If it comes back:** record which file was read before changing anything. Until then the single-file check tells it from a bug.
+
 ### The e2e dev server restarts itself at its memory threshold (slice 12a)
 
 In slice 12a's closing full run (31 October 2026, 4,901 s), the e2e dev server printed "⚠ Server is approaching the

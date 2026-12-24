@@ -494,3 +494,12 @@ Steps 5, 13 and 19 undo what the step before did, so your model stays as it was.
 21. Read «Not finished yet»: it says why new lines may come after «Turn off for all».
 22. Click «All apps», then «See everything InfoLabs does».
 23. See «Link an existing foreign key to the key it stands for» under InfoMapper.
+
+## 16. Merge, acceptance on dev and the tag (24 December 2026)
+
+- **The approval.** Łukasz approved D-113, its three notes (D-63, D-75, D-112) and D-T1 to D-T9 as quoted, on 24 December 2026.
+- **The merge.** PR [#198](https://github.com/LukaszWolski-DA/infomapper-app/pull/198) was merged into `dev` as `36c3391f`. After the full run on `b4d0b27d` only this
+  document had changed. CI, Schema and the Vercel deployment of the merge commit passed.
+- **Acceptance.** Łukasz checked slice 67 on `dev` on 24 December 2026, 15:09: it works. The annotated tag `slice-67` is on the merge commit.
+- **Later.** The idea that a foreign key takes its original's name, definition and alias stays in `docs/ideas.md`. The cut-off JSON of the first full run is in
+  `docs/known-limitations.md`. There is no migration to run.
