@@ -13,7 +13,7 @@ test("S52-01: chapter D's five topics, each with a term's sections, the app's wo
   await page.goto(canvasUrl());
   await page.getByTestId("button-help").click();
   await expect(help(page)).toBeVisible();
-  await expect(page.getByTestId("help-topic")).toHaveCount(99); // slice 65: + chapter K's «Connecting Claude Desktop (MCP)»; slice 64: + chapter F's «Add context to a canvas»; slice 63: + chapter C's «Naming rules»; slice 62: + chapter C's «Import a model from a file»; slice 61: + chapter A's «Export the model»; slice 55: + chapters E and I; slice 57: + chapter H, its seventh listed in I too
+  await expect(page.getByTestId("help-topic")).toHaveCount(100); // slice 66: + chapter A's «Not finished yet»; slice 65: + chapter K's «Connecting Claude Desktop (MCP)»; slice 64: + chapter F's «Add context to a canvas»; slice 63: + chapter C's «Naming rules»; slice 62: + chapter C's «Import a model from a file»; slice 61: + chapter A's «Export the model»; slice 55: + chapters E and I; slice 57: + chapter H, its seventh listed in I too
   await expect(page.getByTestId("help-soon")).toHaveCount(0); // slice 59: nothing is still to come
   const chapterD = HELP_TOPICS.filter((t) => t.chapter === "D").map((t) => t.title);
   expect(chapterD).toEqual(["Direct copy", "Transformation", "A combined mapping at the logical level", "Several inputs", "Statuses", "The type check", "An approved mapping sent back to review", "Notes on a mapping", "Four-eyes approval"]);

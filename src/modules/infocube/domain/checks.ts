@@ -3,11 +3,14 @@
 // upstream), computed from the model as it stands (decision 4a): a type conflict by the app's rule (High) and inputs
 // not covered by D-31's rule (Normal). Slice 22 (PRD item 8; prototype C6): a dimension's unknown member's typed values
 // that do not fit their attribute's type (High), and dimensions a fact relates to without an unknown member (Normal).
+// Slice 66 (D-112): a fact's key to a dimension that nothing feeds (High) and dimensions without a business key (Normal);
+// a semi-additive measure that does not say across what is only unfinished (`cubeUnfinished`, "Not finished yet").
 // InfoMapper reads them through the composition root (`ModuleChecks`) and never
 // names InfoCube; the texts are the module's.
 
 import type { Uuid } from "@/domain/ids";
 import { coverageGapText, type CheckGroup, type CheckInput, type CheckItem, type CheckRef, type ModuleChecks } from "@/domain/model/checks";
+import type { ModuleUnfinished, UnfinishedItem } from "@/domain/model/unfinished";
 import { cubeIndex, factHints, typeWord, type CubeIndex, type Hint } from "./keys";
 import { typesDiffer } from "./mappings";
 import type { CubeAttribute, CubeEntity, CubeKey, CubeMapping, CubeMappingInput, CubeMeasure } from "./types";
@@ -33,8 +36,8 @@ export const NO_CHECK_ROWS: CubeCheckRows = { cubeEntities: [], cubeMeasures: []
 
 export const CUBE_CHECK_TEXTS = {
   tag: "InfoCube",
-  topic: "InfoCube",
-  allWell: "so do facts and their feeds",
+  topic: "facts and dimensions (InfoCube)",
+  allWell: "so do facts, dimensions and their feeds",
   facts: { title: "Facts to check", short: "fact hint", hint: "The hints from each fact's panel, for the whole project." },
   feeds: {
     title: "Approved feeds broken by the logical model",
@@ -56,13 +59,26 @@ export const CUBE_CHECK_TEXTS = {
     short: "no unknown member",
     hint: "A fact row whose key is empty or has no match finds no row. Turn on the dimension's unknown member, or say in its description why not.",
   },
+  factkey: {
+    title: "Fact keys without a mapping",
+    short: "key without a mapping",
+    hint: "A fact's key to a dimension needs a dimensional mapping or a calculation.",
+  },
+  dimbk: {
+    title: "Dimensions without a business key",
+    short: "no business key",
+    hint: "Mark the attribute that identifies a row in the source.",
+  },
+  unfedKey: (dimension: string, role: string | null) => `the key to ${dimension}${role ? ` (${role})` : ""} has no dimensional mapping and is not calculated`,
+  noBusinessKey: "no attribute is marked as a business key",
+  semi: { title: "“Not additive across” is empty", detail: "semi-additive, but not across what" },
   unknownValue: (sentence: string) => `unknown member: ${sentence}`,
   usedBy: (facts: readonly string[]) => `used by ${facts.join(", ")}`,
   typeConflict: (input: string, inputType: string, target: string, targetType: string) => `type conflict: ${input} is ${inputType}, ${target} is ${targetType}`,
 } as const;
 
 /**
- * InfoCube's groups (feeds, unkval, facts, nounk, under) for the input's scope; empty groups included. They read the indexes the
+ * InfoCube's groups (feeds, unkval, factkey, facts, nounk, dimbk, under) for the input's scope; empty groups included. They read the indexes the
  * page has already (step 2's bench): the requirement index's lookup (its feeds are the dimensional mappings, with their
  * approval, type conflict and inputs) and the cube index (the facts' hints), which a caller that has one passes in.
  */
@@ -100,6 +116,32 @@ export function cubeChecks(rows: CubeCheckRows, { model, lookup, scope }: CheckI
         hintOf: e.id,
       });
     }
+  }
+
+  // slice 66 (E6): a key that carries a dimension and that nothing feeds; a relationship without a key is a fact's hint
+  const factkey: CheckItem[] = [];
+  for (const e of entities) {
+    if (cube.roleOf(e.id) !== "fact" || !inScope(e.id)) continue;
+    for (const k of cube.factKeys(e.id)) {
+      const key = k.key;
+      if (!key || key.is_calculated || lookup.feedsOf(key.id).length) continue;
+      const go: CheckRef = { t: "attribute", id: key.id };
+      factkey.push({
+        go,
+        text: () => ({ name: label(key.id), detail: CUBE_CHECK_TEXTS.unfedKey(name.get(k.dimensionId) ?? "?", k.role) }),
+        panels: [go, { t: "entity", id: e.id }],
+        marks: [go],
+        entities: [e.id, k.dimensionId],
+      });
+    }
+  }
+  // a dimension, junk dimensions left out: they have no key in the source
+  const dimbk: CheckItem[] = [];
+  for (const e of entities) {
+    if (cube.roleOf(e.id) !== "dimension" || !inScope(e.id) || cube.cubeOf(e.id)?.dim_kind === "junk") continue;
+    if ((lookup.attributesOf.get(e.id) ?? []).some((a) => a.is_business_key)) continue;
+    const ref: CheckRef = { t: "entity", id: e.id };
+    dimbk.push({ go: ref, text: () => ({ name: e.name, detail: CUBE_CHECK_TEXTS.noBusinessKey }), panels: [ref], marks: [ref], entities: [e.id] });
   }
 
   // approved dimensional mappings: the lookup's feeds, by their targets in the model's order (entities, then attributes)
@@ -181,11 +223,19 @@ export function cubeChecks(rows: CubeCheckRows, { model, lookup, scope }: CheckI
     }
   }
 
-  const group = (id: "facts" | "feeds" | "under" | "unkval" | "nounk", items: CheckItem[], high = false): CheckGroup => ({ id, ...CUBE_CHECK_TEXTS[id], high, module: CUBE_CHECK_TEXTS.tag, items });
+  const group = (id: "facts" | "feeds" | "under" | "unkval" | "nounk" | "factkey" | "dimbk", items: CheckItem[], high = false): CheckGroup => ({ id, ...CUBE_CHECK_TEXTS[id], high, module: CUBE_CHECK_TEXTS.tag, items });
   return {
     topic: CUBE_CHECK_TEXTS.topic,
     allWell: CUBE_CHECK_TEXTS.allWell,
-    groups: [group("feeds", feeds, true), group("unkval", unkval, true), group("facts", facts), group("nounk", nounk), group("under", under)],
+    groups: [
+      group("feeds", feeds, true),
+      group("unkval", unkval, true),
+      group("factkey", factkey, true),
+      group("facts", facts),
+      group("nounk", nounk),
+      group("dimbk", dimbk),
+      group("under", under),
+    ],
     // slice 63 (D-T3): a fact's and a dimension's naming kind, for InfoMapper's naming group
     namingKindOf: (entityId) => cubeNamingKind(cube.roleOf(entityId)),
   };
@@ -211,6 +261,21 @@ export function cubeChecks(rows: CubeCheckRows, { model, lookup, scope }: CheckI
     }
     return [];
   }
+}
+
+/**
+ * InfoCube's part of "Not finished yet" (slice 66, U7): a semi-additive measure whose "Not additive across" is empty, in
+ * the model's order of entities.
+ */
+export function cubeUnfinished(rows: Pick<CubeCheckRows, "cubeMeasures">, { model, lookup, scope }: CheckInput): ModuleUnfinished {
+  const open = new Set(rows.cubeMeasures.filter((m) => m.deleted_at === null && m.additivity === "semi" && !m.semi_note?.trim()).map((m) => m.attribute_id));
+  const items: UnfinishedItem[] = [];
+  if (open.size)
+    for (const e of model.entities) {
+      if (e.deleted_at !== null || (scope && !scope.has(e.id))) continue;
+      for (const a of lookup.attributesOf.get(e.id) ?? []) if (open.has(a.id)) items.push({ go: { t: "attribute", id: a.id }, entities: [e.id], text: () => ({ name: `${e.name}.${a.name}`, detail: CUBE_CHECK_TEXTS.semi.detail }) });
+    }
+  return { kinds: [{ id: "semi", title: CUBE_CHECK_TEXTS.semi.title, module: CUBE_CHECK_TEXTS.tag, items }] };
 }
 
 /** A dimensional entity's naming rule kind by its role (slice 63, D-T3): InfoCube's two stored kinds. */

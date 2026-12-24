@@ -386,7 +386,7 @@ describe("the model checks: unknown member values that do not fit (unkval, High)
     store(db, "cust.customer_key", "abc");
     cube(db, "prod").has_unknown_member = false;
     const ids = checksOf(db, PROJECT).groups.filter((g) => g.module === "InfoCube").map((g) => g.id);
-    expect(ids).toEqual(["feeds", "unkval", "facts", "nounk", "under"].filter((id) => ids.includes(id)));
+    expect(ids).toEqual(["feeds", "unkval", "factkey", "facts", "nounk", "dimbk", "under"].filter((id) => ids.includes(id)));
     expect(ids).toEqual(expect.arrayContaining(["unkval", "nounk", "under"]));
   });
 });

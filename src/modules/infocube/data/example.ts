@@ -53,15 +53,15 @@ const STAR: [key: string, concept: string, name: string, role: CubeRole, definit
 /** Slice 53: the types' other settings (D-G1's topics): a factless fact, an aggregate's base, a junk dimension. */
 const STAR_TYPES: Record<string, { factless?: true; base?: string; junk?: true }> = { mvisit: { factless: true }, monthly: { base: "rental" }, flags: { junk: true } };
 
-const ATTRIBUTES: Record<string, [name: string, type: LogicalType, flag?: "PK" | "FK"][]> = {
+const ATTRIBUTES: Record<string, [name: string, type: LogicalType, flag?: "PK" | "FK" | "BK"][]> = {
   // slice 53: rental_flags_key (D-G3), the junk dimension's key
   rental: [["start_date_key", "integer", "FK"], ["end_date_key", "integer", "FK"], ["start_station_key", "integer", "FK"], ["end_station_key", "integer", "FK"], ["customer_key", "integer", "FK"], ["bike_key", "integer", "FK"], ["rental_flags_key", "integer", "FK"], ["rental_number", "string"], ["price", "decimal"], ["duration_min", "integer"], ["distance_km", "decimal"], ["price_per_km", "decimal"]],
   // slice 53: account_opened_date_key, the outrigger's key (D-G2)
-  customer: [["customer_key", "integer", "PK"], ["customer_number", "string"], ["full_name", "string"], ["home_district", "string"], ["account_opened_date_key", "integer", "FK"]],
-  bike: [["bike_key", "integer", "PK"], ["serial_number", "string"], ["model_name", "string"], ["bike_type", "string"]],
-  station: [["station_key", "integer", "PK"], ["station_code", "string"], ["station_name", "string"], ["district", "string"]],
+  customer: [["customer_key", "integer", "PK"], ["customer_number", "string", "BK"], ["full_name", "string"], ["home_district", "string"], ["account_opened_date_key", "integer", "FK"]],
+  bike: [["bike_key", "integer", "PK"], ["serial_number", "string", "BK"], ["model_name", "string"], ["bike_type", "string"]],
+  station: [["station_key", "integer", "PK"], ["station_code", "string", "BK"], ["station_name", "string"], ["district", "string"]],
   // slice 53 (D-H3): date_label, «Not yet» in the unknown member
-  date: [["date_key", "integer", "PK"], ["calendar_date", "date"], ["year", "integer"], ["month", "integer"], ["date_label", "string"]],
+  date: [["date_key", "integer", "PK"], ["calendar_date", "date", "BK"], ["year", "integer"], ["month", "integer"], ["date_label", "string"]],
   avail: [["station_key", "integer", "FK"], ["snapshot_date_key", "integer", "FK"], ["hour_of_day", "integer"], ["bikes_docked", "integer"], ["docks_free", "integer"]],
   repair: [["bike_key", "integer", "FK"], ["reported_date_key", "integer", "FK"], ["repaired_date_key", "integer", "FK"], ["back_date_key", "integer", "FK"], ["repair_number", "string"], ["cost_eur", "decimal"], ["days_to_repair", "integer"], ["days_out_of_fleet", "integer"]],
   mvisit: [["station_key", "integer", "FK"], ["visit_date_key", "integer", "FK"], ["visit_number", "string"], ["visit_type", "string"]],
@@ -250,9 +250,10 @@ export function addExampleStar(db: DevDb & Partial<InfoCubeDb>): void {
         type_scale: null,
         is_primary_key: flag === "PK",
         is_foreign_key: flag === "FK",
-        is_business_key: false,
+        // slice 66: a dimension's business key
+        is_business_key: flag === "BK",
         is_pii: false,
-        is_nullable: !flag,
+        is_nullable: flag !== "PK" && flag !== "FK",
         definition_html: null,
         definition_text: null,
         copied_from_attribute_id: null,

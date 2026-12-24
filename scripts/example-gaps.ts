@@ -8,6 +8,7 @@ const { db, baselines } = buildExample();
 const gaps = exampleGaps(db, baselines);
 const section = (title: string, lines: readonly string[]) => console.log(`== ${title} ==\n${lines.length ? lines.map((l) => `- ${l}`).join("\n") : "- nothing"}\n`);
 section("Model checks (the project home, the whole workspace in scope)", gaps.checks);
+section("Not finished yet (the whole workspace in scope)", gaps.unfinished);
 section("Model consistency per project", gaps.consistency);
 section(`Requirements not covered (coverage: ${gaps.coverage.join(", ")})`, gaps.requirements);
 section("Mappings not approved", gaps.notApproved);

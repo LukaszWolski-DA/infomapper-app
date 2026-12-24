@@ -244,7 +244,7 @@ function CanvasChecks({ entityIds }: { entityIds: string[] }) {
       if (card) ui.centerOn(card);
       return;
     }
-    ui.select(go.t === "relationship" ? { t: "rel", id: go.id } : { t: "ext", kind: go.kind, id: go.id });
+    ui.select(go.t === "relationship" ? { t: "rel", id: go.id } : go.t === "map" ? { t: "map", id: go.id } : { t: "ext", kind: go.kind, id: go.id });
     const card = x.item.entities.map((e) => p.cardOf(e)).find((c) => c);
     if (card) ui.centerOn(card);
   };

@@ -24,15 +24,18 @@ export function CheckFold({
   id,
   high,
   header,
+  aside,
   className,
   children,
   ...data
 }: {
   projectId: string;
-  /** The group's key in the kept state ("checks:{id}", "consistency:{key}"). */
+  /** The group's key in the kept state ("checks:{id}", "consistency:{key}", "unfinished", "unfinished:{kind}"). */
   id: string;
   high: boolean;
   header: ReactNode;
+  /** Beside the header, outside its button (slice 66: the help's "?"; a button inside a button would be invalid). */
+  aside?: ReactNode;
   className?: string;
   children: ReactNode;
 } & { [key: `data-${string}`]: string | undefined }) {
@@ -53,12 +56,15 @@ export function CheckFold({
   };
   return (
     <div className={cn("mb-1.5 rounded-lg border border-im-line bg-im-surface", high && "border-l-[3px] border-l-im-warn", className)} {...data} data-open={open}>
-      <button type="button" aria-expanded={open} onClick={toggle} className="flex min-h-target w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-im-hover" data-testid="check-fold">
+      <div className={cn("flex items-center", aside && "pr-1.5")}>
+      <button type="button" aria-expanded={open} onClick={toggle} className="flex min-h-target min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-im-hover" data-testid="check-fold">
         <svg viewBox="0 0 16 16" aria-hidden className={cn("size-4 flex-none fill-none stroke-im-ink-2 stroke-[1.6] transition-transform duration-100", !open && "-rotate-90")}>
           <path d="M4.5 6.5l3.5 3.5 3.5-3.5" />
         </svg>
         {header}
       </button>
+      {aside}
+      </div>
       {/* a shut group keeps its lines in the page, hidden: the server's links stay, nothing is read again on opening */}
       <div className="px-2.5 pb-2" hidden={!open}>
         {children}

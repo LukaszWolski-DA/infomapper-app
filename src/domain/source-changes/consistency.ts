@@ -2,15 +2,16 @@
 // Computed live from the model on every page load, independent of imports. Pure.
 //   Scope (Q8): a mapping is in scope when one of its inputs' tables or its attribute's entity has a card on one of the
 //   project's canvases; “Source changes to resolve” is per system, workspace-wide (systems are not in projects).
-//   Historical mappings (every input retired, Q10) are neither type conflicts nor mappings on columns that left: retiring
-//   is the answer to the latter. An attribute whose every mapping reads a column that left has no active source; it says
+//   Historical mappings (every input retired, Q10) are not mappings on columns that left: retiring is the answer to it.
+//   Since slice 66 (D-S1 a) type conflicts are a model check ("Types that do not fit"); here they only decide which
+//   requirements are affected. An attribute whose every mapping reads a column that left has no active source; it says
 //   “historical source only” when one of them is historical.
 //   Each line names the canvas it opens on (F15, prototype `goTo`): the first project canvas in tab order with both
 //   ends' cards, else one end's, else the project's first canvas.
 
 import { isLogical } from "../model/levels";
 import type { Uuid } from "../ids";
-import { checkMappingTypes, formatAttributeType, formatColumnType } from "../model/type-check";
+import { mappingTypeConflict } from "../model/type-check";
 import type { RequirementIndex } from "../model/requirement-index";
 import type { CanvasItem, Mapping, MappingStatus, SourceChange, SourceColumn, WorkspaceModel } from "../types";
 import { isHistorical, isOpen } from "./rules";
@@ -28,7 +29,7 @@ export interface ConsistencyLine {
 }
 
 export interface ConsistencyGroup {
-  id: "gone" | "no_source" | "conflicts" | "review";
+  id: "gone" | "no_source" | "review";
   title: string;
   severity: ConsistencySeverity;
   hint: string | null;
@@ -54,15 +55,13 @@ export interface Consistency {
 
 export const CONSISTENCY_TEXT = {
   title: "Model consistency",
-  allWell: "Mappings, types and sources agree. Nothing to look at.",
+  allWell: "Mappings and sources agree. Nothing to look at.",
   gone: "Mappings on columns that left the source",
   goneHint: "Retire the column, move the mapping or delete it from the source’s changes.",
   noSource: "Attributes without an active source",
   noSourceHint: "No new data reaches them.",
   historicalOnly: "historical source only",
   columnsLeft: "its columns left the source",
-  conflicts: "Type conflicts",
-  conflictsHint: "The source’s physical type does not fit the attribute’s modelling type.",
   review: "Mappings back in review after a source change",
   requirements: "Affected requirements",
   systems: "Source changes to resolve",
@@ -135,16 +134,11 @@ export function modelConsistency(
     const e = ends(m);
     return here.has(e.entityId) || e.tables.some((t) => here.has(t));
   });
-  const gone: Mapping[] = [], conflicts: { m: Mapping; meta: string }[] = [], review: Mapping[] = [];
+  const gone: Mapping[] = [], conflicts: Mapping[] = [], review: Mapping[] = [];
   for (const m of maps) {
     const e = ends(m);
-    const historical = isHistorical(e.inputs);
-    if (!historical && e.inputs.some((c) => c.missing_since && !c.retired_since)) gone.push(m);
-    if (!historical) {
-      const check = checkMappingTypes(m, e.a, e.inputs.filter((c) => !c.retired_since));
-      const p = check.problems[0] && column.get(check.problems[0].source_column_id);
-      if (!check.ok) conflicts.push({ m, meta: `${STATUS[m.status]}: ${p ? `${formatColumnType(p)} into ${formatAttributeType(e.a)}` : check.message}` });
-    }
+    if (!isHistorical(e.inputs) && e.inputs.some((c) => c.missing_since && !c.retired_since)) gone.push(m);
+    if (m.status === "approved" && mappingTypeConflict(m, e.a, e.inputs)) conflicts.push(m);
     if (m.status === "review" && m.review_reason) review.push(m);
   }
   // attributes in scope whose every mapping reads a column that left the source (retired included)
@@ -154,7 +148,7 @@ export function modelConsistency(
   const noSource = [...byAttribute].filter(([id, ms]) => attributesHere.has(id) && ms.every((m) => inputsOf.get(m.id)!.some((c) => c.missing_since)));
 
   // requirements whose coverage these can change (prototype: gone, approved conflicts, review, no source)
-  const touched = new Set<Uuid>([...gone, ...conflicts.filter((c) => c.m.status === "approved").map((c) => c.m), ...review].map((m) => m.attribute_id));
+  const touched = new Set<Uuid>([...gone, ...conflicts, ...review].map((m) => m.attribute_id));
   for (const [id] of noSource) touched.add(id);
   const requirements = projectRequirements.filter((r) => [...index.scope(r.id).attributes].some((a) => touched.has(a)));
   const inScope = new Set(requirements.flatMap((r) => [...index.scope(r.id).attributes]));
@@ -181,13 +175,6 @@ export function modelConsistency(
         name: attrLabel(id),
         meta: ms.some((m) => isHistorical(inputsOf.get(m.id) ?? [])) ? CONSISTENCY_TEXT.historicalOnly : CONSISTENCY_TEXT.columnsLeft,
       })),
-    },
-    {
-      id: "conflicts" as const,
-      title: CONSISTENCY_TEXT.conflicts,
-      severity: conflicts.some((c) => c.m.status === "approved") ? ("high" as const) : ("normal" as const),
-      hint: CONSISTENCY_TEXT.conflictsHint,
-      lines: conflicts.map((c) => mapLine(c.m, c.meta)),
     },
     { id: "review" as const, title: CONSISTENCY_TEXT.review, severity: "normal" as const, hint: null, lines: review.map((m) => mapLine(m, m.review_reason!)) },
   ].filter((g) => g.lines.length);

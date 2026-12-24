@@ -16,6 +16,7 @@ import { snapshotOfContent } from "@/domain/baseline/content";
 import type { ExportState } from "@/domain/export/write";
 import type { Uuid } from "@/domain/ids";
 import { lineOf, modelChecks } from "@/domain/model/checks";
+import { unfinished } from "@/domain/model/unfinished";
 import { lineageIndex, type LineagePaths, type LineageStep, type PathStart } from "@/domain/model/lineage";
 import type { WorkspaceSnapshot } from "@/domain/model/workspace-model";
 import type { ModuleTable, Workspace } from "@/domain/types";
@@ -69,6 +70,7 @@ interface Asked {
   readonly read: ReadState;
   readonly model: AgentModel;
 }
+const namedMessage = (line: { name: string; detail: string }) => ({ name: line.name, message: line.detail });
 type StateTool = Exclude<AgentToolName, "list_workspaces">;
 
 const headOf = ({ workspace, read }: Asked) => ({ workspace: { id: workspace.id, name: workspace.name }, state: read.file.state as AgentAnswerOf<"find_elements">["state"] });
@@ -161,7 +163,10 @@ const TOOLS: { readonly [N in StateTool]: (asked: Asked, input: AgentInput<N>) =
     // the whole model, as the conventions' box counts it (scope null)
     const checked = { model: snapshot.model, lookup: state.lookup, scope: null };
     const all = modelChecks(checked, state.modules.moduleChecks(checked)).groups.map((g) => ({ g, severity: g.high ? ("high" as const) : ("normal" as const) }));
-    const groups = all.filter(({ g, severity }) => (!input.group || g.id === input.group) && (!input.severity || severity === input.severity));
+    // slice 66 (D-T5): what is not finished yet; asked for alone, without the checks; with another filter, its counts only
+    const lacking = unfinished(checked, state.modules.moduleUnfinished(checked)).filter((k) => !input.not_finished || input.not_finished === "all" || k.id === input.not_finished);
+    const itemsToo = !!input.not_finished || (!input.group && !input.severity);
+    const groups = all.filter(({ g, severity }) => !input.not_finished && (!input.group || g.id === input.group) && (!input.severity || severity === input.severity));
     return {
       value: {
         ...headOf(asked),
@@ -172,8 +177,12 @@ const TOOLS: { readonly [N in StateTool]: (asked: Asked, input: AgentInput<N>) =
             return { group: g.id, severity, name: line.name, message: line.detail, element_ids: [...new Set([item.go.id, ...item.marks.map((m) => m.id), ...item.entities])] };
           }),
         ),
+        not_finished: {
+          kinds: lacking.map((k) => ({ kind: k.id, title: k.title, ...(k.module ? { module: k.module } : {}), count: k.items.length })),
+          items: itemsToo ? lacking.flatMap((k) => k.items.map((item) => ({ kind: k.id, ...namedMessage(item.text()), element_ids: [...new Set([item.go.id, ...item.entities])] }))) : [],
+        },
       },
-      hint: "Ask for one group or one severity.",
+      hint: "Ask for one group, one severity or one kind of not_finished.",
     };
   },
 };

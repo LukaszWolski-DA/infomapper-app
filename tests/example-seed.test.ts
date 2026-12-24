@@ -66,7 +66,7 @@ describe("the example's seed", () => {
   // fix/help-1-content, decision (a) 1 and B5
   it("flags the business keys whose source columns are classified Business key", () => {
     const names = db.attribute.filter((a) => a.is_business_key).map((a) => `${db.entity.find((e) => e.id === a.entity_id)!.name}.${a.name}`);
-    expect(names.sort()).toEqual(["Bike Model.model_code", "Bike.serial_number", "Customer.customer_number", "Rental.rental_number", "Station.station_code"]);
+    expect(names.sort()).toEqual(["Bike Model.model_code", "Bike.serial_number", "Customer.customer_number", "Dim Bike.serial_number", "Dim Customer.customer_number", "Dim Date.calendar_date", "Dim Station.station_code", "Rental.rental_number", "Station.station_code"]);
   });
 
   // slice 63 (AC-8): the preset «Data warehouse», which matches the conventions' text; every name follows it (the gaps
@@ -276,24 +276,26 @@ describe("the example's seed", () => {
   it("has exactly the deliberate gaps, each named on its topic's page (G1, G2, G3, G6; Łukasz, 8 December 2026; CODE's columns read since 10 December; slice 50's D-B1, D-B2; slice 51's C3 and C10; slice 52's D-E2)", () => {
     const serial = "Mappings back in review after a source change: BIKE.SERIAL_NO → Bike.serial_number (business key column changed type, varchar(16) → varchar(20))";
     const purchase = "Attributes without an active source: Bike.purchase_date (historical source only)";
-    const draft = (c: string) => `Type conflicts: STATION_STATUS.${c} → Station.geo_point (Draft: numeric(9,6) into geography)`;
+    // slice 66: a model check, no longer in Model consistency
+    const draft = (c: string) => `Types that do not fit: STATION_STATUS.${c} → Station.geo_point — Draft: numeric(9,6) into geography`;
     expect(exampleGaps(db, baselines)).toEqual({
       // G1: Unknown member; "Show on canvas and model checks"; slice 50 (D-B1): FLEET's re-import sent Bike.serial_number's mapping back
       // slice 53 (D-G4): Dim Date has its unknown member; (D-H2) Dim Rental Flags.status and Fact Rental.rental_flags_key read
       // Rental.status, back in review since Alex's rule of 9 December (Junk dimension)
       checks: [
+        // slice 52 (D-E2): Alex's two Drafts (The type check)
+        draft("LAT"),
+        draft("LON"),
         "Approved feeds over logical attributes not yet covered: Bike.serial_number → Dim Bike.serial_number — serial_number has no approved source mapping",
         "Approved feeds over logical attributes not yet covered: Rental.status → Dim Rental Flags.status — status has no approved source mapping",
         "Approved feeds over logical attributes not yet covered: Rental.status + Rental.start_station_id + Rental.end_station_id + Rental.duration_min → Fact Rental.rental_flags_key — status has no approved source mapping",
       ],
+      // slice 66 (D-S9): the guide «Not finished yet»
+      unfinished: ["No definition: Weather.wind_speed_kmh"],
       // slice 50 (D-B1, D-B2): in every project that shows Bike
-      // slice 52 (D-E2): Alex's two Drafts in every project that shows Station or STATION_STATUS (The type check); Learn: D
-      // shows Bike since Topic: Sent back to review
+      // slice 52: Learn: D shows Bike since Topic: Sent back to review
       consistency: ["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: D Mappings", "Learn: E Requirements", "Learn: F Canvas", "Learn: G InfoCube"].flatMap((p) =>
-        // slice 53: Learn: G shows Station since Topic: Create a dimension, so the Drafts' lines too; slice 55: Learn: E
-        // shows Bike (Topic: Coverage) but neither Station nor STATION_STATUS, so no Draft's line; slice 56: Learn: F shows
-        // Bike and Station (Topic: Frames, and others)
-        p === "Learn: E Requirements" ? [`${p}: ${purchase}`, `${p}: ${serial}`] : [`${p}: ${purchase}`, ...["LAT", "LON"].map((c) => `${p}: ${draft(c)}`), `${p}: ${serial}`],
+        [`${p}: ${purchase}`, `${p}: ${serial}`],
       ),
       // slice 55 (D-R1): BR-7's rainy_days In review (Breaking a need down, Coverage and its reasons); BR-8's
       // purchase_date, whose column left the source (Coverage and its reasons)

@@ -11,6 +11,8 @@
 // (`synthetic({ naming: true })`), a worst case: the BK and naming groups' own time within 30 ms, the home within +40 ms
 // of the same model without the rules and links and under 100 ms, in one sitting; Performance test and the demo with
 // the preset as reference figures.
+// Slice 66 (D-S10): the synthetic model now holds slice 66's cases too, so the bars above became reference figures; the
+// gate is `scripts/bench-checks-against.ts`, which runs an earlier version in turns with this one.
 // Run: npx tsx scripts/bench-checks.ts
 
 import { performance } from "node:perf_hooks";
@@ -25,15 +27,15 @@ import { synthetic, SYNTHETIC_WS } from "./lib/synthetic-checks";
 
 const ROUNDS = 9;
 /** The project home's whole computation, lines included, in Node (Łukasz, step 2's second round); the marks' bar is the browser's. */
-const HOME_BAR = 50;
+const HOME_REFERENCE = 50;
 /**
- * Slice 63 (D-S11's outcome, Łukasz): regression guards on the synthetic model, a worst case (a quarter of its names
+ * Slice 63 (D-S11's outcome, Łukasz), references since slice 66: on the synthetic model, a worst case (a quarter of its names
  * broken), measured in one sitting with and without the rules: the two groups' own time within 30 ms; the home within
  * +40 ms of the same model without them and under 100 ms in total.
  */
-const GROUPS_BAR = 30;
-const HOME_DELTA_BAR = 40;
-const HOME_TOTAL_BAR = 100;
+const GROUPS_REFERENCE = 30;
+const HOME_DELTA_REFERENCE = 40;
+const HOME_TOTAL_REFERENCE = 100;
 const ms = (v: number) => `${v.toFixed(1)} ms`;
 
 function time(label: string, bar: number | null, run: () => unknown): void {
@@ -46,7 +48,7 @@ function time(label: string, bar: number | null, run: () => unknown): void {
   }
   times.sort((a, b) => a - b);
   const median = times[Math.floor(ROUNDS / 2)]!;
-  console.log(`  ${label}: median ${ms(median)}, fastest ${ms(times[0]!)}, slowest ${ms(times.at(-1)!)}${bar === null ? "" : `; bar ${ms(bar)} ${median <= bar ? "met" : "MISSED"}`}`);
+  console.log(`  ${label}: median ${ms(median)}, fastest ${ms(times[0]!)}, slowest ${ms(times.at(-1)!)}${bar === null ? "" : `; reference ${ms(bar)}`}`);
 }
 
 function report(name: string, db: ChecksDb, ws: string, bar: number | null, project?: number) {
@@ -64,7 +66,7 @@ function report(name: string, db: ChecksDb, ws: string, bar: number | null, proj
 }
 
 const synth = synthetic();
-report("Synthetic", synth, SYNTHETIC_WS, HOME_BAR, 200);
+report("Synthetic", synth, SYNTHETIC_WS, HOME_REFERENCE, 200);
 
 // slice 63 (AC-9, D-S9): the synthetic model with the preset and BK links; the two new groups' own time is the home's
 // with them less the home's with the rules and the links taken away (the same model otherwise)
@@ -95,9 +97,9 @@ function groupsShare(db: ChecksDb, ws: string) {
   const gWith = median(groups(p.model)), gWithout = median(groups(bare.model));
   const hWith = median(() => homeOf(p, all)), hWithout = median(() => homeOf(bare, all));
   const g = gWith - gWithout, h = hWith - hWithout;
-  console.log(`  the BK and naming groups' own time (InfoMapper's groups ${ms(gWith)} with, ${ms(gWithout)} without): ${ms(g)}; bar ${ms(GROUPS_BAR)} ${g <= GROUPS_BAR ? "met" : "MISSED"}`);
-  console.log(`  the home with the rules against without (${ms(hWith)} against ${ms(hWithout)}): +${ms(h)}; bar +${ms(HOME_DELTA_BAR)} ${h <= HOME_DELTA_BAR ? "met" : "MISSED"}`);
-  console.log(`  the home with the rules in total: ${ms(hWith)}; bar ${ms(HOME_TOTAL_BAR)} ${hWith < HOME_TOTAL_BAR ? "met" : "MISSED"}`);
+  console.log(`  the BK and naming groups' own time (InfoMapper's groups ${ms(gWith)} with, ${ms(gWithout)} without): ${ms(g)}; reference ${ms(GROUPS_REFERENCE)}`);
+  console.log(`  the home with the rules against without (${ms(hWith)} against ${ms(hWithout)}): +${ms(h)}; reference +${ms(HOME_DELTA_REFERENCE)}`);
+  console.log(`  the home with the rules in total: ${ms(hWith)}; reference ${ms(HOME_TOTAL_REFERENCE)}`);
 }
 
 const large = buildSeed() as ChecksDb;

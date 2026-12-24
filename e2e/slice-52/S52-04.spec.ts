@@ -27,7 +27,10 @@ test("S52-04: Compare still shows nine changes; geo_point's dot; Learn: D's Mode
   // D4's last step: Learn: D's project home
   await page.goto(`/w/${EXAMPLE.workspace}/p/${exampleId("project:d")}`);
   const consistency = page.getByTestId("section-consistency");
-  await expect(consistency.getByTestId("consistency-title")).toContainText(["Type conflicts", "Mappings back in review after a source change"]);
+  await expect(consistency.getByTestId("consistency-title")).toContainText(["Mappings back in review after a source change"]);
   await expect(consistency).toContainText("BIKE.SERIAL_NO → Bike.serial_number");
-  await expect(consistency).toContainText("Draft: numeric(9,6) into geography");
+  // slice 66: type conflicts are a model check
+  const checks = page.getByTestId("section-checks");
+  await expect(checks.getByTestId("check-title").first()).toHaveText("Types that do not fit");
+  await expect(checks).toContainText("Draft: numeric(9,6) into geography");
 });

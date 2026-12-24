@@ -10,6 +10,10 @@
 // Slice 63: Model readiness lists every model check group, and the demo now has the group «Business keys in the source,
 // not in the model» (Customer.customer_number, Sales Order.order_number; D-S4 a): the three "every section" documents
 // change by that group's table row and its two lines; the other four hold no readiness section: unchanged.
+// Slice 66: the demo's four copied keys on the many side may not be empty any more and its dimensions have business keys
+// (D-S4 b, D-S9 c): "Nullable" and the diagrams' "BK" change in the six demo documents; the three "every section" ones also
+// list the groups «Fact keys without a mapping» and «Dimensions without a business key». With the old seeds the demo's
+// three documents hash as before (checked when the hashes changed); Performance test's dictionary: unchanged.
 
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
@@ -54,12 +58,12 @@ function texts(): Record<string, string> {
 }
 
 const EXPECTED: Readonly<Record<string, string>> = {
-  "demo-Anna_s_working_dictionary": "e92725e7ad1e4435837e1b87c153c916c0e4ad975f210b227d46670664bc63c0",
-  "demo-Order_management_S2T_for_the_ETL_team": "af3b908ee1757f0d4b2175b8af9611a788da86eb687073f1b329d34c79b5fa80",
-  "demo-Retail_Co_data_dictionary": "4c74053e531020848a5b11856ca658499a049e0ff5eeaa83ab38878edfb7ed23",
-  "every-section": "5cdc33dcce225980d8be6ff829d37b2ff9d7ec8be08e1e714fb6f1c30cb24986",
-  "every-section-de-cards": "92d25a7122a3b4f252fbdef6655321aa6e211c5e7b5351fb097af2dd293cc3b8",
-  "every-section-pl-column": "1c9fac331f6a4ffcf46d1ef619799c60c2b0aeb0bdf91f6f92c8e77a80d74fd5",
+  "demo-Anna_s_working_dictionary": "ddc1ae42715a70867df2482ffbf573ffe4a2e423efb248d7714cf6bdb39c8fef",
+  "demo-Order_management_S2T_for_the_ETL_team": "979b5c650ca1c54731b9b071c7e0a19c68c78f21b1bcbc4508f89c7f6f0a3d47",
+  "demo-Retail_Co_data_dictionary": "489777b9fd5136c9c56c92f44ba9365fd9de03da7ef05260376c5afb3502a44d",
+  "every-section": "699254c29ade9b3047e47d183d850a80ed60e237cb851c767c18330fb0273a04",
+  "every-section-de-cards": "b3cc7fb5527c2d2214a16becce2e1a30e8ef326487924ee721fa6e24090bd5a1",
+  "every-section-pl-column": "804a66e9ae1ef6c69ca9fb82a3d8a1173247cce1a0bb21cc7a56799223572a39",
   "performance-test-dictionary": "4494c8fc0e7d87101d12ed21a4c74bd5b158d04844adb9f06bd475753fc1471e",
 };
 

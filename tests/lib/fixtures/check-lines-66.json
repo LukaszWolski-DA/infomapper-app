@@ -1,0 +1,211 @@
+{
+ "seeds": {
+  "plain": {
+   "types": [
+    "order_line.item_code → Order Line.product_id · Draft: varchar(30) into integer · opens map, panels map+attribute, marks attribute",
+    "web_users.email → Customer.email · Draft: varchar(255) into string(120) · opens map, panels map+attribute, marks attribute"
+   ],
+   "bk": [
+    "Customer.customer_number · mapped from customers.cust_no, a business key in the source (BK), but not a business key here · opens attribute, panels attribute, marks attribute",
+    "Sales Order.order_number · mapped from order_header.ord_no, a business key in the source (BK), but not a business key here · opens attribute, panels attribute, marks attribute"
+   ],
+   "unfinished:nosource": [
+    "Country.country_code · neither mapped nor calculated · opens attribute",
+    "Country.country_name · neither mapped nor calculated · opens attribute",
+    "Customer Address.address_id · neither mapped nor calculated · opens attribute",
+    "Customer Address.city · neither mapped nor calculated · opens attribute",
+    "Customer Address.country_code · neither mapped nor calculated · opens attribute",
+    "Customer Address.customer_id · neither mapped nor calculated · opens attribute",
+    "Customer Address.postal_code · neither mapped nor calculated · opens attribute",
+    "Customer Address.street · neither mapped nor calculated · opens attribute",
+    "Customer.segment_code · neither mapped nor calculated · opens attribute",
+    "Order Line.discount_pct · neither mapped nor calculated · opens attribute",
+    "Order Line.order_id · neither mapped nor calculated · opens attribute",
+    "Order Line.order_line_id · neither mapped nor calculated · opens attribute",
+    "Order Line.quantity · neither mapped nor calculated · opens attribute",
+    "Order Line.unit_price · neither mapped nor calculated · opens attribute",
+    "Product.category_code · neither mapped nor calculated · opens attribute",
+    "Product.list_price · neither mapped nor calculated · opens attribute",
+    "Product.product_id · neither mapped nor calculated · opens attribute",
+    "Product.product_name · neither mapped nor calculated · opens attribute",
+    "Product.sku · neither mapped nor calculated · opens attribute",
+    "Sales Order.currency_code · neither mapped nor calculated · opens attribute",
+    "Sales Order.customer_id · neither mapped nor calculated · opens attribute"
+   ],
+   "unfinished:nodef": [
+    "Country · no definition · opens entity",
+    "Country.country_code · no definition · opens attribute",
+    "Country.country_name · no definition · opens attribute",
+    "Customer Address · no definition · opens entity",
+    "Customer Address.address_id · no definition · opens attribute",
+    "Customer Address.city · no definition · opens attribute",
+    "Customer Address.country_code · no definition · opens attribute",
+    "Customer Address.customer_id · no definition · opens attribute",
+    "Customer Address.postal_code · no definition · opens attribute",
+    "Customer Address.street · no definition · opens attribute",
+    "Customer.birth_date · no definition · opens attribute",
+    "Customer.created_at · no definition · opens attribute",
+    "Customer.customer_id · no definition · opens attribute",
+    "Customer.customer_number · no definition · opens attribute",
+    "Customer.email · no definition · opens attribute",
+    "Customer.first_name · no definition · opens attribute",
+    "Customer.last_name · no definition · opens attribute",
+    "Customer.segment_code · no definition · opens attribute",
+    "Order Line.discount_pct · no definition · opens attribute",
+    "Order Line.order_id · no definition · opens attribute",
+    "Order Line.order_line_id · no definition · opens attribute",
+    "Order Line.product_id · no definition · opens attribute",
+    "Order Line.quantity · no definition · opens attribute",
+    "Order Line.unit_price · no definition · opens attribute",
+    "Product · no definition · opens entity",
+    "Product.category_code · no definition · opens attribute",
+    "Product.list_price · no definition · opens attribute",
+    "Product.product_id · no definition · opens attribute",
+    "Product.product_name · no definition · opens attribute",
+    "Product.sku · no definition · opens attribute",
+    "Sales Order.currency_code · no definition · opens attribute",
+    "Sales Order.customer_id · no definition · opens attribute",
+    "Sales Order.order_date · no definition · opens attribute",
+    "Sales Order.order_id · no definition · opens attribute",
+    "Sales Order.order_number · no definition · opens attribute",
+    "Sales Order.status_code · no definition · opens attribute",
+    "Sales Order.total_amount · no definition · opens attribute"
+   ]
+  },
+  "demo": {
+   "wrong": [
+    "Customer.last_order_id · copy of Sales Order.order_id, but Customer is the one side of “places” · opens attribute, panels attribute+relationship, marks attribute"
+   ],
+   "types": [
+    "order_line.item_code → Order Line.product_id · Draft: varchar(30) into integer · opens map, panels map+attribute, marks attribute",
+    "web_users.email → Customer.email · Draft: varchar(255) into string(120) · opens map, panels map+attribute, marks attribute"
+   ],
+   "factkey": [
+    "Fact Sales.ship_date_key · the key to Dim Date (Ship date) has no dimensional mapping and is not calculated · opens attribute, panels attribute+entity, marks attribute"
+   ],
+   "dup": [
+    "Product: product_name, Product_Name · 2 attributes, one name · opens attribute, panels attribute+attribute, marks attribute+attribute"
+   ],
+   "calc": [
+    "Sales Order.total_amount · calculated from 0, also 1 mapping · opens attribute, panels attribute, marks attribute"
+   ],
+   "norel": [
+    "Product.country_code · copy of Country.country_code; Product and Country are not related · opens attribute, panels attribute, marks attribute"
+   ],
+   "nokey": [
+    "Country – Customer Address (locates) · Customer Address has no copy of country_code · opens relationship, panels relationship+entity, marks entity"
+   ],
+   "bk": [
+    "Customer.customer_number · mapped from customers.cust_no, a business key in the source (BK), but not a business key here · opens attribute, panels attribute, marks attribute",
+    "Sales Order.order_number · mapped from order_header.ord_no, a business key in the source (BK), but not a business key here · opens attribute, panels attribute, marks attribute"
+   ],
+   "dimbk": [
+    "Dim Product · no attribute is marked as a business key · opens entity, panels entity, marks entity"
+   ],
+   "under": [
+    "Customer.segment_code → Dim Customer.segment_code · segment_code is not mapped · opens ext, panels ext, marks ",
+    "Order Line.discount_pct → Fact Sales.discount_pct · discount_pct is not mapped · opens ext, panels ext, marks ",
+    "Order Line.product_id → Fact Sales.product_key · product_id has no approved source mapping · opens ext, panels ext, marks ",
+    "Order Line.quantity → Fact Sales.quantity · quantity is not mapped · opens ext, panels ext, marks ",
+    "Order Line.unit_price → Fact Sales.unit_price · unit_price is not mapped · opens ext, panels ext, marks ",
+    "Product.category_code → Dim Product.category_code · category_code is not mapped · opens ext, panels ext, marks ",
+    "Product.product_name → Dim Product.product_name · product_name is not mapped · opens ext, panels ext, marks ",
+    "Product.sku → Dim Product.sku · sku is not mapped · opens ext, panels ext, marks ",
+    "Sales Order.customer_id → Fact Orders.customer_key · customer_id is not mapped · opens ext, panels ext, marks ",
+    "Sales Order.customer_id → Fact Sales.customer_key · customer_id is not mapped · opens ext, panels ext, marks "
+   ],
+   "unfinished:nosource": [
+    "Country.country_code · neither mapped nor calculated · opens attribute",
+    "Country.country_name · neither mapped nor calculated · opens attribute",
+    "Customer Address.address_id · neither mapped nor calculated · opens attribute",
+    "Customer Address.city · neither mapped nor calculated · opens attribute",
+    "Customer Address.country_code · neither mapped nor calculated · opens attribute",
+    "Customer Address.customer_id · neither mapped nor calculated · opens attribute",
+    "Customer Address.postal_code · neither mapped nor calculated · opens attribute",
+    "Customer Address.street · neither mapped nor calculated · opens attribute",
+    "Customer.last_order_id · neither mapped nor calculated · opens attribute",
+    "Customer.segment_code · neither mapped nor calculated · opens attribute",
+    "Order Line.discount_pct · neither mapped nor calculated · opens attribute",
+    "Order Line.order_id · neither mapped nor calculated · opens attribute",
+    "Order Line.order_line_id · neither mapped nor calculated · opens attribute",
+    "Order Line.quantity · neither mapped nor calculated · opens attribute",
+    "Order Line.unit_price · neither mapped nor calculated · opens attribute",
+    "Product.Product_Name · neither mapped nor calculated · opens attribute",
+    "Product.category_code · neither mapped nor calculated · opens attribute",
+    "Product.country_code · neither mapped nor calculated · opens attribute",
+    "Product.list_price · neither mapped nor calculated · opens attribute",
+    "Product.product_id · neither mapped nor calculated · opens attribute",
+    "Product.product_name · neither mapped nor calculated · opens attribute",
+    "Product.sku · neither mapped nor calculated · opens attribute",
+    "Sales Order.currency_code · neither mapped nor calculated · opens attribute",
+    "Sales Order.customer_id · neither mapped nor calculated · opens attribute"
+   ],
+   "unfinished:nodef": [
+    "Country · no definition · opens entity",
+    "Country.country_code · no definition · opens attribute",
+    "Country.country_name · no definition · opens attribute",
+    "Customer Address · no definition · opens entity",
+    "Customer Address.address_id · no definition · opens attribute",
+    "Customer Address.city · no definition · opens attribute",
+    "Customer Address.country_code · no definition · opens attribute",
+    "Customer Address.customer_id · no definition · opens attribute",
+    "Customer Address.street · no definition · opens attribute",
+    "Customer.created_at · no definition · opens attribute",
+    "Customer.customer_number · no definition · opens attribute",
+    "Customer.email · no definition · opens attribute",
+    "Customer.first_name · no definition · opens attribute",
+    "Customer.last_name · no definition · opens attribute",
+    "Customer.last_order_id · no definition · opens attribute",
+    "Dim Product · no definition · opens entity",
+    "Order Line.order_id · no definition · opens attribute",
+    "Order Line.order_line_id · no definition · opens attribute",
+    "Order Line.product_id · no definition · opens attribute",
+    "Order Line.unit_price · no definition · opens attribute",
+    "Product · no definition · opens entity",
+    "Product.Product_Name · no definition · opens attribute",
+    "Product.category_code · no definition · opens attribute",
+    "Product.country_code · no definition · opens attribute",
+    "Product.product_id · no definition · opens attribute",
+    "Product.product_name · no definition · opens attribute",
+    "Sales Order.currency_code · no definition · opens attribute",
+    "Sales Order.customer_id · no definition · opens attribute",
+    "Sales Order.order_id · no definition · opens attribute"
+   ]
+  },
+  "example": {
+   "types": [
+    "STATION_STATUS.LAT → Station.geo_point · Draft: numeric(9,6) into geography · opens map, panels map+attribute, marks attribute",
+    "STATION_STATUS.LON → Station.geo_point · Draft: numeric(9,6) into geography · opens map, panels map+attribute, marks attribute"
+   ],
+   "under": [
+    "Bike.serial_number → Dim Bike.serial_number · serial_number has no approved source mapping · opens ext, panels ext, marks ",
+    "Rental.status + Rental.start_station_id + Rental.end_station_id + Rental.duration_min → Fact Rental.rental_flags_key · status has no approved source mapping · opens ext, panels ext, marks ",
+    "Rental.status → Dim Rental Flags.status · status has no approved source mapping · opens ext, panels ext, marks "
+   ],
+   "unfinished:nodef": [
+    "Weather.wind_speed_kmh · no definition · opens attribute"
+   ]
+  }
+ },
+ "synthetic": {
+  "wrong": "316 64c625b652cadf03a850e0a79c25c4f5c56b17e560671f0d5cf1be8fad8ba1a8",
+  "keysrc": "50 d62c6f0ce07b742b1d3d9b4470cd2a282f240178d204177cecc41091e52ffe69",
+  "types": "150 540da56e3021c64c6a344e4e8cd00cc837ca1104826157dbf784455a9819379d",
+  "badrule": "20 5117cae2f5af540324d040643dfa09a2baf4f4f4d9dff673e727d5e8b46fc5d5",
+  "feeds": "750 2764c0b27f48b8a6c6eb3d5cc11d614f66cc6e6a809c2a2718dd8257f6b328a2",
+  "unkval": "675 a27d87838ae18d5d4e1c4cf5d9d8691db7838e441dd5ff8ff85dc73fc18045bc",
+  "dup": "490 e4193bd144a184dc2cf05fa627422e7cf84ba2247404c245a88d8441b1a6ac1f",
+  "norel": "898 67e5472893d05411dcde2ac5c9a8416f1d55d02c1e49d1814d84818adc691f3c",
+  "nokey": "200 b792dc57ce90ce420489c8fe0253b90276f0582b13285ec7ae3f647dc92a181e",
+  "optkey": "90 6465f70ebea3d9e2764b7e0c3ef4b1f0dcb88c1caef1f48ad1d18a09e9b92e36",
+  "dirrule": "100 424210968c9223cdc0428408b83290a494ebe094c82283ccbb085ed90147deba",
+  "bk": "300 40e9560c0f06d4bb484d64c266e6475ad031c31a5d73060ffccecf682bbe6722",
+  "names": "5540 465bfc97fdee04029fad39162daa6f1d84ba50e3b1820946b14571dc1c5b6286",
+  "facts": "470 90c0819bf2db01ce8d6e061c1a86c78fadcc41555247682e6a9b9d364452f504",
+  "nounk": "100 50225e17a5341c243a5a0c658c17dfb7b08282325f9c4835a04e8b724534a9af",
+  "dimbk": "400 3e4e63f8b46560c607d73b88e45c936f3c4bfe13ad77bc20f73d405539df4b7c",
+  "under": "1341 5c4dc5751cf0e95e4730ca0a2f61bd117bcc0306828c569b0bd7cd0c4686e308",
+  "unfinished:nosource": "14425 caa036af07c37fdc7ddca6d66ee6529717a560cc9cd7285e69403362701d2702",
+  "unfinished:nodef": "1000 94b31f61229ad4a3565c4a2c1edec8854e4ad19bd0e9f318cadefe884ffa0b39"
+ }
+}

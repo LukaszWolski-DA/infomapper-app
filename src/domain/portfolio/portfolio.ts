@@ -74,7 +74,7 @@ export interface Portfolio {
 }
 
 export const PORTFOLIO: Portfolio = {
-  asOf: "23 December 2026",
+  asOf: "24 December 2026",
   flow: [
     {
       key: "sources",
@@ -181,7 +181,9 @@ export const PORTFOLIO: Portfolio = {
         "Mappings: direct copy, transformation, several inputs; the type check",
         "Draft, In review, Approved with four-eyes",
         "Requirements, rules and their coverage",
-        "Model checks and Data Vault 2.0 mode",
+        "Model checks: keys from the wrong table, types that do not fit, rules that cannot run, and more",
+        "“Not finished yet”: what the model still lacks, apart from its mistakes",
+        "Data Vault 2.0 mode",
         "Metadata conventions",
         "Naming rules the app checks, with “Rename to …”",
         "A canvas in its own window, for a second screen",

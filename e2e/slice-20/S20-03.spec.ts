@@ -15,10 +15,12 @@ test("S20-03: the marks on the cards, their titles, a write and its undo, collap
   await hydrated(page);
   await expectMark(headLine(page, "Customer"), "high");
   await expectMark(rowType(page, "Customer", "last_order_id"), "high");
-  await expectMark(rowType(page, "Customer", "email"), null);
+  // slice 66: email's Draft and Order Line's product_id do not fit their types (High)
+  await expectMark(rowType(page, "Customer", "email"), "high");
+  await expectMark(rowType(page, "Customer", "first_name"), null);
   await expectMark(headLine(page, "Sales Order"), "normal");
   await expectMark(rowType(page, "Sales Order", "total_amount"), "normal");
-  await expectMark(headLine(page, "Order Line"), null);
+  await expectMark(headLine(page, "Order Line"), "high");
 
   // the titles, built on hover
   expect(await markTitleOf(rowType(page, "Customer", "last_order_id"))).toBe("Model checks: 1\nKeys copied the wrong way: Customer.last_order_id");

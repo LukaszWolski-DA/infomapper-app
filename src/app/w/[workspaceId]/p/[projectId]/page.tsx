@@ -17,7 +17,8 @@ import type { CanvasItem, WorkspaceModel } from "@/domain/types";
 import { CanvasThumbnail } from "@/ui/canvas-thumbnail";
 import { ProjectConsistency } from "./_components/project-consistency";
 import { ChecksStat, ProjectChecks } from "./_components/project-checks";
-import { homeChecks, projectModelChecks } from "@/app/_lib/project-checks";
+import { ProjectUnfinished } from "./_components/project-unfinished";
+import { homeChecks, homeUnfinished, projectModelChecks, projectUnfinished } from "@/app/_lib/project-checks";
 import { ProjectDelete } from "./_components/project-delete";
 import { ProjectHeading } from "./_components/project-heading";
 import { ProjectLabels } from "./_components/project-labels";
@@ -94,7 +95,11 @@ export default async function ProjectHomePage({ params }: PageProps<"/w/[workspa
   const firstCanvasId = view.canvases[0]!.id;
   // Model checks (slice 20, PRD items 1–2): the project's scope, after consistency; 20 lines per group rendered here
   const canvasIds = view.canvases.map((c) => c.id);
-  const checks = homeChecks(await projectModelChecks(shell.workspace, model, items, canvasIds, { data: homeData, lookup: requirementIndex.lookup }), { workspaceId: ws, projectId: view.project.id, canvasIds, items, hidden: view.hidden });
+  const homeRead = { data: homeData, lookup: requirementIndex.lookup };
+  const checkWhere = { workspaceId: ws, projectId: view.project.id, canvasIds, items, hidden: view.hidden };
+  const checks = homeChecks(await projectModelChecks(shell.workspace, model, items, canvasIds, homeRead), checkWhere);
+  // "Not finished yet" (slice 66): what the model still lacks, in the same scope; no check, no mark, not counted above
+  const lacking = homeUnfinished(await projectUnfinished(shell.workspace, model, items, canvasIds, homeRead), checkWhere);
   const consistencyHref = (canvasId: string, query: string) => `${canvasHref(ws, view.project.id, canvasId || firstCanvasId)}?${query}`;
 
   // Open notes: canvas by canvas in tab order; each opens its canvas with the note selected (S3A-05)
@@ -155,6 +160,7 @@ export default async function ProjectHomePage({ params }: PageProps<"/w/[workspa
               <CanvasTiles view={view} thumbnails={thumbnails} frames={frameCounts} />
               <ProjectConsistency consistency={consistency} href={consistencyHref} projectId={view.project.id} />
               <ProjectChecks checks={checks} workspaceId={ws} projectId={view.project.id} editable={shell.standing === "full"} />
+              <ProjectUnfinished lacking={lacking} workspaceId={ws} projectId={view.project.id} />
             </div>
             <div data-testid="column-project-lists" className="min-w-0">
               <h3 className="mb-2.5 mt-7 text-[13px] font-semibold text-im-ink">Requirements</h3>

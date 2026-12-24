@@ -100,11 +100,13 @@ describe("the help's label registry", () => {
       "Naming rules",
       // slice 64 (D-T12): «Add context…»'s dialog title, a prefix led by chapter F's guide
       "Add the context of ",
+      // slice 66 (D-S9): the project home's section, led by chapter A's guide
+      "Not finished yet",
       // slice 65: the tokens dialog and the Settings box, led by chapter K's guide
       "Access tokens",
       "Agent access (read)",
     ]);
-    const GUIDE_LED: readonly string[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness", "personRole", "workspaceLanguage", "modelExport", "modelImport", "namingRules", "addContext", "accessTokens", "agentAccess"];
+    const GUIDE_LED: readonly string[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness", "personRole", "workspaceLanguage", "modelExport", "modelImport", "namingRules", "addContext", "unfinished", "accessTokens", "agentAccess"];
     for (const k of TERM_KEYS) {
       expect(HELP_TERMS[k].topics.length, k).toBeGreaterThan(0);
       expect(HELP_TOPICS.find((t) => t.id === HELP_TERMS[k].topics[0])?.kind, k).toBe(GUIDE_LED.includes(k) ? "guide" : "term");

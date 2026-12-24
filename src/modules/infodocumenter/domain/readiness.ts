@@ -84,6 +84,8 @@ export function readinessResults({ state, scope, options, language }: SectionBui
     const model = state.snapshot.model;
     const input: CheckInput = { model, lookup: state.lookup, scope: inScope };
     for (const g of modelChecks(input, state.modules.moduleChecks(input)).groups) {
+      // slice 66 (D-S2 a): the document's own "type problems" lists them already
+      if (g.id === "types" && o.checks.includes("typeProblems")) continue;
       const items = g.items.map(lineOf).map((l) => [l.name, l.detail].filter(Boolean).join(" · "));
       if (items.length) out.push({ label: g.title, high: g.high, items });
     }

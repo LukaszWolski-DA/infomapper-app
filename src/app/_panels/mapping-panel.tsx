@@ -14,6 +14,7 @@ import {
   deleteMappingAction,
   mergeMappingsAction,
   removeMappingInputAction,
+  removeUnusedRuleAction,
   reorderMappingInputsAction,
   setMappingStatusAction,
   splitMappingAction,
@@ -36,6 +37,7 @@ import { entityEnds, ShowOnCanvas, tableEnds, useOtherEnd } from "./show-on-canv
 import { buttonVariants } from "@/ui/components/button";
 import { usePanel } from "./inspector";
 import { ApprovedBy } from "./approved-by";
+import { ChecksBox } from "./checks-box";
 import { RequirementsSection } from "./requirements-section";
 import { ItemLabels } from "./item-labels";
 import { usePanels } from "./panels-context";
@@ -319,6 +321,8 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
   return (
     <div data-testid="panel-mapping">
       <Kind action={<ShowOnCanvas target={{ t: "map", id: m.id }} />}>Mapping</Kind>
+      {/* slice 66 (D-T1): the mapping's model checks: a type that does not fit, a rule that cannot run or is never used */}
+      <ChecksBox of={{ t: "map", id: m.id }} />
       <div className="mb-1 mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
         <button
           type="button"
@@ -446,6 +450,18 @@ export function MappingPanel({ mapping: m }: { mapping: Mapping }) {
           onKeyDown={ruleKeyDown}
         />
         <DraftLine mark={ruleMark} onUse={ruleTake} onKeep={ruleKeep} mono />
+        {/* slice 66 (D-S3 a): the rule a direct copy keeps and never uses */}
+        {p.editable && kind === "direct" && m.kind === "direct" && m.rule_expression && (
+          <button
+            type="button"
+            className={cn(buttonVariants({ size: "sm" }), "mt-1.5")}
+            title="A direct copy never uses its rule. The status and the approval stay."
+            onClick={() => void saveRow(m, (v) => removeUnusedRuleAction(p.workspaceId, ref(v)), "Rule removed", { undoable: true })}
+            data-testid="button-remove-rule"
+          >
+            Remove the rule
+          </button>
+        )}
       </Field>
       {pending && (
         <Note warn testId="note-rule-needed">

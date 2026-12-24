@@ -46,7 +46,8 @@ test("S22-05: a value that does not fit and a dimension without an unknown membe
   await hydrated(page);
   const before = await statusCount(page);
   await expectMark(headLine(page, "Dim Customer"), null);
-  await expectMark(headLine(page, "Dim Product"), null);
+  // slice 66: Dim Product has no business key in the demo (Normal)
+  await expectMark(headLine(page, "Dim Product"), "normal");
 
   // "abc" in Dim Customer.customer_key: High, on the row and the header
   await openEntity(page, "Dim Customer");
@@ -91,7 +92,9 @@ test("S22-05: a value that does not fit and a dimension without an unknown membe
   // undo takes each away, the newest first
   await undoButton(page).click();
   await expect.poll(() => unknownOnOf("prod")).toBe(true);
-  await expectMark(headLine(page, "Dim Product"), null);
+  // its own line goes; the mark stays for the business key's
+  await expect.poll(() => statusCount(page)).toBe(before + 1);
+  await expectMark(headLine(page, "Dim Product"), "normal");
   await undoButton(page).click();
   await expect.poll(() => storedValue("cust.customer_key")).toBeNull();
   await expectMark(headLine(page, "Dim Customer"), null);

@@ -14,6 +14,8 @@ const section = (page: Page) => page.getByTestId("section-consistency");
 const group = (page: Page, id: string) => section(page).getByTestId("consistency-group").and(page.locator(`[data-group="${id}"]`));
 const lines = (page: Page, id: string) => group(page, id).getByTestId("consistency-line");
 const line = (page: Page, id: string, text: string) => lines(page, id).filter({ hasText: text });
+/** The model check "Types that do not fit" (High, so open): the e-mail's line. */
+const typeLine = (page: Page) => page.getByTestId("section-checks").locator('[data-group="types"]').getByTestId("check-line").filter({ hasText: "customers.email_addr → Customer.email" });
 
 test("S7B-13: each group with its severity, hint and lines after the re-imports; the badge; the systems line", async ({ page }) => {
   await crmChanges();
@@ -22,7 +24,6 @@ test("S7B-13: each group with its severity, hint and lines after the re-imports;
   await expect(section(page).getByTestId("consistency-title")).toHaveText([
     CONSISTENCY_TEXT.gone,
     CONSISTENCY_TEXT.noSource,
-    CONSISTENCY_TEXT.conflicts,
     CONSISTENCY_TEXT.review,
     CONSISTENCY_TEXT.requirements,
     CONSISTENCY_TEXT.systems,
@@ -32,7 +33,8 @@ test("S7B-13: each group with its severity, hint and lines after the re-imports;
   await expect(lines(page, "gone")).toHaveText([`customers.created_ts → Customer.created_atIn review, missing since ${today()}`]);
   await expect(group(page, "no_source").getByTestId("consistency-hint")).toHaveText(CONSISTENCY_TEXT.noSourceHint);
   await expect(lines(page, "no_source")).toHaveText([`Customer.created_at${CONSISTENCY_TEXT.columnsLeft}`]);
-  await expect(line(page, "conflicts", "customers.email_addr → Customer.email")).toContainText("In review: varchar(255) into string(120)");
+  // slice 66 (D-S1 a): the type conflict is a model check, not a line here
+  await expect(typeLine(page)).toContainText("In review: varchar(255) into string(120)");
   await expect(lines(page, "review")).toHaveText([
     "customers.cust_no → Customer.customer_numberbusiness key column changed type, varchar(20) → varchar(25)",
     "customers.email_addr → Customer.emailtype conflict, varchar(255) into string(120)",
@@ -40,7 +42,7 @@ test("S7B-13: each group with its severity, hint and lines after the re-imports;
   await expect(lines(page, "requirements").first()).toContainText("covered");
   await expect(lines(page, "systems")).toHaveText([`CRM${CONSISTENCY_TEXT.toDecide(9)}`]);
   // the badge: every listed mapping and attribute plus the open changes
-  const listed = (await lines(page, "gone").count()) + (await lines(page, "no_source").count()) + (await lines(page, "conflicts").count()) + (await lines(page, "review").count());
+  const listed = (await lines(page, "gone").count()) + (await lines(page, "no_source").count()) + (await lines(page, "review").count());
   await expect(section(page).getByTestId("consistency-badge")).toHaveText(String(listed + 9));
 });
 
@@ -49,16 +51,15 @@ test("S7B-13: each line opens its object on a canvas; live after an action (appr
   await signInAs(page, "Łukasz");
   await page.goto(HOME);
 
-  // a mapping: its panel, the address loses the parameter; approving it makes its type conflict high
-  await openGroup(group(page, "conflicts"));
-  await line(page, "conflicts", "customers.email_addr → Customer.email").click();
+  // a mapping: its panel, the address loses the parameter; approving it leaves its type conflict (a model check since slice 66)
+  await typeLine(page).click();
   await expect(page).toHaveURL(/\/c\/[^?]+$/);
   const panel = page.getByTestId("panel-mapping");
   await expect(panel).toBeVisible();
   await panel.getByTestId("seg-mapping-status").getByRole("button", { name: "Approved" }).click();
   await expect(panel.getByTestId("seg-mapping-status").locator('[aria-pressed="true"]')).toHaveText("Approved");
   await page.getByTestId("tab-home").click();
-  await expect(group(page, "conflicts")).toHaveAttribute("data-severity", "high");
+  await expect(typeLine(page)).toContainText("Approved: varchar(255) into string(120)");
   await expect(line(page, "review", "customers.email_addr")).toHaveCount(0);
   // approving in the panel settled its change (Q12)
   await expect(lines(page, "systems")).toHaveText([`CRM${CONSISTENCY_TEXT.toDecide(8)}`]);

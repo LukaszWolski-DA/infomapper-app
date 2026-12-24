@@ -13,6 +13,7 @@ import {
   deleteMapping,
   mergeMappings,
   removeMappingInput,
+  removeUnusedRule,
   reorderMappingInputs,
   setMappingStatus,
   splitMapping,
@@ -20,6 +21,7 @@ import {
   type AddMappingInputInput,
   type MergeMappingsInput,
   type RemoveMappingInputInput,
+  type RemoveUnusedRuleInput,
   type ReorderMappingInputsInput,
   type SetMappingStatusInput,
   type UpdateMappingInput,
@@ -82,6 +84,14 @@ export async function createMappingAction(
 /** Kind, rule and note. */
 export async function updateMappingAction(workspaceId: string, input: UpdateMappingInput): Promise<ActionResult<Saved<Notice>>> {
   return mappingCommand(workspaceId, (ctx, access, model) => withNotice(updateMapping(ctx, access, mappingState(model, input?.mappingId), input)));
+}
+
+/** Slice 66 (D-S3 a): the rule a direct copy keeps and never uses goes; the approval stays. */
+export async function removeUnusedRuleAction(workspaceId: string, input: RemoveUnusedRuleInput): Promise<ActionResult<Saved>> {
+  return mappingCommand(workspaceId, (ctx, access, model) => {
+    const r = removeUnusedRule(ctx, access, mappingState(model, input?.mappingId), input);
+    return r.ok ? { ...r, value: { version: r.value.mapping.version } } : r;
+  });
 }
 
 /** A further input; a second one needs the rule in the same save (D-49). */

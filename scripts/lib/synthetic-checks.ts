@@ -1,6 +1,9 @@
 // The synthetic model of the checks' benches (slice 20, step 2): about 20,000 attributes, 2,000 entities, 2,000
 // relationships, 3,000 copies (chains, wrong ways, missing relationships), duplicates, calculations, 3,000 approved
-// source mappings and 1,500 dimensional mappings. Plain data, no node module, so the browser bench bundles it too.
+// source mappings and 1,500 dimensional mappings. Since slice 66 (D-T6) the columns' types fit their attributes but for
+// 5 % of the mappings, a fifth of the mappings are transformations with a rule (one in 50 of them wrong, one in 50 of the
+// direct ones keeps its rule), 2,000 of the copied keys are mapped from a column with a declared foreign key (one in 40 to
+// a table that does not load the entity), one copied key in 20 may be empty and 95 % of the definitions are written. Plain data, no node module, so the browser bench bundles it too.
 
 import type { ChecksDb } from "./checks-model";
 
@@ -39,11 +42,16 @@ export function synthetic(options: { naming?: boolean } = {}): ChecksDb {
     }
     attrs.push(list);
   }
-  const attribute = (id: string) => db.attribute.find((a) => a.id === id)!;
+  // an index and a count per entity: 3,000 copies, each scanning 20,000 attributes, took 40 s in CI
+  const byId = new Map(db.attribute.map((a) => [a.id, a]));
+  const attribute = (id: string) => byId.get(id)!;
+  const held = new Map(entities.map((id) => [id, 10]));
   const copy = (entity: number, of: string, name: string) => {
     const o = attribute(of);
-    const a = { ...o, ...std(), entity_id: entities[entity]!, name, sort_order: 10 + db.attribute.filter((x) => x.entity_id === entities[entity]).length, is_primary_key: false, is_foreign_key: true, copied_from_attribute_id: of };
+    const a = { ...o, ...std(), entity_id: entities[entity]!, name, sort_order: 10 + held.get(entities[entity]!)!, is_primary_key: false, is_foreign_key: true, copied_from_attribute_id: of };
     db.attribute.push(a);
+    byId.set(a.id, a);
+    held.set(a.entity_id, held.get(a.entity_id)! + 1);
     return a.id;
   };
   // 2,000 logical relationships, 1:N; most many sides hold a copy of the key, some a copy of a copy, some none
@@ -58,7 +66,18 @@ export function synthetic(options: { naming?: boolean } = {}): ChecksDb {
   for (let i = 0; copies.length < 2_500; i++) copies.push(copy((i * 13 + 5) % LOGICAL, copies[i]!, `chain_${i}`));
   for (let i = 0; copies.length < 2_800; i++) copies.push(copy(i % LOGICAL, attrs[(i * 7 + 3) % LOGICAL]![0]!.id, `wrong_${i}`));
   for (let i = 0; copies.length < 3_000; i++) copies.push(copy((i * 31 + 11) % LOGICAL, attrs[(i * 17 + 1) % LOGICAL]![0]!.id, `loose_${i}`));
-  // calculations with a mapping of their own
+  // the column's type that fits an attribute's; every 20th mapping's does not
+  const FITS: Record<string, string> = { string: "varchar", integer: "int", decimal: "decimal", date: "date" };
+  let maps = 0;
+  const feed = (attributeId: string, columnId: string) => {
+    const n = maps++;
+    const transform = n % 5 === 0;
+    const rule = transform ? (n % 250 === 0 ? "CASE WHEN x = -1 THEN 1 WHEN 0 THEN 0 END" : "CASE WHEN status = 'open' THEN 1 ELSE CAST(flag AS int) END") : n % 50 === 1 ? "UPPER(TRIM(x))" : null;
+    const m = { ...std(), attribute_id: attributeId, kind: transform ? "transform" : "direct", rule_expression: rule, status: "approved", note_html: null, note_text: null, approved_by: ws, approved_at: "2026-11-01T00:00:00.000Z", review_reason: null };
+    db.mapping.push(m as never);
+    db.mapping_input.push({ ...std(), mapping_id: m.id, source_column_id: columnId, sort_order: 0 } as never);
+  };
+  const columnOf = (table: string, name: string, ordinal: number, data_type: string, over: object) => ({ ...std(), source_table_id: table, name, ordinal, data_type, type_length: data_type === "varchar" ? 50 : null, type_precision: null, type_scale: null, is_nullable: true, is_primary_key: false, is_foreign_key: false, comment: null, missing_since: null, retired_since: null, ...over });
   // 300 tables of 10 columns, 3,000 approved source mappings onto logical attributes
   const system = { ...std(), name: "S", description: null };
   db.source_system.push(system as never);
@@ -66,14 +85,31 @@ export function synthetic(options: { naming?: boolean } = {}): ChecksDb {
     const table = { ...std(), source_system_id: system.id, database_name: "d", schema_name: "s", name: `t${t}` };
     db.source_table.push(table as never);
     for (let c = 0; c < 10; c++) {
-      const column = { ...std(), source_table_id: table.id, name: `c${c}`, ordinal: c, data_type: "varchar", type_length: 50, type_precision: null, type_scale: null, is_nullable: true, is_primary_key: false, is_foreign_key: false, comment: null, missing_since: t % 40 === 0 ? "2026-11-01T00:00:00.000Z" : null, retired_since: null };
-      db.source_column.push(column as never);
       const target = attrs[(t * 10 + c) % LOGICAL]![(c % 9) + 1]!;
-      const m = { ...std(), attribute_id: target.id, kind: "direct", rule_expression: null, status: "approved", note_html: null, note_text: null, approved_by: ws, approved_at: "2026-11-01T00:00:00.000Z", review_reason: null };
-      db.mapping.push(m as never);
-      db.mapping_input.push({ ...std(), mapping_id: m.id, source_column_id: column.id, sort_order: 0 } as never);
+      const column = columnOf(table.id, `c${c}`, c, maps % 20 === 7 ? "bit" : FITS[target.type]!, { missing_since: t % 40 === 0 ? "2026-11-01T00:00:00.000Z" : null });
+      db.source_column.push(column as never);
+      feed(target.id, column.id);
     }
   }
+  // slice 66: 2,000 declared foreign keys, each column loading a copied key; an entity e is loaded by the tables t with
+  // t * 10 + c = e (mod LOGICAL), so its own table is e / 10
+  db.source_relationship = [];
+  db.source_relationship_column = [];
+  const tableIds = db.source_table.map((t) => t.id), keyColumns = db.source_column.filter((c) => c.ordinal === 0).map((c) => c.id);
+  const entityAt = new Map(entities.map((id, i) => [id, i]));
+  const originals = new Map(db.attribute.map((a) => [a.id, a]));
+  copies.slice(0, 2_000).forEach((copyId, i) => {
+    let key = originals.get(copyId)!;
+    while (key.copied_from_attribute_id) key = originals.get(key.copied_from_attribute_id)!;
+    const loads = Math.floor(entityAt.get(key.entity_id)! / 10), from = (loads + 7) % 300;
+    const column = columnOf(tableIds[from]!, `fk${i}`, 10 + i, "int", { is_foreign_key: true });
+    db.source_column.push(column as never);
+    feed(copyId, column.id);
+    const to = i % 40 === 0 ? (loads + 11) % 300 : loads;
+    const fk = { ...std(), source_table_id: tableIds[from]!, to_source_table_id: tableIds[to]!, name: `fk_${i}`, kind: "declared", missing_since: null };
+    db.source_relationship!.push(fk as never);
+    db.source_relationship_column!.push({ ...std(), source_relationship_id: fk.id, from_column_id: column.id, to_column_id: keyColumns[to]!, sort_order: 0 } as never);
+  });
   for (let e = 0; e < LOGICAL; e += 20) {
     const a = attribute(attrs[e]![8]!.id);
     a.is_calculated = true;
@@ -107,6 +143,11 @@ export function synthetic(options: { naming?: boolean } = {}): ChecksDb {
     db.cube_mapping.push(m as never);
     db.cube_mapping_input.push({ ...std(), mapping_id: m.id, attribute_id: input.id, sort_order: 0 } as never);
   }
+  // slice 66: every 20th copied key may be empty, against its relationship's minimum of 1
+  copies.forEach((id, i) => i % 20 === 0 && (originals.get(id)!.is_nullable = true));
+  // slice 66: definitions on 95 % of the entities and attributes
+  db.entity.forEach((e, i) => (e.definition_text = i % 20 ? "What it is, in one sentence." : null));
+  db.attribute.forEach((a, i) => (a.definition_text = i % 20 ? "What it says, in one sentence." : null));
   if (options.naming) {
     const bk = { ...std(), code: "BK", name: "Business key", name_key: "business key", scope: "column", origin: "builtin", definition: null };
     db.classification = [bk as never];

@@ -43,8 +43,8 @@ describe("model consistency (item 25, S7B-13)", () => {
     expect(c.groups.find((g) => g.id === "no_source")).toMatchObject({ severity: "normal", hint: CONSISTENCY_TEXT.noSourceHint });
     expect(names(c, "no_source")).toEqual(["Customer.segment_code", "Customer.label", "Customer.created_at"]);
     expect(c.groups.find((g) => g.id === "no_source")!.lines.map((l) => l.meta)).toEqual([CONSISTENCY_TEXT.columnsLeft, CONSISTENCY_TEXT.columnsLeft, CONSISTENCY_TEXT.columnsLeft]);
-    const conflicts = c.groups.find((g) => g.id === "conflicts")!;
-    expect(conflicts.lines.find((l) => l.name === "customers.email → Customer.email")?.meta).toBe("In review: varchar(255) into string(120)");
+    // slice 66 (D-S1 a): type conflicts are a model check now ("Types that do not fit")
+    expect(c.groups.map((g) => g.id)).toEqual(["gone", "no_source", "review"]);
     expect(names(c, "review")).toEqual(["customers.cust_no → Customer.customer_number", "customers.email → Customer.email"]);
     // the system's open changes, workspace-wide, opening its panel
     expect(c.systems).toEqual([{ open: { t: "system", id: s.systemId }, canvasId: C1, name: "CRM", meta: CONSISTENCY_TEXT.toDecide((s.model.changes ?? []).filter((x) => x.status === "open").length) }]);

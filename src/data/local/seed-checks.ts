@@ -5,6 +5,7 @@
 //   - Product.Product_Name beside product_name (a duplicate name, case ignored);
 //   - Sales Order.total_amount calculated, with no inputs, beside its approved mapping (calculated and mapped);
 //   - Customer Address.country_code no longer a foreign key (Country – Customer Address has no copied key).
+// Slice 66: the four copies of the first line may not be empty, as their relationships' minimum of 1 says.
 // Only InfoMapper's tables. Run by `npm run seed`, `npm run reset-dev-data`, `npm run demo` and slice 20's fixtures, in
 // "Retail Co – DWH" only; never by the plain e2e reseed or earlier slices' fixtures, and never on KB's file.
 
@@ -38,7 +39,7 @@ export function addChecksDemo(db: DevDb, workspaceId: Uuid, authorId: Uuid, at: 
   if (needed.some((k) => !attribute(k))) return false;
   if (db.attribute.some((a) => a.id === id("attribute:customer.last_order_id"))) return false;
 
-  for (const [copy, original] of COPIES) attribute(copy)!.copied_from_attribute_id = attribute(original)!.id;
+  for (const [copy, original] of COPIES) Object.assign(attribute(copy)!, { copied_from_attribute_id: attribute(original)!.id, is_nullable: false });
   attribute("address.country_code")!.is_foreign_key = false;
   Object.assign(attribute("order.total_amount")!, { is_calculated: true, calc_rule: CHECKS_DEMO_RULE });
 

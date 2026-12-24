@@ -33,6 +33,7 @@ export function ChecksBox({ of }: { of: CheckRef }) {
     if (showJump.jump(checkTarget(r))) return;
     if (r.t === "entity") return p.goEntity(r.id);
     if (r.t === "attribute") return p.goAttribute(r.id);
+    if (r.t === "map") return ui.select({ t: "map", id: r.id });
     ui.select(r.t === "relationship" ? { t: "rel", id: r.id } : { t: "ext", kind: r.kind, id: r.id });
   };
   return (

@@ -22,7 +22,7 @@ import {
   cubeFigureContributions,
   type CubeSectionTable,
 } from "@/modules/infocube/domain/document-section";
-import { cubeModuleChecks } from "./checks";
+import { cubeModuleChecks, moduleUnfinished } from "./checks";
 import { INFODOC_SECTION_TYPES } from "@/modules/infodocumenter/domain/builders";
 
 /** Every registered section type by its stored type; a name registered twice fails at once. */
@@ -57,6 +57,7 @@ export function documentStateFor(
     dimensionalOn: on,
     entityRole: on ? cubeDocumentRoles(cube) : () => null,
     moduleChecks: (input: CheckInput) => cubeModuleChecks(on, on ? cubeCheckRowsOf(cube) : null, input),
+    moduleUnfinished: (input: CheckInput) => moduleUnfinished(on, on ? cubeCheckRowsOf(cube) : null, input),
     // slice 27: InfoCube's roles, feeds and lines on figures, while it is on
     figures: on ? cubeFigureContributions(cube) : NO_FIGURE_CONTRIBUTIONS,
   };

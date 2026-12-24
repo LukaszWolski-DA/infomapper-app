@@ -174,6 +174,31 @@ export function checkMappingTypes(
   return { ok: true, message, problems: [] };
 }
 
+/** A mapping's type conflict, as the checks read it (slice 66, D-T7). */
+export interface TypeConflict<C> {
+  /** The first input that does not fit; null when the reason names none. */
+  column: C | null;
+  message: string;
+}
+
+/**
+ * Whether a mapping's inputs fit its attribute, for the model check "Types that do not fit" and model consistency's
+ * affected requirements: inputs that were retired are not checked, so a historical mapping (every input retired, D-56)
+ * has no conflict. Null: no conflict.
+ */
+export function mappingTypeConflict<C extends ColumnType & { id: Uuid; retired_since: string | null }>(
+  mapping: Pick<Mapping, "kind" | "rule_expression">,
+  attribute: AttributeType,
+  inputs: readonly C[],
+): TypeConflict<C> | null {
+  const checked = inputs.some((c) => c.retired_since) ? inputs.filter((c) => !c.retired_since) : inputs;
+  if (!checked.length) return null;
+  const check = checkMappingTypes(mapping, attribute, checked);
+  if (check.ok) return null;
+  const first = check.problems[0]?.source_column_id;
+  return { column: checked.find((c) => c.id === first) ?? null, message: check.message };
+}
+
 /**
  * The logical type for a new attribute made from a column (slice 1b, “New attribute from a column”): the type table
  * above in reverse, with the column's parameters. `varchar(100)` → string(100), `decimal(18,2)` → decimal(18,2),
@@ -207,4 +232,25 @@ export function logicalTypeOf(column: ColumnType): AttributeType {
     case "other":
       return { ...type, custom_type: column.data_type.trim() };
   }
+}
+
+/**
+ * Whether a column's type fits an attribute's, each pair of types judged once (slice 66): for a caller that asks for a
+ * whole model and needs the words only where the answer is no (`mappingTypeConflict`).
+ */
+export function typeFits(): (attribute: AttributeType, column: ColumnType) => boolean {
+  const verdicts = new Map<string, Map<string, Map<string, boolean>>>();
+  const parameters = (t: Pick<ColumnType, "type_length" | "type_precision" | "type_scale">) =>
+    t.type_length === null && t.type_precision === null && t.type_scale === null ? "" : `${t.type_length},${t.type_precision},${t.type_scale}`;
+  return (a, c) => {
+    const logical = a.data_type === "custom" ? `custom ${a.custom_type}` : a.data_type;
+    let byColumn = verdicts.get(logical);
+    if (!byColumn) verdicts.set(logical, (byColumn = new Map()));
+    let byParameters = byColumn.get(c.data_type);
+    if (!byParameters) byColumn.set(c.data_type, (byParameters = new Map()));
+    const key = `${parameters(a)}|${parameters(c)}`;
+    let fits = byParameters.get(key);
+    if (fits === undefined) byParameters.set(key, (fits = checkColumnType(a, c).ok));
+    return fits;
+  };
 }

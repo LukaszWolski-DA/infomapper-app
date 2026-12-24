@@ -148,7 +148,7 @@ test("S48-01: the registry's labels as the panels draw them", async () => {
   // slice 62 (AC-7): the model import dialog's title is shown by S62-05, in the dialog
   // slice 63 (N10): the conventions tab's box «Naming rules» is shown by S63-06, on the workspace home
   // slice 64 (D-T12): «Add context…»'s dialog title is shown by S64-06, in the dialog
-  const EDITOR_TERMS: readonly HelpTermKey[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness", "personRole", "workspaceLanguage", "modelExport", "modelImport", "namingRules", "addContext", "accessTokens", "agentAccess"]; // slice 65: the last two in S65-04
+  const EDITOR_TERMS: readonly HelpTermKey[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness", "personRole", "workspaceLanguage", "modelExport", "modelImport", "namingRules", "addContext", "accessTokens", "agentAccess", "unfinished"]; // slice 65: two in S65-04; slice 66: the last in S66-04
   const keys = new Set([...PLACES.flatMap(([, t]) => t), ...EDITOR_TERMS]);
   expect([...keys].sort()).toEqual((Object.keys(HELP_TERMS) as HelpTermKey[]).sort());
 });

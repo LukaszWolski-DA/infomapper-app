@@ -22,6 +22,7 @@ test("S20-04: the panels' box, its items and where they lead", async ({ page }) 
   // (a feed not yet covered is listed in its mapping's panel only, PRD item 6); slice 63: and its attribute's BK line
   await expect(boxItems(page)).toHaveText([
     "Keys copied the wrong way. Customer.last_order_id: copy of Sales Order.order_id, but Customer is the one side of “places”",
+    "Types that do not fit. web_users.email → Customer.email: Draft: varchar(255) into string(120)",
     "Business keys in the source, not in the model. Customer.customer_number: mapped from customers.cust_no, a business key in the source (BK), but not a business key here",
   ]);
   // an item naming another object selects it: the attribute's panel, its own line as its detail only
@@ -29,7 +30,7 @@ test("S20-04: the panels' box, its items and where they lead", async ({ page }) 
   await expect(page.getByTestId("input-attribute-name")).toHaveValue("last_order_id");
   await expect(boxItems(page)).toHaveText(["Keys copied the wrong way. copy of Sales Order.order_id, but Customer is the one side of “places”"]);
   // an attribute without lines has no box
-  await openAttribute(page, "Customer", "email");
+  await openAttribute(page, "Customer", "first_name");
   await expect(checksBox(page)).toHaveCount(0);
 
   // the relationship "places": the wrong way, listed there too (answer 7)
@@ -44,8 +45,9 @@ test("S20-04: the panels' box, its items and where they lead", async ({ page }) 
   await hydrated(page);
   await openEntity(page, "Fact Sales");
   await expect(checksBox(page).getByTestId("item-model-check-hints")).toHaveText("1 hint in the Fact section below.");
-  await expect(boxItems(page)).toHaveCount(0);
-  await expect(checksBox(page)).toContainText("Model checks1");
+  // slice 66: beside them only its unfed Ship date key
+  await expect(boxItems(page)).toHaveText(["Fact keys without a mapping. Fact Sales.ship_date_key: the key to Dim Date (Ship date) has no dimensional mapping and is not calculated"]);
+  await expect(checksBox(page)).toContainText("Model checks2");
 
   // the dimensional mapping's own panel: its line, not clickable (it is the object shown)
   await clickCubeLine(page, cubeMappingId("prod.sku"));
