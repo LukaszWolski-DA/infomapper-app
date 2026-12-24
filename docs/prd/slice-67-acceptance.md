@@ -287,6 +287,15 @@ b) It stays, if it means something more; then please say what.
 - **D-T8** The link's save holds the copies below the attribute on the save chain, as a type change does (`saveFollowed`).
 - **D-T9** No seed changes; the specs make their data through the domain.
 
+### Łukasz's answers (24 December 2026)
+
+- **Step 1 accepted.** D-S1 to D-S6: a. D-T1 to D-T9 and the texts in § 11 accepted, with the two changes below.
+- **D-S7: b, the portfolio's idea stays.** It means more than this slice: `docs/ideas.md`, «A foreign key copy follows its original's name, definition and
+  alias»: in the entity where it is a foreign key, those three are read only and follow the master key. That entry stays in `docs/ideas.md`. The portfolio's idea
+  gets clearer words: «Foreign keys that take their original's name, definition and alias». The new line under «Today» stays as proposed.
+- **Only the two ideas this slice builds leave** `docs/ideas.md`: «Can be empty» goes off with a primary key, and «Link as a copy of…».
+- **«Turn off for all» says more** in its title (§ 11), and in step 3 the help topic «Not finished yet» explains it too.
+
 ## 11. The words
 
 **The panel, under `Flags`**
@@ -303,7 +312,7 @@ b) It stays, if it means something more; then please say what.
 | --- | --- |
 | the button, several | Turn off for all 24 |
 | the button, one | Turn off |
-| its title | Turns “Can be empty” off for these primary keys, in one step |
+| its title | Turns “Can be empty” off for these primary keys, in one step. Model checks may then show foreign keys that disagree with their relationship. |
 | the toast, several / one | “Can be empty” turned off for 24 primary keys / for 1 primary key |
 
 **The dialog**
@@ -375,7 +384,7 @@ Unit tests that change on purpose: `attribute.test.ts` l. 401 (it marks a copy a
 1. **Help:** «Keys and foreign key copies» (the link; the primary key rule), «Copy and paste an attribute» (how else a copy comes about), «Not finished yet» (the
    button), «Import a model from a file» (the warning). The "?" of «Copied from» stays; the dialog gets none.
 2. **The example:** no row changes; its test must stay green.
-3. **Docs:** D-113; notes under D-63, D-112 and, with D-S3 a, D-75; `ldm-v1.md`; `known-limitations.md` (D-S6 a); the two ideas leave `docs/ideas.md`; `CLAUDE.md`; the
+3. **Docs:** D-113; notes under D-63, D-112 and, with D-S3 a, D-75; `ldm-v1.md`; `known-limitations.md` (D-S6 a); the two ideas this slice builds leave `docs/ideas.md` (the one about name, definition and alias stays); `CLAUDE.md`; the
    portfolio and its date.
 4. `ui:check` of the attribute panel and the dialog, alone; typecheck; the full run; the manual review steps. Stop.
 
