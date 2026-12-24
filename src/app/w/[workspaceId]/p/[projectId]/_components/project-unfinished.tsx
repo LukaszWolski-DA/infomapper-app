@@ -1,8 +1,8 @@
 "use client";
 
 // The project home's "Not finished yet" (slice 66, AC-2): after Model checks, one line with its count, shut at first;
-// opened, its sentence and its kinds, each with its count and 20 lines, the rest on "Show all {n}" (D-35). A line opens its
-// object as a check line does. It has no severity and nothing here is a model check: no "!" on a card, no part in the
+// opened, its sentence and its kinds, each shut at first too with its title and count; a kind opened shows 20 lines, the
+// rest on "Show all {n}" (D-35). What is open is kept for the browser session (`CheckFold`). A line opens its object as a check line does. It has no severity and nothing here is a model check: no "!" on a card, no part in the
 // home's or the status bar's count. Every role sees the same; with nothing to list it says so.
 
 import Link from "next/link";
@@ -29,7 +29,6 @@ function Kind({ kind, workspaceId, projectId }: { kind: HomeUnfinishedKind; work
       projectId={projectId}
       id={`unfinished:${kind.id}`}
       high={false}
-      startOpen
       data-testid="unfinished-kind"
       data-kind={kind.id}
       header={

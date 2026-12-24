@@ -65,9 +65,9 @@ export const kindCounts = (page: Page): Promise<[string, string, number][]> =>
   page.getByTestId("unfinished-kind").evaluateAll((els) =>
     els.map((e) => [e.getAttribute("data-kind")!, e.querySelector('[data-testid="unfinished-title"]')!.textContent!, Number(e.querySelector('[data-testid="unfinished-count"]')!.textContent)] as [string, string, number]),
   );
-/** Opens the section (a click before the page has hydrated is lost: tried again until it shows open). */
-export async function openUnfinished(page: Page): Promise<void> {
-  const fold = unfinishedFold(page);
+/** Opens the section, or a kind inside it (a click before the page has hydrated is lost: tried again until it is open). */
+export async function openUnfinished(page: Page, kind?: string): Promise<void> {
+  const fold = kind ? unfinishedKind(page, kind) : unfinishedFold(page);
   await expect(async () => {
     if ((await fold.getAttribute("data-open")) !== "true") await fold.getByTestId("check-fold").first().click();
     await expect(fold).toHaveAttribute("data-open", "true", { timeout: 2_000 });

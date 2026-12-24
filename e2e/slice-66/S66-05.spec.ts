@@ -13,6 +13,7 @@ test("S66-05: a reader's list, and nothing unfinished", async ({ page }) => {
     ["nosource", "No source", 24],
     ["nodef", "No definition", 41],
   ]);
+  await openUnfinished(page, "nosource");
   await unfinishedKind(page, "nosource").getByTestId("button-unfinished-all").click();
   await expect(unfinishedLines(page, "nosource")).toHaveCount(24);
 

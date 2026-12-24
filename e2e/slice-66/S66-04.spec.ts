@@ -1,4 +1,4 @@
-// S66-04 (AC-2): "Not finished yet" after Model checks: shut at first with its count, its sentence and kinds once opened,
+// S66-04 (AC-2): "Not finished yet" after Model checks: shut at first with its count, its sentence and kinds (shut too) once opened,
 // 20 lines per kind and "Show all", a line opens its element; no "!" for an attribute without a definition, and no part
 // in the home's or the status bar's count.
 
@@ -25,7 +25,15 @@ test("S66-04: the section shut, opened, a kind's every line, a click; no mark an
     ["nosource", "No source", 24],
     ["nodef", "No definition", 41],
   ]);
+
+  // the kinds are shut at first too: a title and a count each, no line
+  for (const id of ["nosource", "nodef"]) {
+    await expect(unfinishedKind(page, id)).toHaveAttribute("data-open", "false");
+    await expect(unfinishedLines(page, id).first()).toBeHidden();
+  }
+  await openUnfinished(page, "nodef");
   await expect(unfinishedLines(page, "nodef").first()).toBeVisible();
+  await expect(unfinishedKind(page, "nosource")).toHaveAttribute("data-open", "false");
 
   // 20 of 41, the rest on "Show all 41", back on "Show the first 20"
   await expect(unfinishedLines(page, "nodef")).toHaveCount(20);
@@ -49,7 +57,9 @@ test("S66-04: the section shut, opened, a kind's every line, a click; no mark an
   await openAttribute(page, "Customer", "first_name");
   await expect(checksBox(page)).toHaveCount(0);
 
-  // opened stays open for the session, as the groups above
+  // what was opened stays open for the session, as the groups above, and the other kind shut
   await page.goto(OM_HOME);
   await expect(unfinishedFold(page)).toHaveAttribute("data-open", "true");
+  await expect(unfinishedKind(page, "nodef")).toHaveAttribute("data-open", "true");
+  await expect(unfinishedKind(page, "nosource")).toHaveAttribute("data-open", "false");
 });
