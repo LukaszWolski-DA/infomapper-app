@@ -1732,6 +1732,9 @@ the DWH or the reporting tool).
 - **«Accepted, with a reason»**, stored on a check's line: today a deliberate exception stays a line, and the reason goes into a note.
 - **The two rule checks for InfoCube's dimensional mappings:** «Rules that cannot run» and «Direct mappings that keep a rule», with
   «Remove the rule». A dimensional mapping keeps its rule after a switch in the same way.
+- **«Link as a copy of…» on an existing foreign key.** The older check «Relationships without a copied key» also reports a key that
+  is there under another name and was not made by pasting. The link would cure it: the foreign key keeps its name, its id and its
+  mappings, and the check then knows which key it copies.
 
 ## From slice 65 (agents read a model over MCP, 23 December 2026)
 

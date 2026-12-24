@@ -617,3 +617,12 @@ labels) and `S61-05` (chapter A's order). Only these two specs changed between t
 15. Open a direct mapping that still shows a greyed-out rule, if there is one: «Remove the rule» stands under it.
 16. Click it: the rule is gone and the status is the same.
 17. Click Undo: the rule is back.
+
+## 23. Merge, acceptance on dev and the tag (24 December 2026)
+
+- **The approval.** Łukasz approved D-112, its six notes and D-T1 to D-T10 as quoted.
+- **The merge.** PR [#196](https://github.com/LukaszWolski-DA/infomapper-app/pull/196) was merged into `dev` as `e738fef0`. After the
+  full run on `efe2a8d0` only documents had changed. CI, Schema and the Vercel deployment of the merge commit passed.
+- **Acceptance.** Łukasz checked slice 66 on `dev` on 24 December 2026, 11:53: it works. The annotated tag `slice-66` is on the merge
+  commit.
+- **Later.** What the slice left out is in `docs/ideas.md`, «Left by slice 66». There is no migration to run.
