@@ -6,19 +6,17 @@
 // first 20"; with nothing to show, the all-well text. Each line opens its object on the canvas the server chose.
 
 import Link from "next/link";
-import { useState } from "react";
 import { projectChecksAction } from "@/app/_actions/checks";
 import type { HomeCheckGroup, HomeChecks, HomeCheckLine } from "@/app/_lib/project-checks";
 import { CHECK_TEXTS } from "@/domain/model/checks";
-import { useToast } from "@/ui/components/toast";
 import { cn } from "@/ui/lib/utils";
 import { buttonVariants } from "@/ui/components/button";
 import { Chip } from "@/ui/components/chip";
+import { LINES_LIMIT, useAllLines } from "./all-lines";
 import { CheckFold } from "./check-fold";
 import { CheckFixButton } from "@/app/_panels/check-fix";
 
 const lineClass = "flex min-h-target w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-im-hover";
-const LIMIT = 20;
 
 function Line({ line, workspaceId, editable }: { line: HomeCheckLine; workspaceId: string; editable: boolean }) {
   const withFix = !!line.fix && editable;
@@ -41,19 +39,7 @@ function Line({ line, workspaceId, editable }: { line: HomeCheckLine; workspaceI
 }
 
 function Group({ group, workspaceId, projectId, editable }: { group: HomeCheckGroup; workspaceId: string; projectId: string; editable: boolean }) {
-  const toast = useToast();
-  const [all, setAll] = useState<HomeCheckLine[] | null>(null);
-  const [shown, setShown] = useState(false);
-  const lines = shown && all ? all : group.lines;
-  const toggle = async () => {
-    if (shown) return setShown(false);
-    if (!all) {
-      const result = await projectChecksAction(workspaceId, projectId, group.id);
-      if (!result.ok) return toast(result.message, "refusal");
-      setAll(result.value?.lines ?? group.lines);
-    }
-    setShown(true);
-  };
+  const { lines, shown, toggle } = useAllLines(group.lines, () => projectChecksAction(workspaceId, projectId, group.id));
   return (
     // slice 49 (S49-04, LF-27): one line, its hint and lines once opened; High open at first
     <CheckFold
@@ -84,8 +70,8 @@ function Group({ group, workspaceId, projectId, editable }: { group: HomeCheckGr
           <Line key={`${l.open}:${i}`} line={l} workspaceId={workspaceId} editable={editable} />
         ))}
       </div>
-      {group.count > LIMIT && (
-        <button type="button" className={cn(buttonVariants({ size: "xs" }), "mt-1 text-xs")} onClick={() => void toggle()} data-testid="button-checks-all">
+      {group.count > LINES_LIMIT && (
+        <button type="button" className={cn(buttonVariants({ size: "xs" }), "mt-1 text-xs")} onClick={toggle} data-testid="button-checks-all">
           {shown ? CHECK_TEXTS.showFirst : CHECK_TEXTS.showAll(group.count)}
         </button>
       )}

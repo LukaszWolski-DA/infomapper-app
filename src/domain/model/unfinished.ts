@@ -57,8 +57,8 @@ export function unfinished({ model, lookup, scope }: CheckInput, modules: readon
       if (a.is_primary_key && a.is_nullable) pkempty.push(ofAttribute(e, about, a, UNFINISHED_TEXTS.pkempty.detail));
     }
     if (!attributes.some((a) => a.is_primary_key)) nopk.push(ofEntity(e, () => UNFINISHED_TEXTS.nopk.detail));
-    // a business key is something to show (D-S8 a)
-    if (e.stereotype === "dictionary" && attributes.length && attributes.every((a) => !a.is_business_key && (a.is_primary_key || a.is_foreign_key || a.copied_from_attribute_id)))
+    // only ids: every attribute a primary key, a foreign key or a copy; a business key is something to show (D-S8 a) unless it is one of them
+    if (e.stereotype === "dictionary" && attributes.length && attributes.every((a) => a.is_primary_key || a.is_foreign_key || a.copied_from_attribute_id))
       dictid.push(ofEntity(e, () => UNFINISHED_TEXTS.dictid.detail(attributes.map((a) => a.name))));
   }
   const kinds: UnfinishedKind[] = [

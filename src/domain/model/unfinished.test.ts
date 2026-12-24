@@ -54,8 +54,15 @@ describe("not finished yet", () => {
     const dictionary = [entity(ids.customer, { ...D, stereotype: "dictionary" })];
     expect(run({ entities: dictionary, attributes: [key()] })).toEqual({ dictid: ["Customer | only customer_id: no name or description to show"] });
     expect(run({ entities: dictionary })).toEqual({});
-    expect(run({ entities: dictionary, attributes: [key({ is_business_key: true })] })).toEqual({});
     expect(run({ attributes: [key()] })).toEqual({});
+  });
+  it("Dictionaries with only an id: one attribute that is both the primary key and the business key is still only an id", () => {
+    const dictionary = [entity(ids.customer, { ...D, stereotype: "dictionary" })];
+    expect(run({ entities: dictionary, attributes: [key({ is_business_key: true })] })).toEqual({ dictid: ["Customer | only customer_id: no name or description to show"] });
+  });
+  it("Dictionaries with only an id: not a primary key with a separate business key", () => {
+    const dictionary = [entity(ids.customer, { ...D, stereotype: "dictionary" })];
+    expect(run({ entities: dictionary, attributes: [key(), attribute(ids.email, { ...D, name: "code", is_business_key: true })] })).toEqual({});
   });
   it("keeps to the scope and to the approved titles", () => {
     expect(run({ attributes: [] }, new Set([DIM]))).toEqual({});

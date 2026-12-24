@@ -143,6 +143,30 @@ export function updateMapping(
   return done(ctx, access, { mapping: row, notice: content.notice }, [{ kind: "update", table: "mapping", before, row }]);
 }
 
+/** The undo step's name (slice 66, D-S3 a). */
+export const REMOVE_UNUSED_RULE = "Remove unused rule";
+export const RULE_IS_USED = "This mapping is a transformation: it uses its rule.";
+const removeUnusedRuleInput = z.object(ref).strict();
+export type RemoveUnusedRuleInput = z.input<typeof removeUnusedRuleInput>;
+
+/**
+ * Removes the rule text a direct copy kept from when it was a transformation (slice 66, D-S3 a). The rule was never used,
+ * so what the mapping does stays the same: its status and approval stay, an exception to D-51's first rule.
+ */
+export function removeUnusedRule(ctx: CommandContext, access: WorkspaceAccess, state: MappingState, input: unknown): CommandResult<{ mapping: Mapping }> {
+  const parsed = begin(access, "model.edit", removeUnusedRuleInput, input);
+  if (!parsed.ok) return fail(parsed.error);
+  const got = current(state.mapping, access, parsed.data.mappingId, parsed.data.expectedVersion, "mapping");
+  if (!got.ok) return fail(got.error);
+  const before = got.row;
+  if (before.kind !== "direct") return fail(domainError("invalid", RULE_IS_USED));
+  if (before.rule_expression === null) return fail(nothingToChange());
+  const row = nextVersion(ctx, before, { rule_expression: null });
+  const result = done(ctx, access, { mapping: row }, [{ kind: "update", table: "mapping", before, row }]);
+  if (result.ok) result.writeSet.label = REMOVE_UNUSED_RULE;
+  return result;
+}
+
 // ---- inputs (D-49) ----
 
 const addInputInput = z.object({ ...ref, sourceColumnId: uuidSchema, ruleExpression: ruleSchema.optional() }).strict();

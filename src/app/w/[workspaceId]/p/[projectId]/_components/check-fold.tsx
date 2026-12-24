@@ -23,20 +23,23 @@ export function CheckFold({
   projectId,
   id,
   high,
+  startOpen = high,
   header,
   className,
   children,
   ...data
 }: {
   projectId: string;
-  /** The group's key in the kept state ("checks:{id}", "consistency:{key}"). */
+  /** The group's key in the kept state ("checks:{id}", "consistency:{key}", "unfinished", "unfinished:{kind}"). */
   id: string;
   high: boolean;
+  /** Open until shut by hand; a High group is (slice 66: also a kind inside "Not finished yet"). */
+  startOpen?: boolean;
   header: ReactNode;
   className?: string;
   children: ReactNode;
 } & { [key: `data-${string}`]: string | undefined }) {
-  const [open, setOpen] = useState(high);
+  const [open, setOpen] = useState(startOpen);
   useEffect(() => {
     const kept = readOpen(projectId)[id];
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the session's choice, read after hydration

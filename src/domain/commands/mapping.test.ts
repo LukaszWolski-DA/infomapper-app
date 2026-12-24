@@ -8,6 +8,7 @@ import {
   deleteMapping,
   mergeMappings,
   removeMappingInput,
+  removeUnusedRule,
   reorderMappingInputs,
   setMappingStatus,
   splitMapping,
@@ -92,6 +93,30 @@ describe("updateMapping: kind, rule, note", () => {
   it("refuses a stale version and an empty change", () => {
     expect(updateMapping(makeCtx(), access("owner"), one, { mappingId: mapEmail, expectedVersion: 7, note: "x" })).toMatchObject({ ok: false, error: { code: "stale_version" } });
     expect(updateMapping(makeCtx(), access("owner"), one, { ...ref, kind: "direct" })).toMatchObject({ ok: false, error: { message: "Nothing to change." } });
+  });
+});
+
+describe("removeUnusedRule: “Remove the rule” of a direct copy (slice 66, D-S3 a)", () => {
+  const kept = mapping({ kind: "direct", rule_expression: "TRIM(email)", status: "approved", approved_by: ids.email, approved_at: NOW });
+  const state = { mapping: kept, inputs: [mappingInput()] };
+
+  it("removes the rule in one named undo step; the approval stays", () => {
+    const r = removeUnusedRule(makeCtx(), access("modeler"), state, ref);
+    if (!r.ok) throw new Error(r.error.message);
+    expect(r.value.mapping).toEqual({ ...kept, rule_expression: null, version: 2, updated_at: r.value.mapping.updated_at, updated_by: r.value.mapping.updated_by });
+    expect(r.writeSet).toMatchObject({ label: "Remove unused rule", writes: [{ kind: "update", table: "mapping" }] });
+    expect(r.writeSet.writes).toHaveLength(1);
+  });
+
+  it("refuses a transformation, a direct copy without a rule and a stale version", () => {
+    expect(removeUnusedRule(makeCtx(), access("owner"), { ...state, mapping: { ...kept, kind: "transform" } }, ref)).toMatchObject({ ok: false, error: { code: "invalid", message: "This mapping is a transformation: it uses its rule." } });
+    expect(removeUnusedRule(makeCtx(), access("owner"), { ...state, mapping: { ...kept, rule_expression: null } }, ref).ok).toBe(false);
+    expect(removeUnusedRule(makeCtx(), access("owner"), { ...state, mapping: { ...kept, version: 2 } }, ref)).toMatchObject({ ok: false, error: { code: "stale_version" } });
+  });
+
+  it("is for those who may edit: not a reviewer or a reader, not in an archived workspace", () => {
+    for (const role of ["reviewer", "reader"] as WorkspaceRole[]) expect(removeUnusedRule(makeCtx(), access(role), state, ref)).toMatchObject({ ok: false, error: { code: "forbidden" } });
+    expect(removeUnusedRule(makeCtx(), access("owner", archived), state, ref)).toMatchObject({ ok: false, error: { code: "archived" } });
   });
 });
 

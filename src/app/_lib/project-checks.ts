@@ -7,9 +7,10 @@
 import { bestCanvas } from "@/domain/canvas/show";
 import { moduleHomeData } from "@/compose";
 import type { Uuid } from "@/domain/ids";
-import { lineOf, modelChecks, projectScope, type CheckFix, type CheckGroup, type CheckRef, type ModelChecks } from "@/domain/model/checks";
+import { lineOf, modelChecks, projectScope, type CheckFix, type CheckGroup, type CheckInput, type CheckRef, type ModelChecks } from "@/domain/model/checks";
 import type { ModelLookup } from "@/domain/model/requirements";
 import { buildRequirementIndex } from "@/domain/model/requirement-index";
+import { unfinished, type UnfinishedKind } from "@/domain/model/unfinished";
 import type { CanvasItem, Workspace, WorkspaceModel } from "@/domain/types";
 import { canvasHref } from "./paths";
 
@@ -44,6 +45,29 @@ export interface HomeChecks {
   groups: HomeCheckGroup[];
 }
 
+/** One kind of "Not finished yet" (slice 66): no severity, no button. */
+export interface HomeUnfinishedKind {
+  id: string;
+  title: string;
+  module?: string;
+  count: number;
+  lines: HomeCheckLine[];
+}
+
+export interface HomeUnfinished {
+  count: number;
+  kinds: HomeUnfinishedKind[];
+}
+
+/** Where the home's lines open: the project's canvases in their order, the cards on them, the person's hidden tabs. */
+export interface HomeWhere {
+  workspaceId: Uuid;
+  projectId: Uuid;
+  canvasIds: readonly Uuid[];
+  items: readonly CanvasItem[];
+  hidden?: readonly Uuid[];
+}
+
 /** The address part of what a line opens. */
 export function arrivalQuery(r: CheckRef): string {
   if (r.t === "entity") return `entity=${r.id}`;
@@ -55,13 +79,8 @@ export function arrivalQuery(r: CheckRef): string {
 
 const openOf = (r: CheckRef) => (r.t === "ext" ? `ext:${r.kind}:${r.id}` : `${r.t}:${r.id}`);
 
-/** The home's checks, every group's first `limit` lines with their words and addresses (`Infinity`: all). */
-export function homeChecks(
-  checks: ModelChecks,
-  where: { workspaceId: Uuid; projectId: Uuid; canvasIds: readonly Uuid[]; items: readonly CanvasItem[]; hidden?: readonly Uuid[] },
-  limit = HOME_LINES,
-  only?: string,
-): HomeChecks {
+/** The address a line opens: its object on the canvas chosen for the entities it names. */
+function opener(where: HomeWhere): (item: { go: CheckRef; entities: readonly Uuid[] }) => { open: string; href: string } {
   // slice 47 (D-98): the project's canvas that shows most of the line's entities, ties to the earlier one in the
   // project's order (was: the first showing its first entity); none shows any: the project's first canvas
   const canvasesOf: Record<Uuid, Uuid[]> = {};
@@ -71,6 +90,12 @@ export function homeChecks(
   const hidden = new Set(where.hidden ?? []);
   const ranked = where.canvasIds.map((id, rank) => (hidden.has(id) ? { id, rank, hidden: true } : { id, rank }));
   const canvasOf = (entities: readonly Uuid[]): Uuid => bestCanvas(entities, canvasesOf, ranked, null) ?? where.canvasIds[0]!;
+  return (item) => ({ open: openOf(item.go), href: `${canvasHref(where.workspaceId, where.projectId, canvasOf(item.entities))}?${arrivalQuery(item.go)}` });
+}
+
+/** The home's checks, every group's first `limit` lines with their words and addresses (`Infinity`: all). */
+export function homeChecks(checks: ModelChecks, where: HomeWhere, limit = HOME_LINES, only?: string): HomeChecks {
+  const opens = opener(where);
   const group = (g: CheckGroup): HomeCheckGroup => ({
     id: g.id,
     title: g.title,
@@ -83,13 +108,43 @@ export function homeChecks(
       return {
         name: line.name,
         detail: line.detail,
-        open: openOf(item.go),
-        href: `${canvasHref(where.workspaceId, where.projectId, canvasOf(item.entities))}?${arrivalQuery(item.go)}`,
+        ...opens(item),
         ...(line.fix ? { fix: line.fix } : {}),
       };
     }),
   });
   return { count: checks.count, high: checks.high, topics: checks.topics, allWell: checks.allWell, groups: checks.groups.filter((g) => !only || g.id === only).map(group) };
+}
+
+/** The home's "Not finished yet" (slice 66, D-T4), every kind's first `limit` lines, as `homeChecks`. */
+export function homeUnfinished(kinds: readonly UnfinishedKind[], where: HomeWhere, limit = HOME_LINES, only?: string): HomeUnfinished {
+  const opens = opener(where);
+  return {
+    count: kinds.reduce((n, k) => n + k.items.length, 0),
+    kinds: kinds.filter((k) => !only || k.id === only).map((k) => ({
+      id: k.id,
+      title: k.title,
+      ...(k.module ? { module: k.module } : {}),
+      count: k.items.length,
+      lines: k.items.slice(0, limit).map((item) => ({ ...item.text(), ...opens(item) })),
+    })),
+  };
+}
+
+/** The module's rows and the requirement index's lookup, when the page has them already. */
+type HomeRead = { data: Awaited<ReturnType<typeof moduleHomeData>>; lookup: ModelLookup };
+
+/** What a project's checks and its "Not finished yet" are read from. */
+async function projectInput(workspace: Pick<Workspace, "id" | "infocube">, model: WorkspaceModel, items: readonly CanvasItem[], canvasIds: readonly Uuid[], home?: HomeRead): Promise<{ data: HomeRead["data"]; input: CheckInput }> {
+  const data = home?.data ?? (await moduleHomeData(workspace, model));
+  const lookup = home?.lookup ?? buildRequirementIndex([], [], model, data.feeds).lookup;
+  return { data, input: { model, lookup, scope: projectScope(items, canvasIds) } };
+}
+
+/** What a project's scope still lacks (slice 66): on the home only, never on a canvas page. */
+export async function projectUnfinished(workspace: Pick<Workspace, "id" | "infocube">, model: WorkspaceModel, items: readonly CanvasItem[], canvasIds: readonly Uuid[], home?: HomeRead): Promise<UnfinishedKind[]> {
+  const { data, input } = await projectInput(workspace, model, items, canvasIds, home);
+  return unfinished(input, data.unfinished(input));
 }
 
 /**
@@ -101,11 +156,9 @@ export async function projectModelChecks(
   model: WorkspaceModel,
   items: readonly CanvasItem[],
   canvasIds: readonly Uuid[],
-  home?: { data: Awaited<ReturnType<typeof moduleHomeData>>; lookup: ModelLookup },
+  home?: HomeRead,
 ): Promise<ModelChecks> {
-  const data = home?.data ?? (await moduleHomeData(workspace, model));
-  const lookup = home?.lookup ?? buildRequirementIndex([], [], model, data.feeds).lookup;
-  const input = { model, lookup, scope: projectScope(items, canvasIds) };
+  const { data, input } = await projectInput(workspace, model, items, canvasIds, home);
   return modelChecks(input, data.checks(input));
 }
 

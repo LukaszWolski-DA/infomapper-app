@@ -16,7 +16,8 @@ import { cubeIndex } from "@/modules/infocube/domain/keys";
 import { CUBE_MAPPING_LOG, cubeRequirementFeeds, mappingIndex, relationshipDeletes } from "@/modules/infocube/domain/mappings";
 import type { AttributeFeeds } from "@/domain/model/requirements";
 import type { CheckInput, ModuleChecks } from "@/domain/model/checks";
-import { cubeModuleChecks } from "./checks";
+import type { ModuleUnfinished } from "@/domain/model/unfinished";
+import { cubeModuleChecks, moduleUnfinished } from "./checks";
 import type { CubeMapping, CubeMappingInput } from "@/modules/infocube/domain/types";
 import {
   attributeDeletes,
@@ -156,9 +157,9 @@ export async function moduleHomeData(
   workspace: Pick<Workspace, "id" | "infocube">,
   model: { entities: readonly WorkspaceModel["entities"][number][]; attributes: readonly WorkspaceModel["attributes"][number][] },
   store: DataStore = getDataStore(STORE_SCHEMA),
-): Promise<{ rowFeeds: Record<Uuid, { n: number }>; feeds: AttributeFeeds; checks: (input: CheckInput) => ModuleChecks[] }> {
+): Promise<{ rowFeeds: Record<Uuid, { n: number }>; feeds: AttributeFeeds; checks: (input: CheckInput) => ModuleChecks[]; unfinished: (input: CheckInput) => ModuleUnfinished[] }> {
   const on = !!workspace.infocube;
-  if (!model.entities.some((e) => e.model_level === "dimensional" && e.deleted_at === null)) return { rowFeeds: {}, feeds: {}, checks: (input) => cubeModuleChecks(on, null, input) };
+  if (!model.entities.some((e) => e.model_level === "dimensional" && e.deleted_at === null)) return { rowFeeds: {}, feeds: {}, checks: (input) => cubeModuleChecks(on, null, input), unfinished: (input) => moduleUnfinished(on, null, input) };
   const [cubeEntities, cubeMeasures, cubeKeys, cubeMappings, cubeMappingInputs, cubeAttributes] = await Promise.all([
     store.modules.list(workspace.id, "cube_entity"),
     store.modules.list(workspace.id, "cube_measure"),
@@ -169,7 +170,7 @@ export async function moduleHomeData(
   ]);
   const index = mappingIndex({ entities: model.entities, attributes: model.attributes, cubeMappings, cubeMappingInputs });
   const rows = cubePageRows(cubeEntities, cubeMeasures, cubeKeys, cubeMappings, cubeMappingInputs, cubeAttributes);
-  return { rowFeeds: cubeRowFeeds(index, model.attributes), feeds: cubeRequirementFeeds(index, model.attributes), checks: (input) => cubeModuleChecks(on, rows, input) };
+  return { rowFeeds: cubeRowFeeds(index, model.attributes), feeds: cubeRequirementFeeds(index, model.attributes), checks: (input) => cubeModuleChecks(on, rows, input), unfinished: (input) => moduleUnfinished(on, rows, input) };
 }
 
 /** Each live dimensional mapping's last content editor (four-eyes, O9), by mapping id. */
