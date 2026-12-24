@@ -588,3 +588,32 @@ with development, the slice's paragraph, the rules for a later check, the bench.
 `canvas-mapping-rule` (the checks box and «Remove the rule»). No overlap, spill, cut text, control past the edge or text under 12 px on
 them. What it does report was there before: the hidden tile's eye on the tile's link, and small targets with room around them (the
 project home's labels, the mapping panel's trace link).
+
+**Checks.** typecheck and lint pass; `npm test` 3,554 passed, 33 skipped. A first `npm test` had two failures: a test that counts the help's
+places (fixed), and the layer rules' first test, which starts ESLint and ran out of its 60 s beside the other files; it passed alone and in
+the second whole run.
+
+**The full run [51562923451](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51562923451)** on `efe2a8d0`: **1,349 passed,
+none failed, 17 skipped**, 14 min 41 s; CI and Schema green on the same commit. The highest heap peak is 1,723 MB (part 12). The run before
+it (51558350178, on `7459b4cc`) had two failures, both lists in earlier help specs that did not know the new guide: `S48-01` (the "?"
+labels) and `S61-05` (chapter A's order). Only these two specs changed between the runs.
+
+### Łukasz's review on dev, after the merge
+
+1. Open a project's home in KB.
+2. Read the groups under «Model checks»: the new ones are marked High or Normal like the others.
+3. Click a line of a new High group: the mapping or the attribute opens on its canvas.
+4. Read «Model checks» at the top of the panel on the right: it says the same.
+5. Correct one mistake, for example the type or the rule.
+6. See that the "!" on that row is gone.
+7. Go back to the project's home: the line is gone there too.
+8. Find «Not finished yet» under «Model checks»: it is shut and shows its count.
+9. Open it: every kind is shut and shows its count.
+10. Open one kind.
+11. Click a line: its object opens, without a "!" for this.
+12. Go back to the home: what you opened is still open.
+13. Click the "?" beside «Not finished yet», then «See example»: the guide opens.
+14. Click «Open in example»: «Not finished yet» there has one line, Weather.wind_speed_kmh.
+15. Open a direct mapping that still shows a greyed-out rule, if there is one: «Remove the rule» stands under it.
+16. Click it: the rule is gone and the status is the same.
+17. Click Undo: the rule is back.
