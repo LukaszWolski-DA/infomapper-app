@@ -22,14 +22,13 @@ async function attributeOf(entity: string, name: string) {
 }
 
 /** Test data (E2): `order_line.ord_id`, a foreign key to `order_header`, loads Sales Order's copy of Customer's key. */
-export async function keyFromTheWrongTable(): Promise<string> {
+export async function keyFromTheWrongTable(): Promise<void> {
   const { m, a } = await attributeOf("Sales Order", "customer_id");
   const table = m.sourceTables.find((t) => t.name === "order_line")!;
   const column = m.sourceColumns.find((c) => c.source_table_id === table.id && c.name === "ord_id")!;
-  const made = await asUser(LUKASZ, (ctx, access) =>
+  await asUser(LUKASZ, (ctx, access) =>
     createMapping(ctx, access, { attribute: a, entity: { model_level: "logical" }, column, mappings: m.mappings, mappingInputs: m.mappingInputs }, { attributeId: a.id, sourceColumnId: column.id }),
   );
-  return made.mappingId;
 }
 
 /** Test data (E5): Order Line's copy of Sales Order's key may be empty, although every Order Line has a Sales Order. */

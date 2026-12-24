@@ -513,3 +513,31 @@ repeated once after a pause:
 - **CI also stopped on step 2's own reference test** (42.6 s, limit 30 s): the synthetic model's builder searched all attributes again for
   each of its 3,000 copies. With an index it takes under 0.1 s and gives the same hashes. It is bench and test code only.
 - **E2e specs changed in step 2:** `S7B-13`, `S20-01` to `S20-06`, `S22-05`, `S52-04`, `S63-02`. All are in section 11's list; no other failed.
+
+## 21. Step 3, the screens (24 December 2026)
+
+**Step 2 accepted**, with one correction. **Dictionaries with only an id:** a dictionary is reported when every attribute is a
+primary key, a foreign key or a copy; a business key counts as something to show only when it is none of those three. The first
+version skipped a dictionary whose only attribute is both the primary key and the business key. Two unit tests were added. The
+lines of the three seeds do not change.
+
+**KB, counts only** (the branch's checks on Łukasz's export, run outside the repository): 3 new errors, as expected; 50
+unfinished things, 51 with this correction.
+
+**What was built:**
+
+- **The home's «Not finished yet»**, after Model checks: one line with its count, shut at first. Opened: its sentence and its kinds
+  with their counts, 20 lines per kind, «Show all {n}» and «Show the first 20». A line opens its element. With nothing to list:
+  «Nothing is unfinished.» It is no model check: no severity, no mark, no part in any count of model checks. Every role sees it.
+  - The kinds are open once the section is open, as the PRD says («opened, its kinds with their counts and lines»); each can be
+    shut. What is open is kept for the browser session, as for the groups of Model checks.
+- **The checks box in the mapping panel**, first under its kind line, as in the other panels. A line about a mapping opens the mapping,
+  from the home and from the attribute's panel.
+- **«Remove the rule»** under the disabled rule of a direct mapping that keeps one: the command `removeUnusedRule`, one undo step
+  («Remove unused rule»). The status and the approval stay. Only for those who may edit, not in an archived workspace.
+  - Under four-eyes the person who removes the rule of a mapping that is not approved yet counts as its last editor, as after any
+    change of a rule, so somebody else approves it. This is the existing rule (`lastContentEditor`), left as it is.
+- **Specs:** `S66-01` to `S66-05`; `S66-rule` (the button, the roles, the archive) and `S66-look` (the pictures) beside them.
+
+**Shared code:** «Show all» of a group and of a kind is one hook (`all-lines.ts`); the two read actions share how the project's canvases
+are read. Model checks behave as before.

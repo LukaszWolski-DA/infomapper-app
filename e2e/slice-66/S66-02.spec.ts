@@ -1,7 +1,6 @@
 // S66-02 (AC-1, AC-3): a key loaded from the wrong table (High) and an optional key against its relationship (Normal):
 // their lines on the home and in the panels, their marks; both corrected on the canvas, the marks go without a reload.
 
-import { clickVisible } from "../canvas-click";
 import { expect, test } from "./fixtures";
 import { boxItems, C360_HOME, canvasUrl, checkGroup, checkLines, expectMark, hydrated, keyFromTheWrongTable, mappingPanel, openAttribute, openCanvas, optionalKey, rowType, signInAs, statusChecks, WHOLE_CO } from "./helpers";
 
@@ -9,7 +8,7 @@ const WRONG_TABLE = "reads order_line.ord_id, a foreign key to order_header; Cus
 const OPTIONAL = "may be empty, but every Order Line has a Sales Order (contains)";
 
 test("S66-02: a key from the wrong table and an optional key, corrected on the canvas", async ({ page }) => {
-  const mappingId = await keyFromTheWrongTable();
+  await keyFromTheWrongTable();
   await optionalKey();
   await signInAs(page, "Łukasz");
   await page.goto(C360_HOME);
@@ -28,7 +27,7 @@ test("S66-02: a key from the wrong table and an optional key, corrected on the c
   // the key: its own line shows its detail only; the wrong mapping goes, and the mark with it
   await openAttribute(page, "Sales Order", "customer_id");
   await expect(boxItems(page)).toHaveText([`Keys loaded from the wrong table. ${WRONG_TABLE}`]);
-  await clickVisible(page.locator(`[data-testid="line-mapping"][data-mapping="${mappingId}"]`).first());
+  await page.getByTestId("list-attribute-mappings").getByRole("button").filter({ hasText: "order_line.ord_id" }).click();
   await expect(mappingPanel(page)).toBeVisible();
   await mappingPanel(page).getByTestId("button-delete-mapping").click();
   await expectMark(rowType(page, "Sales Order", "customer_id"), null);
