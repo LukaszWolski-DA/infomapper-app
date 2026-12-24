@@ -491,3 +491,11 @@ repeated once after a pause:
   and the demo's three documents hash as before; every changed line was read. `tests/model-export-bytes.test.ts` and
   `docs/formats/model-v1.example.yaml` were not in section 11's list; both change through the seeds alone.
 - E2e specs changed: `S7B-13`, `S20-01` to `S20-06`, `S52-04`, `S63-02`, all in section 11's list.
+
+### Łukasz's answer (24 December 2026)
+
+- **Accepted:** Model consistency's empty text «Mappings and sources agree. Nothing to look at.»; the changed checksums of the
+  generated documents and of the model export, and the export's example file, since the old demo data gives the old output.
+- **Speed:** the canvas bar is met. **The home's bar is met only provisionally** (one sitting above, one below). No further
+  optimising. Step 4 measures once more before the closing, with nothing else running, and reports the median of the three
+  sittings; above +30 ms it stops there and reports options.
