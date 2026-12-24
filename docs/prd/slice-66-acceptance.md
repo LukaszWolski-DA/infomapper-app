@@ -499,3 +499,17 @@ repeated once after a pause:
 - **Speed:** the canvas bar is met. **The home's bar is met only provisionally** (one sitting above, one below). No further
   optimising. Step 4 measures once more before the closing, with nothing else running, and reports the median of the three
   sittings; above +30 ms it stops there and reports options.
+
+### Step 2's full runs in CI (24 December 2026, pull request 196)
+
+| Run | Commit | Result |
+| --- | --- | --- |
+| 51539524802 | `e20bc140` | 1,335 passed, 2 failed, 17 skipped |
+| **51543013215** | **`0751d77c`** | **1,337 passed, none failed, 17 skipped**, 17 min 13 s; heap peak 1,594 MB (part 1); CI and Schema green |
+
+- **The two failures were wrong expectations**, both in specs of section 11's list: `S20-01` had «Approved feeds broken by the logical
+  model» before «Types that do not fit» (InfoMapper's groups come first within High), and `S22-05` expected Dim Product without a mark
+  (it has «Dimensions without a business key» now).
+- **CI also stopped on step 2's own reference test** (42.6 s, limit 30 s): the synthetic model's builder searched all attributes again for
+  each of its 3,000 copies. With an index it takes under 0.1 s and gives the same hashes. It is bench and test code only.
+- **E2e specs changed in step 2:** `S7B-13`, `S20-01` to `S20-06`, `S22-05`, `S52-04`, `S63-02`. All are in section 11's list; no other failed.
