@@ -29,10 +29,15 @@ const CAST_TYPES = new Set(
   "bigint binary bit bool boolean char character clob date datetime datetime2 datetimeoffset decimal double float int integer interval json money nchar number numeric nvarchar real smallint string text time timestamp timestamptz tinyint uniqueidentifier uuid varbinary varchar varchar2".split(" "),
 );
 
+/**
+ * What either mistake must hold: a bracket right after CASE, or a value right after WHEN; a comment may stand between
+ * two words, so a text with one is read. Most rules, and most that have a CASE, hold none of it and are not read apart.
+ */
+const MAY_BE_WRONG = /case\s*\(|when\s*[-+]?\s*['\d]|--|\/\*/i;
+
 /** The first mistake of a rule's text, or null. */
 export function ruleProblem(rule: string | null | undefined): RuleProblem | null {
-  // most rules have no CASE at all
-  if (!rule || !/case/i.test(rule)) return null;
+  if (!rule || !MAY_BE_WRONG.test(rule) || !/case/i.test(rule)) return null;
   const tokens = tokensOf(rule);
   const is = (i: number, word: string) => tokens[i]?.t === "word" && tokens[i]!.text.toLowerCase() === word;
   const mark = (i: number, text: string) => tokens[i]?.t === "mark" && tokens[i]!.text === text;

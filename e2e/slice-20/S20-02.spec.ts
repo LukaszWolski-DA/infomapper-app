@@ -28,11 +28,11 @@ test("S20-02: the home's section, its lists, the stats' link, the lines' address
   // after Model consistency, with its badge and sentence; High first
   const order = await page.locator('[data-testid="section-consistency"], [data-testid="section-checks"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
   expect(order).toEqual(["section-consistency", "section-checks"]);
-  await expect(page.getByTestId("checks-badge")).toHaveText("38"); // slice 63: the two BK lines (D-S4 a)
+  await expect(page.getByTestId("checks-badge")).toHaveText("42"); // slice 63: the two BK lines (D-S4 a); slice 66: types 2, factkey 1, dimbk 1
   await expect(page.getByTestId("checks-intro")).toHaveText(
-    "What the model itself says, for the entities on this project's canvases: names, naming rules, business keys, calculations, copied keys and InfoCube. Computed when this page opens; nothing is stored or changed.",
+    "What the model itself says, for the entities on this project's canvases: names, naming rules, business keys, copied keys, where keys are loaded from, types, rules, calculations and facts and dimensions (InfoCube). Computed when this page opens; nothing is stored or changed.",
   );
-  expect((await groupCounts(page)).map(([id]) => id)).toEqual(["wrong", "dup", "calc", "lost", "norel", "nokey", "bk", "under"]);
+  expect((await groupCounts(page)).map(([id]) => id)).toEqual(["wrong", "types", "factkey", "dup", "calc", "lost", "norel", "nokey", "bk", "dimbk", "under"]);
   await expect(checkGroup(page, "wrong")).toHaveAttribute("data-severity", "high");
   await expect(checkGroup(page, "under").getByTestId("check-module")).toHaveText("InfoCube");
 
@@ -50,7 +50,7 @@ test("S20-02: the home's section, its lists, the stats' link, the lines' address
 
   // the stats' link: orange (a High line), scrolls to the section
   const stat = page.getByTestId("stat-checks");
-  await expect(stat).toHaveText("!38 model checks");
+  await expect(stat).toHaveText("!42 model checks");
   await expect(stat).toHaveAttribute("data-high", "true");
   await page.evaluate(() => window.scrollTo(0, 0));
   await stat.click();
@@ -80,6 +80,7 @@ test("S20-02: the home's section, its lists, the stats' link, the lines' address
   await hydrated(page);
   expect(await groupCounts(page)).toEqual([
     ["wrong", 1],
+    ["types", 2],
     ["calc", 1],
     ["lost", 21],
     ["bk", 2],
@@ -89,7 +90,7 @@ test("S20-02: the home's section, its lists, the stats' link, the lines' address
   // a project without lines: the all-well text, no stats' link
   await page.goto(`/w/${SEED_IDS.wsBankX}/p/${SEED_IDS.projBankFirst}`);
   await hydrated(page);
-  await expect(page.getByTestId("text-checks-ok")).toHaveText("Names, calculations and keys agree. Nothing to look at.");
+  await expect(page.getByTestId("text-checks-ok")).toHaveText("Names, keys, types, rules and calculations agree. Nothing to look at.");
   await expect(page.getByTestId("stat-checks")).toHaveCount(0);
   await expect(page.getByTestId("checks-badge")).toHaveCount(0);
 });

@@ -1,5 +1,5 @@
 // S20-01 (rules, PRD section 2; acceptance doc Q12 as recounted in step 2): on the demo, Order management's home lists
-// 15 lines: wrong 1, dup 1, calc 1, norel 1, nokey 1, under 10. Changing Customer.segment_code to Integer adds the
+// the lines of DEMO. Changing Customer.segment_code to Integer adds the
 // `feeds` line (High); deleting Sales Order.order_id gives two `lost` lines; clearing Fact Sales' grain gives a `facts`
 // line. One undo each, from the home's Undo, takes it back; the page is reloaded once the undo's toast shows (its answer
 // has come), since a reload right after the click read the data before the undo's write (fix/s20-01-undo-reload).
@@ -12,12 +12,17 @@ import { canvasUrl, checkLines, groupCounts, hydrated, OM_HOME, openCanvas, open
 import { chooseOption } from "../choose";
 const DEMO: [string, number][] = [
   ["wrong", 1],
+  // slice 66: the seed's two Drafts whose types do not fit, Fact Sales' unfed Ship date key
+  ["types", 2],
+  ["factkey", 1],
   ["dup", 1],
   ["calc", 1],
   ["norel", 1],
   ["nokey", 1],
   // slice 63 (D-S4 a): Customer.customer_number and Sales Order.order_number, mapped from BK columns
   ["bk", 2],
+  // slice 66: Dim Product
+  ["dimbk", 1],
   ["under", 10],
 ];
 
@@ -74,7 +79,7 @@ test("S20-01: the demo's lines, and three changes with their undo", async ({ pag
   await expect.poll(async () => (await page.getByTestId("input-cube-grain").inputValue())).toBe("");
   await page.waitForTimeout(500);
   await home(page);
-  expect(await groupCounts(page)).toEqual([...DEMO.slice(0, 6), ["facts", 1], ["under", 10]]);
+  expect(await groupCounts(page)).toEqual([...DEMO.slice(0, 8), ["facts", 1], ...DEMO.slice(8)]);
   await expect(checkLines(page, "facts")).toHaveText(["Fact SalesNo grain yet. Write what one row of this fact stands for."]);
   await expect(page.getByTestId("check-group").filter({ has: page.getByText("Facts to check") }).getByTestId("check-module")).toHaveText("InfoCube");
   await undoButton(page).click();

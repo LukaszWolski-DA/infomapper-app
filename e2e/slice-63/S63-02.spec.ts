@@ -30,7 +30,7 @@ test("S63-02: the BK lines on the home, with «Mark as business key», one undo 
   await signInAs(page, "Łukasz");
   await page.goto(OM_HOME);
   await hydrated(page);
-  await expect(page.getByTestId("checks-intro")).toContainText("names, naming rules, business keys, calculations, copied keys");
+  await expect(page.getByTestId("checks-intro")).toContainText("names, naming rules, business keys, copied keys, where keys are loaded from, types, rules, calculations");
   await expect(checkGroup(page, "bk").getByTestId("check-title")).toHaveText("Business keys in the source, not in the model");
   await expect(checkGroup(page, "bk")).toHaveAttribute("data-severity", "normal");
   await openCheckGroup(page, "bk");
@@ -59,7 +59,8 @@ test("S63-02: the row's \"!\", the status bar and the panel; AD-28's note is gon
   await hydrated(page);
   await expectMark(rowNamed(page, "Customer", "customer_number"), "normal");
   await expectMark(rowNamed(page, "Sales Order", "order_number"), "normal");
-  await expect(statusChecks(page)).toHaveText("Model checks 2");
+  // the two BK lines and, since slice 66, the seed's two Drafts whose types do not fit
+  await expect(statusChecks(page)).toHaveText("Model checks 4");
 
   await clickVisible(rowNamed(page, "Customer", "customer_number"));
   await expect(checksBox(page)).toBeVisible();
@@ -72,7 +73,7 @@ test("S63-02: the row's \"!\", the status bar and the panel; AD-28's note is gon
   await fix.click();
   await expectToast(page, "Customer.customer_number is a business key now.");
   await expect(checksBox(page)).toHaveCount(0);
-  await expect(statusChecks(page)).toHaveText("Model checks 1");
+  await expect(statusChecks(page)).toHaveText("Model checks 3");
   await expectMark(rowNamed(page, "Customer", "customer_number"), null);
 });
 

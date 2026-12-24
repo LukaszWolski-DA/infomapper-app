@@ -437,3 +437,57 @@ before and after the seeds' corrections.
 - **Accepted deviations:** E2 (a) reports a copied key only when every column its mapping reads leads to the wrong table; the demo's
   business keys are added from slice 20's demo step on (`addStarBusinessKeys`), so the specs of slices 15 to 19 keep their data;
   `scripts/bench-checks-against.ts` compares two versions in turns.
+
+## 20. Step 2, the rules made cheaper (24 December 2026)
+
+**Order kept:** the work committed, then the unit tests and the reference of every line, then typecheck, lint and `npm test`, then the
+profile, and only then the change. The reference is `tests/lib/fixtures/check-lines-66.json`: every line of every group and
+unfinished kind on the three seeds, and per group the count and SHA-256 of the synthetic model's 27,315 lines.
+
+**The profile** (V8's sampling profiler, 60 runs, the bundle the bench uses; milliseconds per run):
+
+| Part | Before | After |
+| --- | --- | --- |
+| E1, E3 and E4 (one function) | 16.8 | in the shared pass |
+| E2 | 11.7 | in the shared pass |
+| E5 | 6.6 | in the shared pass |
+| Business keys (slice 63) | 5.4 | in the shared pass |
+| InfoMapper's groups together, canvas | 87.1 | 62.7 |
+| Canvas, everything | 116.2 | 90.9 |
+| «Not finished yet» in the home | 12.6 | 4.9 |
+| Home, everything | 156.2 | 117.0 |
+
+No rule stood out. The cause was that each one walked all attributes again and looked up the same mappings and columns.
+
+**What was changed, and what it gained:**
+
+- **One pass** over the attributes looks up each attribute's mappings and inputs once, for E1 to E5 and slice 63's business keys. It
+  replaces about 40 ms of separate walks with about 16 ms, together with the next two points; they were not timed apart.
+- **One relationship index** by entity serves «Keys copied without a relationship» and E5; it replaces keys made of two ids.
+- **E2** reads its tables from the pass and decides only for copies whose columns have declared foreign keys.
+- **Types:** one verdict per pair of types. The words are made only for a conflict (5.2 to 0.5 ms).
+- **Rules:** a text is read apart only when it can hold one of the two mistakes (5.1 to 0.3 ms).
+- **«Not finished yet»:** asks whether a definition has a word instead of splitting it into words (12.6 to 4.9 ms).
+
+**The lines equal the reference exactly**, and the unit tests passed unchanged.
+
+**The bench** (`scripts/bench-checks-against.ts --browser`, against `slice-65`, 25 rounds in turns, medians, nothing else running). The
+first run drifted: the earlier version's own home took 84.7 ms, against 77.7 and 70.6 ms in the other two sittings. So it was
+repeated once after a pause:
+
+| Figure | Step 2's first version | Run 1 | Run 2 | Bar |
+| --- | --- | --- | --- | --- |
+| Canvas, marks and counts, Node | 75.2 → 115.8 (+40.6) | 73.1 → 89.3 (+16.2) | 73.2 → 90.0 (**+16.8**) | +20: met in both |
+| The home, every line, Node | 77.7 → 130.8 (+53.1) | 84.7 → 122.1 (+37.4) | 70.6 → 93.4 (**+22.8**) | +30: **missed in run 1**, met in run 2 |
+| Performance test, the home | 4.7 | 5.0 | **4.2** | 15 in total: met in both |
+| Canvas, Chromium | 67.1 → 118.8 (+51.7) | 67.6 → 76.1 (+8.5) | 69.2 → 82.8 (+13.6) | reported |
+
+**Further changes in step 2:**
+
+- Model consistency's empty text no longer says that types agree: «Mappings and sources agree. Nothing to look at.» Its type
+  conflicts are a model check now.
+- `scripts/bench-checks.ts` reports its old bars as references.
+- Two byte guards changed because the demo changed: the generated documents and the model export. With the old seeds the export
+  and the demo's three documents hash as before; every changed line was read. `tests/model-export-bytes.test.ts` and
+  `docs/formats/model-v1.example.yaml` were not in section 11's list; both change through the seeds alone.
+- E2e specs changed: `S7B-13`, `S20-01` to `S20-06`, `S52-04`, `S63-02`, all in section 11's list.

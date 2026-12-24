@@ -14,12 +14,13 @@ test("S20-05: the status bar's count, the panel's group and its lines", async ({
 
   // per canvas: its cards' lines; orange with a High one
   await openCanvas(page, canvasUrl(SEED_IDS.canvasOrderLines, SEED_IDS.projOrderManagement), WHOLE_CO);
-  await expect(statusChecks(page)).toHaveText("Model checks 9");
-  await expect(statusChecks(page)).not.toHaveAttribute("data-high");
+  await expect(statusChecks(page)).toHaveText("Model checks 10");
+  // slice 66: Order Line.product_id's Draft does not fit its type (High)
+  await expect(statusChecks(page)).toHaveAttribute("data-high", "true");
   await openCanvas(page, canvasUrl(), WHOLE_CO);
   await hydrated(page);
-  // slice 63 (D-S4 a): Customer.customer_number's and Sales Order.order_number's BK lines
-  await expect(statusChecks(page)).toHaveText("Model checks 11");
+  // slice 63 (D-S4 a): Customer.customer_number's and Sales Order.order_number's BK lines; slice 66: the two types
+  await expect(statusChecks(page)).toHaveText("Model checks 13");
   await expect(statusChecks(page)).toHaveAttribute("data-high", "true");
   await expect(statusChecks(page)).toHaveAttribute("title", "Show the model checks for the cards on this canvas");
 
@@ -48,7 +49,7 @@ test("S20-05: the status bar's count, the panel's group and its lines", async ({
   await expect(page.getByTestId("inspector-overview")).toBeVisible();
   await expect(canvasChecks(page)).toBeInViewport();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __flashes: string[] }).__flashes)).toEqual(["true", "off"]);
-  await expect(canvasCheckItems(page)).toHaveCount(11);
+  await expect(canvasCheckItems(page)).toHaveCount(13);
   await expect(canvasCheckItems(page).first()).toBeVisible();
   await expect(canvasChecks(page)).toContainText("For the cards on this canvas. Click one to select it.");
   // High first, with its short label and the whole text as the title

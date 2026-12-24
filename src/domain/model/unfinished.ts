@@ -7,7 +7,7 @@
 import type { Uuid } from "../ids";
 import type { Attribute, Entity } from "../types";
 import type { CheckInput, CheckRef } from "./checks";
-import { wordsIn } from "./plain-text";
+import { hasWords } from "./plain-text";
 
 export interface UnfinishedItem {
   readonly go: CheckRef;
@@ -42,18 +42,19 @@ const NONE: readonly Attribute[] = [];
 export function unfinished({ model, lookup, scope }: CheckInput, modules: readonly ModuleUnfinished[] = []): UnfinishedKind[] {
   const nosource: UnfinishedItem[] = [], nodef: UnfinishedItem[] = [], nopk: UnfinishedItem[] = [], pkempty: UnfinishedItem[] = [], dictid: UnfinishedItem[] = [];
   const ofEntity = (e: Entity, detail: () => string): UnfinishedItem => ({ go: { t: "entity", id: e.id }, entities: [e.id], text: () => ({ name: e.name, detail: detail() }) });
-  const ofAttribute = (e: Entity, a: Attribute, detail: string): UnfinishedItem => ({ go: { t: "attribute", id: a.id }, entities: [e.id], text: () => ({ name: `${e.name}.${a.name}`, detail }) });
+  const ofAttribute = (e: Entity, about: readonly Uuid[], a: Attribute, detail: string): UnfinishedItem => ({ go: { t: "attribute", id: a.id }, entities: about, text: () => ({ name: `${e.name}.${a.name}`, detail }) });
 
   for (const e of model.entities) {
     if (e.deleted_at !== null || (scope && !scope.has(e.id))) continue;
-    if (!wordsIn(e.definition_text).length) nodef.push(ofEntity(e, () => UNFINISHED_TEXTS.nodef.detail));
+    if (!hasWords(e.definition_text)) nodef.push(ofEntity(e, () => UNFINISHED_TEXTS.nodef.detail));
     if (e.model_level !== "logical") continue;
     const attributes = lookup.attributesOf.get(e.id) ?? NONE;
+    const about = [e.id];
     for (const a of attributes) {
       // an attribute whose columns all left the source keeps its mapping: model consistency lists it (D-S7 a)
-      if (!a.is_calculated && !lookup.mappingsOfAttribute.get(a.id)?.length) nosource.push(ofAttribute(e, a, UNFINISHED_TEXTS.nosource.detail));
-      if (!wordsIn(a.definition_text).length) nodef.push(ofAttribute(e, a, UNFINISHED_TEXTS.nodef.detail));
-      if (a.is_primary_key && a.is_nullable) pkempty.push(ofAttribute(e, a, UNFINISHED_TEXTS.pkempty.detail));
+      if (!a.is_calculated && !lookup.mappingsOfAttribute.get(a.id)?.length) nosource.push(ofAttribute(e, about, a, UNFINISHED_TEXTS.nosource.detail));
+      if (!hasWords(a.definition_text)) nodef.push(ofAttribute(e, about, a, UNFINISHED_TEXTS.nodef.detail));
+      if (a.is_primary_key && a.is_nullable) pkempty.push(ofAttribute(e, about, a, UNFINISHED_TEXTS.pkempty.detail));
     }
     if (!attributes.some((a) => a.is_primary_key)) nopk.push(ofEntity(e, () => UNFINISHED_TEXTS.nopk.detail));
     // a business key is something to show (D-S8 a)

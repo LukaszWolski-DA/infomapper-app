@@ -55,7 +55,7 @@ export interface Consistency {
 
 export const CONSISTENCY_TEXT = {
   title: "Model consistency",
-  allWell: "Mappings, types and sources agree. Nothing to look at.",
+  allWell: "Mappings and sources agree. Nothing to look at.",
   gone: "Mappings on columns that left the source",
   goneHint: "Retire the column, move the mapping or delete it from the source’s changes.",
   noSource: "Attributes without an active source",
