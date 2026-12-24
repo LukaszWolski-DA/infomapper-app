@@ -384,4 +384,4 @@ Unit tests that change on purpose: `attribute.test.ts` l. 401 (it marks a copy a
 ## 13. Checks run in step 1
 
 Documentation only, 24 December 2026, on the laptop, one at a time: `npm run lint` clean; `npm run typecheck` clean; `npm test` 3,554 passed, 33 skipped
-(the cases that need Postgres or a build), 0 failed. No e2e spec, part or dev server was run.
+(the contract cases that need Postgres; CI runs them), 0 failed. No e2e spec, part or dev server was run.
