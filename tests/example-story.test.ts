@@ -223,7 +223,8 @@ describe("the example's logical model (slice 51)", () => {
   it("gives every concept, logical entity and attribute a definition, in the accepted words where C1 and C2 quote them (D-C1)", () => {
     expect(model.concepts.every((c) => c.description_text)).toBe(true);
     expect(logical.every((e) => e.definition_text)).toBe(true);
-    expect(attrs.filter((a) => !a.definition_text).map((a) => a.name)).toEqual([]);
+    // slice 66 (D-S9): one without, on purpose, the line of the guide «Not finished yet»
+    expect(attrs.filter((a) => !a.definition_text).map((a) => a.name)).toEqual(["wind_speed_kmh"]);
     expect(model.concepts.find((c) => c.name === "Customer")!.description_text).toMatch(/^People who hold an account and rent bikes/);
     expect(entityNamed("Rental").definition_text).toBe("One hire of one bike by one customer, from taking it at a station to returning it.");
   });

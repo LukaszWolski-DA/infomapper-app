@@ -156,7 +156,7 @@ const ATTRIBUTE_DEFINITIONS: Record<string, string> = {
   "weather.temp_min_c": "The lowest temperature of the day, in degrees Celsius.",
   "weather.temp_max_c": "The highest temperature of the day, in degrees Celsius.",
   "weather.precip_mm": "Rain and snow over the day, in millimetres.",
-  "weather.wind_speed_kmh": "The day's average wind speed, in kilometres per hour.",
+  // slice 66 (D-S9): weather.wind_speed_kmh has none on purpose, the one line of the guide «Not finished yet»
   "report.station_id": "The station reported on.",
   "report.station_code": "The station's code, as the city knows it.",
   "report.month": "The month reported on, as its first day.",

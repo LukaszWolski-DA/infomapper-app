@@ -70,6 +70,8 @@ export const HELP_TERMS = {
   namingRules: { label: "Naming rules", topics: ["c_naming"], where: ["src/app/w/[workspaceId]/_components/naming-rules-box.tsx"] },
   // slice 64 (D-T12): «Add context…»'s dialog title, with the object's name after it
   addContext: { label: "Add the context of ", prefix: true, topics: ["f_context"], where: ["src/app/_panels/context-dialog.tsx"] },
+  // slice 66 (D-S9): the project home's section «Not finished yet»
+  unfinished: { label: "Not finished yet", topics: ["a_unfinished"], where: ["src/app/w/[workspaceId]/p/[projectId]/_components/project-unfinished.tsx"] },
   // slice 65: the person's «Access tokens» dialog and the Settings box «Agent access (read)», drawn only where agents may read
   accessTokens: { label: "Access tokens", topics: ["k_mcp"], where: ["src/app/_components/access-tokens.tsx"] },
   agentAccess: { label: "Agent access (read)", topics: ["k_mcp"], where: ["src/app/w/[workspaceId]/_components/agent-access-box.tsx"] },

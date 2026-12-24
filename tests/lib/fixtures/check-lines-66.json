@@ -181,6 +181,9 @@
     "Bike.serial_number → Dim Bike.serial_number · serial_number has no approved source mapping · opens ext, panels ext, marks ",
     "Rental.status + Rental.start_station_id + Rental.end_station_id + Rental.duration_min → Fact Rental.rental_flags_key · status has no approved source mapping · opens ext, panels ext, marks ",
     "Rental.status → Dim Rental Flags.status · status has no approved source mapping · opens ext, panels ext, marks "
+   ],
+   "unfinished:nodef": [
+    "Weather.wind_speed_kmh · no definition · opens attribute"
    ]
   }
  },

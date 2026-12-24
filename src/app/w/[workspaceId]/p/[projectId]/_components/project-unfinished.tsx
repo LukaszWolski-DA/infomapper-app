@@ -12,6 +12,7 @@ import { CHECK_TEXTS } from "@/domain/model/checks";
 import { UNFINISHED_TEXTS } from "@/domain/model/unfinished";
 import { buttonVariants } from "@/ui/components/button";
 import { Chip } from "@/ui/components/chip";
+import { HelpTerm } from "@/ui/help-term";
 import { cn } from "@/ui/lib/utils";
 import { LINES_LIMIT, useAllLines } from "./all-lines";
 import { CheckFold } from "./check-fold";
@@ -62,7 +63,10 @@ export function ProjectUnfinished({ lacking, workspaceId, projectId }: { lacking
   if (lacking.count === 0)
     return (
       <section className="mt-6" data-testid="section-unfinished">
-        <h3 className="mb-2.5 text-[13px] font-semibold text-im-ink">{UNFINISHED_TEXTS.title}</h3>
+        <h3 className="mb-2.5 flex items-center gap-0.5 text-[13px] font-semibold text-im-ink">
+          {UNFINISHED_TEXTS.title}
+          <HelpTerm term="unfinished" label={UNFINISHED_TEXTS.title} />
+        </h3>
         <p className="text-im-ink-3" data-testid="text-unfinished-none">
           {UNFINISHED_TEXTS.empty}
         </p>
@@ -75,6 +79,7 @@ export function ProjectUnfinished({ lacking, workspaceId, projectId }: { lacking
         id="unfinished"
         high={false}
         data-testid="unfinished-fold"
+        aside={<HelpTerm term="unfinished" label={UNFINISHED_TEXTS.title} />}
         header={
           <>
             <b className="min-w-0 flex-1 truncate font-semibold">{UNFINISHED_TEXTS.title}</b>

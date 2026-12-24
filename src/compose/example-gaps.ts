@@ -17,7 +17,8 @@ import { isMisplaced } from "@/domain/model/frames";
 import { cubeIndex } from "@/modules/infocube/domain/keys";
 import { cubeRequirementFeeds, mappingIndex } from "@/modules/infocube/domain/mappings";
 import { cubePageRows } from "@/modules/infocube/domain/view";
-import { cubeModuleChecks } from "./checks";
+import { unfinished } from "@/domain/model/unfinished";
+import { cubeModuleChecks, moduleUnfinished } from "./checks";
 import { DOCUMENT_SECTION_TYPES, DOCUMENT_TABLES, documentStateFor } from "./documents";
 import { snapshotOfContent, type BaselineContent } from "@/domain/baseline/content";
 import { workspaceSnapshotOf, type ModuleRowsOf } from "@/domain/model/workspace-model";
@@ -29,6 +30,8 @@ import type { ExampleDb } from "./tables";
 export interface ExampleGaps {
   /** Model check lines: "{group title}: {name} — {detail}". */
   checks: string[];
+  /** Slice 66: what is not finished yet, the whole workspace in scope: "{kind title}: {name}". */
+  unfinished: string[];
   /** Model consistency lines: "{project}: {group title}: {name} ({meta})". */
   consistency: string[];
   /** Requirements not covered: "{key}: {item} {why}". */
@@ -77,6 +80,8 @@ export function exampleGaps(db: ExampleDb, baselines: Readonly<Record<string, Ba
     }),
   );
 
+  const lacking = unfinished(input, moduleUnfinished(!!db.workspace[0]?.infocube, rows, input)).flatMap((k) => k.items.map((i) => `${k.title}: ${i.text().name}`));
+
   const index = buildRequirementIndex(db.requirement, db.requirement_link, model, feeds);
   const consistency = live(db.project).flatMap((p) => {
     const canvasIds = db.project_canvas.filter((l) => l.project_id === p.id).sort((a, b) => a.sort_order - b.sort_order).map((l) => l.canvas_id);
@@ -122,7 +127,7 @@ export function exampleGaps(db: ExampleDb, baselines: Readonly<Record<string, Ba
     ...live(db.note).filter((n) => n.status === "open").map((n) => `${canvasName.get(n.canvas_id)}: open note «${n.body_text}»`),
   ];
 
-  return { checks, consistency, requirements, notApproved, notFed, unreadColumns, coverage, canvas, documents: documentGaps(db, baselines) };
+  return { checks, unfinished: lacking, consistency, requirements, notApproved, notFed, unreadColumns, coverage, canvas, documents: documentGaps(db, baselines) };
 }
 
 /** Slice 57: the figures of the example's documents whose names are smaller than the document's smallest size. */

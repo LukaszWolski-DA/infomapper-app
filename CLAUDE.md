@@ -273,6 +273,11 @@ rights; the Settings box «Agent access (read)» per workspace (owners and admin
 last five calls), «Access tokens…» in the person's menu (shown once with Claude Desktop's config, 30 or 90 days, revoked in
 the row), the example readable by every token; chapter K's guide «Connecting Claude Desktop (MCP)». One migration, **not run on
 `infomapper-dev` until Łukasz goes online** (AD-52, with the rollback).
+Slice 66 (D-112) is more model checks: seven new groups (keys loaded from the wrong table, types that do not fit, which left
+Model consistency, rules that cannot run, optional keys against their relationship, direct mappings that keep a rule with
+«Remove the rule», and InfoCube's fact keys without a mapping and dimensions without a business key), the checks' box in the
+mapping panel, and «Not finished yet» on the project home (what the model still lacks: shut at first, its kinds too; no
+severity, mark or count), also in the agent's `get_model_checks`. Chapter A's guide «Not finished yet». No migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -321,6 +326,9 @@ If these disagree, stop and ask. Do not resolve a conflict silently.
   users see, or moves a roadmap item (idea → designed → in build → live), updates the start page's portfolio
   (`src/domain/portfolio/portfolio.ts`) in the same PR: the item's line under its app, its status, the "What comes next"
   cards and the date (`asOf`). A fix or a chore does not.
+- **The checks go with development** (Łukasz, 24 December 2026; slice 66). Every slice that changes how the app works asks
+  whether a model check (D-75, D-112) changes, goes or is added, and says the answer in its acceptance doc: a new kind of
+  mistake a person can now make, a check the change makes wrong, a thing the model can now lack («Not finished yet»).
 - **When unsure, ask.** A question costs less than a wrong guess.
 
 ### The slice cycle (Łukasz, 9 November 2026)
@@ -477,7 +485,7 @@ list up to date in each sub-slice):
     unlocked organization, a read only).
   - `PANEL_SECTIONS.entityFeeds`: where a logical entity's "Feeding sources" are, which a fact or a dimension does
     not show ("Fed from concepts").
-- **Model checks** (slice 20, D-75): InfoMapper's rules and the index are `src/domain/model/checks.ts` (`modelChecks`,
+- **Model checks** (slice 20, D-75; more since slice 66, D-112): InfoMapper's rules and the index are `src/domain/model/checks.ts` (`modelChecks`,
   `checkIndex`, `projectScope`, `coverageGapText`, `CHECK_TEXTS`); a rule gives `CheckItem`s (what it opens, the panels
   that list it, its marks, the entities it names) whose words are built by `text()` only where they are shown
   (`lineOf`). A module adds `ModuleChecks` (its groups, its topic and its empty-text part) through `src/compose/checks.ts`:
@@ -914,6 +922,13 @@ list up to date in each sub-slice):
   reader through `import("./plan-file")`); the canvas handle's `showRect`. Samples in `src/domain/ldm/samples/`, tests
   only. **A later field of model/v1's logical part** is read by the import once the shapes have it; decide in the plan
   whether it is imported. **A later dialog** draws its answers inside itself while it is open (D-107).
+  **Slice 66 (D-112):** a mistake is a check, what is only missing an item of `unfinished(input, modules)`
+  (`src/domain/model/unfinished.ts`; a module's kinds through `moduleUnfinished`, `src/compose/checks.ts`), never both; only
+  the project home (`projectUnfinished`, `src/app/_lib/project-checks.ts`) and the agent call it, never a canvas page. A line
+  may open a mapping (`CheckRef` `{ t: "map" }`). The rules over an attribute's mappings share one pass (`infoMapperGroups`);
+  a rule's text is read by `rule-text.ts`. `tests/lib/fixtures/check-lines-66.json` holds every line of the three seeds and a
+  checksum per group of the synthetic model: a later rule or a changed seed updates it in the same commit, with the reason,
+  and is measured with `scripts/bench-checks-against.ts` (canvas +20 ms, the home +30 ms against the last tag).
 - **Naming rules** (slice 63, D-108): the table `naming_rule` (`NamingRule`, `NAMING_RULE_KINDS`, `NAMING_STYLES` in
   `src/domain/types.ts`; one live row per workspace and kind, made on a kind's first change; in undo, `NAMING_RULE_CLASH`;
   baseline «in», content schema 2), read with the model (`WorkspaceModel.namingRules`). **The rules in one place:**
@@ -1480,6 +1495,7 @@ npx tsx scripts/bench-figures.ts                              # slice 27: the di
 MEASURE=1 MEASURE_BUILD=production npx playwright test e2e/slice-27/S27-10-figures.spec.ts  # slice 27: the editor with figures: snapshot, state, tree, first layout, what Auto shows after a change (reference figures)
 MEASURE=1 MEASURE_BUILD=production ELEMENTS_BASELINE=.data/measure/s9-14-baseline/slice-08.json npx playwright test e2e/slice-27/S27-09-elements.spec.ts  # slice 27: the element guard's views with InfoDocumenter on, the page outline off (the baseline's counts) and on
 npx tsx scripts/bench-checks.ts                               # slice 20: the model checks (marks and counts, the home with its lines; bar 50 ms in Node), synthetic, Performance test, demo
+npx tsx scripts/bench-checks-against.ts [--against slice-65] [--browser]   # slice 66: the model checks against an earlier tag's, in turns in one sitting (bars: canvas +20 ms, home +30 ms, Performance test's home 15 ms)
 npx tsx scripts/bench-checks-browser.ts                       # slice 20: the same in headless Chromium, with the split (the marks: reference 25 ms, not a gate)
 npx tsx scripts/count-checks.ts <copy of a backup>             # slice 20: a read-only count of the check lines per workspace and project (counts only, never .data/dev-db.json)
 npm run measure:canvas -- --to-screen --only s20 --rounds 2 --against slice-19   # slice 20's sitting: pans at 100 % and 30 % on Performance test, a mark's write and its undo

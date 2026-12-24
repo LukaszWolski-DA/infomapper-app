@@ -550,3 +550,41 @@ A single-file check of the new specs came first (51548661236): 11 of 12 passed. 
 card; it opens the mapping from the attribute's list instead.
 
 **The pictures** (demo data, made by `S66-look`) are in that run's artifact `part-27` and in its HTML report (artifact `report`), 14 days.
+
+## 22. Step 4, the closing (24 December 2026)
+
+Łukasz accepted step 3 with one change, and four-eyes stays as it is.
+
+**The change.** The kinds inside «Not finished yet» are shut at first too, each with its title and count, as the Normal groups of
+Model checks are. What a person opens is kept for the browser session. `S66-04`, `S66-05` and the picture of the open section follow.
+
+**Speed, the third sitting** (alone on the laptop, against `slice-65`; the bars are section 18's):
+
+| What the new rules add | Sitting 1 | Sitting 2 | Sitting 3 | Median | Bar |
+| --- | --- | --- | --- | --- | --- |
+| A canvas's marks and counts | +16.2 ms | +16.8 ms | +4.1 ms | +16.2 ms | +20 ms, met |
+| The project home | +37.4 ms | +22.8 ms | +19.5 ms | +22.8 ms | +30 ms, met |
+| Performance test's home, in total | 5.0 ms | 4.2 ms | 4.7 ms | 4.7 ms | 15 ms, met |
+| The canvas in Chromium | +8.5 ms | +13.6 ms | +1.6 ms | +8.5 ms | reported only |
+
+**Help.**
+- A new guide, «Not finished yet» (`a_unfinished`), after «Show on canvas and model checks», with a "?" beside the section's title.
+  The help has 99 topics.
+- The example has one unfinished thing on purpose (D-S9): Weather.wind_speed_kmh has no definition. The guide opens the project home of
+  Learn: C, whose section lists exactly that line, and names it. A test holds that it is the only one.
+- Changed where the app changed: Show on canvas and model checks (which checks are High and Normal; Learn: G's home now has two groups),
+  The type check (no longer Model consistency), Direct copy («Remove the rule»), Transformation, Keys and foreign key copies, Create a
+  dimension, Dimensional mappings, Connecting Claude Desktop. Naming rules needed no new sentence, only its link's words.
+
+**The docs.** `docs/decisions.md`: D-112 with D-T1 to D-T10, and notes under D-51, D-56, D-75, D-77, D-81 and D-111. D-51's note is not in
+the plan: «Remove the rule» keeps an approval, which D-51's first sentence would clear, so it is said there too. `CLAUDE.md`: checks go
+with development, the slice's paragraph, the rules for a later check, the bench. The portfolio: two lines under InfoMapper and the date.
+`docs/ideas.md`: «Left by slice 66». `docs/formats/model-v1.example.yaml` is one line shorter (the removed definition).
+
+**Did this slice change the checks?** (the new rule, answered for itself) Yes: it adds seven groups and moves one from Model consistency.
+
+**ui:check** (run alone; `--only project-home,canvas-mapping`, at 1280, 1440 and 1920 px in light and dark and at 390 px in light), report
+`.data/ui-check/slice-66-20261224-1033/`. Two new screens: `project-home-unfinished` (the section and one kind open) and
+`canvas-mapping-rule` (the checks box and «Remove the rule»). No overlap, spill, cut text, control past the edge or text under 12 px on
+them. What it does report was there before: the hidden tile's eye on the tile's link, and small targets with room around them (the
+project home's labels, the mapping panel's trace link).

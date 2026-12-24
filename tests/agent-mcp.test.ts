@@ -307,7 +307,7 @@ describe("what the two screens show (step 3b)", () => {
     expect(helpPlaces()).toHaveProperty("k_mcp");
     vi.stubEnv(AGENT_READ_ENV, "");
     expect(helpPlaces()).not.toHaveProperty("k_mcp");
-    expect(Object.keys(helpPlaces())).toHaveLength(98); // the other 97 topics and the example's overview
+    expect(Object.keys(helpPlaces())).toHaveLength(99); // the other 98 topics and the example's overview
   });
 });
 

@@ -116,7 +116,7 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     since slice 53 Dim Rental Flags.status and Fact Rental.rental_flags_key, approved feeds over Rental.status, back in
     review since 9 December, «Approved feeds over logical attributes not yet covered» (Junk dimension); Dim Date.date_label
     and Dim Rental Flags.rental_flags_key not fed, made by the warehouse; Learn: G shows Station since Topic: Create a
-    dimension, so the two Drafts' «Type conflicts» lines too;
+    dimension, so the two Drafts' «Types that do not fit» lines too (Model consistency's «Type conflicts» until slice 66);
     `CUSTOMER.PHONE → Customer.phone` and `RENTAL.STATUS_CD → Rental.status` In review, the dimensions' surrogate keys
     and Dim Date's calendar not fed; the CODE table's columns are read since fix/help-1-content, as the status rule's
     inputs; since slice 50: `BIKE.SERIAL_NO → Bike.serial_number` In review after FLEET's re-import, with InfoCube's
@@ -125,8 +125,8 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
     consistency line too; BOOKING's and FLEET's open changes to resolve; STATION.CAPACITY not read by a mapping yet (LAT and
     LON are read since slice 52, DOCKS_FREE since slice 53); since slice 51: `DAILY_WEATHER.OBS_DATE + … →
     City Mobility Report.rainy_days` In review; since slice 52: Station.geo_point fed only by two Drafts with a type problem,
-    `STATION_STATUS.LAT → Station.geo_point` and `STATION_STATUS.LON → Station.geo_point`, also listed under Model
-    consistency's «Type conflicts» in every project that shows Station or STATION_STATUS (The type check); since slice 55:
+    `STATION_STATUS.LAT → Station.geo_point` and `STATION_STATUS.LON → Station.geo_point`, also the model check
+    «Types that do not fit» in every project that shows Station (The type check); since slice 55:
     BR-7 «3 of 4 covered», City Mobility Report.rainy_days In review (Breaking a need down, Coverage and its reasons), and
     BR-8 «0 of 1 covered», Bike.purchase_date «column left the source» (Coverage and its reasons); since slice 56: Learn: F
     Canvas's Model consistency lines (it shows Bike and Station), BIKE inside the BOOKING frame on Topic: Frames, listed
@@ -166,7 +166,7 @@ the way. Help goes with development: `CLAUDE.md`'s Definition of Done says what 
   names a registered key and sits on a label that still reads as the registry says (literals, constants, calls,
   conditionals and the tuples a `.map` reads), in a file the registry names; a `HelpTerm` shows its label beside it;
   every key is drawn; every topic a key names exists; this file lists every topic still to come (none since slice 59).
-- `tests/help-topics.test.ts`: the 98 topics with their sections by kind, their marks, their related topics, the
+- `tests/help-topics.test.ts`: the 99 topics with their sections by kind, their marks, their related topics, the
   chapters (since slice 57 a topic may be listed in a second chapter too, `also`: Documents from a baseline and changes
   since it, in H and I), nothing still to come (since slice 59); every topic's place built from the seed, no two the same (named exceptions: Creating a baseline opens the Baselines tab, as the module Baselines does, since slice 55; Documents and
   presets the Documentation tab, as the module InfoDocumenter does, since slice 57; The catalog entry the example's
@@ -187,7 +187,7 @@ moved", not "How the value is carried" as the help registry (src/domain/help/ter
 and its topics too, or put the label back.
 ```
 
-## The active topics (98: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4, slice 60's 1, slice 61's 1, slice 62's 1, slice 63's 1, slice 64's 1, slice 65's 1)
+## The active topics (99: Help 1's 22, Help 2a's 8, Help 2b's 11, Help 2c's 5, Help 3's 11, Help 4a's 8, Help 4b's 9, Help 4c's 7, Help 5a's 7, Help 5b's 4, slice 60's 1, slice 61's 1, slice 62's 1, slice 63's 1, slice 64's 1, slice 65's 1, slice 66's 1)
 
 | Chapter | Topic | Kind | Id |
 | --- | --- | --- | --- |
@@ -196,6 +196,7 @@ and its topics too, or put the label back.
 | A. Getting started | The panels and the object browser | guide | `a_panels` |
 | A. Getting started | Search, Back and Forward | guide | `a_nav` |
 | A. Getting started | Show on canvas and model checks | guide | `a_show` |
+| A. Getting started | Not finished yet | guide | `a_unfinished` |
 | A. Getting started | Export the model | guide | `a_export` |
 | A. Getting started | Help, the "?" and the example | guide | `a_help` |
 | D. Mappings | Direct copy | term | `direct` |
@@ -302,6 +303,12 @@ Data Vault reading of a table», D-K2).
 
 ### Notes for later help slices
 
+- **Done in slice 66 (More model checks, Not finished yet, D-S9):** chapter A's guide «Not finished yet» (`a_unfinished`),
+  after «Show on canvas and model checks», on the project home of Learn: C, whose one line is the example's new deliberate
+  gap: Weather.wind_speed_kmh has no definition. The "?" (`unfinished`) beside the section's title, outside the fold's
+  button. The new checks are in «Show on canvas and model checks» (High and Normal), The type check, Direct copy (`Remove
+  the rule`), Transformation, Keys and foreign key copies, Create a dimension, Dimensional mappings and Connecting Claude
+  Desktop. Naming rules needed no new sentence.
 - **Done in slice 64 (Add context, hiding canvases, D-T12):** chapter F's guide «Add context to a canvas» (`f_context`),
   last in the chapter, on the example's overview with Bike selected: the example is read only, so the walk shows the place
   and sends the reader to their own workspace for the dialog. Its "?" by the dialog's title (`addContext`, a prefix label

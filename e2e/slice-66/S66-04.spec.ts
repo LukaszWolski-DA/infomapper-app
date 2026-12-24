@@ -19,6 +19,12 @@ test("S66-04: the section shut, opened, a kind's every line, a click; no mark an
   await expect(page.getByTestId("checks-badge")).toHaveText("21");
   await expect(page.getByTestId("stat-checks")).toHaveText("!21 model checks");
 
+  // the "?" beside the title, on the shut section, opens its guide
+  await unfinishedFold(page).getByTestId("button-help-term").click();
+  await expect(page.getByTestId("popover-help-term").getByTestId("help-term-topic")).toHaveAttribute("data-topic", "a_unfinished");
+  await page.keyboard.press("Escape");
+  await expect(unfinishedFold(page)).toHaveAttribute("data-open", "false");
+
   await openUnfinished(page);
   await expect(page.getByTestId("unfinished-intro")).toHaveText("What the model still lacks. Normal while you are working on it: nothing here marks a card or counts as a model check.");
   expect(await kindCounts(page)).toEqual([

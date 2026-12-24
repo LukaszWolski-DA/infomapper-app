@@ -290,6 +290,8 @@ describe("the example's seed", () => {
         "Approved feeds over logical attributes not yet covered: Rental.status → Dim Rental Flags.status — status has no approved source mapping",
         "Approved feeds over logical attributes not yet covered: Rental.status + Rental.start_station_id + Rental.end_station_id + Rental.duration_min → Fact Rental.rental_flags_key — status has no approved source mapping",
       ],
+      // slice 66 (D-S9): the guide «Not finished yet»
+      unfinished: ["No definition: Weather.wind_speed_kmh"],
       // slice 50 (D-B1, D-B2): in every project that shows Bike
       // slice 52: Learn: D shows Bike since Topic: Sent back to review
       consistency: ["Learn: A Getting started", "Learn: B Sources", "Learn: C The logical model", "Learn: D Mappings", "Learn: E Requirements", "Learn: F Canvas", "Learn: G InfoCube"].flatMap((p) =>

@@ -1740,8 +1740,8 @@
           "is_business_key": false,
           "is_pii": false,
           "is_nullable": true,
-          "definition_html": "<p>The day&#39;s average wind speed, in kilometres per hour.</p>",
-          "definition_text": "The day's average wind speed, in kilometres per hour.",
+          "definition_html": null,
+          "definition_text": null,
           "copied_from_attribute_id": null,
           "is_calculated": false,
           "calc_rule": null
@@ -19558,8 +19558,8 @@
           "is_business_key": false,
           "is_pii": false,
           "is_nullable": true,
-          "definition_html": "<p>The day&#39;s average wind speed, in kilometres per hour.</p>",
-          "definition_text": "The day's average wind speed, in kilometres per hour.",
+          "definition_html": null,
+          "definition_text": null,
           "copied_from_attribute_id": null,
           "is_calculated": false,
           "calc_rule": null

@@ -81,6 +81,8 @@ interface Ids {
   attribute: string;
   table: string;
   mapping: string;
+  /** Slice 66: a direct mapping that keeps a rule («Remove the rule»). */
+  ruleMapping: string;
   requirement: string;
   note: string | null;
   cubeMapping: string;
@@ -163,6 +165,14 @@ function richEntry(db: DevDb, ws: string): void {
   });
 }
 
+/** Slice 66: customers.email_addr → Customer.email keeps the rule it had as a transformation, as `S66-look` does. */
+function keptRuleScreen(db: DevDb): void {
+  const ws = named(db, "workspace", "Retail Co – DWH").id;
+  const customer = named(db, "entity", "Customer", ws).id;
+  const email = rows(db, "attribute").find((a) => a.entity_id === customer && a.name === "email")!.id;
+  Object.assign(rows(db, "mapping").find((m) => m.attribute_id === email && m.status === "approved" && m.kind === "direct")!, { rule_expression: "TRIM(email_addr)" });
+}
+
 function idsOf(db: DevDb): Ids {
   const ws = named(db, "workspace", "Retail Co – DWH").id;
   const project = named(db, "project", "Customer 360", ws).id;
@@ -187,6 +197,7 @@ function idsOf(db: DevDb): Ids {
     attribute: (mapping?.attribute_id as string) ?? rows(db, "attribute").find((a) => a.entity_id === entity)!.id,
     table: (tableItem?.source_table_id as string) ?? rows(db, "source_table").find((t) => t.workspace_id === ws)!.id,
     mapping: mapping!.id,
+    ruleMapping: rows(db, "mapping").find((m) => m.workspace_id === ws && m.kind === "direct" && m.rule_expression)!.id,
     requirement: rows(db, "requirement").find((r) => r.workspace_id === ws)!.id,
     note: rows(db, "note").find((n) => n.canvas_id === canvas)?.id ?? null,
     cubeMapping: rows(db, "cube_mapping").find((m) => m.workspace_id === ws)!.id,
@@ -371,6 +382,20 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await page.locator('[data-testid="check-group"][data-group="bk"]').scrollIntoViewIfNeeded();
       },
     },
+    // slice 66: «Not finished yet» opened with one of its kinds
+    {
+      id: "project-home-unfinished",
+      path: `${w}/p/${SEED_IDS.projOrderManagement}`,
+      ready: '[data-testid="unfinished-fold"]',
+      then: async (page) => {
+        for (const at of ['[data-testid="unfinished-fold"]', '[data-testid="unfinished-kind"][data-kind="nosource"]']) {
+          const fold = page.locator(at);
+          if ((await fold.getAttribute("data-open")) !== "true") await hydratedClick(page, `${at} [data-testid="check-fold"]`);
+        }
+        await page.locator('[data-testid="button-unfinished-all"]').first().waitFor();
+        await page.locator('[data-testid="section-unfinished"]').scrollIntoViewIfNeeded();
+      },
+    },
     { id: "canvas", path: canvas, ready: NODE },
     ...leftTabs.map((tab) => ({
       id: `canvas-left-${tab.replace(/^tab-/, "")}`,
@@ -389,6 +414,8 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
     { id: "canvas-attribute", path: `${canvas}?row=${ids.attribute}`, ready: NODE },
     { id: "canvas-source-table", path: `${canvas}?card=source:${ids.table}`, ready: NODE },
     { id: "canvas-mapping", path: `${canvas}?map=${ids.mapping}`, ready: NODE },
+    // slice 66: the checks' box and «Remove the rule» in the mapping panel
+    { id: "canvas-mapping-rule", path: `${canvas}?map=${ids.ruleMapping}`, ready: '[data-testid="button-remove-rule"]' },
     { id: "canvas-requirement", path: `${canvas}?req=${ids.requirement}`, ready: NODE },
     // slice 47: "Show on canvas" in the column's and the relationship's panels, and disabled for a column on no canvas
     { id: "canvas-column", path: `${canvas}?row=${ids.crmColumn}`, ready: NODE },
@@ -2070,6 +2097,7 @@ async function main() {
     namingScreens(d);
     // slice 64: canvases hidden from Łukasz's tabs in Order management
     hiddenTabsScreens(d);
+    keptRuleScreen(d);
     // slice 49 (step 8): a free frame far from the cards of "Customer & orders", for the frame panel's screen
     {
       const ws = named(d, "workspace", "Retail Co – DWH").id;

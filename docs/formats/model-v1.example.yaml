@@ -874,7 +874,6 @@ entities:
         type: decimal
         precision: 4
         scale: 1
-        definition: The day's average wind speed, in kilometres per hour.
 relationships:
   - id: 01a0f9e9-905a-763e-82b8-a06a7d190c94
     from: Bike
