@@ -394,3 +394,28 @@ Unit tests that change on purpose: `attribute.test.ts` l. 401 (it marks a copy a
 
 Documentation only, 24 December 2026, on the laptop, one at a time: `npm run lint` clean; `npm run typecheck` clean; `npm test` 3,554 passed, 33 skipped
 (the contract cases that need Postgres; CI runs them), 0 failed. No e2e spec, part or dev server was run.
+
+## 14. Step 2 (24 December 2026)
+
+**Built** as § 12 lists: the domain (`updateAttribute`'s rule, `linkAsCopy`, `turnOffCanBeEmpty`, the circle in `copies.ts` and `undo.ts`, `copy-link.ts`, the
+import's correction, D-S3 in `checks.ts`), the panel, `link-copy-dialog.tsx`, the home's button, S67-01 to S67-04 and S67-look. No migration.
+
+**The bench,** alone, `scripts/bench-checks-against.ts --against slice-66 --browser`, 25 rounds in turns, medians:
+
+| | slice-66 | now | difference | bar |
+| --- | --- | --- | --- | --- |
+| Synthetic, a canvas's marks and counts | 109.2 ms | 106.4 ms | -2.8 ms | +20 ms, met |
+| Synthetic, the home with every line | 115.5 ms | 119.6 ms | +4.1 ms | +30 ms, met |
+| Performance test, the home | 5.6 ms | 4.2 ms | | 15 ms in total, met |
+| Synthetic, the marks in Chromium | 62.8 ms | 62.5 ms | -0.3 ms | reported |
+
+**Tests.** Laptop, one at a time: lint and typecheck clean; `npm test` 3,582 passed, 33 skipped (Postgres), 0 failed. CI on `91c99aa9`: CI and Schema passed (the
+contract suite on both adapters, the smoke set 24 passed). Full run 51586655345 on `91c99aa9`: 27 parts, 15 min 41 s, 1,357 passed, 0 failed, 17 skipped, 0 expected
+failures; the longest part 13.2 min (1), the highest heap peak 1,622 MB (27). No earlier spec and no line of `check-lines-66.json` changed.
+
+**Beside the plan:**
+
+- Two texts that § 11 does not have: a redo that would close a circle says «Redoing this would make … a copy of itself.»; a dimensional foreign key sent to the command
+  is refused with «Only a foreign key of the logical model can be linked.» (no screen offers it).
+- `undo.ts` names its function `copyCircle`, not a case of the calculations' one. The code already names the decision D-113, which step 3 writes.
+- «Turn off for all» sends its limit's refusal (over 5,000 keys) as «At most 5000 at once.»; not reachable in a real model.
