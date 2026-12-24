@@ -67,7 +67,7 @@ export function LinkCopyDialog({ attribute: a, ix, workspaceId, onClose }: { att
   }
 
   const line = (k: LinkKey) => (
-    <label key={k.key.id} className={cn("flex min-h-target cursor-pointer items-center gap-2 rounded-md px-2 py-1 hover:bg-im-hover", k.key.id === chosen && "bg-im-logical-soft")} data-testid="item-link-key" data-key={pathOf(k)}>
+    <label key={k.key.id} className={cn("flex min-h-target cursor-pointer items-center gap-2 rounded-md px-2 py-1", k.key.id === chosen ? "bg-im-logical-soft" : "hover:bg-im-hover")} data-testid="item-link-key" data-key={pathOf(k)}>
       <input
         type="radio"
         name={`${ids}-key`}

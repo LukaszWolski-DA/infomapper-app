@@ -14,7 +14,6 @@ test("S67: pictures of the panel, the dialog and the home", async ({ page }, inf
   const land = await ownNamedKey();
   await changeAs("Sales Order", "order_number", { isForeignKey: true });
   await pasteAs("Order Line", await attributeOf("Sales Order", "order_number"));
-  await manyEmptyKeys(23);
   await signInAs(page, "Łukasz");
   await page.setViewportSize({ width: 1440, height: 1000 });
 
@@ -38,6 +37,8 @@ test("S67: pictures of the panel, the dialog and the home", async ({ page }, inf
   await expect(linkDialog(page).getByTestId("link-same")).toBeVisible();
   await shot("2-dialog-without-a-difference");
 
+  // only now: the 24 keys would fill the dialog
+  await manyEmptyKeys(23);
   await page.goto(OM_HOME);
   await hydrated(page);
   await openUnfinished(page);
