@@ -3,10 +3,13 @@
 // The project home's "Not finished yet" (slice 66, AC-2): after Model checks, one line with its count, shut at first;
 // opened, its sentence and its kinds, each shut at first too with its title and count; a kind opened shows 20 lines, the
 // rest on "Show all {n}" (D-35). What is open is kept for the browser session (`CheckFold`). A line opens its object as a check line does. It has no severity and nothing here is a model check: no "!" on a card, no part in the
-// home's or the status bar's count. Every role sees the same; with nothing to list it says so.
+// home's or the status bar's count. Every role sees the same lines; with nothing to list it says so. Slice 67: "Primary keys
+// that may be empty" has "Turn off for all {n}" for those who may edit (the page gives them the rows), one undo step.
 
 import Link from "next/link";
 import { projectUnfinishedAction } from "@/app/_actions/checks";
+import { turnOffCanBeEmptyAction } from "@/app/_actions/model";
+import { useAction } from "@/app/_components/use-action";
 import type { HomeUnfinished, HomeUnfinishedKind } from "@/app/_lib/project-checks";
 import { CHECK_TEXTS } from "@/domain/model/checks";
 import { UNFINISHED_TEXTS } from "@/domain/model/unfinished";
@@ -22,6 +25,23 @@ const Count = ({ n }: { n: number }) => (
     {n}
   </Chip>
 );
+
+/** “Turn off for all {n}” (slice 67): every line of the kind, also those not shown, each with the version shown. */
+function TurnOff({ rows, workspaceId }: { rows: NonNullable<HomeUnfinishedKind["turnOff"]>; workspaceId: string }) {
+  const { saveRows, pending } = useAction();
+  const press = () =>
+    void saveRows(
+      rows.map((r) => ({ id: r.id, shown: r.version })),
+      (versionOf) => turnOffCanBeEmptyAction(workspaceId, { rows: rows.map((r) => ({ attributeId: r.id, expectedVersion: versionOf(r.id) })) }),
+      (v) => UNFINISHED_TEXTS.turnedOff(v.count),
+      { undoable: true },
+    );
+  return (
+    <button type="button" className={cn(buttonVariants({ size: "sm" }), "mb-1.5 mt-0.5")} onClick={press} disabled={pending} title={UNFINISHED_TEXTS.turnOffTitle} data-testid="button-turn-off-empty">
+      {UNFINISHED_TEXTS.turnOff(rows.length)}
+    </button>
+  );
+}
 
 function Kind({ kind, workspaceId, projectId }: { kind: HomeUnfinishedKind; workspaceId: string; projectId: string }) {
   const { lines, shown, toggle } = useAllLines(kind.lines, () => projectUnfinishedAction(workspaceId, projectId, kind.id));
@@ -42,6 +62,7 @@ function Kind({ kind, workspaceId, projectId }: { kind: HomeUnfinishedKind; work
         </>
       }
     >
+      {kind.turnOff && <TurnOff rows={kind.turnOff} workspaceId={workspaceId} />}
       <div className="flex flex-col gap-0.5">
         {lines.map((l, i) => (
           <Link key={`${l.open}:${i}`} href={l.href} className="flex min-h-target w-full items-center gap-2 rounded-md px-2 py-1.5 text-left hover:bg-im-hover" data-testid="unfinished-line" data-open={l.open}>

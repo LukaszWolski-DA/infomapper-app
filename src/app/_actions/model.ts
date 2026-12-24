@@ -7,7 +7,7 @@
 
 import { moduleEntityDependents, relationshipOneEnd, STORE_SCHEMA } from "@/compose";
 import { getDataStore } from "@/data";
-import { addAttribute, createAttributeFromColumn, deleteAttribute, pasteAttribute, reorderAttribute, updateAttribute, type PasteAttributeInput, type UpdateAttributeInput } from "@/domain/commands/attribute";
+import { addAttribute, createAttributeFromColumn, deleteAttribute, linkAsCopy, pasteAttribute, reorderAttribute, turnOffCanBeEmpty, updateAttribute, type LinkAsCopyInput, type PasteAttributeInput, type TurnOffCanBeEmptyInput, type UpdateAttributeInput } from "@/domain/commands/attribute";
 import { createConcept, deleteConcept, renameConcept, setConceptColor, setConceptDefinition } from "@/domain/commands/concept";
 import { createEntity, deleteEntity, updateEntity, type UpdateEntityInput } from "@/domain/commands/entity";
 import { createRelationship, deleteRelationship, swapRelationship, updateRelationship, type UpdateRelationshipInput } from "@/domain/commands/relationship";
@@ -190,6 +190,26 @@ export async function updateAttributeAction(workspaceId: string, input: UpdateAt
     },
     { versions: true },
   );
+}
+
+/**
+ * “Link as a copy of…” (slice 67): an existing foreign key follows the chosen primary key. The answer carries every version
+ * written, for the copies held in the browser's save chain.
+ */
+export async function linkAsCopyAction(workspaceId: string, input: LinkAsCopyInput): Promise<ActionResult<Saved>> {
+  return modelCommand(
+    workspaceId,
+    (ctx, access, { attributes, entities }) => {
+      const result = linkAsCopy(ctx, access, { attribute: byId(attributes, input?.attributeId), original: byId(attributes, input?.originalId), attributes, entities }, input);
+      return result.ok ? { ...result, value: { version: result.value.attribute.version } } : result;
+    },
+    { versions: true },
+  );
+}
+
+/** “Turn off for all” (slice 67): “Can be empty” off on the primary keys the project home listed, in one undo step. */
+export async function turnOffCanBeEmptyAction(workspaceId: string, input: TurnOffCanBeEmptyInput): Promise<ActionResult<{ count: number }>> {
+  return modelCommand(workspaceId, (ctx, access, { attributes }) => turnOffCanBeEmpty(ctx, access, { attributes }, input), { versions: true });
 }
 
 /**

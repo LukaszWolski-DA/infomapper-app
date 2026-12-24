@@ -5,9 +5,10 @@
 // “Add a source column” to create a mapping, and delete; slice 1b: its position on the entity (D-36). Slice 10c (D-63):
 // a copy names its original (“Copied from”, or that it was deleted) with “Stop following”, its type and Personal data
 // read-only; an original lists its copies, saves its type and Personal data with its copies held in the save chain
-// (F4), and asks before a delete that leaves copies without it (F7).
+// (F4), and asks before a delete that leaves copies without it (F7). Slice 67: a primary key is never empty, so its “Can be
+// empty” is disabled once off, with the reason under the flags; “Link as a copy of…” on a logical foreign key without a link.
 
-import { useContext, useEffect, useRef } from "react";
+import { useContext, useEffect, useId, useRef, useState } from "react";
 import { createMappingAction } from "@/app/_actions/mapping";
 import { deleteAttributeAction, updateAttributeAction } from "@/app/_actions/model";
 import { useAction } from "@/app/_components/use-action";
@@ -18,6 +19,7 @@ import { calculationsLoseInput } from "@/domain/model/derivations";
 import { CanvasUiCtx } from "@/canvas/context";
 import type { UpdateAttributeInput } from "@/domain/commands/attribute";
 import { copiesBelow, copiesStopFollowing } from "@/domain/model/copies";
+import { LINK_TEXTS, NEVER_EMPTY, NEVER_EMPTY_YET } from "@/domain/model/copy-link";
 import { attributeCopiesImpact } from "@/domain/model/impact";
 import { checkMappingTypes } from "@/domain/model/type-check";
 import { LOGICAL_TYPE_DESCRIPTION, LOGICAL_TYPES, type Attribute, type LogicalType } from "@/domain/types";
@@ -34,6 +36,7 @@ import { attributeLabel, columnLabel, columnOptions, inputColumns, inputsLabel, 
 import { usePanels } from "./panels-context";
 import { RequirementsSection } from "./requirements-section";
 import { ChecksBox } from "./checks-box";
+import { LinkCopyDialog } from "./link-copy-dialog";
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { linkChipVariants } from "@/ui/components/chip";
 import { Select } from "@/ui/components/select";
@@ -76,6 +79,8 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
   const toast = useToast();
   const { nameFocus, setNameFocus } = usePanels();
   const nameRef = useRef<HTMLInputElement>(null);
+  const [linking, setLinking] = useState(false);
+  const neverEmptyId = useId();
   const ix = p.ix;
   const entity = ix.entity.get(a.entity_id);
   const mappings = ix.mappingsOf.get(a.id) ?? [];
@@ -204,6 +209,16 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
         </Note>
       )}
 
+      {/* slice 67: where “Copied from” will stand once it is linked */}
+      {p.editable && !originalId && a.is_foreign_key && entity?.model_level === "logical" && (
+        <div className="mt-3">
+          <button type="button" className={buttonVariants({ size: "sm" })} onClick={() => setLinking(true)} data-testid="button-link-copy">
+            {LINK_TEXTS.button}
+          </button>
+        </div>
+      )}
+      {linking && <LinkCopyDialog attribute={a} ix={ix} workspaceId={p.workspaceId} onClose={() => setLinking(false)} />}
+
       <Field label="Data type" htmlFor="f-at">
         {/* the parameters sit next to the type, and wrap under it when the panel is narrow */}
         <div className="flex flex-wrap gap-2" data-testid="field-attribute-type">
@@ -246,11 +261,19 @@ export function AttributePanel({ attribute: a }: { attribute: Attribute }) {
           {FLAGS.map(([key, column, label]) =>
             key === "isPii" ? (
               <Flag key={key} on={a[column]} label={label} disabled={!followEditable} onToggle={() => void saveFollowed({ isPii: !a[column] })} />
+            ) : key === "isNullable" && a.is_primary_key ? (
+              // slice 67: a primary key is never empty; an older one still on may be turned off here
+              <Flag key={key} on={a[column]} label={label} disabled={!p.editable || !a[column]} describedBy={neverEmptyId} onToggle={() => void save({ isNullable: false })} />
             ) : (
               <Flag key={key} on={a[column]} label={label} disabled={!p.editable} onToggle={() => void save({ [key]: !a[column] })} />
             ),
           )}
         </div>
+        {a.is_primary_key && (
+          <div id={neverEmptyId} className="mt-1.5 text-small text-im-ink-3" data-testid="hint-never-empty">
+            {a.is_nullable ? NEVER_EMPTY_YET : NEVER_EMPTY}
+          </div>
+        )}
       </Field>
       {/* slice 63 (D-S3 b): AD-28's separate note went; the BK line of Model checks above carries «Mark as business key» */}
 

@@ -45,13 +45,15 @@ export interface HomeChecks {
   groups: HomeCheckGroup[];
 }
 
-/** One kind of "Not finished yet" (slice 66): no severity, no button. */
+/** One kind of "Not finished yet" (slice 66): no severity; since slice 67 a button on the primary keys that may be empty. */
 export interface HomeUnfinishedKind {
   id: string;
   title: string;
   module?: string;
   count: number;
   lines: HomeCheckLine[];
+  /** Slice 67: every line's row with the version shown («Turn off for all»); only for those who may edit. */
+  turnOff?: { id: Uuid; version: number }[];
 }
 
 export interface HomeUnfinished {
@@ -117,8 +119,9 @@ export function homeChecks(checks: ModelChecks, where: HomeWhere, limit = HOME_L
 }
 
 /** The home's "Not finished yet" (slice 66, D-T4), every kind's first `limit` lines, as `homeChecks`. */
-export function homeUnfinished(kinds: readonly UnfinishedKind[], where: HomeWhere, limit = HOME_LINES, only?: string): HomeUnfinished {
+export function homeUnfinished(kinds: readonly UnfinishedKind[], where: HomeWhere, limit = HOME_LINES, only?: string, editable = false): HomeUnfinished {
   const opens = opener(where);
+  const rowsOf = (k: UnfinishedKind) => k.items.flatMap((i) => (i.fix ? [i.fix] : []));
   return {
     count: kinds.reduce((n, k) => n + k.items.length, 0),
     kinds: kinds.filter((k) => !only || k.id === only).map((k) => ({
@@ -127,6 +130,7 @@ export function homeUnfinished(kinds: readonly UnfinishedKind[], where: HomeWher
       ...(k.module ? { module: k.module } : {}),
       count: k.items.length,
       lines: k.items.slice(0, limit).map((item) => ({ ...item.text(), ...opens(item) })),
+      ...(editable && rowsOf(k).length ? { turnOff: rowsOf(k) } : {}),
     })),
   };
 }
