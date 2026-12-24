@@ -541,3 +541,12 @@ unfinished things, 51 with this correction.
 
 **Shared code:** «Show all» of a group and of a kind is one hook (`all-lines.ts`); the two read actions share how the project's canvases
 are read. Model checks behave as before.
+
+**Checks.** `npm test` 3,554 passed, 33 skipped; typecheck and lint pass. **The full run 51549512069** on `2cd030af`: **1,348 passed, none
+failed, 17 skipped**, 17 min 16 s, heap peak 1,663 MB (part 27); CI and Schema green. No earlier spec changed in step 3: the lists of
+section 11 for this step needed no edit, since the new section and the box have test ids of their own.
+
+A single-file check of the new specs came first (51548661236): 11 of 12 passed. `S66-02` clicked a mapping line that runs under a
+card; it opens the mapping from the attribute's list instead.
+
+**The pictures** (demo data, made by `S66-look`) are in that run's artifact `part-27` and in its HTML report (artifact `report`), 14 days.
