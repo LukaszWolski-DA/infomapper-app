@@ -5,7 +5,7 @@ import type { DevDb } from "@/data/local/schema";
 import { SEED_IDS, SEED_USERS } from "@/data/local/seed";
 import { addChecksDemo } from "@/data/local/seed-checks";
 import { addConceptDefinitionsDemo } from "@/data/local/seed-definitions";
-import { addSalesStar, addStarDerivations, addStarTypes } from "@/modules/infocube/data/sales-star";
+import { addSalesStar, addStarBusinessKeys, addStarDerivations, addStarTypes } from "@/modules/infocube/data/sales-star";
 import { addDocumentsDemo } from "@/modules/infodocumenter/data/demo";
 import { addCatalogDemo, addResponsibilityDemo } from "@/modules/infocatalog/data/demo";
 import { DOCUMENT_SECTION_KINDS } from "./documents";
@@ -52,10 +52,12 @@ export function addTypesDemoData(db: DevDb, at?: string): boolean {
 
 /**
  * Slice 20's demo for the model checks (PRD item 7): copies of the demo model's keys and what the checks find, in "Retail
- * Co – DWH". InfoMapper's own step. Run by `addFullDemoData` and slice 20's fixtures only.
+ * Co – DWH"; since slice 66 also the star's business keys. Run by `addFullDemoData` and slice 20's fixtures only.
  */
 export function addChecksDemoData(db: DevDb, at?: string): boolean {
-  return addChecksDemo(db, SEED_IDS.wsRetailDwh, SEED_USERS.anna.id, at);
+  const added = addChecksDemo(db, SEED_IDS.wsRetailDwh, SEED_USERS.anna.id, at);
+  if (added) addStarBusinessKeys(db, SEED_IDS.wsRetailDwh);
+  return added;
 }
 
 /** Slice 20's whole demo: `addTypesDemoData`, then `addChecksDemoData`; the seed adds slice 25's documents after it (`addSeedDemoData`). */

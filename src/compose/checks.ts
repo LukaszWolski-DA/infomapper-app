@@ -7,13 +7,22 @@ import { checkIndex, modelChecks, type CheckIndex, type CheckInput, type CheckMo
 import type { ModelLookup } from "@/domain/model/requirements";
 import type { WorkspaceModel } from "@/domain/types";
 import type { ModuleView } from "@/ui/modules";
-import { CHECK_MAPPING_KIND, CUBE_MAPPING_GONE, cubeChecks, NO_CHECK_ROWS, type CubeCheckRows } from "@/modules/infocube/domain/checks";
+import type { ModuleUnfinished } from "@/domain/model/unfinished";
+import { CHECK_MAPPING_KIND, CUBE_MAPPING_GONE, cubeChecks, cubeUnfinished, NO_CHECK_ROWS, type CubeCheckRows } from "@/modules/infocube/domain/checks";
 import { cubeIndex, type CubeIndex } from "@/modules/infocube/domain/keys";
 import type { CubeEntity, CubeKey, CubeMeasure } from "@/modules/infocube/domain/types";
 
 /** InfoCube's checks from its rows, or none while it is off in the workspace; `index`: the caller's cube index, when it has one. */
 export function cubeModuleChecks(on: boolean, rows: CubeCheckRows | null | undefined, input: CheckInput, index?: CubeIndex): ModuleChecks[] {
   return on ? [cubeChecks(rows ?? NO_CHECK_ROWS, input, index)] : [];
+}
+
+/**
+ * The modules' part of "Not finished yet" (slice 66, D-T4): InfoCube's while it is on. Read by the project home and the
+ * agent only, never by a canvas page.
+ */
+export function moduleUnfinished(on: boolean, rows: Pick<CubeCheckRows, "cubeMeasures"> | null | undefined, input: CheckInput): ModuleUnfinished[] {
+  return on ? [cubeUnfinished(rows ?? NO_CHECK_ROWS, input)] : [];
 }
 
 /** A canvas page's module checks, from the page's module rows: InfoCube's while its Cube tab is there (it is on). */

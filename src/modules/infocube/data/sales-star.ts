@@ -336,6 +336,15 @@ const TYPE_DIMENSIONS: [key: string, concept: string, name: string, definition: 
   ["flags", "sales", "Dim Order Flags", "Payment type, channel and gift flag of an order line.", "junk", 1500, 40, [["order_flags_key", "integer", "PK"], ["payment_type", "string"], ["channel", "string"], ["is_gift", "boolean"]]],
 ];
 
+/** Slice 66: the dimensions' business keys. Dim Product keeps none, the demo's one "Dimensions without a business key". */
+const BUSINESS_KEYS = ["cat.category_code", "cust.customer_number", "date.calendar_date"];
+
+/** Marks them, with slice 20's checks demo (`addChecksDemoData`), so slices 15 to 19's fixtures read the star as it was. */
+export function addStarBusinessKeys(db: DevDb, workspaceId: Uuid): void {
+  const keys = new Set(BUSINESS_KEYS.map((k) => starId(workspaceId, `attribute:${k}`)));
+  for (const a of db.attribute) if (keys.has(a.id)) a.is_business_key = true;
+}
+
 /**
  * Slice 19's demo on the star (item 8; prototype `cubeDemoV5`, `cubeDemoV6`; Łukasz, step 1, answer 6): Fact Orders an
  * aggregate of Fact Sales; Dim Category (Product) with its relationship "groups" to Dim Product (Dim Category 1..1 →

@@ -1,7 +1,7 @@
 // The project home's model checks (slice 20, PRD items 1–2, B1, F; Łukasz's step 2 decisions): the entities on the
 // project's canvases are the scope (Q1); each line opens the project's canvas that shows most of the entities it names
 // (slice 47, D-98: ties to the earlier one in the project's order), else the project's first canvas, at the line's object
-// (`?entity=`, `?row=`, `?rel=`, `?ext=`), which the canvas shows by its one show function. The page renders 20 lines per group; "Show all" reads the
+// (`?entity=`, `?row=`, `?rel=`, `?map=`, `?ext=`), which the canvas shows by its one show function. The page renders 20 lines per group; "Show all" reads the
 // rest through `projectChecksAction`, which computes the same here. Server only.
 
 import { bestCanvas } from "@/domain/canvas/show";
@@ -49,6 +49,7 @@ export function arrivalQuery(r: CheckRef): string {
   if (r.t === "entity") return `entity=${r.id}`;
   if (r.t === "attribute") return `row=${r.id}`;
   if (r.t === "relationship") return `rel=${r.id}`;
+  if (r.t === "map") return `map=${r.id}`;
   return `ext=${encodeURIComponent(`${r.kind}:${r.id}`)}`;
 }
 

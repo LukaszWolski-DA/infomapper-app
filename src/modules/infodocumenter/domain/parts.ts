@@ -105,4 +105,4 @@ export const statusWord = (t: L, status: Requirement["status"]): string => t(`st
 export const priorityWord = (t: L, priority: Requirement["priority"]): string => t(`pr_${priority}` as LabelKey);
 
 /** The plain words of a text (the prototype's `words`): a definition's length and its weak test count them. */
-export const wordsIn = (value: string | null | undefined): string[] => (value ?? "").trim().split(/\s+/).filter(Boolean);
+export { wordsIn } from "@/domain/model/plain-text";

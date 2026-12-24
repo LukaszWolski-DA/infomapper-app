@@ -1,0 +1,200 @@
+{
+ "plain": [
+  {
+   "id": "bk",
+   "title": "Business keys in the source, not in the model",
+   "hint": "The source marks the column as a business key (BK). Mark the attribute as a business key, or check the mapping.",
+   "high": false,
+   "lines": [
+    "attribute · Customer.customer_number · mapped from customers.cust_no, a business key in the source (BK), but not a business key here",
+    "attribute · Sales Order.order_number · mapped from order_header.ord_no, a business key in the source (BK), but not a business key here"
+   ]
+  }
+ ],
+ "demo": [
+  {
+   "id": "wrong",
+   "title": "Keys copied the wrong way",
+   "hint": "A foreign key belongs on the many side of its relationship. Copy the key of the one side instead.",
+   "high": true,
+   "lines": [
+    "attribute · Customer.last_order_id · copy of Sales Order.order_id, but Customer is the one side of “places”"
+   ]
+  },
+  {
+   "id": "dup",
+   "title": "Duplicate attribute names",
+   "hint": "Two attributes of one entity share a name, ignoring case and extra spaces. Rename or delete one.",
+   "high": false,
+   "lines": [
+    "attribute · Product: product_name, Product_Name · 2 attributes, one name"
+   ]
+  },
+  {
+   "id": "calc",
+   "title": "Calculated and mapped",
+   "hint": "A calculated attribute takes its value from its inputs. Keep the calculation or the mapping, or say in the rule why both.",
+   "high": false,
+   "lines": [
+    "attribute · Sales Order.total_amount · calculated from 0, also 1 mapping"
+   ]
+  },
+  {
+   "id": "norel",
+   "title": "Keys copied without a relationship",
+   "hint": "A copied key stands for a relationship. Relate the two entities, or delete the copy.",
+   "high": false,
+   "lines": [
+    "attribute · Product.country_code · copy of Country.country_code; Product and Country are not related"
+   ]
+  },
+  {
+   "id": "nokey",
+   "title": "Relationships without a copied key",
+   "hint": "The many side should hold a copy of the one side's primary key. Copy it, or check the cardinality.",
+   "high": false,
+   "lines": [
+    "relationship · Country – Customer Address (locates) · Customer Address has no copy of country_code"
+   ]
+  },
+  {
+   "id": "bk",
+   "title": "Business keys in the source, not in the model",
+   "hint": "The source marks the column as a business key (BK). Mark the attribute as a business key, or check the mapping.",
+   "high": false,
+   "lines": [
+    "attribute · Customer.customer_number · mapped from customers.cust_no, a business key in the source (BK), but not a business key here",
+    "attribute · Sales Order.order_number · mapped from order_header.ord_no, a business key in the source (BK), but not a business key here"
+   ]
+  },
+  {
+   "id": "under",
+   "title": "Approved feeds over logical attributes not yet covered",
+   "hint": "The dimensional mapping is approved, but what it reads has no approved source mapping, so it covers no requirement yet.",
+   "high": false,
+   "lines": [
+    "ext · Customer.segment_code → Dim Customer.segment_code · segment_code is not mapped",
+    "ext · Order Line.discount_pct → Fact Sales.discount_pct · discount_pct is not mapped",
+    "ext · Order Line.product_id → Fact Sales.product_key · product_id has no approved source mapping",
+    "ext · Order Line.quantity → Fact Sales.quantity · quantity is not mapped",
+    "ext · Order Line.unit_price → Fact Sales.unit_price · unit_price is not mapped",
+    "ext · Product.category_code → Dim Product.category_code · category_code is not mapped",
+    "ext · Product.product_name → Dim Product.product_name · product_name is not mapped",
+    "ext · Product.sku → Dim Product.sku · sku is not mapped",
+    "ext · Sales Order.customer_id → Fact Orders.customer_key · customer_id is not mapped",
+    "ext · Sales Order.customer_id → Fact Sales.customer_key · customer_id is not mapped"
+   ]
+  }
+ ],
+ "demo with the naming preset": [
+  {
+   "id": "wrong",
+   "title": "Keys copied the wrong way",
+   "hint": "A foreign key belongs on the many side of its relationship. Copy the key of the one side instead.",
+   "high": true,
+   "lines": [
+    "attribute · Customer.last_order_id · copy of Sales Order.order_id, but Customer is the one side of “places”"
+   ]
+  },
+  {
+   "id": "dup",
+   "title": "Duplicate attribute names",
+   "hint": "Two attributes of one entity share a name, ignoring case and extra spaces. Rename or delete one.",
+   "high": false,
+   "lines": [
+    "attribute · Product: product_name, Product_Name · 2 attributes, one name"
+   ]
+  },
+  {
+   "id": "calc",
+   "title": "Calculated and mapped",
+   "hint": "A calculated attribute takes its value from its inputs. Keep the calculation or the mapping, or say in the rule why both.",
+   "high": false,
+   "lines": [
+    "attribute · Sales Order.total_amount · calculated from 0, also 1 mapping"
+   ]
+  },
+  {
+   "id": "norel",
+   "title": "Keys copied without a relationship",
+   "hint": "A copied key stands for a relationship. Relate the two entities, or delete the copy.",
+   "high": false,
+   "lines": [
+    "attribute · Product.country_code · copy of Country.country_code; Product and Country are not related"
+   ]
+  },
+  {
+   "id": "nokey",
+   "title": "Relationships without a copied key",
+   "hint": "The many side should hold a copy of the one side's primary key. Copy it, or check the cardinality.",
+   "high": false,
+   "lines": [
+    "relationship · Country – Customer Address (locates) · Customer Address has no copy of country_code"
+   ]
+  },
+  {
+   "id": "bk",
+   "title": "Business keys in the source, not in the model",
+   "hint": "The source marks the column as a business key (BK). Mark the attribute as a business key, or check the mapping.",
+   "high": false,
+   "lines": [
+    "attribute · Customer.customer_number · mapped from customers.cust_no, a business key in the source (BK), but not a business key here",
+    "attribute · Sales Order.order_number · mapped from order_header.ord_no, a business key in the source (BK), but not a business key here"
+   ]
+  },
+  {
+   "id": "names",
+   "title": "Names that break the naming rules",
+   "hint": "The workspace's naming rules are in Metadata conventions. Rename with “Rename to …” (one undo step), or change the rule.",
+   "high": false,
+   "lines": [
+    "attribute · Product.Product_Name · attribute name breaks snake_case; e.g. product_name",
+    "entity · Concept Reference data · concept name breaks Title Case; e.g. Reference Data"
+   ]
+  },
+  {
+   "id": "under",
+   "title": "Approved feeds over logical attributes not yet covered",
+   "hint": "The dimensional mapping is approved, but what it reads has no approved source mapping, so it covers no requirement yet.",
+   "high": false,
+   "lines": [
+    "ext · Customer.segment_code → Dim Customer.segment_code · segment_code is not mapped",
+    "ext · Order Line.discount_pct → Fact Sales.discount_pct · discount_pct is not mapped",
+    "ext · Order Line.product_id → Fact Sales.product_key · product_id has no approved source mapping",
+    "ext · Order Line.quantity → Fact Sales.quantity · quantity is not mapped",
+    "ext · Order Line.unit_price → Fact Sales.unit_price · unit_price is not mapped",
+    "ext · Product.category_code → Dim Product.category_code · category_code is not mapped",
+    "ext · Product.product_name → Dim Product.product_name · product_name is not mapped",
+    "ext · Product.sku → Dim Product.sku · sku is not mapped",
+    "ext · Sales Order.customer_id → Fact Orders.customer_key · customer_id is not mapped",
+    "ext · Sales Order.customer_id → Fact Sales.customer_key · customer_id is not mapped"
+   ]
+  }
+ ],
+ "example": [
+  {
+   "id": "under",
+   "title": "Approved feeds over logical attributes not yet covered",
+   "hint": "The dimensional mapping is approved, but what it reads has no approved source mapping, so it covers no requirement yet.",
+   "high": false,
+   "lines": [
+    "ext · Bike.serial_number → Dim Bike.serial_number · serial_number has no approved source mapping",
+    "ext · Rental.status + Rental.start_station_id + Rental.end_station_id + Rental.duration_min → Fact Rental.rental_flags_key · status has no approved source mapping",
+    "ext · Rental.status → Dim Rental Flags.status · status has no approved source mapping"
+   ]
+  }
+ ],
+ "example with the naming preset": [
+  {
+   "id": "under",
+   "title": "Approved feeds over logical attributes not yet covered",
+   "hint": "The dimensional mapping is approved, but what it reads has no approved source mapping, so it covers no requirement yet.",
+   "high": false,
+   "lines": [
+    "ext · Bike.serial_number → Dim Bike.serial_number · serial_number has no approved source mapping",
+    "ext · Rental.status + Rental.start_station_id + Rental.end_station_id + Rental.duration_min → Fact Rental.rental_flags_key · status has no approved source mapping",
+    "ext · Rental.status → Dim Rental Flags.status · status has no approved source mapping"
+   ]
+  }
+ ]
+}

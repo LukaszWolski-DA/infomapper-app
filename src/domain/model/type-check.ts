@@ -174,6 +174,31 @@ export function checkMappingTypes(
   return { ok: true, message, problems: [] };
 }
 
+/** A mapping's type conflict, as the checks read it (slice 66, D-T7). */
+export interface TypeConflict<C> {
+  /** The first input that does not fit; null when the reason names none. */
+  column: C | null;
+  message: string;
+}
+
+/**
+ * Whether a mapping's inputs fit its attribute, for the model check "Types that do not fit" and model consistency's
+ * affected requirements: inputs that were retired are not checked, so a historical mapping (every input retired, D-56)
+ * has no conflict. Null: no conflict.
+ */
+export function mappingTypeConflict<C extends ColumnType & { id: Uuid; retired_since: string | null }>(
+  mapping: Pick<Mapping, "kind" | "rule_expression">,
+  attribute: AttributeType,
+  inputs: readonly C[],
+): TypeConflict<C> | null {
+  const checked = inputs.some((c) => c.retired_since) ? inputs.filter((c) => !c.retired_since) : inputs;
+  if (!checked.length) return null;
+  const check = checkMappingTypes(mapping, attribute, checked);
+  if (check.ok) return null;
+  const first = check.problems[0]?.source_column_id;
+  return { column: checked.find((c) => c.id === first) ?? null, message: check.message };
+}
+
 /**
  * The logical type for a new attribute made from a column (slice 1b, “New attribute from a column”): the type table
  * above in reverse, with the column's parameters. `varchar(100)` → string(100), `decimal(18,2)` → decimal(18,2),

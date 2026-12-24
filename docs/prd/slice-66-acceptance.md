@@ -430,3 +430,10 @@ synthetic model with naming rules:
 
 **The 13 earlier groups** give the same lines on the plain seed, the demo and the example, with and without the naming preset,
 before and after the seeds' corrections.
+
+### Łukasz's answer to the missed bars (24 December 2026)
+
+- **The bars stay.** The new rules are made cheaper in one round and measured again against the same bars.
+- **Accepted deviations:** E2 (a) reports a copied key only when every column its mapping reads leads to the wrong table; the demo's
+  business keys are added from slice 20's demo step on (`addStarBusinessKeys`), so the specs of slices 15 to 19 keep their data;
+  `scripts/bench-checks-against.ts` compares two versions in turns.

@@ -2,12 +2,13 @@
 // `store.model.load` gives it, InfoCube's rows, the requirement feeds and the lookup. For the bench and the read-only
 // count; reads the object it is given and writes nothing.
 
-import { cubeModuleChecks } from "../../src/compose/checks";
+import { cubeModuleChecks, moduleUnfinished } from "../../src/compose/checks";
 import type { DevDb } from "../../src/data/local/schema";
 import type { InfoCubeDb } from "../../src/modules/infocube/data/tables";
 import { cubeRequirementFeeds, mappingIndex } from "../../src/modules/infocube/domain/mappings";
 import { cubePageRows } from "../../src/modules/infocube/domain/view";
 import { checkIndex, lineOf, modelChecks, type CheckInput, type CheckLine, type ModelChecks } from "../../src/domain/model/checks";
+import { unfinished } from "../../src/domain/model/unfinished";
 import { cubeIndex, type CubeIndex } from "../../src/modules/infocube/domain/keys";
 import { lookupModel, type ModelLookup } from "../../src/domain/model/requirements";
 import type { Uuid } from "../../src/domain/ids";
@@ -32,8 +33,9 @@ export function modelOf(db: ChecksDb, ws: Uuid): WorkspaceModel {
     mappings: of(db.mapping, ws),
     mappingInputs: of(db.mapping_input, ws),
     attributeInputs: of(db.attribute_input ?? [], ws),
-    sourceRelationships: [],
-    sourceRelationshipColumns: [],
+    // slice 66: the declared foreign keys, for the check of where keys are loaded from
+    sourceRelationships: of(db.source_relationship ?? [], ws),
+    sourceRelationshipColumns: of(db.source_relationship_column ?? [], ws),
     // slice 63: the BK check reads the classifications, the naming group the rules
     classifications: (db.classification ?? []).filter((c) => c.workspace_id === ws),
     classificationLinks: of(db.classification_link ?? [], ws),
@@ -74,9 +76,10 @@ export function marksOf(p: Prepared, canvasEntities: ReadonlySet<Uuid>) {
   return { checks, index, canvas: index.countOn(canvasEntities) };
 }
 
-/** What the project home computes: its scope's items and every line's words. */
-export function homeOf(p: Prepared, scope: ReadonlySet<Uuid> | null): { checks: ModelChecks; lines: CheckLine[] } {
+/** What the project home computes: its scope's items, what is not finished yet (slice 66) and every line's words. */
+export function homeOf(p: Prepared, scope: ReadonlySet<Uuid> | null): { checks: ModelChecks; lines: CheckLine[]; lacking: { name: string; detail: string }[] } {
   const input: CheckInput = { model: p.model, lookup: p.lookup, scope };
   const checks = modelChecks(input, cubeModuleChecks(p.on, p.rows, input, p.cube));
-  return { checks, lines: checks.groups.flatMap((g) => g.items.map(lineOf)) };
+  const lacking = unfinished(input, moduleUnfinished(p.on, p.rows, input)).flatMap((k) => k.items.map((i) => i.text()));
+  return { checks, lines: checks.groups.flatMap((g) => g.items.map(lineOf)), lacking };
 }

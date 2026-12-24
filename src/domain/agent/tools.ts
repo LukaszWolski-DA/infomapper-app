@@ -55,6 +55,7 @@ export function agentInputs(moduleKinds: readonly string[], moduleSections: read
       ...base,
       group: z.string().max(40).optional().describe("Only this group (its id, from an earlier answer)."),
       severity: z.enum(["high", "normal"]).optional().describe("Only groups of this severity."),
+      not_finished: z.string().max(40).optional().describe('Only what is not finished yet: "all", or one kind (its id, from an earlier answer).'),
     }),
   } satisfies Record<AgentToolName, z.ZodType>;
 }
@@ -86,7 +87,7 @@ export const AGENT_TOOL_TEXTS: Readonly<Record<AgentToolName, { readonly title: 
   },
   get_model_checks: {
     title: "Get model checks",
-    description: `The app's own checks over the whole model, high severity first: keys, relationships, duplicate names, business keys, naming rules and the modules' checks, each with its message and the elements it is about. A project's page counts only the entities on its canvases, so it may show fewer. ${DATA}`,
+    description: `The app's own checks over the whole model, high severity first: keys, relationships, where keys are loaded from, types, rules, duplicate names, business keys, naming rules and the modules' checks, each with its message and the elements it is about. A project's page counts only the entities on its canvases, so it may show fewer. not_finished lists what the model still lacks (no source, no definition, no key …). This is normal in a model in progress and is not an error. ${DATA}`,
   },
 };
 
@@ -125,6 +126,10 @@ export const AGENT_ANSWERS = {
     ...read,
     groups: z.array(z.strictObject({ group: z.string(), title: z.string(), severity: z.enum(["high", "normal"]), module: z.string().optional(), hint: z.string(), count: z.number().int() })),
     checks: z.array(z.strictObject({ group: z.string(), severity: z.enum(["high", "normal"]), name: z.string(), message: z.string(), element_ids: z.array(id).min(1) })),
+    not_finished: z.strictObject({
+      kinds: z.array(z.strictObject({ kind: z.string(), title: z.string(), module: z.string().optional(), count: z.number().int() })),
+      items: z.array(z.strictObject({ kind: z.string(), name: z.string(), message: z.string(), element_ids: z.array(id).min(1) })),
+    }),
   }),
 } satisfies Record<AgentToolName, z.ZodType>;
 export type AgentAnswerOf<N extends AgentToolName> = z.output<(typeof AGENT_ANSWERS)[N]>;

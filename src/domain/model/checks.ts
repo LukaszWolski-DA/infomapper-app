@@ -18,19 +18,26 @@
 // when the item is shown (the home's section, the panels, a card's title). After a write a page needs only the marks
 // and the counts (`checkIndex`); the lines are built where they are shown (`lineOf`).
 //
+// Slice 66 (D-112): keys loaded from the wrong table, types that do not fit, rules that cannot run (High), optional keys
+// against their relationship and direct mappings that keep a rule (Normal). What is only missing is no check: it is the
+// list "Not finished yet" (`unfinished.ts`), which no canvas page computes.
+//
 // The rules read the requirement index's lookup (its live attributes, per entity in the model's order, its mappings,
 // feeds and calculations) and build no map of their own beyond the entities'.
 
 import type { Uuid } from "../ids";
-import type { Attribute, CanvasItem, Entity, NamingRuleKind, Relationship, WorkspaceModel } from "../types";
+import type { Attribute, CanvasItem, Entity, Mapping, MappingStatus, NamingRuleKind, Relationship, SourceColumn, WorkspaceModel } from "../types";
 import { classificationIndex } from "./classifications";
 import { nameJudge, nameLineDetail, rulesByKind, type KeyFacts } from "./naming";
+import { cutLine } from "./plain-text";
 import type { ModelLookup } from "./requirements";
+import { ruleProblem, type RuleProblem } from "./rule-text";
+import { formatAttributeType, formatColumnType, mappingTypeConflict } from "./type-check";
 
 // ---- the shapes the pages read ----
 
-/** What a check line opens or a panel lists it under. `ext` is a module's object (a dimensional mapping). */
-export type CheckRef = { t: "entity"; id: Uuid } | { t: "attribute"; id: Uuid } | { t: "relationship"; id: Uuid } | { t: "ext"; kind: string; id: Uuid };
+/** What a check line opens or a panel lists it under. `map`: a mapping (slice 66); `ext`: a module's object (a dimensional mapping). */
+export type CheckRef = { t: "entity"; id: Uuid } | { t: "attribute"; id: Uuid } | { t: "relationship"; id: Uuid } | { t: "map"; id: Uuid } | { t: "ext"; kind: string; id: Uuid };
 /** A card mark: an entity's header or an attribute's row. */
 export type CheckMark = { t: "entity"; id: Uuid } | { t: "attribute"; id: Uuid };
 
@@ -106,7 +113,19 @@ export interface ModuleChecks {
 
 export type CheckModel = Pick<
   WorkspaceModel,
-  "entities" | "attributes" | "relationships" | "attributeInputs" | "lostOriginals" | "concepts" | "sourceTables" | "classifications" | "classificationLinks" | "namingRules"
+  | "entities"
+  | "attributes"
+  | "relationships"
+  | "attributeInputs"
+  | "lostOriginals"
+  | "concepts"
+  | "sourceTables"
+  | "classifications"
+  | "classificationLinks"
+  | "namingRules"
+  // slice 66: the declared foreign keys of the source
+  | "sourceRelationships"
+  | "sourceRelationshipColumns"
 >;
 
 export interface CheckInput {
@@ -129,6 +148,10 @@ export interface ModelChecks {
 }
 
 // ---- texts (approved in step 1) ----
+
+const MAPPING_STATUS_WORD: Record<MappingStatus, string> = { draft: "Draft", review: "In review", approved: "Approved" };
+/** A name with its article: "an Order", "a Customer". */
+const an = (name: string) => `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`;
 
 export const CHECK_TEXTS = {
   title: "Model checks",
@@ -162,6 +185,32 @@ export const CHECK_TEXTS = {
     short: "no copied key",
     hint: "The many side should hold a copy of the one side's primary key. Copy it, or check the cardinality.",
   },
+  // slice 66 (words approved in step 1)
+  keysrc: {
+    title: "Keys loaded from the wrong table",
+    short: "wrong table",
+    hint: "The column belongs to another table's key, so the values do not match the entity they should point to.",
+  },
+  types: {
+    title: "Types that do not fit",
+    short: "type does not fit",
+    hint: "The column's type does not fit the attribute's. Change the attribute's type or write a rule that converts.",
+  },
+  badrule: {
+    title: "Rules that cannot run",
+    short: "rule mistake",
+    hint: "The rule's SQL has a mistake. Correct it before anyone builds from it.",
+  },
+  optkey: {
+    title: "Optional keys against their relationship",
+    short: "optional key",
+    hint: "“Can be empty” on the key and the minimum on the relationship say different things.",
+  },
+  dirrule: {
+    title: "Direct mappings that keep a rule",
+    short: "unused rule",
+    hint: "A direct mapping copies the value, so its rule is never used. Remove the rule, or switch the mapping to Transformation.",
+  },
   // slice 63 (N2, N5; the prototype's words)
   bk: {
     title: "Business keys in the source, not in the model",
@@ -175,9 +224,9 @@ export const CHECK_TEXTS = {
   },
   /** The home's sentence, with the modules' topics ("and InfoCube"). */
   intro: (topics: readonly string[]) =>
-    `What the model itself says, for the entities on this project's canvases: names, naming rules, business keys, calculations, copied keys${topics.map((t) => ` and ${t}`).join("")}. Computed when this page opens; nothing is stored or changed.`,
+    `What the model itself says, for the entities on this project's canvases: names, naming rules, business keys, copied keys, where keys are loaded from, types, rules, calculations${topics.map((t) => ` and ${t}`).join("")}. Computed when this page opens; nothing is stored or changed.`,
   /** The home's text with no line. */
-  allWell: (parts: readonly string[]) => `Names, calculations and keys agree${parts.map((p) => `, and ${p}`).join("")}. Nothing to look at.`,
+  allWell: (parts: readonly string[]) => `Names, keys, types, rules and calculations agree${parts.map((p) => `, and ${p}`).join("")}. Nothing to look at.`,
   /** The home's stats link. */
   stat: (n: number) => `${n} model check${n === 1 ? "" : "s"}`,
   statTitle: "Go to Model checks",
@@ -197,6 +246,14 @@ export const CHECK_TEXTS = {
   notRelated: (key: string, entity: string, other: string) => `copy of ${key}; ${entity} and ${other} are not related`,
   noCopy: (many: string, keys: readonly string[]) => `${many} has no copy of ${keys.join(", ")}`,
   bkInSource: (column: string) => `mapped from ${column}, a business key in the source (BK), but not a business key here`,
+  // slice 66
+  wrongTable: (column: string, targets: readonly string[], one: string, tables: readonly string[]) => `reads ${column}, a foreign key to ${targets.join(", ")}; ${one} is loaded from ${tables.join(", ")}`,
+  foreignOnly: (column: string, table: string, entity: string, tables: readonly string[]) => `reads ${column}, a foreign key and not a key of ${table}; ${entity} is also loaded from ${tables.join(", ")}`,
+  doesNotFit: (status: MappingStatus, columnType: string, type: string) => `${MAPPING_STATUS_WORD[status]}: ${columnType} into ${type}`,
+  ruleMistake: (p: RuleProblem) => (p.t === "caseCast" ? "“CASE(… AS …)” looks like CAST(… AS …)" : `after CASE WHEN every WHEN needs a condition; “WHEN ${p.value}” has only a value`),
+  mayBeEmpty: (many: string, one: string, verb: string | null) => `may be empty, but every ${many} has ${an(one)}${verb ? ` (${verb})` : ""}`,
+  mayNotBeEmpty: (many: string, one: string, verb: string | null) => `may not be empty, but ${an(many)} can be without ${an(one)}${verb ? ` (${verb})` : ""}`,
+  keepsRule: (rule: string) => `direct, but it keeps the rule “${cutLine(rule, 80)}”`,
   conceptName: (name: string) => `Concept ${name}`,
   // the lines' buttons (slice 63)
   renameTo: (to: string) => `Rename to ${to}`,
@@ -269,7 +326,8 @@ export function oneAndMany(r: Pick<Relationship, "from_entity_id" | "to_entity_i
 }
 
 /**
- * InfoMapper's eight groups, in their order (wrong, dup, calc, lost, norel, nokey, bk, names); empty ones included.
+ * InfoMapper's groups, in their order: High (wrong, keysrc, types, badrule), then Normal (dup, calc, lost, norel, nokey,
+ * optkey, dirrule, bk, names); empty ones included.
  * `kindOf`: a module's naming kind of an entity that is not logical (`ModuleChecks.namingKindOf`).
  */
 export function infoMapperGroups({ model, lookup, scope }: CheckInput, kindOf?: (entityId: Uuid) => NamingRuleKind | null): CheckGroup[] {
@@ -392,21 +450,28 @@ export function infoMapperGroups({ model, lookup, scope }: CheckInput, kindOf?: 
     }
   }
 
-  const group = (id: "wrong" | "dup" | "calc" | "lost" | "norel" | "nokey" | "bk" | "names", items: CheckItem[], high = false): CheckGroup => ({ id, ...CHECK_TEXTS[id], high, items });
+  type GroupId = "wrong" | "keysrc" | "types" | "badrule" | "dup" | "calc" | "lost" | "norel" | "nokey" | "optkey" | "dirrule" | "bk" | "names";
+  const group = (id: GroupId, items: CheckItem[], high = false): CheckGroup => ({ id, ...CHECK_TEXTS[id], high, items });
   const shared: GroupContext = { model, lookup, entities, inScope, entityName, path, at };
+  const { types, badrule, dirrule } = mappingItems(shared);
   return [
     group("wrong", wrong, true),
+    group("keysrc", keySourceItems(shared, keyOf), true),
+    group("types", types, true),
+    group("badrule", badrule, true),
     group("dup", dup),
     group("calc", calc),
     group("lost", lost),
     group("norel", norel),
     group("nokey", nokey),
+    group("optkey", optionalKeyItems(shared, relationships)),
+    group("dirrule", dirrule),
     group("bk", businessKeyItems(shared)),
     group("names", namingItems(shared, kindOf)),
   ];
 }
 
-/** What the slice 63 rules share with the others: read once in `infoMapperGroups`. */
+/** What the rules of slices 63 and 66 share with the others: read once in `infoMapperGroups`. */
 interface GroupContext {
   model: CheckModel;
   lookup: ModelLookup;
@@ -416,6 +481,183 @@ interface GroupContext {
   entityName: (id: Uuid) => string;
   path: (a: Attribute) => string;
   at: (a: Attribute) => CheckRef;
+}
+
+/** "table.column", the table's name looked up once per run. */
+function columnNamer(model: Pick<CheckModel, "sourceTables">): { table: (id: Uuid) => string; column: (c: Pick<SourceColumn, "name" | "source_table_id">) => string } {
+  let names: Map<Uuid, string> | null = null;
+  const table = (id: Uuid) => (names ??= new Map(model.sourceTables.map((t) => [t.id, t.name]))).get(id) ?? "?";
+  return { table, column: (c) => `${table(c.source_table_id)}.${c.name}` };
+}
+
+/**
+ * What the mappings themselves say (slice 66): types that do not fit (E1: the mapping panel's rule, retired inputs left
+ * out), rules that cannot run (E3: a transformation's rule and a calculation's, at both levels) and direct mappings that
+ * keep a rule (E4). One line per mapping, whatever its status; its mark is on the attribute's row.
+ */
+function mappingItems({ model, lookup, entities, inScope, path, at }: GroupContext): Record<"types" | "badrule" | "dirrule", CheckItem[]> {
+  const types: CheckItem[] = [], badrule: CheckItem[] = [], dirrule: CheckItem[] = [];
+  const names = columnNamer(model);
+  for (const e of entities) {
+    if (!inScope(e.id)) continue;
+    for (const a of lookup.attributesOf.get(e.id) ?? NONE) {
+      const mistake = a.is_calculated ? ruleProblem(a.calc_rule) : null;
+      if (mistake) badrule.push({ go: at(a), panels: [at(a)], marks: [{ t: "attribute", id: a.id }], entities: [e.id], text: () => ({ name: path(a), detail: CHECK_TEXTS.ruleMistake(mistake) }) });
+      if (e.model_level !== "logical") continue;
+      for (const m of lookup.mappingsOfAttribute.get(a.id) ?? []) {
+        const inputs = lookup.inputsOf.get(m.id) ?? [];
+        const item = (detail: () => string): CheckItem => {
+          const go: CheckRef = { t: "map", id: m.id };
+          return { go, panels: [go, at(a)], marks: [{ t: "attribute", id: a.id }], entities: [e.id], text: () => ({ name: `${inputs.map(names.column).join(" + ")} → ${path(a)}`, detail: detail() }) };
+        };
+        const conflict = mappingTypeConflict(m, a, inputs);
+        if (conflict) types.push(item(() => (conflict.column ? CHECK_TEXTS.doesNotFit(m.status, formatColumnType(conflict.column), formatAttributeType(a)) : conflict.message)));
+        const rule = m.rule_expression?.trim();
+        if (!rule) continue;
+        if (m.kind === "direct") dirrule.push(item(() => CHECK_TEXTS.keepsRule(rule)));
+        else {
+          const problem = ruleProblem(rule);
+          if (problem) badrule.push(item(() => CHECK_TEXTS.ruleMistake(problem)));
+        }
+      }
+    }
+  }
+  return { types, badrule, dirrule };
+}
+
+/**
+ * Keys loaded from the wrong table (slice 66, E2, D-T2), logical attributes, one line per attribute:
+ *   (a) a copy that stands for a primary key of entity P reads a column with declared foreign keys, none of which leads
+ *       to a table that loads P, and the column's own table does not load P either. Every input of the mapping must be
+ *       such a column: a rule that joins the right table in is not a mistake.
+ *   (b) a primary key that is no copy reads a column that is a foreign key and no key of its table, while its entity is
+ *       also loaded from another table.
+ * A table loads an entity when a mapping of any status of any of its attributes reads a column of it that is not
+ * retired. A foreign key leads on through the keys of the tables it reaches (T1's key, itself a foreign key to T2).
+ * Composite keys are read column by column; foreign keys that left the source are left out.
+ */
+function keySourceItems({ model, lookup, entities, inScope, entityName, path, at }: GroupContext, keyOf: (a: Attribute) => Attribute | null): CheckItem[] {
+  const out: CheckItem[] = [];
+  const names = columnNamer(model);
+  const inputsOf = (m: Mapping) => (lookup.inputsOf.get(m.id) ?? []).filter((c) => !c.retired_since);
+  const loadedBy = new Map<Uuid, Set<Uuid>>();
+  const tablesOf = (entityId: Uuid): Set<Uuid> => {
+    let s = loadedBy.get(entityId);
+    if (!s) {
+      loadedBy.set(entityId, (s = new Set()));
+      for (const a of lookup.attributesOf.get(entityId) ?? NONE) for (const m of lookup.mappingsOfAttribute.get(a.id) ?? []) for (const c of inputsOf(m)) s.add(c.source_table_id);
+    }
+    return s;
+  };
+  // the declared foreign keys by their column, once
+  type Target = { table: Uuid; column: Uuid };
+  let keys: Map<Uuid, Target[]> | null = null;
+  const targetsOf = (columnId: Uuid): readonly Target[] => {
+    if (!keys) {
+      keys = new Map();
+      const there = new Map(model.sourceRelationships.filter((r) => r.deleted_at === null && r.missing_since === null).map((r) => [r.id, r.to_source_table_id]));
+      for (const p of model.sourceRelationshipColumns) {
+        const table = p.deleted_at === null ? there.get(p.source_relationship_id) : undefined;
+        if (!table) continue;
+        const list = keys.get(p.from_column_id);
+        if (list) list.push({ table, column: p.to_column_id });
+        else keys.set(p.from_column_id, [{ table, column: p.to_column_id }]);
+      }
+    }
+    return keys.get(columnId) ?? [];
+  };
+  const leadsTo = (columnId: Uuid, tables: ReadonlySet<Uuid>, seen = new Set<Uuid>()): boolean => {
+    if (seen.has(columnId)) return false;
+    seen.add(columnId);
+    return targetsOf(columnId).some((t) => tables.has(t.table) || leadsTo(t.column, tables, seen));
+  };
+  const tableNames = (ids: Iterable<Uuid>) => [...new Set([...ids].map(names.table))].sort((x, y) => x.localeCompare(y));
+  const push = (a: Attribute, detail: () => string) => out.push({ go: at(a), panels: [at(a)], marks: [{ t: "attribute", id: a.id }], entities: [a.entity_id], text: () => ({ name: path(a), detail: detail() }) });
+
+  for (const e of entities) {
+    if (e.model_level !== "logical" || !inScope(e.id)) continue;
+    for (const a of lookup.attributesOf.get(e.id) ?? NONE) {
+      const mappings = lookup.mappingsOfAttribute.get(a.id);
+      if (!mappings?.length) continue;
+      if (a.copied_from_attribute_id) {
+        const key = keyOf(a);
+        if (!key?.is_primary_key) continue;
+        const loads = tablesOf(key.entity_id);
+        if (!loads.size) continue;
+        const elsewhere = (c: SourceColumn) => !loads.has(c.source_table_id) && targetsOf(c.id).length > 0 && !leadsTo(c.id, loads);
+        for (const m of mappings) {
+          const inputs = inputsOf(m);
+          if (!inputs.length || !inputs.every(elsewhere)) continue;
+          const c = inputs[0]!;
+          push(a, () => CHECK_TEXTS.wrongTable(names.column(c), tableNames(targetsOf(c.id).map((t) => t.table)), entityName(key.entity_id), tableNames(loads)));
+          break;
+        }
+      } else if (a.is_primary_key) {
+        const loads = tablesOf(e.id);
+        if (loads.size < 2) continue;
+        const c = mappings.flatMap(inputsOf).find((x) => !x.is_primary_key && (x.is_foreign_key || targetsOf(x.id).length > 0));
+        if (c) push(a, () => CHECK_TEXTS.foreignOnly(names.column(c), names.table(c.source_table_id), entityName(e.id), tableNames([...loads].filter((t) => t !== c.source_table_id))));
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Optional keys against their relationship (slice 66, E5, D-T3): a logical copy that is a foreign key, and the one side's
+ * minimum of the relationship it stands for. The relationship is the one of the first original on the copy's chain that
+ * is a primary key of an entity on the one side of a relationship to the copy's entity (`relationships`: logical, never
+ * to itself). Several relationships between the two entities count only when their minimums agree: the model does not say
+ * which key carries which. Left out: a copy that is part of the primary key and may be empty ("Not finished yet" lists
+ * it), and a copy that may be empty because its original may be (D-S4 a: the original is listed there).
+ */
+function optionalKeyItems({ lookup, entities, inScope, entityName, path, at }: GroupContext, relationships: readonly Relationship[]): CheckItem[] {
+  const out: CheckItem[] = [];
+  let between: Map<string, Relationship[]> | null = null;
+  const pairs = () => {
+    if (!between) {
+      between = new Map();
+      for (const r of relationships) {
+        const ends = oneAndMany(r);
+        if (!ends) continue;
+        const k = `${ends.one}|${ends.many}`;
+        const list = between.get(k);
+        if (list) list.push(r);
+        else between.set(k, [r]);
+      }
+    }
+    return between;
+  };
+  for (const e of entities) {
+    if (e.model_level !== "logical" || !inScope(e.id)) continue;
+    for (const a of lookup.attributesOf.get(e.id) ?? NONE) {
+      if (!a.copied_from_attribute_id || !a.is_foreign_key || (a.is_primary_key && a.is_nullable)) continue;
+      const seen = new Set<Uuid>([a.id]);
+      let original = lookup.attribute.get(a.copied_from_attribute_id);
+      let stands: Relationship[] | undefined;
+      while (original && !seen.has(original.id)) {
+        seen.add(original.id);
+        if (original.is_primary_key) stands = pairs().get(`${original.entity_id}|${e.id}`);
+        if (stands) break;
+        original = original.copied_from_attribute_id ? lookup.attribute.get(original.copied_from_attribute_id) : undefined;
+      }
+      if (!stands || !original) continue;
+      const minimums = new Set(stands.map((r) => (r.from_entity_id === original!.entity_id ? r.from_min : r.to_min)));
+      if (minimums.size !== 1) continue;
+      const mandatory = minimums.has(1);
+      if (a.is_nullable !== mandatory || (a.is_nullable && original.is_nullable)) continue;
+      const one = original.entity_id;
+      const verb = stands.length === 1 ? stands[0]!.label?.trim() || null : null;
+      out.push({
+        go: at(a),
+        panels: [at(a), ...stands.map((r): CheckRef => ({ t: "relationship", id: r.id }))],
+        marks: [{ t: "attribute", id: a.id }],
+        entities: [e.id, one],
+        text: () => ({ name: path(a), detail: (mandatory ? CHECK_TEXTS.mayBeEmpty : CHECK_TEXTS.mayNotBeEmpty)(entityName(e.id), entityName(one), verb) }),
+      });
+    }
+  }
+  return out;
 }
 
 /** Whether an attribute is a foreign key or a copy: the BK check leaves it out (D-S1 a), the key suffixes too. */

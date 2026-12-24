@@ -11,6 +11,7 @@ import type { BaselineChange } from "../baseline/compare";
 import type { Uuid } from "../ids";
 import { NO_FIGURE_CONTRIBUTIONS, type FigureContributions } from "./figure";
 import type { CheckInput, ModuleChecks } from "../model/checks";
+import type { ModuleUnfinished } from "../model/unfinished";
 import { classificationIndex, type ClassificationIndex } from "../model/classifications";
 import { countsAsMapped, derivationIndex, type DerivationIndex } from "../model/derivations";
 import { buildRequirementIndex, type RequirementIndex } from "../model/requirement-index";
@@ -30,12 +31,14 @@ export interface DocumentContributions {
   readonly entityRole: (entityId: Uuid, language: DocLanguage) => string | null;
   /** The modules' model checks (D-75) for an input, as the project home reads them. */
   readonly moduleChecks: (input: CheckInput) => ModuleChecks[];
+  /** Slice 66: the modules' part of "Not finished yet", for the agent's answer; no document prints it. */
+  readonly moduleUnfinished: (input: CheckInput) => ModuleUnfinished[];
   /** Slice 27: what the modules draw on a figure: roles, rows' feeds, their lines. */
   readonly figures: FigureContributions;
 }
 
 /** No module: no dimensional level, no role, no checks, nothing on figures. */
-export const NO_CONTRIBUTIONS: DocumentContributions = { dimensionalOn: false, entityRole: () => null, moduleChecks: () => [], figures: NO_FIGURE_CONTRIBUTIONS };
+export const NO_CONTRIBUTIONS: DocumentContributions = { dimensionalOn: false, entityRole: () => null, moduleChecks: () => [], moduleUnfinished: () => [], figures: NO_FIGURE_CONTRIBUTIONS };
 
 /** A baseline as a document names it (slice 36): its id, name and the time it was taken. */
 export interface BaselineRef {
