@@ -662,3 +662,67 @@ their own before step 3:
 
 **Not in step 2.** The help topic keeps its name and its steps for Claude Desktop until step 5; only its quote of the settings box follows the
 new text.
+
+## 12. Step 3: the Content Security Policy (26 December 2026)
+
+**The policy**, on every page's answer in production (`src/domain/csp.ts`, set in `src/proxy.ts`, a new nonce per request):
+
+```
+default-src 'self'; script-src 'self' 'nonce-…'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:;
+font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+```
+
+The development server adds `'unsafe-eval'` to the scripts and its own web socket (`ws://<own host>`) to the connections. Resources that are
+no page (thumbnails, the help's figures, the exports, the import's files) and `/mcp` carry no policy. A caller's own policy header never
+reaches Next.js.
+
+**Different from section 2, Q1: no `'strict-dynamic'`.** With it, a script already running in the page could add an inline script, and Chromium
+ran it: S69-07's test on the production build found that. It would let such a script load one from another host too. The app needs neither.
+
+**What changed in the app:** only the header. No screen, no module and no download needed a change.
+
+**Violations found**
+
+| Where | What | Settled |
+| --- | --- | --- |
+| Twelve tests (S27-01 to S27-05, S27-07, S27-09, S48-03) | The tests read a figure the page had made (`blob:`) with `fetch` | The tests changed (`blobText`, `e2e/base.ts`). The app never reads a blob so, and the policy stays closed |
+| Next.js's own error page, made at build time (the server could not make a page at all) | It has no nonce, so its scripts are blocked | Explained, not fixed: its text shows and its «Reload» is a form's button, which works without scripts. The smoke test checks both and takes these violations on purpose |
+
+**The tests.** Every spec takes `test` from `e2e/base.ts`, which fails a test on a violation in any page or window (`tests/e2e-base-guard.test.ts`
+keeps it so). S69-07 opens the kinds of pages and windows, and checks what is blocked. `e2e/slice-29/S69-smoke-policy.spec.ts` does it on a
+production build, in CI on every push. `S69-07-browsers.spec.ts` (on demand) passed in Chromium, Firefox and WebKit.
+
+**Page times.** Two production builds, without and with the policy, side by side on one CI runner, a local Postgres, taking turns. This bench
+(S29-08) has never had bars, so none is missed. **The pages are slower.** Medians in ms until the page shows its content:
+
+| Page | Demo, before | after | Performance test, before | after |
+| --- | --- | --- | --- | --- |
+| Workspace home | 170 | 228 | 204 | 266 |
+| Project home | 155 | 208 | 226 | 294 |
+| Canvas | 296 | 404 | 1,000 | 1,075 |
+| The editor's snapshot | 668 | 762 | – | – |
+| Thumbnail | 14 | 14 | 40 | 41 |
+
+A second measurement read the times inside the page (the demo, 45 loads per version, scripts from the browser's cache), with a third version
+that had the nonce but did not send the policy to the browser:
+
+| Page | | Without | Nonce only | With the policy |
+| --- | --- | --- | --- | --- |
+| Workspace home | server's first byte / first paint / usable | 54 / 136 / 213 | 54 / 104 / 296 | 57 / 108 / 301 |
+| Project home | the same | 47 / 104 / 192 | 48 / 104 / 279 | 48 / 104 / 284 |
+| Canvas | the same | 65 / 160 / 302 | 64 / 148 / 416 | 66 / 148 / 418 |
+
+So the cost, about 90 to 115 ms until a page is usable, comes with the nonce on Next.js's scripts and is spent in the browser, in script work
+after the files have arrived; the server's time and the policy's own checks add almost nothing. Why the browser works longer on scripts with a
+nonce was not established. Nothing was optimised.
+
+**Full e2e run** on `99244285` ([run 51950750290](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51950750290)): 1,363 passed,
+0 failed, 0 flaky, 17 skipped, 24 minutes. The first run with the policy, on `7e88eaa3`
+([run 51947584175](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51947584175)), had the twelve failures named above.
+
+**Heap.** Part 27 peaked at 1,717 MB and part 12 at 1,705 MB. In the full run before (`7e88eaa3`) the same parts finished normally at 1,360
+and 1,199 MB, so neither is above 1,700 MB twice in a row and nothing was cut. Part 27 was at 1,722 MB in step 2's run: if either is above
+1,700 MB in the next full run, it is cut on its own `chore/` branch.
+
+**What no test covers:** the Vercel preview (its toolbar will be blocked: D-S8), printing through the browser's own dialog, a real failure of
+the root layout, Safari itself (only WebKit), a browser with extensions, and the whole app in Firefox and WebKit (only four kinds of pages).
