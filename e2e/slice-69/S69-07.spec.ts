@@ -19,7 +19,8 @@ test("S69-07: every page and window has its policy and keeps to it", async ({ pa
     const answer = (await p.goto(url))!;
     const policy = policyOf(answer.headers());
     expect(policy, url).toContain("script-src 'self' 'nonce-");
-    expect(policy, url).toMatch(/connect-src 'self' ws:\/\/[^ ;]+;/);
+    // slice 70: one page may reach the AI provider too, the chat's
+    expect(policy, url).toMatch(url.endsWith("/ask") ? /connect-src 'self' ws:\/\/[^ ;]+ https:\/\/api\.anthropic\.com;/ : /connect-src 'self' ws:\/\/[^ ;]+;/);
     expect(policy, url).toContain("frame-ancestors 'none'");
     nonces.add(nonceOf(policy));
     await expect(p.getByTestId(testId).first(), url).toBeVisible();
@@ -40,6 +41,7 @@ test("S69-07: every page and window has its policy and keeps to it", async ({ pa
     [home, "page-workspace-home"],
     ...["conventions", "docs", "baselines", "people", "settings"].map((t): [string, string] => [`${home}?tab=${t}`, "page-workspace-home"]),
     [projectPath(), "page-project-home"],
+    [`${home}/ask`, "page-agent"],
     [canvasUrl(), "area-canvas"],
     [formUrl(doc.id), "page-document-editor"],
     [catalogUrl({ q: "customer" }), "row-catalog-result"],

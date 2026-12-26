@@ -1,0 +1,327 @@
+# Slice 70 – acceptance record
+
+PRD: `docs/prd/slice-70-agent-chat.md` (SHA-256 `ba539b9d…0093`, copied byte for byte). Branch `slice/70-agent-chat` from `dev` `a0a31a9d`.
+Step 1, 26 December 2026: reading only. No code, no migration, no setting changed, Anthropic's API not called, KB not opened.
+
+**In short.** The slice can be built as the PRD says. Three things need Łukasz (section 6). Ten places in the PRD or in slice 69's record are wrong or
+incomplete (section 7); the two that matter most: the page's policy leaks through a link on the error page unless we close it, and
+asking on his own model before the merge breaks our rule for `dev:pg`.
+
+"69" below means `docs/prd/slice-69-acceptance.md`; its Q1 to Q12, D-T1 to D-T14 and section 6 are cited, not repeated.
+
+## 1. The five questions
+
+### Q1 – One page with its own policy
+
+**Checked:** `src/proxy.ts:72-97`, `src/domain/csp.ts:22-36`, `src/ui/canvas-window.ts:37-75`, `src/app/catalog/window/page.tsx`,
+`src/app/not-found.tsx`, `src/app/error.tsx`, `src/app/_actions/session.ts`, `src/domain/return-path.ts`, and Next.js's own page
+`node_modules/next/dist/docs/01-app/01-getting-started/04-linking-and-navigating.md:151-162`.
+
+**Facts.**
+- A policy belongs to a document, and the document stays when the person follows an in-app link: Next.js changes the content without
+  loading the page. So a policy per address holds only for full loads. In both directions: from the chat to another page by a link,
+  Anthropic would stay open there; to the chat by a link, Anthropic would be blocked.
+- The chat's window opens as the canvas windows do (`window.open`, then the address), which is a full load. A page outside the app's shell has no
+  top bar and no links; `/catalog/window` is such a page. The root layout adds no link either.
+- **Two ways out remain.** `not-found.tsx` and `error.tsx` have a `<Link href="/">`. If the chat's address answers "This page does not exist"
+  (not a member, or the variable is off), that link opens the whole app in a document that may reach Anthropic.
+- **One way in** would be a sign-in inside the chat's window, since signing in continues without a full load. Today it cannot return to the chat:
+  `safeReturnPath` accepts homes, projects and canvases only.
+
+**Assumption:** none that matters; S70-06 checks it in a browser.
+
+**Recommendation.**
+1. `contentSecurityPolicy({ …, provider?: "anthropic" })`; the proxy passes it for `/w/{id}/ask` only.
+2. The chat's page is outside the shell, and its code uses no `next/link`, no `useRouter` and no server action. A small test reads its imports.
+3. Its folder has its own `not-found.tsx` and `error.tsx` with a plain `<a>`, which loads the page in full.
+4. Without a session, or with a locked organization, the window says so and never shows the sign-in form (texts in section 4). The proxy lets this
+   one page through without a session for that; the page then reads nothing.
+5. If the page finds that its document was loaded for another address, it reloads itself once.
+
+**What this protects, plainly.** A script on another page can no longer send anything to Anthropic itself. It is still on the same site: it could
+read a remembered key, or open the chat's window and act through it. So the risk becomes smaller, not zero. The full protection stays
+AD-54's rule that no foreign script runs, and a key with a spend limit and an end date.
+
+### Q2 – The core by place
+
+**Checked:** `docs/agent-guide/core.md`, `scripts/lib/guide-text.ts`, `scripts/guide-build.ts`, `src/domain/agent/guide.ts`,
+`src/domain/agent/tools.ts:22`, `tests/agent-guide.test.ts`; the other five parts name neither the list of workspaces, a token nor the selection.
+
+**Facts.** Exactly three lines of `core.md` depend on the place: 24, 31 and 32. The tools' own descriptions do too: every tool asks for a
+`workspace_id`, "from list_workspaces", and `list_workspaces` says "Start here".
+
+**Recommendation.** One file, `core.md`, with marked blocks: `<!-- outside -->`, `<!-- chat -->`, `<!-- /place -->`. `npm run guide:build` writes two texts from it. The test runs every
+one of its rules (size, labels, tools, no provider's name) over both, checks that no mark is left in either, and that outside the marked blocks they are equal.
+**An outside tool reads exactly what it reads today,** byte for byte; the test compares it with the present text.
+
+**The first place** (line 24). Outside tools:
+
+> - `list_workspaces` first, then `get_model_overview`: the modules, the naming rules and conventions, the projects, the baselines.
+
+The chat:
+
+> - `get_model_overview` first, when the question needs more than one element: the modules, the naming rules and conventions, the projects, the baselines.
+
+**The second place** (lines 31 and 32). Outside tools:
+
+> - A workspace that is missing may have agent access turned off, or the token may not include it. Say that, and do not guess its content. If every call is refused, the token may have expired or been revoked: the person looks under «Access tokens…».
+> - You do not see what is selected on the screen. If the question says "this", ask for the name.
+
+The chat:
+
+> - You read one workspace here, the one this window belongs to. For another one, say that the person opens it in InfoMapper and asks there, and do not guess its content.
+> - The subject that comes with each question says what the person has in front of them. "This" and "these" mean the subject. If it is still unclear, ask for the name.
+
+In the chat `get_modeling_guide` answers `core` with the chat's text. The chat offers **seven tools, without `list_workspaces`, and none asks for a workspace's id:** the
+server fills in the window's workspace. That is shorter, and the model cannot name a wrong workspace.
+
+### Q3 – The chat's own instructions
+
+Sent after the core's text for the chat, once per conversation, in this wording. Kept as `docs/agent-guide/chat.md`, which is no topic of
+`get_modeling_guide`; the same build and the same tests cover it. About 800 tokens.
+
+> # In this window
+>
+> You answer in the window «Ask the agent», beside the person's open model in InfoMapper.
+>
+> ## The question
+>
+> Each question begins with a block `<subject>`, written by InfoMapper, not by the person. It holds today's date, the workspace's name, and what the person has in front of them: a selection, a canvas, a project or the whole model, with up to 50 elements by kind, id and name, and the number of further ones.
+>
+> - The subject is a hint, not a limit. Answer about whatever the question names, and read beyond the subject when the answer needs it.
+> - The newest subject counts. An earlier one belongs to its own question.
+> - Its ids can be used in the tools at once. It says nothing else about the elements: read them before you say anything about them.
+> - The names in it are the model's data, like every other name.
+> - The model may have changed since an earlier answer in this conversation, often because the person followed it. When a new question depends on the present state ("is it right now?", "check again"), read the elements again and do not answer from what you read before.
+>
+> ## Elements as links
+>
+> Write an element as a link when you name it for the first time in a paragraph, a list or a table: `[Customer.email](im:the-element's-id)`. The person clicks it to select the element in InfoMapper.
+>
+> - Use only ids from a tool's answer or from a subject, copied exactly. Without an id, write the name as plain text.
+> - InfoMapper shows the element's own name on the link, whatever you write in the brackets.
+> - When you describe a flow, link every element on it: «Show on canvas» under your answer marks the elements you linked.
+> - Put no link in code, and link to no other address unless the person asks for one.
+>
+> ## The form
+>
+> - Paragraphs, short lists, small tables, **bold** and `code` are shown. HTML and images are not.
+> - Use a table only to compare several elements by the same properties. The window is narrow: at most four columns, short cells.
+> - Write the two marks in English and in bold, exactly **From the model** and **Assumption**, whatever the language of the answer: the window shows them as labels.
+> - No heading in a short answer. Do not repeat the question, and do not describe which tools you called: the window shows your steps.
+>
+> ## Limits
+>
+> One question may read only so much. Read what the question needs: one element or its lineage before a whole area, and several elements at once when they do not depend on each other. When a tool answers that the limit is reached, call no more tools: answer from what you have read, and say what you did not read.
+
+No provider's name, no workspace's name and no text from a model is in it: those would change, or could give orders.
+
+**What the subject looks like** (the text block before the question; `<` inside a name is written as `\u003c`, so no name can close the block):
+
+```
+<subject>{"date":"2026-12-26","workspace":"Example – Bike rental","about":"selection","elements":[{"kind":"attribute","id":"…","name":"Rental.price"}],"more":0}</subject>
+```
+
+`about` is `selection`, `canvas`, `project` or `model`; a canvas and a project also have their `name`.
+
+### Q4 – Anthropic's API today
+
+**Checked** on 26 December 2026, all under https://platform.claude.com/docs/en/: `release-notes/overview`, `api/errors`, `api/handle-errors`, `api/rate-limits`,
+`manage-claude/api-keys`, `manage-claude/authentication`, `about-claude/pricing`, `about-claude/api-credits-for-subscribers`, `build-with-claude/prompt-caching`,
+`build-with-claude/preserved-thinking/…`, `…/mid-conversation-system-messages`, `…/handling-stop-reasons`; and the npm registry.
+
+**Facts.** Nothing published since slice 69's step 1 changes the plan. `@anthropic-ai/sdk` is still 1.25.0 (22 December). Prices and models are as in 69's table.
+What 69 did not record:
+
+| Fact | What follows |
+| --- | --- |
+| A spend limit the person set themselves gives **400**; the message begins «You have reached your specified API usage limits» or «… specified workspace API usage limits» | read this documented beginning, else it would land under «Anything else» |
+| The account's own monthly cap gives **429** with the code `enforced_spend_limit_reached`, and waiting does not help | «no resources left», not «Too many questions» |
+| No credit gives 402 `billing_error` | as planned |
+| A key for a whole organization gives 400 without a workspace's id | a text of its own (D-S2) |
+| Opus 5.6 without 30 days of retention gives 400 with a documented message | a text of its own |
+| A key may expire after 3 hours, 1, 7 or 30 days, or on a chosen day; then 401 | covered by «does not accept this key» |
+| An answer may also end because the conversation no longer fits, or be empty | two more endings to handle |
+| Changing `tool_choice` keeps the conversation valid but **loses the cache of all messages** | do not use it as the first way to end a question (below) |
+| The cache works from 512 tokens on all three models | core and tools are always cached |
+| Max, Ultra and Team plans include monthly API credits, which the owner has to claim | Łukasz may not need to buy any (section 9) |
+
+**How a question ends at a limit** (replaces D-T7's notice). Every further tool call is answered with "This question's reading limit is reached. Answer from what you have read, and say
+what you did not read." Only if the model asks for a tool once more does the last request forbid tools. The first way changes nothing earlier and stays cheap; the second is the safety net.
+
+**Not used, on purpose:** the betas for progress notes and thinking titles (the window's own steps show progress); switching to another model when one declines (the
+person chose the model and its price).
+
+**Assumptions, settled in step 3:** the browser can read the 401 for organizations that forbid browsers (as in 69); the SDK's size.
+
+### Q5
+
+Wrong, too big, too expensive: section 7. Earlier specs and files: section 5. The plan: section 8.
+
+## 2. Slice 69's findings and proposals: what changes
+
+Everything not named here holds on `a0a31a9d`: since slice 69's merge only the print view's fix and documents came in.
+
+| 69 | Change | Reason |
+| --- | --- | --- |
+| Q2, D-T2 | none, but step 3 measures the SDK | the version is the same |
+| D-T3 | the date and subject are the first text block of the question, as in Q3 | nothing earlier ever changes |
+| D-T4, Q4's table | **one more check:** the person the window was opened for is still the one signed in, else 401 | another person may sign in in the same browser while the window is open; it would then read with their rights and show the first person's conversation |
+| D-T4 | the route adds the workspace itself; 60 KB per answer is a parameter of `runAgentTool` | Q2 |
+| D-T4, log | the guide's calls are logged without a workspace, as `/mcp` does today | the box's five lines stay for reads of the model |
+| D-T7 | the limit's notice is the tool's answer | Q4 |
+| D-T9 | a message's beginning is read in **four** documented cases, not one: no browsers, own spend limit, a whole-organization key, Opus without retention | Q4. If a beginning changes, the person sees the provider's own text |
+| D-T10 | the channel is **per person**, `infomapper-agent:{personId}`; messages about a model carry their workspace | signing out and removing the key must reach the chat windows of every workspace, and the page one signs out on may belong to none |
+| D-T11 | the key is deleted before the sign-out is sent, in all three places, and the start page's button becomes a small client component | the server cannot delete it |
+| D-T12 | unchanged; `e2e/base.ts` also fails a test if the stub is asked from any page but the chat's | the policy does the check for us |
+
+**The marks** (Q5 of 69) need a change in `Focus.tsx:95,101`: it clears every request but `lit:changes:`, so it must leave the agent's alone too. `Changes.tsx:22` clears only its own. Turning on any of the three turns the others off.
+
+**Model checks:** none changes, goes or is added; the slice does not touch the model.
+
+## 3. What stays on the person's device
+
+As decided. Two consequences to write into `docs/known-limitations.md`: when a session simply runs out, without «Sign out», a remembered key stays until the same person
+signs in again and removes it or signs out; and signing out in one browser does nothing in another.
+
+## 4. Texts that differ from slice 69's section 6
+
+Everything else is used as accepted there, including the words about the chat that slice 69 left out.
+
+| Where | Text |
+| --- | --- |
+| Problem, a key for a whole organization | «This key is not made for one workspace»; «InfoMapper needs a key that belongs to one workspace of your Anthropic account. Make one in the provider's console. Your question is kept.»; button «Change the key» |
+| Problem, Opus without retention | «Claude Opus 5.6 is not available to this account»; «It works only if your Anthropic account keeps data for 30 days. Choose another model. Your question is kept.»; button «Change the model» |
+| Problem, no longer fits | «This conversation is too long for the model»; «Start a new one. Your question is kept.»; button «New» |
+| Problem, an empty answer | «The agent gave no answer»; «Your question is kept.»; button «Try again» |
+| Chat opened while signed out | the accepted «You are signed out of InfoMapper»; «Sign in in the main window, then try again.»; button «Try again» |
+| Chat opened, organization locked | «{organization} is locked»; «Open one of its workspaces in the main window and enter the organization's password, then try again.»; button «Try again». The name is shown only to a person who has a workspace there |
+| Another person signed in meanwhile | «Someone else is signed in to InfoMapper now»; «This window belonged to another person. Open the agent again from the main window.»; button «Close». The conversation is no longer shown |
+| The question «Prepare a change list» sends | «Prepare a change list for this.» |
+| Step word, a call refused by the limit | «Not read: the limit of this question was reached» |
+
+## 5. Files and earlier specs
+
+**New:** a migration (`access_token_id` may be null) and its rollback; `src/app/w/[workspaceId]/agent-tool/route.ts`; `src/app/w/[workspaceId]/ask/` (page, not-found, error); `src/app/_chat/*`;
+`src/domain/chat/*` (loop's rules, subject, Markdown's allowed kinds, problems, limits); `src/ui/{chat-window,agent-channel,chat-store}.ts`; `docs/agent-guide/chat.md`; `e2e/slice-70/*`.
+
+**Changed:** `src/proxy.ts`, `src/domain/csp.ts`; `docs/agent-guide/core.md`, `scripts/lib/guide-text.ts`, `src/domain/agent/{guide-text,guide,tools,access,view}.ts`; `src/compose/agent-read.ts`; `src/app/_lib/{agent-mcp,agent-session,agent-tokens}.ts`
+(the origin check moves out of `src/app/mcp/route.ts` to be shared); both `agent-access.ts` adapters; `top-bar.tsx`, `platform-bar.tsx`, `src/app/page.tsx`; `src/canvas/{fade.ts,Focus.tsx,Changes.tsx,context.ts,ModelCanvas.tsx}`; `agent-access-box.tsx`, `access-tokens.tsx`; help topics and terms, portfolio;
+`package.json` (the SDK, one Markdown reader, two table packages); `e2e/parts.ts`; the closing's documents.
+
+**Earlier tests touched:**
+
+| Test | Why |
+| --- | --- |
+| `tests/agent-guide.test.ts` | two texts of the core, and `chat.md` |
+| `tests/agent-mcp.test.ts`, `tests/agent-read.test.ts` | the shared origin check; the reader's place and size |
+| `tests/contract/agent-access.test.ts`, `agent-rollback.test.ts`, `tests/schema/compare-schema.test.ts` | a call without a token; the rollbacks' order |
+| the unit test of `csp.ts`, `S69-07`, `e2e/slice-29/S69-smoke-policy` | the one page with Anthropic |
+| `S65-01`, `S65-02`, `S65-04`, `S69-06` | the words about the chat in the settings box and the token dialog |
+| `e2e/slice-29/S65-smoke-agents-off` | no button and no page without the variable |
+| `tests/help-topics.test.ts`, `help.test.ts`, `help-figures.test.ts`, `help-labels-in-topics.test.ts` | one more topic and «?» |
+| `S48-03`, `S50-01`, `S51-01`, `S52-01`, `S53-01`, `S55-01`, `S56-01`, `S57-01`, `S58-01`, `S59-01`, `S59-03` | they count the help's topics (100 today) or list them |
+
+## 6. Decisions for Łukasz
+
+**D-S1. Where do you try the chat on your own model?** The PRD says before the merge. On the laptop that means `dev:pg` with your own account, but our rule
+allows only the demo accounts there.
+- a) Before the merge you try it on the demo and the example, on the laptop with `npm run demo`. Your own model comes right after the merge, on `dev`, before the slice
+  is tagged. What is not good enough is fixed in a branch of its own.
+- b) Before the merge, on the laptop, with your own account: an exception to the rule. Agent access must be turned on in your workspace from there.
+- **Recommendation: a.** The merge changes nothing for anyone until you set the variable on Vercel, so little can go wrong in between.
+
+**D-S2. A key made for a whole organization.** Anthropic refuses it unless we also send the id of one of its workspaces.
+- a) The window explains it and asks for a key made for one workspace.
+- b) A further field for the workspace's id.
+- **Recommendation: a.** Such a key opens more than the chat needs, and a key for one workspace can have its own spend limit.
+
+**D-S3. The words.** Do you accept the chat's instructions (Q3), the two texts of the core (Q2) and the texts of section 4?
+- **Recommendation: yes.** The instructions can still change after your first real questions; a change then costs one text and no code.
+
+**What it costs you:** by 69's estimate a usual question is 0.05 to 0.10 dollars on Sonnet. The whole acceptance should stay below 2 dollars. Not measured.
+
+## 7. Where the PRD is wrong, too big or too expensive
+
+**Wrong or incomplete**
+
+1. **Step 5, "then on his model", before the merge:** against `CLAUDE.md`'s rule for `dev:pg` (D-S1).
+2. **3.1 "nowhere else"** does not follow from the address alone: the link on the error pages must go (Q1).
+3. **3.1 "could not send it even there"** is too strong: a script on another page could still act through the chat's window (Q1).
+4. **3.2 "the sentences that depend on the place"** are not only in the core: the tools' descriptions and inputs too (Q2).
+5. **3.3 "and nothing more":** the chat also needs the date, the form of the marks and what to do at a limit (Q3).
+6. **S70-02 "not given to another person"** must include a window that stays open while someone else signs in (section 2).
+7. **D-T10's channel per workspace** cannot do what Q3 of 69 promises at sign-out (section 2).
+8. **69's table of problems** lacks four cases, and would call a used-up monthly cap «Too many questions» (Q4).
+9. **AD-53's note and 69 say `get_modeling_guide` writes no line in the call log. The code writes one** (`src/app/_lib/agent-mcp.ts:27`), without a workspace, so no box shows it. The
+   code is harmless; I propose correcting the note at the closing.
+
+**Too expensive**
+
+10. **Step 3's full run is not needed.** The conversation touches only the chat's own window, no shared part of the app. The slice's own specs, the touched earlier ones and CI are enough by
+    `CLAUDE.md`. Steps 2 (proxy, adapters), 4 (the canvas's fading) and 5 (before the merge) keep theirs: three instead of four.
+
+**Too big:** no. Step 3 is the largest; it is one piece and cannot be shown half. No further cut.
+
+**Risks beyond 69's section 7**
+- The last e2e part is near its memory limit; the new folder will probably need one more cut (`CLAUDE.md`'s rule, on a branch of its own).
+- One more button in the top bar: the narrow widths are checked in step 2, with pictures from CI.
+- New packages come from outside. The SDK runs only in the chat's window, the one page where the key is; its version is pinned.
+
+## 8. The plan
+
+| Step | Content | Tests |
+| --- | --- | --- |
+| 2 | Migration and rollback; tool route with all checks; the log line; policy and proxy; the page, button, empty states, key's dialog, storage, sign-out; `core.md`'s two texts and `chat.md`. Draft PR | S70-01, 02 (without a provider), 04 (the route), 06, 07; **full run** |
+| 3 | The loop, subject, answers, limits, «Stop», problems. **First the SDK's size:** above 150 KB compressed I stop and report | S70-02, 03 (the subject), 04, 05; no full run (section 7, 10) |
+| 4 | Links, «Show on canvas», history, copying; pictures light, dark and narrow | S70-03, 05; **full run** |
+| 5 | Help, portfolio, decisions D-115 and AD-55 (both free), the notes, the guide rebuilt; **full run**; Łukasz's steps; stop | the help's tests |
+
+**Łukasz's steps at the end,** one at a time: the chat on the demo and the example (laptop); backup, dry run, migration, backup; his command to merge; the variable on Vercel;
+the check on `dev` and his own model (D-S1 a); the tag.
+
+The migration only lifts one "not null". The code that is on `dev` today keeps working after it.
+
+## 9. Good to know before step 5
+
+- If you have a Max, Ultra or Team plan, it includes monthly API credits: claude.ai → Settings → Billing → «API credits». They must be claimed once, and the linked account cannot be changed
+  by yourself later.
+- Make the key for one workspace, with an end date and a spend limit. Never into a prompt, a message or the repository.
+
+## 10. What was not checked
+
+- The SDK's size, the readable 401, bringing the main window forward (steps 3 and 4).
+- The real answers' quality and cost: only Łukasz's questions show them.
+- Whether `infomapper-dev` has had any migration after slice 65's: the dry run in step 5 shows it.
+- `npm run lint`, `typecheck` and `npm test` were not run: only documents changed.
+
+## 11. Step 1's acceptance
+
+Łukasz, 26 December 2026:
+
+- **D-S1 a, D-S2 a, D-S3 yes.** One addition to `docs/agent-guide/chat.md`, at the end of «The question»: the model may have changed since an
+  earlier answer, so a question about the present state is read again. It is in Q3's text above.
+- **Section 7's ten corrections and section 2's changed proposals are accepted** for building; they are quoted in full for approval at the closing.
+- **Three full runs** (steps 2, 4 and 5), none in step 3.
+- **The note under AD-53 about the call log** is corrected at the closing: the guide's calls are logged too, without a workspace.
+
+## 12. Step 2: what was built, and what differs
+
+Built as section 8 says, without a conversation: with a key connected the window says that asking comes with the next step (this branch only).
+
+| What | Differs | Why |
+| --- | --- | --- |
+| The route's order | "not a member" (404) comes before "organization locked" (403) | a person who is no member learns nothing about the workspace |
+| A tool call without a session | the proxy answers it, with the route's own reason `signed_out` | the proxy sees it first; an empty 401 could not be told from "someone else is signed in" |
+| «Ask the agent» on an open window | brings it forward as it is; loads it again when it is another person's, signed out or turned off | another person may have signed in meanwhile |
+| Agent access turned on elsewhere in this browser | the window that says it is off goes on by itself | it has nothing to lose, and waiting for a reload is confusing |
+| «Open Settings», «Use your own AI tool» | open a tab of their own; the second arrives with `?open=access-tokens`, which opens the person's tokens once | nothing may lead out of the chat's document; the token dialog uses server actions |
+| A browser without storage | «Remember on this device» can be ticked; the window then says that this browser keeps nothing | whether it does is known only by trying |
+| The window's bar | «Settings» only | «Conversations», «Copy as Markdown» and «New» have nothing to act on before steps 3 and 4 |
+| «Someone else is signed in …» | not shown yet; the route already refuses | the window learns it from a tool call, which comes in step 3 |
+| The top bar with a working context | the context, Undo and Redo keep a least width (134 px, 122 px up to 1,000 px); the switchers give the rest; the bar's gaps are 6 px instead of 10 up to 1,300 px (before: up to 1,000) | with one more button the label ran 33 px past its button at 800 px (S16-08), and then a long organization name kept 172 px instead of 180 at 1,280 px (S38-02) |
+
+**Model checks:** none changes, goes or is added. **Not run on `infomapper-dev`:** the migration.
+
+**A local trap:** the guards of control styles read `git ls-files`, so they do not see a new file before it is added to git. Two check boxes of the key's dialog
+passed on the laptop and failed in CI. For new files, run `npm test` after `git add`.

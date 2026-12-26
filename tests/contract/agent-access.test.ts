@@ -34,7 +34,7 @@ const ok = <T>(r: CommandResult<T>): { value: T; writeSet: WriteSet } => {
   return r;
 };
 const accessOf = async (store: DataStore, id: string): Promise<WorkspaceAccess> => ({ workspace: (await store.workspaces.get(id))!, member: await store.workspaces.getMember(id, LUKASZ) });
-const CALL = (token: string, at: string): AgentCall => ({ id: "01a1d000-0000-7000-8000-0000000000aa", access_token_id: token, user_id: LUKASZ, tool: "list_workspaces", workspace_id: null, occurred_at: at });
+const CALL = (token: string | null, at: string): AgentCall => ({ id: "01a1d000-0000-7000-8000-0000000000aa", access_token_id: token, user_id: LUKASZ, tool: "list_workspaces", workspace_id: null, occurred_at: at });
 
 async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandContext) {
   const seen: Record<string, unknown> = {};
@@ -82,6 +82,9 @@ async function scenario(store: DataStore, ctxOf: (actorId: string) => CommandCon
   for (const [i, workspace] of [WS, OTHER, WS, WS].entries())
     await a.logCall({ ...CALL(tokenId, `2026-12-23T10:0${i + 1}:00.000Z`), id: `01a1d000-0000-7000-8000-0000000000b${i}`, workspace_id: workspace });
   seen["calls: the last two"] = await a.lastCalls(WS, 2);
+  // slice 70: a call of the chat, which has no token
+  await a.logCall({ ...CALL(null, "2026-12-23T10:09:00.000Z"), id: "01a1d000-0000-7000-8000-0000000000c0", tool: "get_element", workspace_id: WS });
+  seen["calls: the chat's"] = await a.lastCalls(WS, 1);
   seen["calls: all of the other"] = await a.lastCalls(OTHER, 5);
 
   for (const ws of [WS, OTHER])
@@ -131,7 +134,8 @@ describe("the agents' access on the local adapter (slice 65)", () => {
     });
     expect((local["token: after"] as { token: { revoked_at: string | null } }).token.revoked_at).not.toBeNull();
     expect(JSON.stringify(Object.entries(local).filter(([k]) => k.startsWith("events")))).not.toContain(HASH(1));
-    expect(fs.readFileSync(agentCallsFile(file), "utf8").trim().split("\n")).toHaveLength(5);
+    expect(fs.readFileSync(agentCallsFile(file), "utf8").trim().split("\n")).toHaveLength(6);
+    expect(local["calls: the chat's"]).toEqual([{ id: "01a1d000-0000-7000-8000-0000000000c0", access_token_id: null, user_id: LUKASZ, tool: "get_element", workspace_id: WS, occurred_at: "2026-12-23T10:09:00.000Z" }]);
     expect((local["calls: the last two"] as AgentCall[]).map((c) => c.occurred_at)).toEqual(["2026-12-23T10:04:00.000Z", "2026-12-23T10:03:00.000Z"]);
     expect(local["calls: all of the other"]).toHaveLength(1);
   });
@@ -164,7 +168,7 @@ describe.skipIf(!CONTRACT_DB)("the agents' access on Postgres (slice 65)", () =>
 
   it("logs a call as a row of who, tool, workspace and time", async () => {
     const { rows } = await withClient((c) => c.query("select * from agent_call order by occurred_at"));
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(6);
     expect(rows[0]).toMatchObject({ tool: "list_workspaces", user_id: LUKASZ, workspace_id: null });
   });
 

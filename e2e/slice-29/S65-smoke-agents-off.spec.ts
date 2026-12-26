@@ -1,5 +1,6 @@
 // Slice 65's smoke on Postgres (A12): a server without `INFOMAPPER_AGENT_READ`, as online until Łukasz decides: no box in
-// Settings, no «Access tokens…» in the person's menu, no help topic, and `/mcp` does not exist. It writes nothing. A
+// Settings, no «Access tokens…» in the person's menu, no help topic, and `/mcp` does not exist; since slice 70 no «Ask the
+// agent» in the top bar, and neither its page nor its tool calls exist. It writes nothing. A
 // server where the variable is on answers `/mcp` with 401: there the spec has nothing to check.
 
 import { expect, test } from "../base";
@@ -15,6 +16,8 @@ test("S65 smoke: without the variable nothing of the agents' access shows", asyn
   await expect(page.getByTestId("box-process")).toBeVisible();
   await expect(page.getByTestId("box-agent-access")).toHaveCount(0);
   await expect(page.getByTestId("button-back")).toBeEnabled();
+  await expect(page.getByTestId("button-help")).toBeVisible();
+  await expect(page.getByTestId("button-ask-agent")).toHaveCount(0);
   await page.getByTestId("indicator-user").click();
   await expect(page.getByTestId("button-sign-out")).toBeVisible();
   await expect(page.getByTestId("button-access-tokens")).toHaveCount(0);
@@ -22,4 +25,9 @@ test("S65 smoke: without the variable nothing of the agents' access shows", asyn
   await page.getByTestId("button-help").click();
   await expect(page.locator('[data-testid="help-topic"][data-topic="k_settings"]')).toBeVisible();
   await expect(page.locator('[data-testid="help-topic"][data-topic="k_mcp"]')).toHaveCount(0);
+
+  const chat = `/w/${await workspaceId("Retail Co – DWH")}`;
+  expect((await page.request.post(`${chat}/agent-tool`, { data: {} })).status()).toBe(404);
+  expect((await page.goto(`${chat}/ask`))!.status()).toBe(404);
+  await expect(page.getByTestId("page-not-found")).toBeVisible();
 });

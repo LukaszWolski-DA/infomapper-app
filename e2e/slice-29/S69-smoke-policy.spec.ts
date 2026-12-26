@@ -17,9 +17,9 @@ test("every kind of page has the policy, as it is written, and keeps to it", asy
   const ws = await workspaceId("Retail Co – DWH");
   const { projectId, canvasId } = await firstCanvas("Retail Co – DWH");
   const [doc] = await query<{ id: string }>("select id from document_definition where workspace_id = $1 and deleted_at is null and shared order by created_at, id limit 1", [ws]);
-  const checked = async (url: string, testId: string) => {
+  const checked = async (url: string, testId: string, expected = POLICY) => {
     const policy = policyOf((await page.goto(url))!.headers());
-    expect(policy.replace(nonceOf(policy), "{n}"), url).toBe(POLICY);
+    expect(policy.replace(nonceOf(policy), "{n}"), url).toBe(expected);
     await expect(page.getByTestId(testId).first(), url).toBeVisible();
   };
   await checked("/sign-in", "panel-account-sign-in");
@@ -33,6 +33,8 @@ test("every kind of page has the policy, as it is written, and keeps to it", asy
   await checked(`/w/${ws}/d/${doc!.id}/view`, "document-pages");
   await expect(page.getByTestId("document-pages")).toHaveAttribute("data-state", "done", { timeout: 30_000 });
   await checked("/no/such/page", "page-not-found");
+  // slice 70: the chat's address alone may reach the provider; this server lets no agent read, so its page is «not found»
+  await checked(`/w/${ws}/ask`, "page-not-found", POLICY.replace("connect-src 'self'", "connect-src 'self' https://api.anthropic.com"));
   await page.goto(`/w/${ws}`);
   await expectBlocked(page);
 

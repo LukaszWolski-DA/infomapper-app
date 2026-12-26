@@ -20,7 +20,7 @@ export default async function InfoLabs() {
   const { user } = session;
   return (
     <div className="flex min-h-dvh flex-col bg-im-surface">
-      <PlatformBar title={PORTFOLIO_TEXTS.appsTitle} user={{ name: user.display_name, email: user.email, online: isPostgresMode() }} />
+      <PlatformBar title={PORTFOLIO_TEXTS.appsTitle} user={{ id: user.id, name: user.display_name, email: user.email, online: isPostgresMode() }} />
       <PortfolioPage />
       <HelpPage places={helpPlaces()} example={false} />
     </div>
