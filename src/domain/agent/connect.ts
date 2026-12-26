@@ -34,6 +34,8 @@ export interface ConnectWay {
   readonly text: (origin: string, token: string) => string;
   readonly copy: { readonly button: string; readonly done: string };
   readonly note: string;
+  /** The note is about where the token is kept: it has the warning's bar. */
+  readonly keepsToken: boolean;
 }
 
 export const CONNECT_WAYS: readonly ConnectWay[] = [
@@ -44,6 +46,7 @@ export const CONNECT_WAYS: readonly ConnectWay[] = [
     text: (origin, token) => [`Address    ${origin}/mcp`, "Transport  Streamable HTTP", `Header     Authorization: ${bearer(token)}`].join("\n"),
     copy: { button: "Copy", done: "Address and header copied." },
     note: "Works with any tool that supports MCP over HTTP and lets you set a header. The other tabs are ready examples.",
+    keepsToken: false,
   },
   {
     id: "claude-desktop",
@@ -56,6 +59,7 @@ export const CONNECT_WAYS: readonly ConnectWay[] = [
     text: claudeDesktopConfig,
     copy: { button: "Copy config", done: "Config copied." },
     note: "The token is stored as plain text in that file. Revoke it here when you no longer need it, or when the computer is not only yours.",
+    keepsToken: true,
   },
   {
     id: "claude-code",
@@ -64,6 +68,7 @@ export const CONNECT_WAYS: readonly ConnectWay[] = [
     text: (origin, token) => `claude mcp add --transport http --scope user infomapper ${origin}/mcp --header "Authorization: ${bearer(token)}"`,
     copy: { button: "Copy command", done: "Command copied." },
     note: "The token is stored as plain text in your own Claude Code settings, not in the project.",
+    keepsToken: true,
   },
   {
     id: "vs-code",
@@ -76,6 +81,7 @@ export const CONNECT_WAYS: readonly ConnectWay[] = [
     text: (origin) => json({ mcpServers: { infomapper: { type: "http", url: `${origin}/mcp`, headers: { Authorization: bearer(`\${${TOKEN_VARIABLE}}`) }, tools: ["*"] } } }),
     copy: { button: "Copy entry", done: "Entry copied." },
     note: "The file holds only the variable's name, so the token cannot end up in a shared project.",
+    keepsToken: true,
   },
 ];
 

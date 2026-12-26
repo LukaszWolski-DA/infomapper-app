@@ -70,7 +70,7 @@ Before you propose a change to an element, look at:
 
 - **upstream:** the mappings into it and their columns;
 - **downstream:** its copies, the calculations and mappings that read it, the facts and dimensions they feed (`get_lineage`);
-- **rules:** every rule's text that names it, also where it is not an input;
+- **rules:** every rule's text that names it, also where it is not an input. `find_elements` does not search rules: look for the name in the sections `mappings`, `cube` and `entities` (calculated attributes) of `get_model_export`. On a large model narrow it, and say what you did not search;
 - **requirements** linked to it, and their coverage;
 - **approval:** approved mappings that go back to review;
 - **a decision:** who has to agree, if anybody.

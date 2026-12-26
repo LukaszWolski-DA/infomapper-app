@@ -473,7 +473,7 @@ function ShownToken({ token, onCopy, onDone, children }: { token: string; onCopy
             {way.copy.button}
           </Button>
         </div>
-        <p className="mt-3 border-l-[3px] border-im-warn bg-im-panel px-3 py-2 text-[12.5px]" data-testid="text-token-warning">
+        <p className={way.keepsToken ? "mt-3 border-l-[3px] border-im-warn bg-im-panel px-3 py-2 text-[12.5px]" : "mt-2.5 text-[12.5px] text-im-ink-2"} data-testid="text-token-warning">
           {marked(way.note)}
         </p>
       </div>

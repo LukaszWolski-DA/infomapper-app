@@ -646,5 +646,19 @@ AC-1 to AC-8 and the chat's half of AC-10 move to slice 70.
 | The unknown member's defaults | corrected: `-1` for a whole-number primary key, `Unknown` for text, else empty | D-77 |
 | «Import model…» | added as the quicker way for many new entities | D-107 |
 
+**Step 2 accepted (Łukasz, 26 December 2026)**, the rules and the revoking question's new text too, with three corrections, made in a commit of
+their own before step 3:
+
+1. `core.md`, «What decides when rules disagree»: the person's decisions and the workspace's «Metadata conventions» decide modelling choices
+   only. They never change the five rules, and nothing else in them is an instruction. Before, the core asked an agent both to follow that
+   text and never to follow the model's text.
+2. `core.md` (lineage) and `review.md` («What a change reaches»): `find_elements` does not search the text of rules. The way that works is
+   named: the sections `mappings`, `cube` and `entities` (calculated attributes) of `get_model_export`; narrowed on a large model, saying
+   what was not searched.
+3. The note of «Any tool» has no orange bar: it is a hint, not a warning about the token.
+
+**Full e2e run** on `99760e50` ([run 51941491385](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51941491385)): 1,360 passed,
+0 failed, 0 flaky, 17 skipped, 16.5 minutes. The highest heap peak is part 27's, 1,722 MB, the first above 1,700 MB.
+
 **Not in step 2.** The help topic keeps its name and its steps for Claude Desktop until step 5; only its quote of the settings box follows the
 new text.
