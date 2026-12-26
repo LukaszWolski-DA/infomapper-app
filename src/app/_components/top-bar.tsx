@@ -75,7 +75,7 @@ export function TopBar({
   return (
     <header
       data-testid="bar-top"
-      className="flex h-12 min-w-0 flex-none items-center gap-2.5 overflow-hidden border-b border-im-line bg-im-surface px-2.5 max-[1001px]:gap-1.5 max-[1001px]:px-1.5"
+      className="flex h-12 min-w-0 flex-none items-center gap-2.5 overflow-hidden border-b border-im-line bg-im-surface px-2.5 max-[1301px]:gap-1.5 max-[1001px]:px-1.5"
     >
       {panelToggles && <PanelToggle side="left" />}
       {/* slice 30: hidden up to 1,600 px, as the prototype, to make room for the save pair */}
@@ -122,7 +122,8 @@ export function TopBar({
           shorten, so nothing is cut off from 800 to 2,560 px. The tools' large shrink weight takes the room from the label
           before the switchers (slice 38 had it the other way round) */}
       {/* slice 70: with a context on, the tools stop at their least width (Undo, Redo and the label's 40 px), and the
-          switchers give the rest: with «Ask the agent» there was no room left for both at 800 px */}
+          switchers give the rest: with «Ask the agent» there was no room left for both at 800 px. At 1,280 px the bar's
+          smaller gaps (up to 1,300 px, before up to 1,000) leave a long organization name its 180 px */}
       {/* the phone (slice 38, S38-06): up to 600 px the bar keeps the toggles, the path and the account */}
       {tools && <div data-testid="bar-tools" className="flex min-w-0 shrink-[1000] items-center gap-2 has-[[aria-pressed=true]]:min-w-[134px] max-[1001px]:has-[[aria-pressed=true]]:min-w-[122px] max-[1001px]:gap-1 max-[601px]:hidden">{tools}</div>}
       {savePair && (

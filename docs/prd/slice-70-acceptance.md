@@ -319,7 +319,7 @@ Built as section 8 says, without a conversation: with a key connected the window
 | A browser without storage | «Remember on this device» can be ticked; the window then says that this browser keeps nothing | whether it does is known only by trying |
 | The window's bar | «Settings» only | «Conversations», «Copy as Markdown» and «New» have nothing to act on before steps 3 and 4 |
 | «Someone else is signed in …» | not shown yet; the route already refuses | the window learns it from a tool call, which comes in step 3 |
-| The top bar with a working context | the context, Undo and Redo keep a least width (134 px, 122 px up to 1,000 px); the switchers give the rest | with one more button S16-08 failed at 800 px: the label ran 33 px past its button |
+| The top bar with a working context | the context, Undo and Redo keep a least width (134 px, 122 px up to 1,000 px); the switchers give the rest; the bar's gaps are 6 px instead of 10 up to 1,300 px (before: up to 1,000) | with one more button the label ran 33 px past its button at 800 px (S16-08), and then a long organization name kept 172 px instead of 180 at 1,280 px (S38-02) |
 
 **Model checks:** none changes, goes or is added. **Not run on `infomapper-dev`:** the migration.
 
