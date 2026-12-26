@@ -1849,10 +1849,13 @@ the model as it is. The snapshot holds people as id and name only (no e-mail add
   the stopped layout's next page fail instead (it replaces the chunker's `renderAsync` on that instance), which ends the
   flow, and destroys the layout once the flow has ended (`src/modules/infodocumenter/app/preview.tsx`).
 - **Resize watchers:** Paged.js keeps a `ResizeObserver` on each page after a layout, which checks the page for
-  underflow again; on pages moved into view or zoomed it walks an ended flow and throws. The editor disconnects them
-  when a layout is done (`removeListeners` on each page).
+  underflow again; on pages moved into view or zoomed it walks an ended flow and throws. The editor's preview and the
+  print view disconnect them when a layout is done (`quietPages`, `src/modules/infodocumenter/app/paged-quiet.ts`:
+  `removeListeners` on each page). The print view did not until fix/print-view-observers (26 December 2026): zoomed to
+  80 % it logged 13 errors on a demo document, while its pages and the PDF stayed complete.
 
-Both rely on Paged.js's internals: check them with the alias at every Paged.js upgrade (S26-02 and S26-03 cover them).
+Both rely on Paged.js's internals: check them with the alias at every Paged.js upgrade (S26-02, S26-03 and
+`e2e/fixes/print-view-observers.spec.ts` cover them).
 
 ### The model checks are printed in English
 
