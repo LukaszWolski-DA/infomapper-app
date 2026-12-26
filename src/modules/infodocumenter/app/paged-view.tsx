@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { PAGES_SCREEN_CSS } from "../ui/document-css";
 import { FigureImages, imagesReady, removeHolders } from "../ui/figure-images";
 import { loadFigureFonts } from "./figure-fonts";
+import { quietPages, type PagedChunkerPages } from "./paged-quiet";
 import { localTimes, localTimesIn } from "@/ui/local-time";
 import { cn } from "@/ui/lib/utils";
 import { buttonVariants } from "@/ui/components/button";
@@ -23,7 +24,7 @@ type State = { kind: "laying" } | { kind: "done"; pages: number; ms: number } | 
 interface PagedPreviewer {
   preview(content: Node, stylesheets: Record<string, string>[], renderTo: HTMLElement): Promise<unknown>;
   polisher: { destroy(): void };
-  chunker: { destroy(): void };
+  chunker: PagedChunkerPages & { destroy(): void };
 }
 
 export function PagedView({ sourceId, css, print, printOff = null }: { sourceId: string; css: string; print: boolean; printOff?: string | null }) {
@@ -51,6 +52,8 @@ export function PagedView({ sourceId, css, print, printOff = null }: { sourceId:
       removeHolders(content);
       previewer = new Previewer();
       await previewer.preview(content, [{ "infodocumenter.css": localTimes(css) }], target);
+      // the flow has ended: a page zoomed later is not checked again (Paged.js would throw)
+      quietPages(previewer.chunker);
       if (gone) return;
       // the pages are ready once their figures are decoded (print draws them)
       await imagesReady(target);
@@ -65,6 +68,7 @@ export function PagedView({ sourceId, css, print, printOff = null }: { sourceId:
     });
     return () => {
       gone = true;
+      if (previewer) quietPages(previewer.chunker);
       try {
         previewer?.polisher.destroy();
         previewer?.chunker.destroy();

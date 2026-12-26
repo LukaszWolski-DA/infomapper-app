@@ -20,6 +20,7 @@ import { DOCUMENT_LOOK_CSS, documentCss, PAGES_SCREEN_CSS, pageSize, quickSheetC
 import { DocumentHtml } from "../ui/document-html";
 import { FigureImages, imagesReady, removeHolders } from "../ui/figure-images";
 import { loadFigureFonts } from "./figure-fonts";
+import { quietPages, type PagedChunkerPages } from "./paged-quiet";
 import { LAYING_OUT, LAYOUT_FAILED, pagesText } from "./paged-view";
 import { cn } from "@/ui/lib/utils";
 import { buttonVariants } from "@/ui/components/button";
@@ -68,7 +69,7 @@ export const PREVIEW_TEXTS = {
 interface PagedPreviewer {
   preview(content: Node, stylesheets: Record<string, string>[], renderTo: HTMLElement): Promise<unknown>;
   polisher: { destroy(): void };
-  chunker: { destroy(): void; renderAsync: (...args: unknown[]) => Promise<unknown>; pages?: { removeListeners(): void }[] };
+  chunker: PagedChunkerPages & { destroy(): void; renderAsync: (...args: unknown[]) => Promise<unknown> };
 }
 
 let pagedModule: Promise<{ Previewer: new () => PagedPreviewer }> | null = null;
@@ -82,24 +83,10 @@ interface Layout {
 
 const STOPPED = "stopped";
 
-/**
- * A finished (or stopped) layout's pages stop watching their size: Paged.js keeps a `ResizeObserver` on each page that
- * checks it for underflow again, which on pages moved into view or zoomed walks a flow that has ended (and throws).
- */
-function quiet(layout: Layout) {
-  for (const p of layout.previewer.chunker.pages ?? []) {
-    try {
-      p.removeListeners();
-    } catch {
-      // a page already gone
-    }
-  }
-}
-
 /** Ends a layout's Paged.js: its pages' observers, its styles out of the head, its pages with their container. */
 function destroy(layout: Layout | null) {
   if (!layout) return;
-  quiet(layout);
+  quietPages(layout.previewer.chunker);
   try {
     layout.previewer.polisher.destroy();
     layout.previewer.chunker.destroy();
@@ -265,7 +252,7 @@ export const DocumentPreview = forwardRef<PreviewHandle, Props>(function Documen
         return;
       }
       const ms = Math.round(performance.now() - started);
-      quiet(layout);
+      quietPages(layout.previewer.chunker);
       running.current = null;
       lastMs.current = ms;
       // the swap: the new pages in, the old ones (and their styles) out
