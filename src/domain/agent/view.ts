@@ -64,6 +64,6 @@ export interface AgentBoxView {
   readonly on: { readonly by: string; readonly at: Timestamp } | null;
   /** The working tokens, of everyone, that list the workspace. */
   readonly tokens: number;
-  /** The last calls, for owners and admins only; else null. */
-  readonly reads: readonly { readonly id: Uuid; readonly at: Timestamp; readonly who: string; readonly tool: string }[] | null;
+  /** The last calls, for owners and admins only; else null. `chat`: from the chat «Ask the agent», with no token (slice 70). */
+  readonly reads: readonly { readonly id: Uuid; readonly at: Timestamp; readonly who: string; readonly tool: string; readonly chat: boolean }[] | null;
 }

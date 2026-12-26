@@ -156,6 +156,6 @@ export async function agentBoxView(access: WorkspaceAccess, people: readonly App
     ...base,
     on: row && { by: await named(row.created_by), at: row.created_at },
     tokens: members.filter((m) => m !== null).length,
-    reads: calls && (await Promise.all(calls.map(async (c) => ({ id: c.id, at: c.occurred_at, who: await named(c.user_id), tool: c.tool })))),
+    reads: calls && (await Promise.all(calls.map(async (c) => ({ id: c.id, at: c.occurred_at, who: await named(c.user_id), tool: c.tool, chat: c.access_token_id === null })))),
   };
 }

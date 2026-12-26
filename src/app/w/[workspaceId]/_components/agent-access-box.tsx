@@ -35,6 +35,8 @@ export const AGENT_TEXTS = {
   reach: (n: number) => (n ? `${n} active ${n === 1 ? "token" : "tokens"} can read it.` : "No token reads it yet."),
   off: (n: number) => `Off: no token reaches this workspace${n ? ` (${n} ${n === 1 ? "token lists" : "tokens list"} it and ${n === 1 ? "starts" : "start"} working when it is turned on)` : ""}.`,
   help: "Connecting your own AI tool",
+  // slice 70: under the person's name, a call of the chat
+  chat: "Chat in InfoMapper",
   log: "The log keeps who, which tool and when; never what was asked or read.",
   noReads: "No agent has read it yet. The log will show who, which tool and when; never what was asked or read.",
 } as const;
@@ -119,7 +121,10 @@ export function AgentAccessBox({ view }: { view: AgentBoxView }) {
                         <td className="border-b border-im-line px-2 py-1">
                           <LocalMinute iso={r.at} />
                         </td>
-                        <td className="border-b border-im-line px-2 py-1">{r.who}</td>
+                        <td className="border-b border-im-line px-2 py-1">
+                          {r.who}
+                          {r.chat && <span className="block text-im-ink-3">{AGENT_TEXTS.chat}</span>}
+                        </td>
                         <td className="border-b border-im-line px-2 py-1 font-mono">{r.tool}</td>
                       </tr>
                     ))}

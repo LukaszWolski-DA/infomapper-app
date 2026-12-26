@@ -37,7 +37,8 @@ export interface AccessTokenWorkspace {
 /** One call of an agent: who, which tool, which workspace, when. Never what was asked or answered. */
 export interface AgentCall {
   id: Uuid;
-  access_token_id: Uuid;
+  /** Null: the chat «Ask the agent», which reads with the person's own session (slice 70). */
+  access_token_id: Uuid | null;
   user_id: Uuid;
   tool: string;
   /** Null when the tool names no workspace, or one this token does not read. */
