@@ -3,6 +3,8 @@
 
 /** About 200 KB of JSON, in UTF-8 bytes. */
 export const AGENT_MAX_BYTES = 200 * 1024;
+/** Slice 70: an answer in the chat, whose question may read only so much. */
+export const CHAT_MAX_BYTES = 60 * 1024;
 
 export type AgentErrorCode = "invalid" | "not_found" | "too_large";
 export interface AgentError {

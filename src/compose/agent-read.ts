@@ -6,7 +6,8 @@
 // person may read at this call; any other answers "not found", as if it did not exist. No session, no cookies here.
 
 import type { DataStore } from "@/data/ports";
-import { refuse, sized, type AgentAnswer } from "@/domain/agent/answer";
+import { AGENT_MAX_BYTES, refuse, sized, type AgentAnswer } from "@/domain/agent/answer";
+import { CHAT_TEXT } from "@/domain/agent/chat-text";
 import { agentModel, CORE_KINDS, refOf, type AgentElement, type AgentModel, type AgentModule, type ElementRef, type Fragment } from "@/domain/agent/elements";
 import { GUIDE_ABOUT, GUIDE_TOPICS, type GuideTopic } from "@/domain/agent/guide";
 import { GUIDE_TEXT } from "@/domain/agent/guide-text";
@@ -41,6 +42,10 @@ const AGENT_TABLES: readonly ModuleTable[] = [...new Set<ModuleTable>([...MODEL_
 export interface AgentReader {
   readonly store: DataStore;
   readonly workspaces: readonly Workspace[];
+  /** The chat «Ask the agent» (slice 70): the core of the modelling rules is its own text. */
+  readonly chat?: boolean;
+  /** The most an answer may have, `AGENT_MAX_BYTES` without it. */
+  readonly maxBytes?: number;
 }
 
 interface ReadState {
@@ -195,10 +200,13 @@ async function listWorkspaces({ store, workspaces }: AgentReader): Promise<Agent
   return { workspaces: workspaces.map((w) => ({ id: w.id, name: w.name, organization: organizations.get(w.organization_id) ?? "", ...(w.client_name ? { client: w.client_name } : {}), archived: w.archived_at !== null })) };
 }
 
-/** A part of the modelling rules (slice 69), the same for every agent; it names the other parts. */
-const guideAnswer = (topic: GuideTopic): AgentAnswerOf<"get_modeling_guide"> => ({
+/**
+ * A part of the modelling rules (slice 69), the same for every agent but for two places of the core: what an outside tool
+ * and the chat can see differs (slice 70). It names the other parts.
+ */
+const guideAnswer = (topic: GuideTopic, chat = false): AgentAnswerOf<"get_modeling_guide"> => ({
   topic,
-  guide: GUIDE_TEXT[topic],
+  guide: chat && topic === "core" ? CHAT_TEXT.core : GUIDE_TEXT[topic],
   other_topics: GUIDE_TOPICS.filter((t) => t !== topic).map((t) => ({ topic: t, about: GUIDE_ABOUT[t] })),
 });
 
@@ -209,8 +217,9 @@ export async function runAgentTool(name: string, input: unknown, reader: AgentRe
   if (!isAgentTool(name)) return refuse("invalid", `There is no tool of this name. The tools: ${AGENT_TOOL_NAMES.join(", ")}.`);
   const parsed = AGENT_INPUTS[name].safeParse(input ?? {});
   if (!parsed.success) return refuse("invalid", parsed.error.issues.map((i) => `${i.path.length ? `${i.path.join(".")}: ` : ""}${i.message}`).join(" "));
-  if (name === "list_workspaces") return sized(await listWorkspaces(reader), "Read fewer workspaces with this token.");
-  if (name === "get_modeling_guide") return sized(guideAnswer((parsed.data as AgentInput<"get_modeling_guide">).topic), "Ask for one part.");
+  const max = reader.maxBytes ?? AGENT_MAX_BYTES;
+  if (name === "list_workspaces") return sized(await listWorkspaces(reader), "Read fewer workspaces with this token.", max);
+  if (name === "get_modeling_guide") return sized(guideAnswer((parsed.data as AgentInput<"get_modeling_guide">).topic, reader.chat), "Ask for one part.", max);
 
   const asked = parsed.data as AgentInput<"get_model_overview">;
   const workspace = reader.workspaces.find((w) => w.id === asked.workspace_id);
@@ -219,5 +228,5 @@ export async function runAgentTool(name: string, input: unknown, reader: AgentRe
   if (!read) return refuse("not_found", asked.state === "live" ? "This workspace is no longer there." : "This workspace has no baseline with this id. get_model_overview lists its baselines.");
   const run = TOOLS[name] as (asked: Asked, input: unknown) => Made<StateTool> | Promise<Made<StateTool>>;
   const made = await run({ reader, workspace, read, model: agentModel(read.file, AGENT_MODULES) }, parsed.data);
-  return "ok" in made ? made : sized(made.value, made.hint);
+  return "ok" in made ? made : sized(made.value, made.hint, max);
 }

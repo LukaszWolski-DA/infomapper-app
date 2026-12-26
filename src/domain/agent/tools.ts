@@ -10,6 +10,8 @@ import { CORE_SECTIONS } from "./narrow";
 
 export const AGENT_TOOL_NAMES = ["list_workspaces", "get_model_overview", "find_elements", "get_element", "get_lineage", "get_model_export", "get_model_checks", "get_modeling_guide"] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
+/** Slice 70: the chat's tools. Its window belongs to one workspace, which the server fills in: no list, and no tool asks for one. */
+export const CHAT_TOOL_NAMES = AGENT_TOOL_NAMES.filter((n) => n !== "list_workspaces");
 
 export const FIND_LIMIT = 50;
 export const FIND_MAX = 200;
