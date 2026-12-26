@@ -16,7 +16,7 @@ test("S59-01: chapter K in its order, each a guide's sections; chapter L its mod
   await expect(help(page)).toBeVisible();
 
   const titles = K_TOPICS.map((id) => HELP_TOPICS.find((t) => t.id === id)!.title);
-  expect(titles).toEqual(["Roles", "Archiving a workspace", "Settings", "Theme", "Connecting Claude Desktop (MCP)"]); // slice 65: the last
+  expect(titles).toEqual(["Roles", "Archiving a workspace", "Settings", "Theme", "Connecting your own AI tool (MCP)"]); // slice 65: the last; its name since slice 69
   await expect(page.locator("[data-testid=help-chapter][data-chapter=K] [data-testid=help-topic]")).toHaveText(titles.map((t) => new RegExp(`^${re(t)}`)));
   await expect(page.locator("[data-testid=help-chapter][data-chapter=L] [data-testid=help-topic]")).toHaveText([/^Data Vault 2\.0 mode/]);
 

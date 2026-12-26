@@ -34,7 +34,7 @@ export const AGENT_TEXTS = {
   turnedOn: (by: string, day: string) => `Turned on by ${by} on ${day}.`,
   reach: (n: number) => (n ? `${n} active ${n === 1 ? "token" : "tokens"} can read it.` : "No token reads it yet."),
   off: (n: number) => `Off: no token reaches this workspace${n ? ` (${n} ${n === 1 ? "token lists" : "tokens list"} it and ${n === 1 ? "starts" : "start"} working when it is turned on)` : ""}.`,
-  help: "Connecting Claude Desktop",
+  help: "Connecting your own AI tool",
   log: "The log keeps who, which tool and when; never what was asked or read.",
   noReads: "No agent has read it yet. The log will show who, which tool and when; never what was asked or read.",
 } as const;

@@ -303,6 +303,36 @@ function namingScreens(db: DevDb): void {
   for (const r of DATA_WAREHOUSE_PRESET) d.naming_rule.push({ id: uuidv7(), workspace_id: SEED_IDS.wsRetailDwh, version: 1, created_at: at, created_by: by, updated_at: at, updated_by: by, deleted_at: null, ...r });
 }
 
+/** Slice 69: agent access on in Retail Co, so the settings box shows its whole text and a token may list the workspace. */
+function agentScreens(db: DevDb): void {
+  const d = db as unknown as Record<string, Row[]>;
+  const at = new Date().toISOString();
+  const by = SEED_IDS.userLukasz;
+  d.agent_read_workspace ??= [];
+  d.agent_read_workspace.push({ id: uuidv7(), workspace_id: SEED_IDS.wsRetailDwh, version: 1, created_at: at, created_by: by, updated_at: at, updated_by: by, deleted_at: null });
+}
+
+/** The token dialog on its form. */
+async function newToken(page: Page): Promise<void> {
+  await hydratedClick(page, '[data-testid="indicator-user"]').catch(() => page.getByTestId("indicator-user").click());
+  await page.getByTestId("button-access-tokens").click();
+  await page.locator('[data-testid="button-new-token"]:enabled').click();
+  await page.getByTestId("input-token-name").fill(`My AI tool ${Date.now()}`);
+}
+
+/** A new token, shown once with a way to connect; its text is replaced before the picture. */
+async function connectTool(page: Page, tool: string): Promise<void> {
+  await newToken(page);
+  await page.getByTestId("button-create-token").click();
+  const token = (await page.getByTestId("text-token").textContent())!.trim();
+  await page.locator(`[data-testid="seg-token-tool"] [data-value="${tool}"]`).click();
+  await page.locator(`[data-testid="section-connect"][data-tool="${tool}"]`).waitFor();
+  await page.getByTestId("dialog-access-tokens").evaluate((el, from) => {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) walk.currentNode.nodeValue = walk.currentNode.nodeValue!.replaceAll(from, "x".repeat(from.length));
+  }, token);
+}
+
 /**
  * Slice 64: Łukasz hides "Customer & orders" and the narrow canvas from his tabs in the star's project (Order management):
  * its home's tiles faded and counted, the star's strip with «+2 hidden ▾», the narrow canvas a temporary tab.
@@ -627,6 +657,26 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
       then: async (page: Page) => {
         await hydratedClick(page, '[data-testid="button-help-term"][data-term="carried"]');
         await page.getByTestId("popover-help-term").waitFor();
+      },
+    },
+    // slice 69: the settings box with agent access on, the token dialog's form and its ways to connect, the guide
+    { id: "agents-box", path: `${w}?tab=settings`, ready: '[data-testid="box-agent-access"][data-on="true"]', then: scrollTo('[data-testid="box-agent-access"]', "end") },
+    { id: "agents-new-token", path: w, ready: '[data-testid="page-workspace-home"]', then: newToken },
+    ...["any", "claude-desktop", "claude-code", "vs-code"].map((tool) => ({
+      id: `agents-token-${tool}`,
+      path: w,
+      ready: '[data-testid="page-workspace-home"]',
+      then: (page: Page) => connectTool(page, tool),
+    })),
+    {
+      id: "help-k-mcp",
+      path: w,
+      ready: '[data-testid="page-workspace-home"]',
+      minWidth: 762,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help"]');
+        await page.locator('[data-testid="help-topic"][data-topic="k_mcp"]').click();
+        await page.locator('[data-testid="help-page"][data-topic="k_mcp"]').waitFor();
       },
     },
     {
@@ -1816,7 +1866,7 @@ async function startServer(): Promise<ChildProcess> {
   const next = path.resolve("node_modules", "next", "dist", "bin", "next");
   const child = spawn(process.execPath, [next, "dev", "-p", String(PORT), "-H", HOST], {
     stdio: ["ignore", "pipe", "pipe"],
-    env: { ...process.env, INFOMAPPER_DEV_DB: DATA, NEXT_DIST_DIR: ".next-ui-check", PORT: String(PORT), INFOMAPPER_TEST_HOOKS: "" },
+    env: { ...process.env, INFOMAPPER_DEV_DB: DATA, NEXT_DIST_DIR: ".next-ui-check", PORT: String(PORT), INFOMAPPER_TEST_HOOKS: "", INFOMAPPER_AGENT_READ: "on" },
   });
   const log: string[] = [];
   child.stdout!.on("data", (d) => log.push(String(d)));
@@ -2142,6 +2192,7 @@ async function main() {
     namingScreens(d);
     // slice 64: canvases hidden from Łukasz's tabs in Order management
     hiddenTabsScreens(d);
+    agentScreens(d);
     keptRuleScreen(d);
     linkScreens(d);
     // slice 49 (step 8): a free frame far from the cards of "Customer & orders", for the frame panel's screen
