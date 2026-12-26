@@ -6,7 +6,7 @@
 // Supabase local stack, the Schema workflow's smoke job); against `npm run dev:pg` or the preview, both on
 // infomapper-dev, they are skipped. They change only the passwords of the people they invite (made-up addresses, a new
 // one each run), never a demo account's; never Łukasz's own model.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../base";
 import { landed } from "../session-full-load";
 import { fillSignIn, PEOPLE, query, signIn, workspaceId } from "./helpers";
 

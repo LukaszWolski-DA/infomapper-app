@@ -17,7 +17,7 @@
 // (default .data/measure/s42/) and are printed as a table; every bar is 1 s.
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Page, type Response } from "@playwright/test";
+import { expect, test, type Page, type Response } from "../base";
 import { fillSignIn, PEOPLE, query } from "./helpers";
 
 const MEASURE = !!process.env.MEASURE;

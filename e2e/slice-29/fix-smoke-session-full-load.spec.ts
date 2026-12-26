@@ -6,7 +6,7 @@
 // The sign-in writes nothing and runs against any target. Join and Set password write Auth accounts, so (F13 of slice
 // 30) they run only against a database on this machine (CI's Supabase local stack), as `S33-smoke-people` does: a
 // made-up address of their own each run, never a demo account's password.
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../base";
 import { watchSessionChange } from "../session-full-load";
 import { demoPassword, PEOPLE, signIn, workspaceId } from "./helpers";
 

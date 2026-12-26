@@ -1,6 +1,6 @@
 // S29-05 (slice 29): sign-in on Postgres. A demo person signs in with their password, sees only their organizations'
 // workspaces (the silo rule), signs out; a wrong password is refused; there is no sign-up and no development sign-in.
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../base";
 import { ACCOUNT_SIGN_IN_REFUSED } from "../../src/app/_lib/account-texts";
 import { fillSignIn, PEOPLE, signIn, workspaceId } from "./helpers";
 

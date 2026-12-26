@@ -7,7 +7,7 @@
 // numbers go to MEASURE_OUT (default .data/measure/s61/) and are printed as a table. The bar: 2 s for the file.
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../base";
 import { PEOPLE, signIn, workspaceId } from "./helpers";
 
 const MEASURE = !!process.env.MEASURE;

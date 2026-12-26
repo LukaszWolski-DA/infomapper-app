@@ -1,7 +1,7 @@
 // Slice 60's steps: a canvas's own window opened from its tab's menu, as a second page of the same context (Playwright
 // drives a popup so, as slices 41 and 48 do); the menu's items as read.
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../base";
 import { openCanvasMenu } from "../slice-02a/helpers";
 
 export * from "../slice-06b/helpers";

@@ -18,7 +18,7 @@
 // under a `backups` folder: a measurement build serves a demo file only.
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../base";
 import { query } from "./helpers";
 import { largestCanvas, OWN_MODE, OWN_WORKSPACE, signInToMeasure } from "./measure-target";
 

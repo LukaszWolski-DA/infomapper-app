@@ -3,7 +3,7 @@
 // (the artifact `smoke-screens`); against `dev:pg` or the preview it is skipped (it writes: an invitation); never his own model.
 import fs from "node:fs";
 import path from "node:path";
-import { test } from "@playwright/test";
+import { test } from "../base";
 import { PEOPLE, signIn, workspaceId } from "./helpers";
 
 import { chooseOption } from "../choose";

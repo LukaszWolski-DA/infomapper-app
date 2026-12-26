@@ -22,7 +22,7 @@
 // Nothing secret, and in own mode no name, is printed.
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../base";
 import { syntheticStandard } from "../../scripts/lib/import-synthetic";
 import { demoPassword, firstCanvas, PEOPLE, query, workspaceId } from "./helpers";
 import { largestCanvas, measureUserId, OWN_MODE, OWN_WORKSPACE, signInToMeasure, undoTop } from "./measure-target";
