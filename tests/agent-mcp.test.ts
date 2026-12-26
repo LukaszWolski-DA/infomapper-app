@@ -84,9 +84,12 @@ const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 const workspacesOf = async (token: string, now?: string) => (await agentSession(new Request(URL_MCP, { headers: bearer(token) }), now))?.reader.workspaces.map((w) => w.id) ?? null;
 
 describe("an agent over MCP", () => {
-  it("lists the seven tools, read only, with the tool layer's texts", async () => {
+  it("lists the eight tools, read only, with the tool layer's texts", async () => {
     const client = await connected((await tokenFor()).token);
     expect(client.getServerVersion()).toMatchObject({ name: "infomapper" });
+    // slice 69: the core's shortest form, short enough for the clients that show it, and where the rules are
+    expect(client.getInstructions()).toContain("get_modeling_guide (topic “core”)");
+    expect(client.getInstructions()!.length).toBeLessThan(1_000);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([...AGENT_TOOL_NAMES].sort());
     for (const t of tools) {
@@ -104,6 +107,8 @@ describe("an agent over MCP", () => {
     expect(reader.workspaces.map((w) => w.id)).toEqual([WS, EXAMPLE_IDS.workspace]);
     for (const [name, args] of [
       ["list_workspaces", {}],
+      ["get_modeling_guide", {}],
+      ["get_modeling_guide", { topic: "change_list" }],
       ["get_model_overview", { workspace_id: WS }],
       ["find_elements", { workspace_id: WS, query: "customer" }],
       ["get_model_checks", { workspace_id: WS }],

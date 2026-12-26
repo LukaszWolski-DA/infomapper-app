@@ -1,4 +1,4 @@
-// Slice 65, step 2: the agent's seven read tools over the local adapter, on the demo (live and its baseline), the help's
+// Slice 65, step 2: the agent's eight read tools over the local adapter, on the demo (live and its baseline), the help's
 // example and Performance test: each answer has its declared shape (A1: objects of `model/v1`), says what the app says
 // itself (the export, its counts, the checks, AD-42's lineage), reads nothing the reader may not, and writes nothing.
 
@@ -44,7 +44,7 @@ beforeAll(async () => {
 afterAll(() => rm(dir, { recursive: true, force: true }));
 
 async function ask<N extends AgentToolName>(tool: N, input: Record<string, unknown> = {}, reader = demo): Promise<AgentAnswerOf<N>> {
-  const answer = await runAgentTool(tool, tool === "list_workspaces" ? input : { workspace_id: DEMO_WS, ...input }, reader);
+  const answer = await runAgentTool(tool, tool === "list_workspaces" || tool === "get_modeling_guide" ? input : { workspace_id: DEMO_WS, ...input }, reader);
   if (!answer.ok) throw new Error(`${tool}: ${answer.error.message}`);
   return answer.value as AgentAnswerOf<N>;
 }

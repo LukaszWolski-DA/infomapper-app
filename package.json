@@ -32,7 +32,8 @@
     "pg:restore": "tsx scripts/pg-kb.ts --restore",
     "pg:licence": "tsx scripts/pg-licence.ts",
     "example:build": "tsx scripts/example-build.ts",
-    "formats:build": "tsx scripts/formats-build.ts"
+    "formats:build": "tsx scripts/formats-build.ts",
+    "guide:build": "tsx scripts/guide-build.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",
