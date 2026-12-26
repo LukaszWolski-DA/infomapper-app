@@ -325,3 +325,19 @@ Built as section 8 says, without a conversation: with a key connected the window
 
 **A local trap:** the guards of control styles read `git ls-files`, so they do not see a new file before it is added to git. Two check boxes of the key's dialog
 passed on the laptop and failed in CI. For new files, run `npm test` after `git add`.
+
+**The full runs of step 2**
+
+| Run | Commit | Passed | Failed | Skipped |
+| --- | --- | --- | --- | --- |
+| [52001908707](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/52001908707) | first push | 1,380 | 2: S16-08, S70-04 | 17 |
+| [52005409733](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/52005409733) | `20000be0` | 1,381 | 1: S38-02 | 17 |
+| [52010437759](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/52010437759) | `7ae405a7`, with `dev` at `0570770a` | 1,381 | 1: S60-01, a race in the test | 17 |
+
+- The failures of the first two runs came from this step and are fixed.
+- **S60-01 is a race in the test, open.** The toast "opened in its own window" shows for 2.2 seconds; the test looks for it only after the new window's canvas has loaded.
+  In the traces of both failures it looked 2.29 and 2.31 seconds after the click. It passed in this step's first two full runs and in the heap cut's; on its own afterwards it failed
+  in 1 of 3 rounds (run 52012909472). The test's length did not change with this slice (8 to 9 seconds, 9 to 10 without it). The remedy is to record the page's toasts (slice 9's
+  `recordToasts`). The spec is not on section 5's list, so it is reported and not changed.
+- **Heap:** part 27 reached 2,091 MB in the second run and was cut at `slice-66` on `chore/e2e-part-27-heap`
+  ([pull request 204](https://github.com/LukaszWolski-DA/infomapper-app/pull/204), clean full run 52008086324: 1,364 passed). In the last run the highest part is 1,685 MB.
