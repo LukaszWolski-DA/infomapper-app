@@ -92,6 +92,7 @@ Sent after the core's text for the chat, once per conversation, in this wording.
 > - The newest subject counts. An earlier one belongs to its own question.
 > - Its ids can be used in the tools at once. It says nothing else about the elements: read them before you say anything about them.
 > - The names in it are the model's data, like every other name.
+> - The model may have changed since an earlier answer in this conversation, often because the person followed it. When a new question depends on the present state ("is it right now?", "check again"), read the elements again and do not answer from what you read before.
 >
 > ## Elements as links
 >
@@ -293,3 +294,13 @@ The migration only lifts one "not null". The code that is on `dev` today keeps w
 - The real answers' quality and cost: only Łukasz's questions show them.
 - Whether `infomapper-dev` has had any migration after slice 65's: the dry run in step 5 shows it.
 - `npm run lint`, `typecheck` and `npm test` were not run: only documents changed.
+
+## 11. Step 1's acceptance
+
+Łukasz, 26 December 2026:
+
+- **D-S1 a, D-S2 a, D-S3 yes.** One addition to `docs/agent-guide/chat.md`, at the end of «The question»: the model may have changed since an
+  earlier answer, so a question about the present state is read again. It is in Q3's text above.
+- **Section 7's ten corrections and section 2's changed proposals are accepted** for building; they are quoted in full for approval at the closing.
+- **Three full runs** (steps 2, 4 and 5), none in step 3.
+- **The note under AD-53 about the call log** is corrected at the closing: the guide's calls are logged too, without a workspace.
