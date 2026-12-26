@@ -29,6 +29,7 @@ import { isLocalHost, isMeasurementBuild } from "@/data/local/measure-mode";
 import { isPostgresMode } from "@/data/mode";
 import { EXAMPLE_WORKSPACE_ID } from "@/data/example/workspace-id";
 import { contentSecurityPolicy } from "@/domain/csp";
+import type { ToolReply } from "@/domain/chat/tool-call";
 import {
   idsFromPath,
   LAST_PROJECTS_COOKIE,
@@ -117,9 +118,10 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-/** What a request without a session gets: a page the sign-in, the chat's page itself, anything else 401. */
+/** What a request without a session gets: a page the sign-in, the chat's page itself, anything else 401, a tool call with the route's own reason. */
 function withoutSession(request: NextRequest, kind: Kind, policy: string | null): NextResponse {
   if (kind === "chat") return pass(request, policy);
+  if (kind === "tool") return NextResponse.json({ denied: "signed_out" } satisfies ToolReply, { status: 401, headers: { "Cache-Control": "private, no-store" } });
   return kind === "page" ? NextResponse.redirect(new URL("/sign-in", request.url)) : new NextResponse(null, { status: 401 });
 }
 

@@ -40,7 +40,7 @@ describe("the policy in the proxy", () => {
     const page = await bare("/w/a/ask");
     expect([page.status, page.headers.get("location"), page.headers.get("x-middleware-next")]).toEqual([200, null, "1"]);
     const call = await bare("/w/a/agent-tool", "POST");
-    expect([call.status, call.headers.get("location"), call.headers.get(POLICY)]).toEqual([401, null, null]);
+    expect([call.status, call.headers.get("location"), call.headers.get(POLICY), await call.json()]).toEqual([401, null, null, { denied: "signed_out" }]);
     // the chat's window is never the last page of a workspace
     const ws = "/w/01a1d000-0000-7000-8000-000000000001";
     expect((await ask(`${ws}/ask`)).headers.get("set-cookie")).toBeNull();
