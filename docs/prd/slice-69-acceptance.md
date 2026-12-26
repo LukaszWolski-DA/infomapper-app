@@ -1,5 +1,7 @@
 # Slice 69 – Ask the agent, and any AI tool of the person's own: acceptance
 
+**Step 1 was accepted on 26 December 2026; section 10 has the decisions, the cut, two corrections and this slice's acceptance criteria.**
+
 Step 1 (reconnaissance), 26 December 2026, on `slice/69-agent-chat` from `dev` at `7d9263fc`. No application code. This document is
 the PRD (`docs/prd/slice-69-agent-chat.md`) checked against the code, `docs/decisions.md` (D-105, D-111 to D-113, AD-05, AD-43, AD-48,
 AD-52, AD-53), slice 65's acceptance doc and the current documentation of Anthropic, Vercel, Next.js and the three AI tools. Łukasz
@@ -26,8 +28,9 @@ The rules (`infomapper-modeling.skill`) were read outside the repository and are
 3. **The rules are not in English and not general** (Q7, D-S3). The longest part (24 of 60 KB) is in Polish. It also has a leftover
    half table with an outdated statement, and choices of one project (SQL Server, a business-rule numbering, a language for
    aliases). «Adapted, not rewritten» does not cover this: it is a translation and a clean-up.
-4. **The migration of slice 65: the PRD and AD-52 disagree.** The PRD (section 3) says it has been run on `infomapper-dev`; AD-52 and
-   slice 65's acceptance doc say it has not. I did not connect to check (section 8 has the step for Łukasz).
+4. **The migration of slice 65: the PRD was right, AD-52 was behind.** The PRD (section 3) says it has been run on `infomapper-dev`;
+   AD-52 and slice 65's acceptance doc said it had not. Corrected on 26 December 2026: it was run on 25 December 2026 at 11:47 (section
+   10; AD-52's note).
 5. **The token counts will look very different from the prototype's** (Q8, D-S4). The API is sent the whole conversation at every step, and
    the PRD counts every request. A small question comes to about 37,000 tokens, not 4,310. It still costs about 5 US cents.
 6. **25 tool calls do not limit the cost** (Q8, D-T7). One answer of a tool may have 200 KB, about 65,000 tokens. Twenty-five of
@@ -42,7 +45,8 @@ The rules (`infomapper-modeling.skill`) were read outside the repository and are
     texts would be false. Section 6 rewords them.
 11. **«The chat works in an archived workspace»** is true only if agent access was on before archiving: D-111 does not allow turning it on
     there.
-12. **`https://api.anthropic.com` stays open in the policy,** so the policy lowers the risk and does not remove it (Q1, section 7).
+12. **`https://api.anthropic.com` stays open in the policy once the chat is there (slice 70),** so the policy lowers the risk and does not
+    remove it (Q1, section 7). In slice 69 the page may connect to its own server only.
 
 Confirmed as the PRD says: D-114 and AD-54 are free; there is no policy and no SDK today; `access_token_id` is `not null`; the loop can
 run in the browser; seven tools are enough; the three examples have the right form.
@@ -68,9 +72,10 @@ run in the browser; seven tools are enough; the three examples have the right fo
 
 ```
 default-src 'self'; script-src 'self' 'nonce-…' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:;
-font-src 'self' data:; connect-src 'self' https://api.anthropic.com; object-src 'none'; base-uri 'self'; form-action 'self';
-frame-ancestors 'none'
+font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 ```
+
+`https://api.anthropic.com` joins `connect-src` in slice 70, with the chat (Łukasz's correction, section 10).
 
 In development also `'unsafe-eval'` and the dev server's web socket. Not `upgrade-insecure-requests` (it breaks `http://localhost`) and no
 `Cross-Origin-Opener-Policy` (it breaks finding a window by its name, D-105).
@@ -546,7 +551,7 @@ If the slice is cut, slice 69 leaves out the words about the chat, and slice 70 
 
 ## 8. Steps only Łukasz can do
 
-**1. Which migrations has `infomapper-dev` had?** It only lists and applies nothing. In the folder `infomapper-app`, on this branch or
+**1. Which migrations has `infomapper-dev` had?** *Answered: no dry run is needed, see section 10.* It only lists and applies nothing. In the folder `infomapper-app`, on this branch or
 `dev`, run:
 
 ```powershell
@@ -565,7 +570,81 @@ repository, a prompt or a message.
 ## 9. What was not checked
 
 - The size of the SDK in the browser, whether the browser refusal is readable, whether a window can be brought to the front (step 4).
-- `infomapper-dev`, Vercel's and Supabase's settings (section 8).
+- `infomapper-dev` (answered in section 10), Vercel's and Supabase's settings (section 8).
 - The three AI tools themselves (manual acceptance).
 - Token counts and costs are estimates from bytes; the first real question shows the true ones.
 - `npm run lint`, `typecheck` and `npm test` were not run as a whole: this step changes documents only.
+
+## 10. Step 1's acceptance (Łukasz, 26 December 2026)
+
+**The cut (D-S1 a).** Slice 69 is the modelling rules, `get_modeling_guide`, the server's instructions, the general token dialog, the
+Content Security Policy, help, portfolio and the closing: steps 2, 3 and 5 of section 5. No migration, no API key, no chat. The chat is
+slice 70; its PRD comes later, and nothing is built or prepared for it here.
+
+**The decisions.** D-S1 to D-S8 are all **a**. D-S1, D-S2, D-S3 and D-S8 act in this slice; D-S4 to D-S7 belong to the chat. D-T1 to D-T14 are
+accepted for building and are quoted in full for approval at each slice's closing: D-T1, D-T13 and D-T14 here, the others in slice 70. The
+texts of section 6 are accepted, with the words about the chat left out of slice 69.
+
+**Two corrections.**
+
+1. Slice 65's migration `20261223120000_agent_read.sql` **has been run** on `infomapper-dev`: 25 December 2026, 11:47, confirmed by
+   Łukasz, and an agent has read through its tables since. No dry run is needed. AD-52 has the dated note.
+2. In slice 69 the policy's `connect-src` is `'self'` only, plus what the development server needs. `https://api.anthropic.com` is added
+   by slice 70, with the chat.
+
+**The acceptance criteria of slice 69.**
+
+- **AC-9** Any tool that supports MCP over HTTP with a header can connect; nothing on the server depends on one tool; the same rules for
+  all; Claude Desktop, Claude Code and VS Code are ready, tested examples.
+- **AC-10** Outside tools work on the laptop, and online with production.
+
+AC-1 to AC-8 and the chat's half of AC-10 move to slice 70.
+
+## 11. Step 2: the rules, the tool, the token dialog (26 December 2026)
+
+**Built.**
+
+- The rules: `docs/agent-guide/` (six parts). `npm run guide:build` writes them into `src/domain/agent/guide-text.ts`, which the server reads.
+- `get_modeling_guide` in the shared tool layer (`src/domain/agent/tools.ts`, `src/compose/agent-read.ts`), so `/mcp` has it; the server's
+  instructions (`src/app/_lib/agent-mcp.ts`). It needs no workspace, writes no line in the log and needs no migration.
+- The token dialog: three numbered steps, «Any tool» first, the ways to connect in one data file (`src/domain/agent/connect.ts`). The settings
+  box's texts without the chat.
+- `tests/agent-guide.test.ts`: the built file equals the Markdown; every label, tool, field, value, check and example the rules name exists in
+  the app; every model check of the app is in the review part; nothing of one AI provider is in the rules. S69-06, and the pictures (`S69-look`).
+
+**Texts that differ from section 6.** The question before a token is revoked now says «Any AI tool using it is refused from its next call»
+(it named Claude Desktop). The copy button and its answer are named after what they copy («Copy config», «Copy command», «Copy entry»).
+
+**The rules against their source.** The marks in them: «label» is a text of the app; `code` is a name in a tool, the export or the example.
+
+| What | How it changed | Why |
+| --- | --- | --- |
+| Skill, attached export, «no tools: ask for an export», the version line, proposals for the source itself | left out | An agent here always has the tools; the rules serve every provider |
+| A broken second copy of a table, and «the structure of `requirements` is not known yet» | left out | Outdated; the export has it |
+| The source's numbering of findings; uniqueness of canvas names and similar bookkeeping | left out | No modelling rule, or the app does it |
+| «Each concept has a need», «each fact has a requirement naming its report» | left out | One project's way of working |
+| Two SQL dialects side by side; SQL Server as the default; bans tied to one version of it | general: SQL for the target platform; ask when it is not known | A single project's choice |
+| Type advice for one platform («`int` for up to 9 digits») | general: only when the target's integer holds every value | Differs per platform |
+| A named conversion function with a data quality rule | general: a conversion that can silently give an empty value gets a data quality rule | The same rule without one function |
+| Quoting, alias and umlaut rules in SQL | general: as the target platform needs | Project and platform |
+| Own numbers for business rules, one register of decisions | general: the numbers the person already uses | Project |
+| Alias in one language; names in one style; keys as `<Entity>Id`; fixed technical column names | general: the workspace's «Metadata conventions», else the model's own pattern, else ask | Section 2.5 of the PRD |
+| Fixed cube values (unknown member, open end dates, current flag), SCD 2 column names | general: the workspace's convention, else ask | Project |
+| «A lookup is used in dimensions only» | general: the usual reason for one; the app allows it elsewhere | The app's own rule is wider |
+| A fixed text for a fact key's lookup rule | general: what the rule must say | Project |
+| A generic code table read with a filter | both ways kept, each with its cost | A choice for the person |
+| Labels in Polish | the app's English labels, the answer in the question's language | The app is English |
+| «Fact» and «assumption» marks | **From the model**, **Assumption** | The same meaning in English |
+| The change list's tables | fewer: a definition stands in the element's own row | Shorter |
+| Examples | the help's bike rental example | Nothing of a client |
+| A data quality rule's `Check` | corrected: it says what valid data looks like, not the violation | The panel's «Check» and «When it fails», the help |
+| Approved mappings | corrected: a change of the note alone does not send one back to review; an import can; four-eyes covers a requirement's agreement too | D-51 and the commands |
+| «The checks find a transform without a rule» | corrected: the app refuses one between source and model, so there is nothing to find; in the cube it can happen | The commands |
+| Type problems | corrected: between model and cube only the type counts, not the length; a transform with a rule counts as converted | The type rule |
+| What some checks cover (`badrule`, `norel`, `optkey`, `keysrc`, `dictid`, `nodef`) | corrected: their limits are named, so an agent looks beyond them | `checks.ts`, `unfinished.ts` |
+| «Create dimension from this…» | corrected: it marks no business key | The command |
+| The unknown member's defaults | corrected: `-1` for a whole-number primary key, `Unknown` for text, else empty | D-77 |
+| «Import model…» | added as the quicker way for many new entities | D-107 |
+
+**Not in step 2.** The help topic keeps its name and its steps for Claude Desktop until step 5; only its quote of the settings box follows the
+new text.
