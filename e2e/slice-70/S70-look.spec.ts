@@ -29,6 +29,7 @@ for (const theme of ["light", "dark"] as const)
     await shot(window, "1-first-screen");
     await window.getByTestId("button-chat-connect").click();
     await expect(window.getByTestId("dialog-chat-key")).toBeVisible();
+    await window.getByTestId("dialog-chat-key").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     await shot(window, "2-key-dialog");
     await window.getByTestId("button-chat-key-cancel").click();
     await window.setViewportSize({ width: 390, height: 700 });

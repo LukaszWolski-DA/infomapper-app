@@ -121,8 +121,10 @@ export function TopBar({
           item 5), so a long organization name keeps 180 px at 1,280 px beside "All apps"; then the switchers' names
           shorten, so nothing is cut off from 800 to 2,560 px. The tools' large shrink weight takes the room from the label
           before the switchers (slice 38 had it the other way round) */}
+      {/* slice 70: with a context on, the tools stop at their least width (Undo, Redo and the label's 40 px), and the
+          switchers give the rest: with «Ask the agent» there was no room left for both at 800 px */}
       {/* the phone (slice 38, S38-06): up to 600 px the bar keeps the toggles, the path and the account */}
-      {tools && <div data-testid="bar-tools" className="flex min-w-0 shrink-[1000] items-center gap-2 max-[1001px]:gap-1 max-[601px]:hidden">{tools}</div>}
+      {tools && <div data-testid="bar-tools" className="flex min-w-0 shrink-[1000] items-center gap-2 has-[[aria-pressed=true]]:min-w-[134px] max-[1001px]:has-[[aria-pressed=true]]:min-w-[122px] max-[1001px]:gap-1 max-[601px]:hidden">{tools}</div>}
       {savePair && (
         <span className="contents max-[601px]:hidden">
           <SavePair server={shell.server} />

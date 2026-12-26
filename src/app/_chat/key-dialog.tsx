@@ -20,7 +20,8 @@ import { CHAT_TEXTS } from "./texts";
 
 const T = CHAT_TEXTS.key;
 const LINK = "inline-flex min-h-target items-center text-im-logical underline-offset-2 outline-none hover:underline focus-visible:underline";
-const CHECK = cn(CHECK_LABEL, "items-start [&>input]:mt-1 [&>input]:flex-none");
+/** Beside a text of several lines, the box stays at its first. */
+const LONG = "items-start [&>input]:mt-1 [&>input]:flex-none";
 
 export function KeyDialog({ workspaceId, now, onConnect, onRemove, onClose }: { workspaceId: string; now: ConnectedKey | null; onConnect: (key: ConnectedKey) => void; onRemove: () => void; onClose: () => void }) {
   const [key, setKey] = useState(now?.key ?? "");
@@ -69,7 +70,7 @@ export function KeyDialog({ workspaceId, now, onConnect, onRemove, onClose }: { 
             />
           )}
         </Field>
-        <label className={CHECK}>
+        <label className={cn(CHECK_LABEL, LONG)}>
           <input type="checkbox" checked={remembered} onChange={(e) => setRemembered(e.currentTarget.checked)} data-testid="check-chat-remember" />
           <span>
             {T.remember}
@@ -89,7 +90,7 @@ export function KeyDialog({ workspaceId, now, onConnect, onRemove, onClose }: { 
             ))}
           </ul>
         </div>
-        <label className={CHECK}>
+        <label className={cn(CHECK_LABEL, LONG)}>
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.currentTarget.checked)} data-testid="check-chat-consent" />
           <span>{T.consent}</span>
         </label>
