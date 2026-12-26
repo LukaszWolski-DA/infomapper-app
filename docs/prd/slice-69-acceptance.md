@@ -900,3 +900,18 @@ open. **In every step below the filtered list stays empty.** A line there is a f
 
 On `dev`'s preview Vercel's own toolbar is blocked by the policy (D-S8): vercel.com → project `infomapper-app-dev` → Settings → General → «Vercel
 Toolbar» → Pre-Production: Off → Save. Then open the preview once and look at the pages of part F there: no test covers the preview.
+
+## 15. Łukasz's acceptance, done (26 December 2026)
+
+On the laptop, on the demo data, by the steps of section 14:
+
+- **Claude Desktop with its ready example: passed.** It listed two workspaces. It answered the question about the e-mail address well, with
+  «Modelling rules» (`get_modeling_guide`) among its steps. The revoked token was refused at once.
+- **Claude Code and VS Code: skipped,** neither is found on Łukasz's PATH (`where.exe`). Both examples, and «Any tool»'s address and header in a
+  real tool, stay under what nobody has tried in `docs/known-limitations.md`.
+- **The pages with the policy, the print view and the saved PDF: passed.**
+- **One finding, older than this slice and not caused by the policy:** in a document's print view Paged.js keeps watching the size of each page
+  after the layout, and throws when the page is zoomed (13 errors on «Order management – S2T for the ETL team»). The PDF stays complete. It is fixed
+  on its own branch after the merge, `fix/print-view-observers`.
+
+**Approved as quoted:** D-114, AD-54 with D-T1, D-T13 and D-T14, and the notes under D-111, AD-52 and AD-53.
