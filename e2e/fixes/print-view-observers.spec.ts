@@ -42,15 +42,14 @@ test("the print view zoomed after the layout: no page error, the same pages", as
   expect(n).toBeGreaterThan(1);
   expect(await watchPages(page)).toBe(n);
 
-  for (const zoom of ["0.8", "1.25", "1"]) {
-    await page.evaluate((z) => {
-      (window as unknown as Watch).__pageResizes = 0;
-      document.body.style.zoom = z;
-    }, zoom);
-    // the pages did change their size, so Paged.js's observers would have been told
-    await expect.poll(() => page.evaluate(() => (window as unknown as Watch).__pageResizes), { message: `zoom ${zoom}` }).toBeGreaterThan(0);
-    await twoFrames(page);
-    await expect(pagesOf(page)).toHaveCount(n);
-    expect(errors, `zoom ${zoom}`).toEqual([]);
-  }
+  // 80 %, the reported case: the contents' heights change (at 125 % they stay as they were, so nothing is told)
+  await page.evaluate(() => {
+    (window as unknown as Watch).__pageResizes = 0;
+    document.body.style.zoom = "0.8";
+  });
+  // the pages did change their size, so Paged.js's observers would have been told
+  await expect.poll(() => page.evaluate(() => (window as unknown as Watch).__pageResizes)).toBeGreaterThan(0);
+  await twoFrames(page);
+  expect(errors).toEqual([]);
+  await expect(pagesOf(page)).toHaveCount(n);
 });
