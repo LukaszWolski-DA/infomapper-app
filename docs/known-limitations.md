@@ -2515,3 +2515,39 @@ draft 2020-12). A reader who validates with a JSON Schema tool uses its own.
 A workspace whose model was written without change log entries (a seed, the help's example) gets `changed_at` from the
 newest `updated_at` of the file's rows: a delete there leaves no trace in it. Every write through the app writes its
 entries (AD-13), so this holds only for seeded data.
+
+## Any AI tool and the pages' policy (slice 69, D-114, AD-54)
+
+- **Outside AI tools do not reach the Vercel preview.** Vercel's protection answers with its own sign-in before the app's `/mcp`. The one way
+  through is a secret that opens every deployment, which is not given to a tool, and the protection is not taken off `dev`'s address, since KB
+  is behind it (D-S2). Outside tools work on the laptop now, and online with production.
+- **Ready examples nobody has tried in the real tool yet:** Claude Code's command and VS Code's entry, and «Any tool»'s address and header in a
+  real tool (S69-06 connects with the official MCP client, using only what the dialog shows). Claude Desktop's entry was tried by Łukasz in
+  slice 65 and has not changed since. The manual acceptance (`docs/prd/slice-69-acceptance.md`, section 14) tries them; what it leaves out stays here.
+- **What no test covers of the policy:** the Vercel preview, whose own toolbar the policy blocks (D-S8); printing and saving a PDF through the
+  browser's own dialog; a real failure of the root layout; Safari itself (only WebKit) and most of the app in Firefox and WebKit (the on-demand
+  spec opens a few pages there); a browser with extensions, which may add scripts the policy blocks.
+- **Next.js's own error page,** made at build time for when the server cannot make a page at all, has no nonce: the browser blocks its scripts
+  and logs it. The page shows its text and its «Reload» works (`e2e/slice-29/S69-smoke-policy.spec.ts`).
+
+### Pages are usable about 0.1 s later because of the nonce
+
+**Measured** (26 December 2026, a production build in CI, the demo, Chromium with a profile on disk, medians of 12 loads after 4 discarded):
+
+| Page | Usable without a nonce | with it | Functions compiled during the load, without | with |
+| --- | --- | --- | --- | --- |
+| Workspace home | 220 ms | 300 ms | 32 | 1,525 |
+| Project home | 197 ms | 282 ms | 32 | 1,746 |
+| Canvas | 322 ms | 422 ms | 32 | 2,632 |
+
+An earlier run without a profile on disk gave 90 to 115 ms. The server's time is the same.
+
+**Why.** The two pages have the same scripts, order, preloads and priorities, all from the browser's cache, and nothing loads twice. What differs is
+the compiled code the browser keeps between visits: 1,425 KB for the workspace home without a nonce, 62 KB with one, so it compiles most functions
+again on each load. In Chromium's source a script's nonce is part of the options kept with its compiled code (`ReferrerScriptInfo`), and V8 compares
+those options before it uses compiled code again; our nonce is new on every request, as it must be. That this is the whole cause is our reading of the
+source, not proven: a part of the experiment that took the nonce off single kinds of tags did not start, and it was not repeated (Łukasz: one round).
+
+**No simple cure.** The app's own files need no nonce (`'self'` allows them); only Next.js's inline scripts do. But Next.js puts the nonce on both and
+its documentation has no switch for it, nor did a search of its issues find this delay. A nonce that stays the same would weaken the policy, and
+rewriting Next.js's HTML in the app is no small change. Look again when Next.js offers it, or when it can do without inline scripts.

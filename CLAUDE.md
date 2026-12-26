@@ -268,7 +268,7 @@ archived workspace too, no undo step; «+N hidden ▾» and a temporary tab; «S
 by direction and distance, related entities and requirements, a preview, one undo step, everything added selected; a
 fact's «Show its sources» through InfoCube's feeds. **One scrollbar** on the workspace home. One migration.
 Slice 65 (D-111, AD-52, AD-53) lets agents read a model over MCP, off unless the server has `INFOMAPPER_AGENT_READ=on` (then
-nothing of it shows and no new table is read): seven read-only tools at `/mcp` with a person's access token, in that person's
+nothing of it shows and no new table is read): read-only tools (eight since slice 69) at `/mcp` with a person's access token, in that person's
 rights; the Settings box «Agent access (read)» per workspace (owners and admins; off always, on never in an archived one; the
 last five calls), «Access tokens…» in the person's menu (shown once with Claude Desktop's config, 30 or 90 days, revoked in
 the row), the example readable by every token; chapter K's guide «Connecting Claude Desktop (MCP)». One migration, **not run on
@@ -282,6 +282,10 @@ Slice 67 (D-113) is keys: a primary key is never empty (marking one turns «Can 
 disabled with its reason; the import corrects a file), «Turn off for all {n}» on «Primary keys that may be empty», and «Link as
 a copy of…» in a logical foreign key's panel: a dialog with the related entities' primary keys first, what changes before the
 click, one undo step. No migration.
+Slice 69 (D-114, AD-54) opens agents' reading to any AI tool: «Any tool» first in the token dialog, with Claude Desktop, Claude
+Code and VS Code as ready examples; the eighth tool `get_modeling_guide` gives everyone the same modelling rules
+(`docs/agent-guide/`); every page has a Content Security Policy. Chapter K's guide is «Connecting your own AI tool (MCP)». No
+migration.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -333,6 +337,10 @@ If these disagree, stop and ask. Do not resolve a conflict silently.
 - **The checks go with development** (Łukasz, 24 December 2026; slice 66). Every slice that changes how the app works asks
   whether a model check (D-75, D-112) changes, goes or is added, and says the answer in its acceptance doc: a new kind of
   mistake a person can now make, a check the change makes wrong, a thing the model can now lack («Not finished yet»).
+- **Rules go with development** (Łukasz, 26 December 2026; slice 69). A slice that changes what a model can hold, a label, a
+  tool, an export field, a check or the example an agent's rules name updates `docs/agent-guide/` in the same pull request and
+  runs `npm run guide:build`; its test (`tests/agent-guide.test.ts`) must pass. The rules stay general: no project's own
+  choices, nothing of a client, nothing of one AI provider.
 - **When unsure, ask.** A question costs less than a wrong guess.
 
 ### The slice cycle (Łukasz, 9 November 2026)
@@ -1375,6 +1383,7 @@ npm run formats:build    # slice 61: rewrite docs/formats/model-v1.schema.json a
 npx tsx scripts/bench-model-import.ts   # slice 62: the logical model's import (read, plan, write set) on the demo's and Performance test's exports and a file of 500 entities and 10,000 attributes (bars 300 ms and 1.5 s)
 npx tsx scripts/bench-model-export.ts   # slice 61: the model export from a snapshot to its text on the demo, the example and Performance test (bar 500 ms on Performance test)
 MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S61-measure.spec.ts   # slice 61: the demo's export on Postgres, live and its baseline, YAML and JSON (bar 2 s), the demo account only
+npm run guide:build      # slice 69: write the agents' modelling rules (docs/agent-guide/*.md) into src/domain/agent/guide-text.ts (commit both together)
 npm run example:build    # slice 48: rebuild the help's example seed src/data/example/example-db.json (commit it with the seed's change; npx tsx scripts/example-gaps.ts prints its gaps)
 npm run dev              # local app on http://localhost:3000; sign in at /sign-in by picking a test user
 npm run dev:pg           # slice 29, environment 2: the dev server on infomapper-dev (.env.postgres.local), Supabase Auth
@@ -1516,6 +1525,11 @@ DIAG=collapsed MEASURE=1 MEASURE_BUILD=production npx playwright test <spec> # e
 DIAG=nonotes,nolabelmarks MEASURE=1 MEASURE_BUILD=production npx playwright test <spec> # no notes, no label marks (slice 3a)
 ```
 
+- **Every spec watches the pages' policy** (slice 69, AD-54): `test` comes from `e2e/base.ts` (through a fixture or directly;
+  `tests/e2e-base-guard.test.ts` refuses `@playwright/test`'s), which fails a test when a page or window it opens breaks the
+  Content Security Policy. Never allow a violation quietly: fix the page, or bring it to Łukasz. `takeViolations` is for a
+  test that provokes one on purpose. A figure or file the page made (`blob:`) is read with `blobText`, never with `fetch`. A
+  page that needs another host is a decision (`src/domain/csp.ts`).
 - e2e tests import `test`/`expect` from `e2e/slice-XX/fixtures.ts` (fresh seed per test); shared steps are in
   `helpers.ts`. **A fixture that reseeds extends `e2e/settle.ts`** (fix/write-after-reseed), never `@playwright/test`
   directly: after each test it waits until no save is on its way (`window.__imSavesOnTheWay`, open POSTs), so a late

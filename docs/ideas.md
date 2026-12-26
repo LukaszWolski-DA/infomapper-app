@@ -1746,3 +1746,12 @@ the DWH or the reporting tool).
   is revoked or has expired. Why, from the acceptance: the config folder of Claude Desktop from the Microsoft Store is not
   `%APPDATA%\Claude` (it was `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc`), «Developer» was not in its Settings, and the
   file already held the app's own settings, which pasting the whole config over it would lose.
+
+## Left by slice 69 (any AI tool, the modelling rules, 26 December 2026)
+
+- **Claude's own connectors, with the token as a header,** after slice D (production): Claude's web app and its mobile apps
+  reach a server on the internet only, so they need an address without Vercel's protection. To check then: whether a
+  connector takes a header of one's own, or needs a sign-in (OAuth) from InfoMapper.
+- **A workspace's own rules for agents, at levels:** general (InfoMapper's), organization, workspace, person; which level
+  wins, who edits each, and how an agent says which rule it followed. Today the workspace's «Metadata conventions» are the
+  one place.
