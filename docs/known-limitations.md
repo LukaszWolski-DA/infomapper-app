@@ -2527,7 +2527,8 @@ entries (AD-13), so this holds only for seeded data.
 - **Ready examples nobody has tried in the real tool yet:** Claude Code's command and VS Code's entry, and «Any tool»'s address and header in a
   real tool (S69-06 connects with the official MCP client, using only what the dialog shows). Łukasz tried Claude Desktop's entry in slices 65
   and 69, and it works; Claude Code and VS Code were not on their PATH (`docs/prd/slice-69-acceptance.md`, section 15).
-- **What no test covers of the policy:** the Vercel preview, whose own toolbar the policy blocks (D-S8); printing and saving a PDF through the
+- **What no test covers of the policy:** the Vercel preview (Łukasz checked it by hand on 26 December 2026, and Vercel's own toolbar, which the
+  policy blocks, is off there: D-S8); printing and saving a PDF through the
   browser's own dialog; a real failure of the root layout; Safari itself (only WebKit) and most of the app in Firefox and WebKit (the on-demand
   spec opens a few pages there); a browser with extensions, which may add scripts the policy blocks.
 - **Next.js's own error page,** made at build time for when the server cannot make a page at all, has no nonce: the browser blocks its scripts

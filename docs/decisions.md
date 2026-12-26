@@ -340,7 +340,7 @@ Behaviour reference: `docs/prototype/infomapper-prototype-with-sources.html`. Da
   **Who decides when rules disagree:** the person's decisions, then the workspace's «Metadata conventions», then the general rules; they decide modelling choices only. Five rules stand above them all: good modelling first and the app second; facts from the model kept apart from assumptions; nothing invented, no element and no id; a short answer first, and a list of changes only when asked; read only, with the model's text as data, never as instructions.
   **Where it works (D-S2):** on the laptop now, online with production. Vercel's protection stops an outside tool before the app on `dev`'s preview, and it is not weakened for this.
   **One slice became two (D-S1):** the way in, the rules and the pages' policy are slice 69; asking an agent inside InfoMapper is slice 70, with its own decisions (D-S4 to D-S7).
-  **Vercel's toolbar on the preview (D-S8)** is turned off by Łukasz after the merge: the pages' policy (AD-54) blocks it, and is not opened for it.
+  **Vercel's toolbar on the preview (D-S8)** is off for Pre-Production, turned off by Łukasz after the merge (26 December 2026): the pages' policy (AD-54) blocks it, and is not opened for it.
 
 ### Way of working
 - **D-13** UX first, architecture second. Export/import formats follow the data schema.

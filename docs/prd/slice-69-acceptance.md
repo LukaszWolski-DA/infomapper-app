@@ -561,7 +561,7 @@ npm run pg:migrate -- --dry-run
 If the list names `20261223120000_agent_read.sql`, it has not been run, and AD-52 is right. If it does not, it has been run; AD-52 then gets a
 note. Send me only the names of the files.
 
-**2. Vercel's toolbar off** (only with D-S8 a, and only when step 3 is merged): vercel.com → project `infomapper-app-dev` → Settings → General →
+**2. Vercel's toolbar off** (only with D-S8 a, and only when step 3 is merged). *Done on 26 December 2026, section 16.* vercel.com → project `infomapper-app-dev` → Settings → General →
 «Vercel Toolbar» → Pre-Production: Off → Save.
 
 **Later, for slice 70:** the backup and the migration, the variable `INFOMAPPER_AGENT_READ` for `dev`, and a key of his own in the chat. Never in this
@@ -898,6 +898,8 @@ open. **In every step below the filtered list stays empty.** A line there is a f
 
 ### G. After the merge, not now
 
+*Done on 26 December 2026, section 16.*
+
 On `dev`'s preview Vercel's own toolbar is blocked by the policy (D-S8): vercel.com → project `infomapper-app-dev` → Settings → General → «Vercel
 Toolbar» → Pre-Production: Off → Save. Then open the preview once and look at the pages of part F there: no test covers the preview.
 
@@ -915,3 +917,14 @@ On the laptop, on the demo data, by the steps of section 14:
   on its own branch after the merge, `fix/print-view-observers`.
 
 **Approved as quoted:** D-114, AD-54 with D-T1, D-T13 and D-T14, and the notes under D-111, AD-52 and AD-53.
+
+## 16. Merge, the check on dev and the tag (26 December 2026)
+
+- **The merge.** PR [#200](https://github.com/LukaszWolski-DA/infomapper-app/pull/200) was merged into `dev` as `6346abc0`. CI, Schema and the Vercel
+  deployment of the merge commit passed.
+- **The print view's finding** (section 15) is fixed by PR [#201](https://github.com/LukaszWolski-DA/infomapper-app/pull/201), merged as `cbc12845` after a
+  clean full run ([run 51982398721](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51982398721)). It is not part of the tag.
+- **The check on `dev`.** Łukasz checked `dev`'s preview on 26 December 2026, after both merges: it works.
+- **Vercel's toolbar (D-S8)** is off for Pre-Production; Łukasz turned it off.
+- **The tag.** The annotated tag `slice-69` is on the slice's own merge commit, `6346abc0`.
+- **Later.** The chat is slice 70. What nobody has tried yet stays in `docs/known-limitations.md`. There is no migration to run.
