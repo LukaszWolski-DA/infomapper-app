@@ -2522,8 +2522,8 @@ entries (AD-13), so this holds only for seeded data.
   through is a secret that opens every deployment, which is not given to a tool, and the protection is not taken off `dev`'s address, since KB
   is behind it (D-S2). Outside tools work on the laptop now, and online with production.
 - **Ready examples nobody has tried in the real tool yet:** Claude Code's command and VS Code's entry, and «Any tool»'s address and header in a
-  real tool (S69-06 connects with the official MCP client, using only what the dialog shows). Claude Desktop's entry was tried by Łukasz in
-  slice 65 and has not changed since. The manual acceptance (`docs/prd/slice-69-acceptance.md`, section 14) tries them; what it leaves out stays here.
+  real tool (S69-06 connects with the official MCP client, using only what the dialog shows). Łukasz tried Claude Desktop's entry in slices 65
+  and 69, and it works; Claude Code and VS Code were not on their PATH (`docs/prd/slice-69-acceptance.md`, section 15).
 - **What no test covers of the policy:** the Vercel preview, whose own toolbar the policy blocks (D-S8); printing and saving a PDF through the
   browser's own dialog; a real failure of the root layout; Safari itself (only WebKit) and most of the app in Firefox and WebKit (the on-demand
   spec opens a few pages there); a browser with extensions, which may add scripts the policy blocks.
