@@ -9,7 +9,7 @@ import { expectBlocked, nonceOf, policyOf } from "../slice-69/policy";
 import { firstCanvas, PEOPLE, query, signIn, workspaceId } from "./helpers";
 
 const POLICY =
-  "default-src 'self'; script-src 'self' 'nonce-{n}' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; " +
+  "default-src 'self'; script-src 'self' 'nonce-{n}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; " +
   "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 test("every kind of page has the policy, as it is written, and keeps to it", async ({ page, baseURL }) => {

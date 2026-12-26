@@ -14,8 +14,7 @@ export * from "@playwright/test";
 const seen = new WeakMap<BrowserContext, string[]>();
 let current: BrowserContext[] = [];
 
-/** Firefox also writes a note that it ignores `'self'` beside `'strict-dynamic'`, as the standard says: nothing is blocked. */
-const isViolation = (m: ConsoleMessage) => /content[ -]security[ -]policy/i.test(m.text()) && !/Ignoring .*strict-dynamic/i.test(m.text());
+const isViolation = (m: ConsoleMessage) => /content[ -]security[ -]policy/i.test(m.text()); // with hyphens in Firefox
 
 function watch(context: BrowserContext): void {
   if (!current.includes(context)) current.push(context);

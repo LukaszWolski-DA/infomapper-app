@@ -9,7 +9,7 @@ export const nonceOf = (policy: string): string => /'nonce-([^']+)'/.exec(policy
 
 /**
  * On an open page: a request to another host, an image of another host, an added inline script, an added event handler and a
- * script of another host written into the page are blocked by the policy. The other host answers here (`route`), so only the
+ * script of another host, added by code or written into the page, are blocked by the policy. The other host answers here (`route`), so only the
  * policy can stop them: none of its requests may leave the page.
  */
 export async function expectBlocked(page: Page): Promise<void> {
@@ -42,12 +42,30 @@ export async function expectBlocked(page: Page): Promise<void> {
     const s = document.createElement("script");
     s.textContent = "window.__attack = 'inline'";
     document.body.append(s);
+  });
+  await expect.poll(() => takeViolations(context).join("\n")).toMatch(/script-src/);
+  await page.evaluate(() => {
     const b = document.createElement("button");
     b.setAttribute("onclick", "window.__attack = 'handler'");
     document.body.append(b);
     b.click();
     b.remove();
   });
+  await expect.poll(() => takeViolations(context).join("\n")).toMatch(/script-src/);
+
+  expect(
+    await page.evaluate(
+      (o) =>
+        new Promise((done) => {
+          const s = document.createElement("script");
+          s.onload = () => done("ran");
+          s.onerror = () => done("blocked");
+          s.src = `${o}/attack.js`;
+          document.body.append(s);
+        }),
+      OTHER,
+    ),
+  ).toBe("blocked");
   await expect.poll(() => takeViolations(context).join("\n")).toMatch(/script-src/);
 
   // as a text put into the page's HTML would bring it: last, since writing replaces the page

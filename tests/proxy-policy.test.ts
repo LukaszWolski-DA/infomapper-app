@@ -16,7 +16,7 @@ describe("the policy in the proxy", () => {
     for (const path of ["/", "/sign-in", "/invite/abc", "/reset/abc", "/catalog", "/catalog/window", "/w/a/p/b/c/d", "/w/a/d/b/view", "/no/such/page", "/favicon.icon"]) {
       const answer = await ask(path, { [POLICY]: "script-src 'nonce-mine'" });
       const policy = answer.headers.get(POLICY)!;
-      expect(policy, path).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/]{22}==' 'strict-dynamic';/);
+      expect(policy, path).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/]{22}==';/);
       expect(answer.headers.get(forNext), path).toBe(policy);
       seen.add(policy);
     }

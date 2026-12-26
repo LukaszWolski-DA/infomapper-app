@@ -4,14 +4,14 @@ import { contentSecurityPolicy } from "./csp";
 describe("the Content Security Policy (slice 69, D-T1)", () => {
   it("is this text: a change of it is a decision", () => {
     expect(contentSecurityPolicy({ nonce: "abc" })).toBe(
-      "default-src 'self'; script-src 'self' 'nonce-abc' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; " +
+      "default-src 'self'; script-src 'self' 'nonce-abc'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; " +
         "font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
     );
   });
 
   it("adds eval and the web socket of its own host on the development server only", () => {
     const dev = contentSecurityPolicy({ nonce: "abc", development: { host: "localhost:3000" } });
-    expect(dev).toContain("'strict-dynamic' 'unsafe-eval';");
+    expect(dev).toContain("'nonce-abc' 'unsafe-eval';");
     expect(dev).toContain("connect-src 'self' ws://localhost:3000;");
   });
 
