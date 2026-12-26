@@ -1,7 +1,7 @@
 // S69-07 on the production build (slice 69, D-T1), where the policy has none of the development server's additions: its
-// text on every kind of page, what it blocks, and the one page without a nonce. That page is the error page Next.js makes
-// at build time, for when even the layout fails: its scripts are blocked, its text shows and its «Reload» is a link, so
-// it works without them.
+// text on every kind of page, what it blocks, and the one page without a nonce. That page is Next.js's own, made at build
+// time and answered when the server cannot make a page at all: its scripts are blocked, its text shows, and its «Reload» is
+// a form's button, so it works without them.
 
 import fs from "node:fs";
 import { expect, takeViolations, test } from "../base";
@@ -42,13 +42,14 @@ test("every kind of page has the policy, as it is written, and keeps to it", asy
   const policy = policyOf((await page.request.get("/sign-in")).headers());
   const url = new URL("/w/broken?a=1", baseURL).href;
   let times = 0;
-  await page.route(url, (route) => (times++, route.fulfill({ status: 500, contentType: "text/html", headers: { "content-security-policy": policy }, body: html })));
+  await page.route((u) => u.pathname === "/w/broken", (route) => (times++, route.fulfill({ status: 500, contentType: "text/html", headers: { "content-security-policy": policy }, body: html })));
   await page.goto(url);
-  await expect(page.getByTestId("page-global-error")).toContainText("InfoMapper could not start this page.");
-  await page.getByTestId("page-global-error").getByRole("link", { name: "Reload" }).click();
+  const text = page.getByRole("heading", { name: "This page couldn’t load" });
+  await expect(text).toBeVisible();
+  await page.getByRole("button", { name: "Reload" }).click();
   await expect.poll(() => times).toBe(2);
-  expect(page.url()).toBe(url);
-  await expect(page.getByTestId("page-global-error")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/w/broken");
+  await expect(text).toBeVisible();
   // on purpose: this page's own scripts have no nonce, so the browser blocks and reports them
   await expect.poll(() => takeViolations(page.context()).filter((v) => /script-src/.test(v)).length).toBeGreaterThan(0);
 });
