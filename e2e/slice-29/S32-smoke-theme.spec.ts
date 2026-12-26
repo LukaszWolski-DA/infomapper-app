@@ -2,7 +2,7 @@
 // demo person chooses Dark under a light system; a reload paints dark from the server's HTML; the sign-in page keeps it
 // after signing out; System restores the system's. The theme writes nothing, so this spec is safe against any target.
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../base";
 import { PEOPLE, signIn } from "./helpers";
 
 // the body is `im-surface` since slice 37 (white pages, Q9; it was `im-panel`)

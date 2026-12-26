@@ -15,6 +15,9 @@
 //   page redirects to /sign-in. A thumbnail's path is never refreshed (F9, AD-32: its answer carries no `Set-Cookie`):
 //   it only needs the cookie to be there, and its route checks the session itself. A refresh during a server action
 //   (about once an hour) refreshes the page, as the preference cookies would.
+// - every page carries the Content Security Policy (slice 69, D-T1; `src/domain/csp.ts`) with a new nonce: on the answer
+//   for the browser and on the request for Next.js, which puts the nonce on its scripts. A resource (a drawing, an
+//   export's file) and the agents' endpoint are no pages and carry none.
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
@@ -23,6 +26,7 @@ import { isSupabaseAuthCookie, supabaseConfig } from "@/app/_lib/supabase-config
 import { isLocalHost, isMeasurementBuild } from "@/data/local/measure-mode";
 import { isPostgresMode } from "@/data/mode";
 import { EXAMPLE_WORKSPACE_ID } from "@/data/example/workspace-id";
+import { contentSecurityPolicy } from "@/domain/csp";
 import {
   idsFromPath,
   LAST_PROJECTS_COOKIE,
@@ -62,30 +66,57 @@ const MODEL_EXPORT_PATH = /^\/w\/[^/]+\/model-export$/;
  */
 const MODEL_IMPORT_PATH = /^\/w\/[^/]+\/model-import$/;
 
+const POLICY = "content-security-policy";
+
+/** A new policy for one request. */
+const newPolicy = (request: NextRequest): string =>
+  contentSecurityPolicy({
+    nonce: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64"),
+    ...(process.env.NODE_ENV === "development" ? { development: { host: request.headers.get("host") } } : {}),
+  });
+
+/** Lets the request through, with the policy for Next.js on it (none for a resource) and the request's cookies as they are now. */
+function pass(request: NextRequest, policy: string | null): NextResponse {
+  const headers = new Headers(request.headers);
+  // never the caller's own: Next.js would put its nonce on the page's scripts
+  if (policy) headers.set(POLICY, policy);
+  else headers.delete(POLICY);
+  return NextResponse.next({ request: { headers } });
+}
+
 export async function proxy(request: NextRequest) {
   if (isMeasurementBuild() && !isLocalHost(request.headers.get("host"))) return new NextResponse("Not found", { status: 404 });
   const { pathname } = request.nextUrl;
-  if (pathname === "/sign-in" || pathname === AGENT_PATH || LINK_PATH.test(pathname)) return NextResponse.next();
+  if (pathname === AGENT_PATH) return NextResponse.next();
   // a resource the page fetches: 401 without a session, never the sign-in page; no preference cookies
   const thumbnail = THUMBNAIL_PATH.test(pathname) || EXPORT_PATH.test(pathname) || HELP_FIGURE_PATH.test(pathname) || MODEL_EXPORT_PATH.test(pathname) || (MODEL_IMPORT_PATH.test(pathname) && request.method === "GET");
-  if (isPostgresMode()) return postgresProxy(request, thumbnail);
+  const policy = thumbnail ? null : newPolicy(request);
+  const response = await answer(request, thumbnail, policy);
+  if (policy) response.headers.set(POLICY, policy);
+  return response;
+}
+
+async function answer(request: NextRequest, thumbnail: boolean, policy: string | null): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  if (pathname === "/sign-in" || LINK_PATH.test(pathname)) return pass(request, policy);
+  if (isPostgresMode()) return postgresProxy(request, thumbnail, policy);
   if (!request.cookies.has(DEV_SESSION_COOKIE)) return thumbnail ? new NextResponse(null, { status: 401 }) : NextResponse.redirect(new URL("/sign-in", request.url));
-  return withPreferences(request, NextResponse.next(), thumbnail);
+  return withPreferences(request, pass(request, policy), thumbnail);
 }
 
 /** On Postgres: Supabase's session, refreshed and checked here; the thumbnail's path untouched (F9). */
-async function postgresProxy(request: NextRequest, thumbnail: boolean): Promise<NextResponse> {
+async function postgresProxy(request: NextRequest, thumbnail: boolean, policy: string | null): Promise<NextResponse> {
   if (thumbnail) {
-    return request.cookies.getAll().some((c) => isSupabaseAuthCookie(c.name)) ? NextResponse.next() : new NextResponse(null, { status: 401 });
+    return request.cookies.getAll().some((c) => isSupabaseAuthCookie(c.name)) ? pass(request, null) : new NextResponse(null, { status: 401 });
   }
   const { url, publishableKey } = supabaseConfig();
-  let response = NextResponse.next({ request });
+  let response = pass(request, policy);
   const supabase = createServerClient(url, publishableKey, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list, headers) => {
         for (const { name, value } of list) request.cookies.set(name, value);
-        response = NextResponse.next({ request });
+        response = pass(request, policy);
         for (const { name, value, options } of list) response.cookies.set(name, value, options);
         for (const [key, value] of Object.entries(headers ?? {})) response.headers.set(key, value);
       },
@@ -119,5 +150,5 @@ function withPreferences(request: NextRequest, response: NextResponse, thumbnail
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico$).*)"],
 };

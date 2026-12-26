@@ -1,7 +1,7 @@
 // S29-06 (slice 29): the smoke on Postgres. The workspace home, a project home, a canvas page and a document's page open
 // and draw from Postgres. Slice 30: the server takes writes, so the pages are no longer read only (S30-08): the role
 // shows, and what the role allows is offered. These specs only read (F13: they also run against the preview).
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../base";
 import { firstCanvas, PEOPLE, query, signIn, workspaceId } from "./helpers";
 
 test.beforeEach(async ({ page }) => {

@@ -9,7 +9,7 @@
 //   MEASURE=1 MEASURE_BUILD=production npx playwright test e2e/slice-38/S38-layers.spec.ts
 
 import fs from "node:fs";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "../base";
 import { generate } from "../../src/data/local/large-generator";
 import { seedLargeData } from "../../src/data/local/dev-data";
 import { LARGE_IDS } from "../../src/data/local/seed-large";

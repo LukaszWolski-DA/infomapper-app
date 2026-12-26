@@ -25,7 +25,7 @@ describe("the help's topics", () => {
     expect(HELP_TOPICS.filter((t) => t.chapter === "A").map((t) => t.id)).toEqual(["a_orgs", "a_projects", "a_panels", "a_nav", "a_show", "a_unfinished", "a_export", "a_help"]); // slice 66: the guide «Not finished yet»
     // slice 59 (Help 5b, D-K1, D-K2, D-T1): chapter K's four guides on the example's workspace home, its tabs or its
     // overview; chapter L its module topic only
-    expect(HELP_TOPICS.filter((t) => t.chapter === "K").map((t) => t.id)).toEqual(["k_roles", "k_archive", "k_settings", "k_theme", "k_mcp"]); // slice 65: the guide «Connecting Claude Desktop (MCP)» last
+    expect(HELP_TOPICS.filter((t) => t.chapter === "K").map((t) => t.id)).toEqual(["k_roles", "k_archive", "k_settings", "k_theme", "k_mcp"]); // slice 65: the guide «Connecting your own AI tool (MCP)» last
     for (const t of HELP_TOPICS.filter((x) => x.chapter === "K")) expect(t.kind, t.id).toBe("guide");
     expect(HELP_TOPICS.filter((t) => t.chapter === "L").map((t) => t.id)).toEqual(["m_dv2"]);
     // slice 58 (Help 5a, D-J1, D-T4): chapter J, the module first, its seven guides in the chapter's order
@@ -230,7 +230,7 @@ describe("Open in example", () => {
     // slice 61 (D-S9): Export the model opens the workspace home, as Organizations and workspaces does: the button is on its
     // Overview
     // slice 63 (AC-8): Naming rules opens the conventions tab, as Metadata conventions does: the box is on it
-    // slice 65: Connecting Claude Desktop opens the Settings tab, as Settings does: the box «Agent access (read)» is on it
+    // slice 65: the guide about connecting an AI tool opens the Settings tab, as Settings does: the box «Agent access (read)» is on it
     const SHARED: Record<string, string> = { i_create: "m_baselines", h_documents: "m_infodoc", j_entry: "m_infocatalog", k_archive: "a_orgs", f_window: "k_theme", a_export: "a_orgs", c_naming: "c_conventions", k_mcp: "k_settings" };
     for (const [t, other] of Object.entries(SHARED)) expect(places[t]!.href, t).toBe(places[other]!.href);
     const hrefs = HELP_TOPICS.filter((t) => !SHARED[t.id]).map((t) => places[t.id]!.href);

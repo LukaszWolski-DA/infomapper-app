@@ -1,0 +1,231 @@
+<title>InfoMapper agent chat</title>
+<meta name="claude:search" content="A clickable prototype of a chat window for InfoMapper, a data modelling app. A person connects an AI provider with their own key, picks what the question is about, asks about the model and follows element links back to the canvas. Shows consent, history kept in the browser, tokens error messages and a second way in with the person's own AI tool. All answers are canned and use the bike rental example.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--canvas:light-dark(#e8ecf0,#13181e);--panel:light-dark(#f6f7f9,#181e25);--surface:light-dark(#fff,#1f262f);--hover:light-dark(#f1f4f7,#252d37);
+--ink:light-dark(#18212c,#e5eaf0);--ink2:light-dark(#4a5767,#a8b3c0);--ink3:light-dark(#667383,#8a96a6);--line:light-dark(#e2e6eb,#2f3944);--ctl:light-dark(#8a95a3,#6b7787);
+--accent:light-dark(#3346c4,#8f9cff);--accent-soft:light-dark(#e7eafb,#262d55);--on:light-dark(#fff,#11163a);
+--map:light-dark(#087a65,#3ecfae);--map-soft:light-dark(#dcf1eb,#173b33);--phys:light-dark(#a0660f,#e2a74b);--phys-soft:light-dark(#f6ecda,#3a2f1c);
+--warn:light-dark(#b33c0b,#ff8b4e);--warn-soft:light-dark(#fceadd,#3e2518);--rev:light-dark(#854f0b,#fac775);--rev-soft:light-dark(#faeeda,#412402);
+--pop:0 12px 32px light-dark(rgba(22,32,48,.16),rgba(0,0,0,.5));--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{background:var(--canvas);color:var(--ink);font:14px/1.5 "IBM Plex Sans",system-ui,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow-x:clip}
+button,select,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h2,h3,p,ul,ol{margin:0}
+.btn{min-height:32px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:500}
+.btn:hover:enabled{background:var(--hover)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on)}.btn.pri:hover:enabled{filter:brightness(1.08);background:var(--accent)}
+.btn.quiet{border-color:transparent;background:none;color:var(--ink2);padding-inline:10px}.btn.quiet:hover{background:var(--hover);color:var(--ink)}
+.btn.bad{color:var(--warn)}.btn:disabled{opacity:.45;cursor:default}
+/* the prototype's own bar */
+.proto{background:var(--ink);color:var(--surface);padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;font-size:13px}
+.proto b{font-weight:600}.proto label{display:flex;gap:6px;align-items:center}
+.proto select{background:transparent;border:1px solid currentColor;border-radius:6px;padding:4px 6px;max-width:210px}.proto option{color:var(--ink);background:var(--surface)}
+.desk{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.win{background:var(--surface);border-radius:12px;box-shadow:var(--pop);display:flex;flex-direction:column;min-height:0;overflow:hidden;position:relative}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar h2{font-size:14px;font-weight:600}.bar .path{color:var(--ink3);font-size:13px}.grow{flex:1}
+/* canvas window */
+.board{flex:1;overflow:auto;background:var(--canvas);padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:22px;align-content:start;grid-auto-rows:max-content}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:start}
+.card.sel{outline:2px solid var(--accent);outline-offset:1px}
+.card.dim{opacity:.4}
+.card button{display:flex;width:100%;gap:8px;align-items:center;border:0;background:none;text-align:left;padding:5px 10px;font:12.5px/1.4 var(--mono)}
+.card .h{background:var(--accent-soft);font:600 13px/1.4 "IBM Plex Sans",system-ui,sans-serif;padding:7px 10px}
+.card.src .h{background:var(--phys-soft)}.card.fact .h{background:var(--map-soft)}
+.card .h small{margin-left:auto;font-weight:400;color:var(--ink3);font-size:12px}
+.card button:hover{background:var(--hover)}.card .h:hover{filter:brightness(.98)}
+.card .row.sel{background:var(--accent-soft)}.card .row.lit{background:var(--map-soft);font-weight:500}
+.k{margin-left:auto;color:var(--ink3);font-size:11.5px}
+.tip{padding:8px 12px;border-top:1px solid var(--line);color:var(--ink3);font-size:13px}
+/* chat */
+.scope{padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden}
+.seg button{border:0;background:none;padding:5px 10px;font-size:13px;color:var(--ink2)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.seg button:disabled{opacity:.45;cursor:default}
+.about{flex-basis:100%;font-size:13px;color:var(--ink2);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{font:12.5px/1.5 var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0 7px}
+.log{flex:1;overflow:auto;padding:18px 16px;display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth}
+.me{align-self:flex-end;max-width:85%;background:var(--accent-soft);border-radius:12px 12px 4px 12px;padding:9px 13px}
+.me small{display:block;color:var(--ink3);font-size:12px}
+.ai{max-width:100%;display:grid;gap:10px}
+.ai p{max-width:68ch}.ai ul{padding-left:18px;display:grid;gap:4px}
+.used summary{color:var(--ink3);font-size:13px;cursor:pointer}.used li{color:var(--ink2);font-size:13px}
+.el{border:0;background:none;padding:0;text-align:left;color:var(--accent);font:13px/1.5 var(--mono);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:13.5px;width:100%}th{font-weight:500;color:var(--ink3);text-align:left}td,th{padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.tag{font-size:12px;border-radius:5px;padding:1px 6px;white-space:nowrap}.ok{background:var(--map-soft);color:var(--map)}.rev{background:var(--rev-soft);color:var(--rev)}.asm{background:var(--hover);color:var(--ink2)}
+.foot{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;color:var(--ink3);font-size:12.5px}
+.foot .btn{min-height:28px;font-size:13px}.foot span{margin-left:auto}
+.err{border:1px solid var(--warn);background:var(--warn-soft);border-radius:8px;padding:11px 13px;display:grid;gap:8px;max-width:68ch}
+.err b{color:var(--warn)}
+.wait{color:var(--ink3)}.wait::after{content:"…"}
+.ask{border-top:1px solid var(--line);padding:12px 14px;display:grid;gap:8px}
+.ideas{display:flex;gap:6px;flex-wrap:wrap}.ideas button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;font-size:13px;color:var(--ink2);text-align:left}.ideas button:hover{background:var(--hover)}
+.in{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;border:1px solid var(--ctl);border-radius:8px;background:var(--surface);padding:8px 11px;font-size:16px;line-height:1.4;min-height:44px;max-height:140px}
+.in .btn{min-height:44px}
+.note{font-size:12.5px;color:var(--ink3)}
+.empty{margin:auto;text-align:center;max-width:44ch;display:grid;gap:12px;justify-items:center}.empty h3{font-size:18px;font-weight:600}.empty p{color:var(--ink2)}
+/* history, dialog */
+.side{position:absolute;inset:0 auto 0 0;width:min(320px,90%);background:var(--surface);border-right:1px solid var(--line);box-shadow:var(--pop);display:flex;flex-direction:column;z-index:2}
+.side ul{list-style:none;padding:8px;flex:1;overflow:auto}.side li{display:flex;align-items:center;border-radius:8px}.side li:hover{background:var(--hover)}
+.side li>button:first-child{flex:1;border:0;background:none;text-align:left;padding:8px 10px}.side small{display:block;color:var(--ink3)}
+.side .end{padding:12px;border-top:1px solid var(--line);display:grid;gap:8px}
+.veil{position:absolute;inset:0;background:rgba(10,16,24,.45);display:grid;place-items:center;padding:14px;z-index:3;overflow:auto}
+.dlg{background:var(--surface);border-radius:12px;box-shadow:var(--pop);width:min(520px,100%);padding:20px;display:grid;gap:15px;margin:auto}
+.dlg h3{font-size:16px;font-weight:600}.dlg .f{display:grid;gap:5px}.dlg .f>label,.dlg legend{font-weight:500;padding:0}
+.dlg fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}.dlg legend{margin-bottom:5px}
+.prov{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;gap:9px;align-items:flex-start}.prov small{display:block;color:var(--ink3)}
+.prov:has(:checked){border-color:var(--accent);background:var(--accent-soft)}.prov:has(:disabled){opacity:.6}
+.dlg input[type=text],.dlg select{border:1px solid var(--ctl);border-radius:8px;background:var(--surface);padding:7px 10px;font-size:16px;width:100%}
+.dlg input[type=text]{font-family:var(--mono);font-size:14px}
+.chk{display:flex;gap:9px;align-items:flex-start}input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--accent);flex:none;margin:2px 0 0}
+.box{background:var(--panel);border-radius:8px;padding:11px 13px;font-size:13.5px}.box ul{padding-left:18px;color:var(--ink2)}
+.dlg ol{padding-left:20px;display:grid;gap:3px}.tok{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tok code{flex:1;font:13px var(--mono);overflow-wrap:anywhere}.code{overflow:auto;max-height:190px;background:var(--panel);border:1px solid var(--line);border-radius:8px}.code pre{margin:0;padding:10px 12px;font:12.5px/1.5 var(--mono)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:860px){html,body{height:auto}.desk{grid-template-columns:minmax(0,1fr)}.board{max-height:300px}.chat{height:720px}}
+@media(max-width:480px){.dlg fieldset{grid-template-columns:1fr}.desk{padding-block:10px}}
+</style>
+
+<div class="proto"><b>Prototype</b>
+<label for="pState">Situation <select id="pState"><option value="first">First visit, no key</option><option value="on">Key connected</option><option value="off">Agent is off in this workspace</option></select></label>
+<label for="pErr">Next answer <select id="pErr"><option value="">works</option><option value="credit">no credit or limit reached</option><option value="key">key wrong or expired</option><option value="cors">provider refuses browsers</option><option value="rate">too many requests</option><option value="busy">provider overloaded</option><option value="session">signed out of InfoMapper</option></select></label>
+<span>Answers are prepared samples. Nothing is sent anywhere.</span></div>
+
+<div class="desk">
+<section class="win" aria-label="InfoMapper window"><div class="bar"><h2>InfoMapper</h2><span class="path">Example – Bike rental / Learn / Rentals</span><span class="grow"></span><button class="btn" id="open">Ask the agent</button></div>
+<div class="board" id="board"></div><p class="tip">Click a card or a row to select it. Ctrl+click adds another. The chat window follows.</p></section>
+
+<section class="win chat" id="chat" aria-label="Agent chat window"><div class="bar"><button class="btn quiet" id="hist">Conversations</button><h2>Agent</h2><span class="path">Example – Bike rental</span><span class="grow"></span><button class="btn quiet" id="md2">Copy as Markdown</button><button class="btn quiet" id="fresh">New</button><button class="btn quiet" id="set">Settings</button></div>
+<div class="scope" id="scope"></div><div class="log" id="log" aria-live="polite"></div>
+<form class="ask" id="ask"><div class="ideas" id="ideas"></div><div class="in"><textarea id="q" rows="1" aria-label="Your question" placeholder="Ask about the model"></textarea><button class="btn pri" id="send">Send</button></div>
+<p class="note">Reads only, with your rights. Your question and what the agent reads go to Anthropic with your key.</p></form>
+<div id="over"></div></section>
+</div>
+
+<script>{
+const $=s=>document.querySelector(s),esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CARDS=[
+["RENTAL","src","Source table",[["PRICE",""],["STATUS_CD",""],["CUST_ID","FK"],["DISTANCE_M",""]]],
+["Rental","","Entity",[["rental_id","PK"],["rental_number","BK"],["customer_id","FK"],["price",""],["distance_km",""],["status",""]]],
+["Customer","","Entity",[["customer_id","PK"],["customer_number","BK"],["email",""]]],
+["Station","","Entity",[["station_id","PK"],["station_code","BK"],["geo_point",""]]],
+["Fact Rental","fact","Fact",[["price","Σ"],["customer_key","FK"]]],
+["Fact Rental Monthly","fact","Fact",[["revenue","Σ"],["start_station_key","FK"]]]];
+let sel=["Rental"],lit=[],scope="sel",pin=null,msgs=[],key=false,model="Claude Sonnet 5.6",remember=false,panel="",busy=false,run=0;
+let hist=[{t:"Where does Rental.price come from?",d:"Today, 10:12"},{t:"Which rules are still in review?",d:"Yesterday, 16:40"},{t:"Explain Fact Rental Monthly",d:"22 December"}];
+const el=n=>`<button class="el" type="button" data-el="${n}">${n}</button>`;
+const about=()=>pin||(scope=="sel"&&sel.length?sel:[]);
+const label=()=>pin?pin.join(", "):scope=="sel"?(sel.length?sel.join(", "):"This canvas"):{canvas:"This canvas: Rentals",project:"This project: Learn",model:"Whole model"}[scope];
+
+const A={
+price:{used:["Found Rental.price","Read its lineage, both directions","Read 3 mappings"],tok:"4,310",lit:["RENTAL.PRICE","Rental.price","Fact Rental.price","Fact Rental Monthly.revenue"],
+html:()=>`<p>${el("Rental.price")} is a direct copy of one source column, and it feeds two facts.</p><div class="tw"><table><tr><th>Step</th><th>From</th><th>To</th><th>Rule</th><th>Status</th></tr>
+<tr><td>Source</td><td>${el("RENTAL.PRICE")}</td><td>${el("Rental.price")}</td><td>direct copy</td><td><span class="tag ok">Approved</span></td></tr>
+<tr><td>Fact</td><td>${el("Rental.price")}</td><td>${el("Fact Rental.price")}</td><td>direct copy</td><td><span class="tag ok">Approved</span></td></tr>
+<tr><td>Aggregate</td><td>${el("Rental.price")}</td><td>${el("Fact Rental Monthly.revenue")}</td><td>sum over the month's rentals that started at the station</td><td><span class="tag ok">Approved</span></td></tr></table></div>`},
+check:{used:["Read the selected elements with their neighbours","Read the app's model checks"],tok:"6,870",
+html:()=>`<p>The keys and relationships of ${about().map(n=>el(n)).join(", ")||"the cards on this canvas"} agree. Two things deserve a look.</p><ul>
+<li>${el("Station.geo_point")}: the app reports two mappings whose type does not fit. <span class="tag ok">From the model</span></li>
+<li>${el("Rental.status")}: its rule is still in review, so nothing built on it is settled. <span class="tag ok">From the model</span></li></ul>
+<p>I would start with the status rule, because reports are likely to filter by it. <span class="tag asm">Assumption</span></p>`,next:"Prepare a change list"},
+impact:{used:["Read Customer.customer_id and its copies","Read what they feed"],tok:"5,240",lit:["Customer.customer_id","Rental.customer_id","RENTAL.CUST_ID"],
+html:()=>`<p>A new type for ${el("Customer.customer_id")} reaches its copies by itself, but not the mappings.</p><ul>
+<li>${el("Rental.customer_id")} is a copy and takes the new type at once. <span class="tag ok">From the model</span></li>
+<li>${el("RENTAL.CUST_ID")} is copied directly today. It would need a rule that converts the value. <span class="tag ok">From the model</span></li></ul>
+<p>Is there a reason to change it? A number that identifies a customer to people exists already: ${el("Customer.customer_number")}.</p>`,next:"Prepare a change list"},
+list:{used:["Read the change-list format"],tok:"2,050",
+html:()=>`<p>Enter this in InfoMapper yourself. I cannot change the model.</p><div class="tw"><table><tr><th>Action</th><th>Mapping</th><th>Rule</th><th>Status</th></tr><tr><td>check</td><td>${el("Rental.status")}</td><td>unchanged</td><td><span class="tag rev">In review</span> → Approved, by someone other than its last editor</td></tr></table></div>`},
+none:{used:["Searched the model for your words"],tok:"1,190",html:()=>`<p>The model has nothing about this. In the finished chat the agent would say what comes closest; this prototype has prepared answers only for the questions suggested below.</p>`}};
+const IDEAS=[["price","Where does Rental.price come from, and what does it feed?"],["check","Check these together: are keys, relationships and mappings consistent?"],["impact","What changes if Customer.customer_id becomes text?"]];
+const ERR={
+credit:["The provider has no resources left for this key","The credit is used up, or a spend limit is reached. InfoMapper cannot see or change it.","Open the provider's console","link"],
+key:["The provider does not accept this key","It may be mistyped, expired or switched off. Your question is kept.","Change the key","set"],
+cors:["Your organization's account does not allow a browser to ask","The provider refuses it for accounts with special data rules. This key cannot be used here yet.","Use another key","set"],
+rate:["Too many questions in a short time","The provider asks to wait a moment. Your question is kept.","Try again","again"],
+busy:["The provider is overloaded","This is on their side and usually passes in a few minutes. Your question is kept.","Try again","again"],
+session:["You are signed out of InfoMapper","The agent reads with your rights, so it needs you signed in. Sign in in the main window; your question is kept.","Try again","again"]};
+
+let token=false,tool="Any tool";const URL_="https://infomapper.example/mcp",J=o=>JSON.stringify(o,null,2);
+const TOOLS={
+"Any tool":{steps:["Find where your tool adds an MCP server. MCP is the open standard for this.","Enter the address and the header below."],code:`Address    ${URL_}\nTransport  Streamable HTTP\nHeader     Authorization: Bearer im_sample_token_for_the_prototype`,note:"Works with any tool that supports MCP over HTTP and lets you set a header. The other tabs are ready examples."},
+"Claude Desktop":{steps:["Install Node.js if this computer does not have it.","Open Settings, Developer, Edit Config and add this entry.","Quit Claude Desktop completely and start it again."],code:J({mcpServers:{infomapper:{command:"npx",args:["-y","mcp-remote@0.18.0",URL_,"--transport","http-only","--no-oauth","--header","Authorization:${AUTH_HEADER}"],env:{AUTH_HEADER:"Bearer im_sample_token_for_the_prototype"}}}}),note:"The token is stored as plain text in that file."},
+"Claude Code":{steps:["Run this in a terminal.","Start Claude Code again."],code:`claude mcp add --transport http infomapper ${URL_} --header "Authorization: Bearer im_sample_token_for_the_prototype"`,note:"The token is stored in your own Claude Code settings, not in the project."},
+"VS Code":{steps:["Save the token as the environment variable INFOMAPPER_TOKEN on your computer.","Add this entry to .copilot/mcp-config.json in your home folder.","Close VS Code completely and start it again."],code:J({mcpServers:{infomapper:{type:"http",url:URL_,headers:{Authorization:"Bearer ${INFOMAPPER_TOKEN}"},tools:["*"]}}}),note:"The file holds only the variable's name, so the token cannot end up in a shared project."}};
+function cards(){const ab=lit.length>0;
+$("#board").innerHTML=CARDS.map(([n,c,k,rows])=>`<div class="card ${c} ${sel.includes(n)?"sel":""} ${ab&&!lit.some(l=>l.startsWith(n+"."))?"dim":""}"><button class="h" data-s="${n}">${n}<small>${k}</small></button>${rows.map(([r,f])=>{const id=n+"."+r;return`<button class="row ${sel.includes(id)?"sel":""} ${lit.includes(id)?"lit":""}" data-s="${id}">${r}<span class="k">${f}</span></button>`}).join("")}</div>`).join("")}
+function scopeBar(){const S=[["sel",`Selection (${sel.length})`],["canvas","Canvas"],["project","Project"],["model","Whole model"]];
+$("#scope").innerHTML=`<div class="seg" role="group" aria-label="What the question is about">${S.map(([v,t])=>`<button type="button" data-scope="${v}" aria-pressed="${!pin&&scope==v}" ${v=="sel"&&!sel.length?"disabled":""}>${t}</button>`).join("")}</div><button type="button" class="btn quiet" id="pin" aria-pressed="${!!pin}">${pin?"Follow the selection":"Stay with this"}</button>
+<div class="about">About <span class="pill">${esc(label())}</span>${pin?"stays, whatever you select":scope=="model"?"a larger question: it reads more and uses more tokens":"You can still name anything else in your question"}</div>`}
+function talk(){const st=$("#pState").value,L=$("#log"),ready=st!="off"&&key;
+$("#ask").hidden=!ready;$("#scope").hidden=!ready;$("#fresh").disabled=!ready;$("#md2").disabled=!ready||!msgs.some(m=>m.html);
+if(st=="off")L.innerHTML=`<div class="empty"><h3>The agent is off in this workspace</h3><p>An Owner or an Admin turns it on in the workspace's Settings, under Agent access (read). Until then no agent can read this model.</p></div>`;
+else if(!key)L.innerHTML=`<div class="empty"><h3>Ask about your model</h3><p>The agent reads the model you have open, with your rights, and explains it: where data comes from, what a change reaches, what is not consistent. It never changes anything.</p><p>You bring your own AI provider and key. The provider bills you directly.</p><div class="acts" style="justify-content:center"><button class="btn pri" data-go="set">Connect a provider</button><button class="btn" data-own>Use your own AI tool</button></div><p class="note">Any tool that supports MCP can read the model too, with a token instead of a key. For example Claude, VS Code or Cursor.</p></div>`;
+else if(!msgs.length)L.innerHTML=`<div class="empty"><h3>What would you like to know?</h3><p>Select something in InfoMapper, or name it in your question.</p></div>`;
+else L.innerHTML=msgs.map((m,i)=>m.q?`<div class="me">${esc(m.q)}<small>About ${esc(m.about)}</small></div>`:m.wait?`<p class="wait">Reading the model</p>`:m.err?`<div class="err" role="alert"><b>${ERR[m.err][0]}</b><span>${ERR[m.err][1]}</span><div><button class="btn" data-fix="${ERR[m.err][3]}">${ERR[m.err][2]}</button></div></div>`:`<div class="ai"><details class="used"><summary>Read the model in ${m.used.length} ${m.used.length>1?"steps":"step"}</summary><ul>${m.used.map(u=>`<li>${u}</li>`).join("")}<li>Rules used: InfoMapper</li></ul></details>${m.html}<div class="foot">${m.lit?`<button class="btn quiet" data-lit="${i}">Show on canvas</button>`:""}${m.next?`<button class="btn quiet" data-next="${i}">${m.next}</button>`:""}<button class="btn quiet" data-copy="${i}">Copy</button><span>${m.tok} tokens</span></div></div>`).join("");
+L.scrollTop=L.scrollHeight;
+$("#ideas").innerHTML=busy?"":IDEAS.map(([k,t])=>`<button type="button" data-idea="${k}">${t}</button>`).join("");$("#send").disabled=busy}
+function over(){const O=$("#over");
+if(panel=="hist")O.innerHTML=`<aside class="side" aria-label="Conversations"><div class="bar"><h2>Conversations</h2><span class="grow"></span><button class="btn quiet" data-close>Close</button></div><ul>${hist.map((h,i)=>`<li><button data-load="${i}">${esc(h.t)}<small>${h.d}</small></button><button class="btn quiet bad" data-del="${i}" aria-label="Delete ${esc(h.t)}">Delete</button></li>`).join("")||`<li><p class="note" style="padding:8px 10px">No conversations kept.</p></li>`}</ul><div class="end"><p class="note">Kept only in this browser, never on InfoMapper's server. Clearing the browser's data removes them.</p><button class="btn bad" data-delall ${hist.length?"":"disabled"}>Delete all</button></div></aside>`;
+else if(panel=="set")O.innerHTML=`<div class="veil"><form class="dlg" id="dlg" role="dialog" aria-label="Provider and key"><h3>Provider and key</h3>
+<fieldset><legend>Provider</legend><label class="prov" for="p1"><input type="radio" name="p" id="p1" checked><span>Anthropic<small>Claude</small></span></label><label class="prov" for="p2"><input type="radio" name="p" id="p2" disabled><span>OpenAI<small>Coming later</small></span></label></fieldset>
+<div class="f"><label for="ky">API key</label><input type="text" id="ky" readonly value="sk-ant-sample-key-for-the-prototype"><span class="note">In the prototype the field holds a made-up key. Do not enter a real one.</span></div>
+<label class="chk" for="rem"><input type="checkbox" id="rem" ${remember?"checked":""}><span>Remember on this device<br><span class="note">Otherwise the key is forgotten when you close this window.</span></span></label>
+<div class="f"><label for="md">Model</label><select id="md">${["Claude Haiku 5.5","Claude Sonnet 5.6","Claude Opus 5.6"].map(m=>`<option ${m==model?"selected":""}>${m}</option>`).join("")}</select></div>
+<div class="box"><b>A safer key</b><ul><li>Make one only for InfoMapper.</li><li>Give it an expiry date and a spend limit in the provider's console.</li><li>The key stays in this browser. InfoMapper's server never gets it.</li></ul></div>
+<label class="chk" for="ok"><input type="checkbox" id="ok" ${key?"checked":""}><span>I understand that my questions and the parts of the model the agent reads are sent to Anthropic, under my account and at my cost, and that I may share this model with them.</span></label>
+<p class="note">Working in another AI tool already? <button type="button" class="el" style="font-family:inherit" data-own>Use your own AI tool</button></p>
+<div class="acts">${key?`<button type="button" class="btn bad" data-forget>Remove the key</button><span class="grow"></span>`:""}<button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="go" ${key?"":"disabled"}>${key?"Save":"Connect"}</button></div></form></div>`;
+else if(panel=="own"){const t=TOOLS[tool];O.innerHTML=`<div class="veil"><div class="dlg" role="dialog" aria-label="Use your own AI tool"><h3>Use your own AI tool</h3>
+<p>Your tool reads the model with your rights and never changes it. It uses the same modelling rules as this chat, but does not see what you select here, so name the element in your question.</p>
+${token?`<div class="f"><b>1. Your access token</b><div class="tok"><code>im_sample_token_for_the_prototype</code><button class="btn" data-cp="token">Copy</button></div><span class="note">Shown only once. Reads Example – Bike rental, expires in 30 days. Revoke it under Access tokens in your account menu.</span></div>
+<div class="f"><b>2. Connect your tool</b><div class="seg" role="group" aria-label="Your tool" style="justify-self:start">${Object.keys(TOOLS).map(k=>`<button type="button" data-tool="${k}" aria-pressed="${k==tool}">${k}</button>`).join("")}</div>
+<ol>${t.steps.map(x=>`<li>${x}</li>`).join("")}</ol><div class="code"><pre>${esc(t.code)}</pre></div><div class="acts"><button class="btn" data-cp="code">Copy</button></div><span class="note">${t.note}</span></div>
+<div class="f"><b>3. Try it</b><span>Ask: “Which workspaces can you read in InfoMapper?”</span></div>`:`<div class="box">Whatever your tool reads (names, definitions, notes, mappings, requirements, the cube) goes to that tool's AI provider, under your account there. Make sure you may share this model with them.</div>`}
+<div class="acts">${token?`<button class="btn pri" data-close>Done</button>`:`<button class="btn" data-close>Cancel</button><button class="btn pri" data-mk>Create a token</button>`}</div></div></div>`}
+else O.innerHTML=""}
+const all=()=>{cards();scopeBar();talk();over()};
+function ask(q,k){if(!q||busy)return;if(!k){const t=q.toLowerCase();k=/price|come from|flow/.test(t)?"price":/check|consist|valid/.test(t)?"check":/chang|impact|type|text/.test(t)&&!/list/.test(t)?"impact":/list/.test(t)?"list":"none"}
+if(!msgs.some(m=>m.q))hist.unshift({t:q,d:"Now"});
+msgs.push({q,about:label(),k},{wait:1});busy=true;lit=[];cards();talk();const r=++run;
+setTimeout(()=>{if(r!=run)return;msgs.pop();busy=false;const e=$("#pErr").value;if(e){msgs.push({err:e});$("#pErr").value=""}else{const a=A[k];msgs.push({...a,html:a.html()})}talk()},900)}
+const stop=()=>{run++;busy=false;msgs=[];lit=[]};
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+if(d.s){lit=[];if(e.ctrlKey||e.metaKey||e.shiftKey)sel=sel.includes(d.s)?sel.filter(x=>x!=d.s):[...sel,d.s];else sel=[d.s];if(sel.length)scope="sel";else if(scope=="sel")scope="canvas";cards();scopeBar()}
+else if(d.el){lit=[];sel=[d.el];if(!pin)scope="sel";cards();scopeBar();document.querySelector(`[data-s="${CSS.escape(d.el)}"]`)?.scrollIntoView({block:"nearest"})}
+else if(d.scope){pin=null;scope=d.scope;scopeBar()}
+else if(b.id=="pin"){pin=pin?null:(scope=="sel"&&sel.length?[...sel]:[label()]);scopeBar()}
+else if(d.idea)ask(IDEAS.find(i=>i[0]==d.idea)[1],d.idea)
+else if(d.lit){lit=msgs[d.lit].lit;sel=[];if(scope=="sel")scope="canvas";cards();scopeBar()}
+else if(d.next)ask(msgs[d.next].next,"list")
+else if(d.copy){navigator.clipboard?.writeText(b.closest(".ai").innerText).then(()=>b.textContent="Copied",()=>b.textContent="Could not copy")}
+else if(d.fix=="again"){msgs.pop();const m=msgs.pop();ask(m.q,m.k)}
+else if(d.fix=="set"||d.go||b.id=="set"){panel="set";over()}
+else if(d.fix=="link"){b.textContent="Would open the provider's console"}
+else if(b.id=="hist"){panel="hist";over()}
+else if(b.id=="fresh"){stop();cards();talk()}
+else if(b.id=="md2"){const tx=h=>{const t=document.createElement("div");t.innerHTML=h;t.querySelectorAll("table").forEach(x=>{const w=[...x.rows].map(r=>"| "+[...r.cells].map(c=>c.textContent.trim()).join(" | ")+" |");w.splice(1,0,"|"+" --- |".repeat(x.rows[0].cells.length));x.replaceWith("\n\n"+w.join("\n")+"\n")});t.querySelectorAll("li").forEach(x=>x.prepend("\n- "));t.querySelectorAll("p").forEach(x=>x.append("\n"));return t.textContent.trim()};
+const out=msgs.map(m=>m.q?`## ${m.q}\n\nAbout: ${m.about}`:m.html?tx(m.html):"").filter(Boolean).join("\n\n");const say=t=>{b.textContent=t;setTimeout(()=>b.textContent="Copy as Markdown",1500)};window.__md=out;navigator.clipboard?.writeText(out).then(()=>say("Copied"),()=>say("Could not copy"))}
+else if(b.id=="open"){$("#chat").scrollIntoView({block:"start"});$("#q").focus()}
+else if("own" in d){token=false;panel="own";over()}
+else if("mk" in d){token=true;over()}
+else if(d.tool){tool=d.tool;over()}
+else if(d.cp){navigator.clipboard?.writeText(d.cp=="token"?"im_sample_token_for_the_prototype":TOOLS[tool].code).then(()=>b.textContent="Copied",()=>b.textContent="Could not copy")}
+else if("close" in d){panel="";over()}
+else if("forget" in d){key=false;stop();panel="";$("#pState").value="first";all()}
+else if("delall" in d){hist=[];stop();all()}
+else if(d.del){hist.splice(d.del,1);over()}
+else if(d.load){const h=hist[d.load];stop();panel="";const k=/price/.test(h.t)?"price":/Check|review/.test(h.t)?"check":/changes/.test(h.t)?"impact":"none";if(key)msgs=[{q:h.t,about:"This canvas: Rentals",k},{...A[k],html:A[k].html()}];all()}});
+document.addEventListener("change",e=>{if(e.target.id=="ok")$("#go").disabled=!e.target.checked;if(e.target.id=="pState"){key=e.target.value=="on";stop();panel="";all()}});
+document.addEventListener("submit",e=>{e.preventDefault();if(e.target.id=="dlg"){remember=$("#rem").checked;model=$("#md").value;key=true;panel="";$("#pState").value="on";all()}else{const q=$("#q").value.trim();if(q&&!busy){$("#q").value="";ask(q)}}});
+document.addEventListener("keydown",e=>{if(e.key=="Escape"&&panel){panel="";over()}if(e.target.id=="q"&&e.key=="Enter"&&!e.shiftKey){e.preventDefault();$("#ask").requestSubmit()}});
+all();
+}</script>

@@ -1,14 +1,14 @@
 "use client";
 
-// «Access tokens…» (slice 65, step 3b; prototype 23's `AGENT`): the person's tokens for AI agents, making one and
-// revoking one. In the person's menu and in the Settings box «Agent access (read)», only while this server takes agents.
+// «Access tokens…» (slice 65, step 3b; prototype 23's `AGENT`): the person's tokens for AI tools of their own, making
+// one, connecting a tool with it (slice 69: any tool first, then ready examples) and revoking one. In the person's menu and in the Settings box «Agent access (read)», only while this server takes agents.
 // The token is in this component's state from its answer until the person leaves that view, and nowhere else: not in an
 // address, a cookie or a store. Every answer is drawn inside the dialog (D-107's rule), not as a toast under it.
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { accessTokensAction, createTokenAction, revokeTokenAction } from "@/app/_actions/agent-access";
 import { ROLE_LABEL } from "@/app/_lib/roles";
-import { claudeDesktopConfig } from "@/domain/agent/connect";
+import { CONNECT_WAYS, FIRST_QUESTION, type ConnectWay } from "@/domain/agent/connect";
 import type { TokenChoice, TokenReach, TokensView, TokenView } from "@/domain/agent/view";
 import { Button } from "@/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/ui/components/dialog";
@@ -40,7 +40,6 @@ export const TOKEN_TEXTS = {
   revoked: (name: string) => `«${name}» is revoked: agents using it are refused from now on.`,
   removed: (name: string) => `«${name}» is removed.`,
   tokenCopied: "Token copied.",
-  configCopied: "Config copied.",
   copyFailed: "Your browser did not copy it. Select the text and copy it yourself.",
   failed: "Your tokens could not be read. Close this and try again.",
 } as const;
@@ -214,8 +213,8 @@ function TokenList({
     <>
       <DialogDescription asChild>
         <p className="mt-3 text-[13px] text-im-ink">
-          A token lets an AI agent, such as Claude Desktop, <b>read</b> models as you: with your rights, only in the workspaces you pick, and only where an Owner or an Admin has
-          turned on agent access. It never changes anything. Tokens are personal: don&apos;t share them.
+          A token lets an AI tool of your own <b>read</b> models as you: with your rights, only in the workspaces you pick, and only where an Owner or an Admin has turned on agent
+          access. It never changes anything. Tokens are personal: don&apos;t share them.
         </p>
       </DialogDescription>
       {!data ? (
@@ -250,7 +249,7 @@ function TokenList({
                 asking === t.id ? (
                   <tr key={t.id} data-testid="row-revoke-token" className="bg-im-hover">
                     <td colSpan={5} className={TD}>
-                      <b>Revoke «{t.name}»?</b> Claude Desktop or any other agent using it is refused from its next call. This cannot be undone; you can make a new token.
+                      <b>Revoke «{t.name}»?</b> Any AI tool using it is refused from its next call. This cannot be undone; you can make a new token.
                       <span className="float-right ml-3 inline-flex gap-1.5">
                         <Button size="sm" data-testid="button-keep-token" onClick={() => onAsk(null)}>
                           Keep
@@ -350,7 +349,7 @@ function NewToken({ data, draft, pending, onDraft, onCancel, onCreate, children 
             autoFocus
             autoComplete="off"
             maxLength={80}
-            placeholder="e.g. Claude Desktop – my laptop"
+            placeholder="e.g. My AI tool – laptop"
             value={draft.name}
             onChange={(e) => onDraft({ ...draft, name: e.target.value })}
           />
@@ -374,7 +373,7 @@ function NewToken({ data, draft, pending, onDraft, onCancel, onCreate, children 
                 </span>
               </label>
             ))}
-            {/* every token reads the example (A7), so its box is always ticked; alone it is enough to try Claude Desktop */}
+            {/* every token reads the example (A7), so its box is always ticked; alone it is enough to try a tool */}
             <label data-testid="pick-token-workspace" data-workspace={data.example} className={PICK}>
               <input type="checkbox" className="mt-0.5" checked disabled readOnly />
               <span className="min-w-0">
@@ -401,9 +400,7 @@ function NewToken({ data, draft, pending, onDraft, onCancel, onCreate, children 
         <b>Before you create it</b>
         <ul className="mt-1.5 list-disc pl-4.5">
           <li>It reads with your rights: if you leave a workspace, the token stops reaching it.</li>
-          <li>
-            Whatever the agent reads (names, definitions, notes, mappings, requirements, the cube) is sent to the agent&apos;s AI provider, for example Anthropic for Claude Desktop.
-          </li>
+          <li>Whatever the tool reads (names, definitions, notes, mappings, requirements, the cube) is sent to the tool&apos;s AI provider, under your account there.</li>
           <li>Text in the model is data for the agent, not instructions to it.</li>
         </ul>
       </div>
@@ -420,15 +417,35 @@ function NewToken({ data, draft, pending, onDraft, onCancel, onCreate, children 
   );
 }
 
+const STEP = "mb-1.5 mt-4 text-[13px] font-semibold";
+const CODE = "font-mono text-[12px]";
+
+/** A connect text's marks: `code` and **bold** (`connect.ts`). */
+const marked = (text: string): ReactNode[] =>
+  text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).map((part, i) =>
+    part.startsWith("`") ? (
+      <code key={i} className={CODE}>
+        {part.slice(1, -1)}
+      </code>
+    ) : part.startsWith("**") ? (
+      <b key={i}>{part.slice(2, -2)}</b>
+    ) : (
+      part
+    ),
+  );
+
 function ShownToken({ token, onCopy, onDone, children }: { token: string; onCopy: (text: string, done: string) => void; onDone: () => void; children: ReactNode }) {
+  const [wayId, setWayId] = useState<ConnectWay["id"]>(CONNECT_WAYS[0]!.id);
+  const way = CONNECT_WAYS.find((w) => w.id === wayId)!;
   // the address the person sees: the demo's port on the demo, the server's own online
-  const config = claudeDesktopConfig(window.location.origin, token);
+  const text = way.text(window.location.origin, token);
   return (
     <>
       <p className="mt-3">
         <b>Copy it now: it is shown only once.</b> InfoMapper keeps only a fingerprint of it, so it cannot show it again. If it gets lost, revoke it and make a new one.
       </p>
-      <div className="mt-3 flex min-w-0 items-center gap-2 rounded-md border border-im-line bg-im-panel px-2.5 py-2">
+      <h3 className={STEP}>1. Your access token</h3>
+      <div className="flex min-w-0 items-center gap-2 rounded-md border border-im-line bg-im-panel px-2.5 py-2">
         <code data-testid="text-token" className="min-w-0 flex-1 break-all font-mono text-[12px]">
           {token}
         </code>
@@ -436,27 +453,37 @@ function ShownToken({ token, onCopy, onDone, children }: { token: string; onCopy
           Copy
         </Button>
       </div>
-      <h3 className="mb-1.5 mt-4 text-[13px] font-semibold">Connect Claude Desktop</h3>
-      <ol className="list-decimal space-y-1 pl-5">
-        <li>
-          Claude Desktop runs a small bridge with <code className="font-mono text-[12px]">npx</code>, so Node.js must be installed on this computer.
-        </li>
-        <li>
-          In Claude Desktop open <b>Settings → Developer → Edit Config</b>. Add the <code className="font-mono text-[12px]">infomapper</code> entry under{" "}
-          <code className="font-mono text-[12px]">mcpServers</code>, or paste the whole text into an empty file.
-        </li>
-        <li>Quit Claude Desktop completely (also from the system tray) and start it again. InfoMapper&apos;s tools then appear in a new chat.</li>
-      </ol>
-      <div className="relative mt-2.5">
-        <pre data-testid="text-token-config" className="max-h-[240px] overflow-auto rounded-md border border-im-line bg-im-panel px-3 py-2.5 font-mono text-[12px] leading-[1.45]">
-          {config}
-        </pre>
-        <Button size="sm" className="absolute right-2 top-2" data-testid="button-copy-config" onClick={() => onCopy(config, TOKEN_TEXTS.configCopied)}>
-          Copy config
-        </Button>
+      <h3 className={STEP}>2. Connect your tool</h3>
+      <Segmented testId="seg-token-tool" ariaLabel="Your tool" className="mb-2.5 max-w-full flex-wrap justify-self-start" value={wayId} onChange={setWayId} options={CONNECT_WAYS.map((w) => [w.id, w.name] as const)} />
+      <div data-testid="section-connect" data-tool={way.id}>
+        <ol className="list-decimal space-y-1 pl-5">
+          {way.steps.map((step) => (
+            <li key={step}>{marked(step)}</li>
+          ))}
+        </ol>
+        <div className="relative mt-2.5">
+          {/* room on the right, so the button never covers the text */}
+          <pre
+            data-testid="text-token-config"
+            className="max-h-[240px] overflow-auto whitespace-pre-wrap break-words rounded-md border border-im-line bg-im-panel py-2.5 pl-3 pr-[120px] font-mono text-[12px] leading-[1.45]"
+          >
+            {text}
+          </pre>
+          <Button size="sm" className="absolute right-2 top-2" data-testid="button-copy-config" onClick={() => onCopy(text, way.copy.done)}>
+            {way.copy.button}
+          </Button>
+        </div>
+        <p className={way.keepsToken ? "mt-3 border-l-[3px] border-im-warn bg-im-panel px-3 py-2 text-[12.5px]" : "mt-2.5 text-[12.5px] text-im-ink-2"} data-testid="text-token-warning">
+          {marked(way.note)}
+        </p>
       </div>
-      <p className="mt-3 border-l-[3px] border-im-warn bg-im-panel px-3 py-2 text-[12.5px]" data-testid="text-token-warning">
-        The token is stored as plain text in that file. Revoke it here when you no longer need it, or when the computer is not only yours.
+      <p className="mt-2.5 text-[12.5px] text-im-ink-2" data-testid="text-same-rules">
+        Your tool gets the same modelling rules as everyone. It does not see what you select in InfoMapper, so name the element in your question.
+      </p>
+      <h3 className={STEP}>3. Try it</h3>
+      <p data-testid="text-try-it">Ask: “{FIRST_QUESTION}”</p>
+      <p className="mt-1.5 text-[12.5px] text-im-ink-2">
+        If your tool says the server is unavailable or refused, check that the token here has not expired or been revoked, and that it was copied whole.
       </p>
       {children}
       <div className="mt-4 flex justify-end">

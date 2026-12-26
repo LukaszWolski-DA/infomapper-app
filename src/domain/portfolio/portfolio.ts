@@ -74,7 +74,7 @@ export interface Portfolio {
 }
 
 export const PORTFOLIO: Portfolio = {
-  asOf: "24 December 2026",
+  asOf: "26 December 2026",
   flow: [
     {
       key: "sources",
@@ -136,7 +136,7 @@ export const PORTFOLIO: Portfolio = {
   },
   next: [
     { status: "idea", title: "Re-import a changed file", text: "See what changed and decide." },
-    { status: "build", title: "Your own AI agent", text: "Claude Desktop reads a model over MCP and explains it, with your access token. Proposing changes for review comes after." },
+    { status: "build", title: "Your own AI agent", text: "Any AI tool that supports MCP reads a model and explains it, by the same modelling rules for everyone. Proposing changes for review comes after." },
     { status: "idea", title: "Working together, live", text: "Who else is on the canvas, and other people's changes as they happen." },
     { status: "idea", title: "Installed at the client", text: "A container on the client's servers, with their own sign-in." },
   ],
@@ -161,7 +161,7 @@ export const PORTFOLIO: Portfolio = {
       next: [
         // slice 59 (F1, AD-01): an invitation makes a member today; guests from another organization come later
         // slice 65: built and off by default (`INFOMAPPER_AGENT_READ`); it moves to `today` when it is on online
-        { status: "build", text: "AI agents read a model over MCP, with a person's access token" },
+        { status: "build", text: "Any AI tool that supports MCP reads a model, with a person's access token and the same modelling rules for everyone" },
         { status: "idea", text: "Guests from other organizations" },
         { status: "idea", text: "Sign-in with the client's SSO" },
         { status: "idea", text: "Production release for other organizations" },
@@ -260,7 +260,7 @@ export const PORTFOLIO: Portfolio = {
     },
   ],
   across: [
-    { status: "build", title: "Your own AI agent", text: "InfoLabs as an MCP server: any agent reads the model and explains it, which is in build, and later proposes changes for review. No keys kept by us." },
+    { status: "build", title: "Your own AI agent", text: "InfoLabs as an MCP server: any AI tool reads the model and explains it by the same modelling rules, which is in build, and later proposes changes for review. No keys kept by us." },
     { status: "idea", title: "Working together, live", text: "Who else is on the canvas, and other people's changes as they happen; a load test first." },
     { status: "idea", title: "Installed at the client", text: "A container with PostgreSQL and the client's sign-in." },
     { status: "idea", title: "A public demo environment", text: "Demo data only, for showing InfoLabs and for trying AI agents." },

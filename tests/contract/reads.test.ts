@@ -76,7 +76,7 @@ async function baselineDocumentsFrom(store: DataStore): Promise<Record<string, u
   return out;
 }
 
-/** Slice 65: the agent's seven tools over every workspace of the rows, live and at each baseline: the same calls, their answers. */
+/** Slice 65: the agent's eight tools over every workspace of the rows, live and at each baseline: the same calls, their answers. */
 const agentFrom = async (store: DataStore) => agentCalls(await readerOf(store, (db as unknown as Record<string, Row[]>).workspace!.map((w) => w.id!)), { perKind: 2 });
 
 beforeAll(async () => {
@@ -165,7 +165,7 @@ describe("the reads on the local adapter, against the rows themselves", () => {
 
   it("answers the agent's tools from every workspace, live and at a baseline (slice 65)", async () => {
     const calls = await agentFrom(localStore);
-    expect(new Set(calls.filter((c) => c.answer.ok).map((c) => c.tool)).size).toBe(7);
+    expect(new Set(calls.filter((c) => c.answer.ok).map((c) => c.tool)).size).toBe(8);
     expect(calls.some((c) => c.answer.ok && c.input.state !== undefined && c.input.state !== "live")).toBe(true);
   }, 60_000);
 });

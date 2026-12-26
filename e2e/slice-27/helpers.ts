@@ -2,6 +2,7 @@
 // canvas), the figures in the pages and the quick sheet (their images, the SVG each shows, their captions), and the
 // editor's figure editor and side panels.
 
+import { blobText } from "../base";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { readDb } from "../../src/data/local/file";
 import { uuidv7 } from "../../src/domain/ids";
@@ -77,7 +78,7 @@ export async function figureImages(page: Page, root: "host" | "quick" = "host") 
 }
 
 /** The SVG an image shows (its blob, without the region). */
-export const svgOf = (page: Page, src: string) => page.evaluate(async (s) => (await fetch(s.split("#")[0]!)).text(), src);
+export const svgOf = blobText;
 
 /** The figure editor's entries in the right panel. */
 export const figureEntries = (page: Page): Locator => page.getByTestId("figure-entry");

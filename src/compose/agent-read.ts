@@ -8,6 +8,8 @@
 import type { DataStore } from "@/data/ports";
 import { refuse, sized, type AgentAnswer } from "@/domain/agent/answer";
 import { agentModel, CORE_KINDS, refOf, type AgentElement, type AgentModel, type AgentModule, type ElementRef, type Fragment } from "@/domain/agent/elements";
+import { GUIDE_ABOUT, GUIDE_TOPICS, type GuideTopic } from "@/domain/agent/guide";
+import { GUIDE_TEXT } from "@/domain/agent/guide-text";
 import { filterFile, pickSections } from "@/domain/agent/narrow";
 import { elementView } from "@/domain/agent/neighbours";
 import { searchElements } from "@/domain/agent/search";
@@ -71,7 +73,8 @@ interface Asked {
   readonly model: AgentModel;
 }
 const namedMessage = (line: { name: string; detail: string }) => ({ name: line.name, message: line.detail });
-type StateTool = Exclude<AgentToolName, "list_workspaces">;
+/** The tools that read one workspace's model; the list and the modelling rules (slice 69) need none. */
+type StateTool = Exclude<AgentToolName, "list_workspaces" | "get_modeling_guide">;
 
 const headOf = ({ workspace, read }: Asked) => ({ workspace: { id: workspace.id, name: workspace.name }, state: read.file.state as AgentAnswerOf<"find_elements">["state"] });
 const noElement = () => refuse("not_found", "No element of this model has this id. Find it with find_elements; an element deleted since is only in an earlier baseline.");
@@ -192,6 +195,13 @@ async function listWorkspaces({ store, workspaces }: AgentReader): Promise<Agent
   return { workspaces: workspaces.map((w) => ({ id: w.id, name: w.name, organization: organizations.get(w.organization_id) ?? "", ...(w.client_name ? { client: w.client_name } : {}), archived: w.archived_at !== null })) };
 }
 
+/** A part of the modelling rules (slice 69), the same for every agent; it names the other parts. */
+const guideAnswer = (topic: GuideTopic): AgentAnswerOf<"get_modeling_guide"> => ({
+  topic,
+  guide: GUIDE_TEXT[topic],
+  other_topics: GUIDE_TOPICS.filter((t) => t !== topic).map((t) => ({ topic: t, about: GUIDE_ABOUT[t] })),
+});
+
 export const isAgentTool = (name: string): name is AgentToolName => (AGENT_TOOL_NAMES as readonly string[]).includes(name);
 
 /** One call of a tool: the input as it came, checked here; the answer with its JSON, or a refusal with what to do. */
@@ -200,6 +210,7 @@ export async function runAgentTool(name: string, input: unknown, reader: AgentRe
   const parsed = AGENT_INPUTS[name].safeParse(input ?? {});
   if (!parsed.success) return refuse("invalid", parsed.error.issues.map((i) => `${i.path.length ? `${i.path.join(".")}: ` : ""}${i.message}`).join(" "));
   if (name === "list_workspaces") return sized(await listWorkspaces(reader), "Read fewer workspaces with this token.");
+  if (name === "get_modeling_guide") return sized(guideAnswer((parsed.data as AgentInput<"get_modeling_guide">).topic), "Ask for one part.");
 
   const asked = parsed.data as AgentInput<"get_model_overview">;
   const workspace = reader.workspaces.find((w) => w.id === asked.workspace_id);

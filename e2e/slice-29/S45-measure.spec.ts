@@ -13,7 +13,7 @@
 // dropped by the page (C7): the spec then says so and measures the rest.
 import fs from "node:fs";
 import path from "node:path";
-import { expect, test, type Page, type Response } from "@playwright/test";
+import { expect, test, type Page, type Response } from "../base";
 import { fillSignIn, PEOPLE, query } from "./helpers";
 
 const MEASURE = !!process.env.MEASURE;

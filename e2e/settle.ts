@@ -28,7 +28,7 @@
 // turns it on for every test, and MEASURE=1 off, so no timing runs with the Debugger on. A skipped page outside the trap
 // gets only the "not answering" annotation.
 
-import { test as base, type BrowserContext, type Page, type Request, type TestInfo } from "@playwright/test";
+import { test as base, type BrowserContext, type Page, type Request, type TestInfo } from "./base";
 import { beginCanvasWatch, finishCanvasWatch, watchCanvasScrolls, watchNewContexts } from "./canvas-scroll-watch";
 import { pauseTrapOn } from "./pause-trap";
 

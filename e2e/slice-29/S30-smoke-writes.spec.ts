@@ -6,7 +6,7 @@
 // workflow's smoke job); against `npm run dev:pg` or the preview, both on infomapper-dev, they are skipped. Each run of
 // the job starts from a fresh load, so the rows they write need no reseed: the read specs beside them count projects,
 // canvases and cards, which these writes leave as they were.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../base";
 import { firstCanvas, PEOPLE, query, signIn, workspaceId } from "./helpers";
 
 const LOCAL = ["localhost", "127.0.0.1", "::1", "[::1]"];

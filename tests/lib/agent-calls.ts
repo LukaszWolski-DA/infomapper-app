@@ -25,6 +25,7 @@ export async function agentCalls(reader: AgentReader, { perKind }: { perKind: nu
     return answer;
   };
   await call("list_workspaces", {});
+  await call("get_modeling_guide", { topic: "review" });
   for (const w of reader.workspaces) {
     for (const state of ["live", ...(await reader.store.baselines.list(w.id)).map((b) => b.id)]) {
       const at = { workspace_id: w.id, state };

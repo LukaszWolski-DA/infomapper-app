@@ -22,7 +22,7 @@ test("S65-01: an Owner turns it on after a question and off at once", async ({ p
   await check(page).click();
   const ask = page.getByTestId("dialog-turn-on-agents");
   await expect(ask).toContainText("Turn on agent access?");
-  await expect(ask).toContainText(`People with an access token for ${DWH} can then let an AI agent read its model: names, definitions, notes, mappings, requirements and the cube. Agents never change it.`);
+  await expect(ask).toContainText(`Members of ${DWH} can then let an AI tool of their own read its model with an access token: names, definitions, notes, mappings, requirements and the cube. Agents never change it.`);
   await expect(ask).toContainText("What an agent reads is sent to its AI provider, for example Anthropic for Claude Desktop.");
   await page.getByTestId("button-cancel-turn-on").click();
   await expect(ask).toHaveCount(0);
@@ -33,7 +33,7 @@ test("S65-01: an Owner turns it on after a question and off at once", async ({ p
   await expect(check(page)).toBeChecked();
   await expect(page.getByTestId("text-agent-provider")).toContainText("is sent to their AI provider, for example Anthropic. Keep it on only while");
   await expect(page.getByTestId("text-agent-on")).toContainText(/Turned on by Łukasz on \d{1,2} \w{3} \d{4}\. No token reads it yet\./);
-  await expect(box(page)).toContainText("No agent has read it yet. The log will show who, which tool and when; never what was read.");
+  await expect(box(page)).toContainText("No agent has read it yet. The log will show who, which tool and when; never what was asked or read.");
 
   // off: no question
   await check(page).click();
@@ -79,6 +79,6 @@ test("S65-01: a Modeler reads the box, without the last reads; the example has a
   await expect(page.getByTestId("table-agent-reads")).toHaveCount(0);
 
   await page.goto(SETTINGS.replace(/^\/w\/[^?]+/, `/w/${EXAMPLE.workspace}`));
-  await expect(box(page)).toContainText("The help's example is always open to agents: it holds no client data. Anyone can try Claude Desktop on it with an access token.");
+  await expect(box(page)).toContainText("The help's example is always open to agents: it holds no client data. Anyone can try their own AI tool on it.");
   await expect(check(page)).toHaveCount(0);
 });

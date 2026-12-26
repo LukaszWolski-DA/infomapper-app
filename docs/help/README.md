@@ -229,7 +229,7 @@ and its topics too, or put the label back.
 | K. People, roles and settings | Archiving a workspace | guide | `k_archive` |
 | K. People, roles and settings | Settings | guide | `k_settings` |
 | K. People, roles and settings | Theme | guide | `k_theme` |
-| K. People, roles and settings | Connecting Claude Desktop (MCP) | guide | `k_mcp` |
+| K. People, roles and settings | Connecting your own AI tool (MCP) | guide | `k_mcp` |
 | L. A Data Vault 2.0 reading | Data Vault 2.0 mode | module | `m_dv2` |
 | I. Baselines | Baselines | module | `m_baselines` |
 | B. Sources | Source systems and tables | guide | `b_systems` |
@@ -402,3 +402,6 @@ Data Vault reading of a table», D-K2).
   chapter, with the "?" of the dialog «Access tokens» and of the Settings box «Agent access (read)». It is the one topic a
   server may not offer: while `INFOMAPPER_AGENT_READ` is not on, `helpPlaces` (`src/data/index.ts`) gives it no place, and
   the help lists only topics with a place, among the related ones too. No other topic's text names it.
+- **Done in slice 69 (Connecting your own AI tool):** the same guide, general now: «Connecting your own AI tool (MCP)», for any
+  tool that supports MCP over HTTP with a header, with Claude Desktop, Claude Code and VS Code as examples, and the modelling
+  rules every tool gets. The two "?" and the box's link lead to it as before.

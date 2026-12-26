@@ -2,7 +2,7 @@
 // Settings, no «Access tokens…» in the person's menu, no help topic, and `/mcp` does not exist. It writes nothing. A
 // server where the variable is on answers `/mcp` with 401: there the spec has nothing to check.
 
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../base";
 import { PEOPLE, signIn, workspaceId } from "./helpers";
 
 test("S65 smoke: without the variable nothing of the agents' access shows", async ({ page }) => {

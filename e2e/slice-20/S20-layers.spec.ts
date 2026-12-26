@@ -9,7 +9,7 @@
 //   MEASURE=1 MEASURE_BUILD=production npx playwright test e2e/slice-20/S20-layers.spec.ts
 
 import fs from "node:fs";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "../base";
 import * as seed from "../../src/compose/seed";
 import { resetDevData } from "../../src/data/local/dev-data";
 import { readDb, writeDb } from "../../src/data/local/file";
