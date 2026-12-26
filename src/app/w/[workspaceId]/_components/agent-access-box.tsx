@@ -21,8 +21,8 @@ import { BOX, BOX_TITLE } from "./settings-form";
 
 export const AGENT_TEXTS = {
   title: "Agent access (read)",
-  lead: "Lets AI agents, such as Claude Desktop, read this workspace's model through a person's access token, with that person's rights. Agents only read: they never change the model.",
-  example: "The help's example is always open to agents: it holds no client data. Anyone can try Claude Desktop on it with an access token.",
+  lead: "Lets AI agents read this workspace's model, with the rights of the person who asks: people's own AI tools, through an access token. Agents only read: they never change the model.",
+  example: "The help's example is always open to agents: it holds no client data. Anyone can try their own AI tool on it.",
   allow: "Allow agents to read this workspace",
   notYou: "Only an Owner or an Admin changes this.",
   archivedOn: "The workspace is archived: agent access can still be turned off, not on.",
@@ -35,8 +35,8 @@ export const AGENT_TEXTS = {
   reach: (n: number) => (n ? `${n} active ${n === 1 ? "token" : "tokens"} can read it.` : "No token reads it yet."),
   off: (n: number) => `Off: no token reaches this workspace${n ? ` (${n} ${n === 1 ? "token lists" : "tokens list"} it and ${n === 1 ? "starts" : "start"} working when it is turned on)` : ""}.`,
   help: "Connecting Claude Desktop",
-  log: "The log keeps who, which tool and when; never what was read.",
-  noReads: "No agent has read it yet. The log will show who, which tool and when; never what was read.",
+  log: "The log keeps who, which tool and when; never what was asked or read.",
+  noReads: "No agent has read it yet. The log will show who, which tool and when; never what was asked or read.",
 } as const;
 
 const HINT = "mt-1.5 text-[12px] text-im-ink-3";
@@ -166,8 +166,8 @@ function TurnOnDialog({ name, client, onCancel, onTurnOn }: { name: string; clie
         <DialogTitle className="pr-8 text-base font-semibold">Turn on agent access?</DialogTitle>
         <DialogDescription asChild>
           <p className="mt-3 text-[13px] text-im-ink">
-            People with an access token for <b>{name}</b> can then let an AI agent read its model: names, definitions, notes, mappings, requirements and the cube. Agents never change
-            it.
+            Members of <b>{name}</b> can then let an AI tool of their own read its model with an access token: names, definitions, notes, mappings, requirements and the cube. Agents
+            never change it.
           </p>
         </DialogDescription>
         <p className="mt-2.5">

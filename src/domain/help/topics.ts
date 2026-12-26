@@ -4095,7 +4095,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Ask in a new chat. Its tools: an overview of the model, finding elements, one element with its neighbours, lineage, the export (whole or by section) and the model checks, with what is not finished yet as a list of its own.",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The example's `Settings` tab. Its box `Agent access (read)` says «The help's example is always open to agents: it holds no client data. Anyone can try Claude Desktop on it with an access token.»" },
+      { do: "Open the example on this topic.", see: "The example's `Settings` tab. Its box `Agent access (read)` says «The help's example is always open to agents: it holds no client data. Anyone can try their own AI tool on it.»" },
       { do: "In your own window, open your menu → `Access tokens…` → `Create token…`.", see: "The example is ticked already: a token for it alone is enough to try Claude Desktop." },
       { do: "Connect Claude Desktop with it and ask where Rental.price comes from.", see: "Claude names the column RENTAL.PRICE and the mapping it goes through." },
     ],

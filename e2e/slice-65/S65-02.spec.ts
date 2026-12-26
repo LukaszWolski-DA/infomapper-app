@@ -2,6 +2,7 @@
 // config for this server's own address, used over `/mcp`, seen as used, revoked in its row, refused.
 
 import { signInAs } from "../slice-00/helpers";
+import { chooseOption } from "../choose";
 import { EXAMPLE } from "../slice-48/helpers";
 import { RETAIL } from "../slice-01a/helpers";
 import { test, expect } from "./fixtures";
@@ -32,6 +33,8 @@ test("S65-02: a token for the example: made, copied, used, revoked", async ({ pa
   const token = await createToken(page, NAME);
   await expect(dialog(page)).toContainText(`Token «${NAME}» created`);
   await expect(dialog(page)).toContainText("Copy it now: it is shown only once.");
+  // slice 69: Claude Desktop is one of the ready examples
+  await chooseOption(page.getByTestId("seg-token-tool"), "claude-desktop");
   await expect(page.getByTestId("text-token-warning")).toContainText("The token is stored as plain text in that file.");
   // compared inside the browser, so a failure prints no token
   const config = JSON.parse((await page.getByTestId("text-token-config").textContent())!) as { mcpServers: { infomapper: { args: string[]; env: Record<string, string> } } };
@@ -62,7 +65,7 @@ test("S65-02: a token for the example: made, copied, used, revoked", async ({ pa
   await openTokens(page);
   await expect(tokenRow(page, NAME).getByTestId("text-token-last-used")).not.toHaveText("Never");
   await tokenRow(page, NAME).getByTestId("button-revoke-token").click();
-  await expect(page.getByTestId("row-revoke-token")).toContainText(`Revoke «${NAME}»? Claude Desktop or any other agent using it is refused from its next call.`);
+  await expect(page.getByTestId("row-revoke-token")).toContainText(`Revoke «${NAME}»? Any AI tool using it is refused from its next call.`);
   await page.getByTestId("button-keep-token").click();
   await expect(tokenRow(page, NAME)).toBeVisible();
   await tokenRow(page, NAME).getByTestId("button-revoke-token").click();
