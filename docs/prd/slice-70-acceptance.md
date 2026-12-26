@@ -304,3 +304,24 @@ The migration only lifts one "not null". The code that is on `dev` today keeps w
 - **Section 7's ten corrections and section 2's changed proposals are accepted** for building; they are quoted in full for approval at the closing.
 - **Three full runs** (steps 2, 4 and 5), none in step 3.
 - **The note under AD-53 about the call log** is corrected at the closing: the guide's calls are logged too, without a workspace.
+
+## 12. Step 2: what was built, and what differs
+
+Built as section 8 says, without a conversation: with a key connected the window says that asking comes with the next step (this branch only).
+
+| What | Differs | Why |
+| --- | --- | --- |
+| The route's order | "not a member" (404) comes before "organization locked" (403) | a person who is no member learns nothing about the workspace |
+| A tool call without a session | the proxy answers it, with the route's own reason `signed_out` | the proxy sees it first; an empty 401 could not be told from "someone else is signed in" |
+| «Ask the agent» on an open window | brings it forward as it is; loads it again when it is another person's, signed out or turned off | another person may have signed in meanwhile |
+| Agent access turned on elsewhere in this browser | the window that says it is off goes on by itself | it has nothing to lose, and waiting for a reload is confusing |
+| «Open Settings», «Use your own AI tool» | open a tab of their own; the second arrives with `?open=access-tokens`, which opens the person's tokens once | nothing may lead out of the chat's document; the token dialog uses server actions |
+| A browser without storage | «Remember on this device» can be ticked; the window then says that this browser keeps nothing | whether it does is known only by trying |
+| The window's bar | «Settings» only | «Conversations», «Copy as Markdown» and «New» have nothing to act on before steps 3 and 4 |
+| «Someone else is signed in …» | not shown yet; the route already refuses | the window learns it from a tool call, which comes in step 3 |
+| The top bar with a working context | the context, Undo and Redo keep a least width (134 px, 122 px up to 1,000 px); the switchers give the rest | with one more button S16-08 failed at 800 px: the label ran 33 px past its button |
+
+**Model checks:** none changes, goes or is added. **Not run on `infomapper-dev`:** the migration.
+
+**A local trap:** the guards of control styles read `git ls-files`, so they do not see a new file before it is added to git. Two check boxes of the key's dialog
+passed on the laptop and failed in CI. For new files, run `npm test` after `git add`.
