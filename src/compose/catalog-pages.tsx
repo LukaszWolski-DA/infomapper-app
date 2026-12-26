@@ -24,7 +24,7 @@ export function catalogOrganization(readable: readonly CatalogOrganization[], as
 }
 
 export interface LandingInput {
-  user: PlatformUser & { id: Uuid };
+  user: PlatformUser;
   unlocked: ReadonlySet<Uuid>;
   readable: readonly CatalogOrganization[];
   /** The workspaces the person has a role in, in unlocked organizations (InfoMapper's tile). */

@@ -24,16 +24,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/ui/components/dropdown-menu";
-import { signOut } from "../_actions/session";
 import { createProjectAction, createWorkspaceAction } from "../_actions/workspace";
 import { useAction } from "./use-action";
 import { ThemeChoice } from "./theme-choice";
 import { AccessTokensDialog, TOKEN_TEXTS } from "./access-tokens";
+import { AskAgentButton } from "./ask-agent-button";
 import { ChangePasswordDialog } from "./change-password";
+import { signOutHere } from "./sign-out";
 import type { ActionResult } from "../_lib/run-command";
 import type { ShellData } from "../_lib/shell";
 import type { Trail } from "./breadcrumbs";
-import { projectHref, START_PAGE_HREF, workspaceHref } from "../_lib/paths";
+import { OPEN_PARAM, OPEN_TOKENS, projectHref, START_PAGE_HREF, workspaceHref } from "../_lib/paths";
 import { ROLE_CAN, ROLE_LABEL } from "../_lib/roles";
 import { NewOrganizationDialog } from "./new-organization-dialog";
 import { OrganizationSettingsDialog } from "./organization-settings";
@@ -127,6 +128,8 @@ export function TopBar({
           <SavePair server={shell.server} />
         </span>
       )}
+      {/* slice 70 (D-S6): the chat about this workspace's model, only while this server lets agents read */}
+      {shell.agentRead && <AskAgentButton workspaceId={shell.workspace.id} personId={shell.user.id} />}
       <HelpButton />
       {panelToggles && <PanelToggle side="right" />}
       <UserIndicator shell={shell} />
@@ -474,6 +477,17 @@ function UserIndicator({ shell }: { shell: ShellData }) {
   // slice 65: «Access tokens…», the same way
   const [tokens, setTokens] = useState(false);
   const closeTokens = useCallback(() => setTokens(false), []);
+  // slice 70: `?open=access-tokens` opens them once (the chat's «Use your own AI tool»), as `?settings=organization` its dialog
+  useEffect(() => {
+    if (new URL(window.location.href).searchParams.get(OPEN_PARAM) !== OPEN_TOKENS) return;
+    const t = window.setTimeout(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete(OPEN_PARAM);
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      if (agentRead) setTokens(true);
+    });
+    return () => window.clearTimeout(t);
+  }, [agentRead]);
   const title = `${user.name}: ${workspace.archived ? "this workspace is archived (read-only)" : `${ROLE_LABEL[role]} in ${workspace.name}`}${guest ? `, guest from ${guestFrom}` : ""}`;
 
   return (
@@ -541,7 +555,7 @@ function UserIndicator({ shell }: { shell: ShellData }) {
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild className={itemClass}>
-          <button type="button" data-testid="button-sign-out" className="w-full" onClick={() => void signOut()}>
+          <button type="button" data-testid="button-sign-out" className="w-full" onClick={() => void signOutHere(user.id)}>
             Sign out
           </button>
         </DropdownMenuItem>

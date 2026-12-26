@@ -41,7 +41,7 @@ export default async function Catalog({ searchParams }: { searchParams: Promise<
   return (
     <>
       <CatalogHome
-        user={{ name: user.display_name, email: user.email, online: isPostgresMode() }}
+        user={{ id: user.id, name: user.display_name, email: user.email, online: isPostgresMode() }}
         organization={organization}
         // fix/help-1-content (Q5, B8): the help's example's catalog stands alone in its window, with its mark
         organizations={(isExampleOrganization(organization.id) ? [organization] : readable).map((o) => ({ id: o.id, name: o.name }))}

@@ -10,6 +10,11 @@ export const documentHref = (workspaceId: string, documentId: string, view?: boo
 /** The workspace home's Documentation tab (slice 25). */
 export const DOCUMENTATION_TAB = "docs";
 
+/** Slice 70: a workspace's page with the person's «Access tokens…» open, for the chat's window, which cannot open it itself. */
+export const OPEN_PARAM = "open";
+export const OPEN_TOKENS = "access-tokens";
+export const accessTokensHref = (workspaceId: string) => `${workspaceHref(workspaceId)}?${OPEN_PARAM}=${OPEN_TOKENS}`;
+
 /** Slice 54 (D-P1 (b)): the start page for everyone signed in ("All apps"); `/` alone keeps D-91's rule after sign-in. */
 export const START_PAGE_HREF = "/?to=apps";
 /** Slice 54 (D-P5): "What InfoLabs does today, and what comes next". */
