@@ -726,3 +726,177 @@ and 1,199 MB, so neither is above 1,700 MB twice in a row and nothing was cut. P
 
 **What no test covers:** the Vercel preview (its toolbar will be blocked: D-S8), printing through the browser's own dialog, a real failure of
 the root layout, Safari itself (only WebKit), a browser with extensions, and the whole app in Firefox and WebKit (only four kinds of pages).
+
+## 13. Step 5: the closing (26 December 2026)
+
+**Step 3 accepted (Łukasz, 26 December 2026)**, with the stricter policy, the changed tests, Next.js's own error page as it is and the slower
+pages, and one diagnosis first.
+
+**The diagnosis:** one round in CI, on a branch that is deleted. The page has the same scripts, order and preloads with and without the nonce.
+But the browser keeps almost no compiled code for scripts whose nonce is new on every load (62 KB instead of 1,425 KB for the workspace home), so
+it compiles 1,500 to 2,600 functions again on each load. There is no simple cure, so nothing was changed; the numbers and what we
+learned are in `docs/known-limitations.md`. One part of the experiment did not start (a proxy of mine) and was not repeated.
+
+**Built.**
+
+- **Help:** `k_mcp` is «Connecting your own AI tool (MCP)», for any tool first, Claude Desktop, Claude Code and VS Code as examples. The two «?»
+  and the box's link lead to it as before; there is no new «?». It is a guide, so it has no figure.
+- **Portfolio:** «Your own AI agent» as in section 6 without the chat's sentence, on the start page's card and `/infolabs`; the date.
+- **Decisions:** D-114 and AD-54, notes under D-111 and AD-53. AD-52's note on the migration was written in step 1's closing.
+- **`CLAUDE.md`:** «Rules go with development», and that every spec watches the policy. Ideas and known limitations.
+- **`ui:check`** has seven new screens: the settings box, the token's form, the four ways to connect and the guide. Run alone on them: 48 views
+  (1280, 1440 and 1920 px, light and dark, and 390 px), no finding.
+
+**Model checks** (`CLAUDE.md`, «The checks go with development»): none changes, goes or is added. The slice does not touch the model.
+
+**The rules** (`CLAUDE.md`, «Rules go with development»): the token's guide and the portfolio changed no label the rules name; the guide's test passes.
+
+**Full e2e run** on `99bdd285` ([run 51962971089](https://github.com/LukaszWolski-DA/infomapper-app/actions/runs/51962971089)): 1,363 passed,
+0 failed, 0 flaky, 17 skipped, 19 minutes. CI and the smoke set passed on the same commit; on the laptop `npm run lint`, `npm run typecheck` and
+`npm test` (3,600 passed, 33 skipped). The highest heap peak is part 8's, 1,642 MB; part 12 had 1,465 and part 27 1,446 MB, so no part is cut.
+
+## 14. Łukasz's acceptance, on the laptop and the demo data
+
+**Before you start.** Every command is for **Windows PowerShell, opened from the Start menu** (Start → type `PowerShell` → Windows PowerShell),
+not from inside the Claude app. You will close Claude Desktop in part B, and this Claude Code session runs inside it: let it finish first.
+Leave the first PowerShell window open for the server; use a second one for the other commands.
+
+### A. Start the demo and make a token
+
+1. First window. Go to the project:
+   ```powershell
+   cd C:\Users\Lukas\Desktop\Lukasz\infomapper-app
+   ```
+   Then look at the branch:
+   ```powershell
+   git status -sb
+   ```
+   *You see* `## slice/69-agent-chat...origin/slice/69-agent-chat` as the first line.
+2. Start the demo with agents on, from fresh demo data (it replaces only `.data\demo-db.json`):
+   ```powershell
+   cmd /c "set INFOMAPPER_AGENT_READ=on&& npm run demo -- --reset"
+   ```
+   *You see* «Reset … to the demo data.», then «Demo on http://127.0.0.1:3001», then «Ready». Leave this window open.
+3. In your browser open `http://127.0.0.1:3001` and click «Łukasz». *You see* the start page «InfoLabs apps». Under «What comes next» the card «Your
+   own AI agent» says «Any AI tool that supports MCP reads a model and explains it, by the same modelling rules for everyone. Proposing changes for
+   review comes after.»
+4. Click «Open InfoMapper», and choose the workspace «Retail Co – DWH» at the top if another one is open. Open the tab `Settings`, tick «Allow agents
+   to read this workspace» and click `Turn on`. *You see* «Turned on by …» under it.
+5. Click the link «Connecting your own AI tool» in that box. *You see* the help's new guide. Read it, and close the help.
+6. Your menu (top right) → `Access tokens…` → `Create token…`. Name it `Acceptance slice 69`, leave «Retail Co – DWH» ticked, click `Create token`.
+   *You see* three steps, «Any tool» chosen, an address ending in `:3001/mcp`, and no orange bar under it. **Leave this dialog open** through parts B to
+   D: the token is shown only now. If you close it, make another one the same way.
+
+### B. Claude Desktop
+
+Claude Desktop starts the connection through a small bridge, so its ready example is the way in, not the plain address of «Any tool».
+
+1. In the dialog choose `Claude Desktop` and click `Copy config`. *You see* «Config copied.»
+2. Quit Claude Desktop completely: right-click its icon in the system tray (bottom right, perhaps under the ˄) → Quit.
+3. Second window. Put the entry into Claude Desktop's own file. It keeps everything else in the file and leaves a copy beside it. Copy all lines at once:
+   ```powershell
+   $file = "$env:LOCALAPPDATA\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json"
+   $new = (Get-Clipboard -Raw) | ConvertFrom-Json
+   $old = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json
+   Copy-Item $file "$file.before-slice-69"
+   if (-not $old.mcpServers) { $old | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) -Force }
+   $old.mcpServers | Add-Member -NotePropertyName infomapper -NotePropertyValue $new.mcpServers.infomapper -Force
+   [IO.File]::WriteAllText($file, ($old | ConvertTo-Json -Depth 50))
+   ```
+   *You see* nothing: no red text means it worked. An older `infomapper` entry is replaced.
+4. Start Claude Desktop, open a new chat and ask:
+   > Which workspaces can you read in InfoMapper?
+
+   *You see* Claude use InfoMapper's tools (allow them if it asks) and name «Retail Co – DWH» and «Example – Bike rental», no other.
+5. In the same chat ask a question that needs the modelling rules:
+   > In InfoMapper's workspace "Example – Bike rental": should a customer's e-mail address be the business key? Say what the model shows and what you assume.
+
+   *You see*, when you open the steps, `get_modeling_guide` among the tools used. The answer starts short; it says that the model marks
+   `customer_number` as the business key and `email` as personal data, and keeps that apart from what it assumes (for example that an e-mail address
+   can change). It does not send a list of changes; at most it offers one in a line.
+6. In the browser's second tab open `http://127.0.0.1:3001`, «Retail Co – DWH», `Settings`. *You see* «Last reads» once Claude has read that workspace
+   (ask it «What do the model checks find in Retail Co – DWH?»): who, which tool and when, never the question.
+
+### C. Claude Code
+
+1. See whether it is installed. Second window:
+   ```powershell
+   Get-Command claude
+   ```
+   *You see* a line with `claude`. If you see red text, it is not installed for the terminal: skip part C and tell me, and it is recorded as not tried.
+2. Remove an older entry, if there is one:
+   ```powershell
+   claude mcp remove --scope user infomapper
+   ```
+   *You see* that it was removed, or that there is none. Both are fine.
+3. In the dialog choose `Claude Code`, click `Copy command`, and paste it into the second window with a right click, then Enter. *You see* that the
+   server `infomapper` was added.
+4. Start Claude Code in your home folder, not in the project:
+   ```powershell
+   cd $HOME; claude
+   ```
+   Ask the two questions of part B (steps 4 and 5). *You see* the same kind of answers. Leave with `/exit`.
+
+### D. VS Code, only if you have it
+
+1. Second window:
+   ```powershell
+   Get-Command code
+   ```
+   Red text: you do not have it, or not for the terminal. Skip part D.
+2. In the dialog click `Copy` beside the token (step 1 of the three). *You see* «Token copied.» Then:
+   ```powershell
+   [Environment]::SetEnvironmentVariable("INFOMAPPER_TOKEN", (Get-Clipboard -Raw).Trim(), "User")
+   ```
+   *You see* nothing.
+3. In the dialog choose `VS Code` and click `Copy entry`. Then, all lines at once:
+   ```powershell
+   $file = "$HOME\.copilot\mcp-config.json"
+   if (Test-Path $file) { "The file exists already: stop here and tell me." } else {
+     New-Item -ItemType Directory -Force "$HOME\.copilot" | Out-Null
+     [IO.File]::WriteAllText($file, (Get-Clipboard -Raw))
+   }
+   ```
+   *You see* nothing, or the sentence that tells you to stop.
+4. Close every VS Code window, start VS Code from the Start menu, open its chat in Agent mode and ask the two questions of part B. *You see* the same
+   kind of answers.
+
+### E. Revoke the token
+
+1. In the browser: `Done` in the dialog, or your menu → `Access tokens…`. Beside «Acceptance slice 69» click `Revoke`. *You see* the question «Revoke
+   «Acceptance slice 69»? Any AI tool using it is refused from its next call. …». Click `Revoke`. *You see* that it is revoked, and it leaves the list.
+2. Ask «Which workspaces can you read in InfoMapper?» again in each tool you tried. *You see* an error or «unavailable», and no workspace.
+3. Clean up. Claude Desktop: quit it as in B.2, then put its file back as it was before (if it had an older `infomapper` entry, that entry is back too):
+   ```powershell
+   Move-Item -Force "$env:LOCALAPPDATA\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json.before-slice-69" "$env:LOCALAPPDATA\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json"
+   ```
+   Claude Code, only if you did part C:
+   ```powershell
+   claude mcp remove --scope user infomapper
+   ```
+   VS Code, only if you did part D:
+   ```powershell
+   Remove-Item "$HOME\.copilot\mcp-config.json"; [Environment]::SetEnvironmentVariable("INFOMAPPER_TOKEN", $null, "User")
+   ```
+
+### F. The pages with the new policy
+
+Use Chrome or Edge, the server of part A still running. Before you begin press F12, choose «Console» and type `Content Security` into its filter; keep it
+open. **In every step below the filtered list stays empty.** A line there is a finding: send me its text.
+
+1. Open one after another: the workspace home of «Retail Co – DWH» and its tabs, a project, the canvases «Customer & orders» and «Sales star», `Help`, and
+   «All apps» → InfoCatalog with a search for `customer`. *You see* the pages as always: fonts, cards, lines, the tiles' small pictures. They may feel
+   slightly slower to answer the first click.
+2. Right-click a canvas's tab → «Open in a new window». Move a card in one window. *You see* it move in the other within about a second.
+3. Workspace home → `Documentation` → «Order management – S2T for the ETL team» → `Print / PDF`. *You see* the document's pages with their fonts and
+   figures. Print from there with Ctrl+P. *You see* the same pages in the browser's preview.
+4. In that print window choose «Save as PDF» as the printer and save it. Open the file. *You see* every page, the figures sharp, the page numbers.
+5. Back in the document's editor click `Markdown`, then `Copy`, and paste into Notepad. *You see* the document's text. Close it without saving.
+6. Workspace home → `Overview` → `Export model…` → `Download`. *You see* a `.yaml` file in Downloads that opens as text.
+7. Your menu → the theme → Dark, then reload with F5. *You see* the page dark from the first moment, with no white flash. Set it back.
+8. Stop the server: first window, Ctrl+C.
+
+### G. After the merge, not now
+
+On `dev`'s preview Vercel's own toolbar is blocked by the policy (D-S8): vercel.com → project `infomapper-app-dev` → Settings → General → «Vercel
+Toolbar» → Pre-Production: Off → Save. Then open the preview once and look at the pages of part F there: no test covers the preview.
