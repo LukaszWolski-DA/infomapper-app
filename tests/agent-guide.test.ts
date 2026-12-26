@@ -3,7 +3,10 @@
 //
 // The marks in the Markdown: «label» is a text of the app as shown; `code` is a tool, a name or value of the
 // export, a check's id, or an element of the help's bike rental example. A `code` with a space is a rule in SQL.
+//
+// Slice 70: the rules hold for both texts of the core, the outside tools' and the chat's, and for the chat's own part.
 
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,6 +14,7 @@ import { z } from "zod";
 import { AGENT_INPUTS, runAgentTool, type AgentReader } from "@/compose/agent-read";
 import { documentStateFor } from "@/compose/documents";
 import { modelExportFile, modelExportSchema } from "@/compose/model-export";
+import { CHAT_TEXT } from "@/domain/agent/chat-text";
 import { GUIDE_TOPICS } from "@/domain/agent/guide";
 import { GUIDE_TEXT } from "@/domain/agent/guide-text";
 import { AGENT_ANSWERS, AGENT_TOOL_NAMES } from "@/domain/agent/tools";
@@ -18,10 +22,12 @@ import { CLASSIFICATION_CODES } from "@/domain/model/classifications";
 import { infoMapperGroups } from "@/domain/model/checks";
 import { UNFINISHED_TEXTS } from "@/domain/model/unfinished";
 import { exampleStates, EXAMPLE_WS, LIVE } from "./lib/model-export";
-import { GUIDE_FILE, GUIDE_FOLDER, guideFileText, guidePart } from "../scripts/lib/guide-text";
+import { CHAT_FILE, chatFileText, GUIDE_FILE, GUIDE_FOLDER, guideFileText, guidePart, guideSource, textFor } from "../scripts/lib/guide-text";
 
 const parts = GUIDE_TOPICS.map((t) => [t, guidePart(t)] as const);
-const all = parts.map(([, text]) => text).join("\n");
+/** The chat's two texts: its core, and what holds in its window. */
+const chat = [["core", textFor("chat", guideSource("core"))], ["window", guideSource("chat")]] as const;
+const all = [...parts, ...chat].map(([, text]) => text).join("\n");
 const reader: AgentReader = { store: null as never, workspaces: [] };
 
 /** The app's own source, without the help, the rules themselves, the example's rows and the tests. */
@@ -46,12 +52,37 @@ const UNFINISHED_IDS = [...Object.keys(UNFINISHED_TEXTS).filter((k) => typeof UN
 describe("the modelling rules (slice 69, AC-9)", () => {
   it("the code file is what guide:build makes of the Markdown, one file per part", () => {
     expect(readFileSync(GUIDE_FILE, "utf8").replace(/\r\n/g, "\n")).toBe(guideFileText());
-    expect(readdirSync(GUIDE_FOLDER).sort()).toEqual(GUIDE_TOPICS.map((t) => `${t}.md`).sort());
+    expect(readdirSync(GUIDE_FOLDER).sort()).toEqual([...GUIDE_TOPICS, "chat"].map((t) => `${t}.md`).sort());
+    expect(readFileSync(CHAT_FILE, "utf8").replace(/\r\n/g, "\n")).toBe(chatFileText());
+    for (const [part, text] of chat) expect(CHAT_TEXT[part], part).toBe(text.trimEnd());
     for (const [topic, text] of parts) expect(GUIDE_TEXT[topic], topic).toBe(text.trimEnd());
   });
 
+  it("an outside tool's core is, byte for byte, the one of slice 69: a change of it is a decision", () => {
+    expect(createHash("sha256").update(GUIDE_TEXT.core).digest("hex")).toBe("5f77d571a0e08fc936a8f009bcf19cc53482198d9da6e665c455b92e6fa2c2bf");
+  });
+
+  it("the core's two texts differ only in the marked places, and no mark is left in any text", () => {
+    const source = guideSource("core");
+    const common = source.replace(/<!-- outside -->\n[^]*?<!-- \/place -->\n/g, "");
+    expect(source.match(/<!-- \/place -->/g)).toHaveLength(2);
+    expect(common).not.toContain("<!--");
+    const [outside, inside] = [guidePart("core"), chat[0][1]].map((t) => t.split("\n"));
+    const only = (a: string[], b: string[]) => a.filter((l) => !b.includes(l));
+    expect(only(outside!, inside!).map((l) => l.slice(0, 24))).toEqual(["- `list_workspaces` firs", "- A workspace that is mi", "- You do not see what is"]);
+    expect(only(inside!, outside!).map((l) => l.slice(0, 24))).toEqual(["- `get_model_overview` f", "- You read one workspace", "- The subject that comes"]);
+    expect(outside!.filter((l) => inside!.includes(l)).join("\n")).toBe(common);
+    expect(all).not.toContain("<!--");
+    // a mark forgotten or doubled stops the build
+    for (const broken of ["<!-- chat -->\na", "a\n<!-- /place -->", "<!-- chat -->\n<!-- chat -->\n<!-- /place -->"]) expect(() => textFor("chat", broken)).toThrow();
+  });
+
+  it("the chat's texts name none of what it does not have", () => {
+    for (const [part, text] of chat) expect(text, part).not.toMatch(/list_workspaces|workspace_id|token|MCP/i);
+  });
+
   it("the core is short, and every part fits into one answer of any tool", () => {
-    for (const [topic, text] of parts) expect(Buffer.byteLength(text), topic).toBeLessThan(topic === "core" ? 6_000 : 20_000);
+    for (const [topic, text] of [...parts, ...chat]) expect(Buffer.byteLength(text), topic).toBeLessThan(topic === "core" || topic === "window" ? 6_000 : 20_000);
   });
 
   it("each label it names is a text of the app", () => {
@@ -89,7 +120,8 @@ describe("the modelling rules (slice 69, AC-9)", () => {
     for (const s of (file.dictionaries as { stereotypes: { code: string }[] }).stereotypes) known.add(s.code);
 
     // what is none of these: a requirement's key pattern, SQL's word, the unknown member's defaults, a text not to write
-    const OTHER = new Set(["REQ-{n}", "CASE", "-1", "Unknown", "null"]);
+    // (slice 70) the chat's subject block, its form of a link, and the word for the mark-up itself
+    const OTHER = new Set(["REQ-{n}", "CASE", "-1", "Unknown", "null", "<subject>", "[Customer.email](im:the-element's-id)", "code"]);
     const named = [...new Set([...all.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]!.replace(/^"(.*)"$/, "$1")))];
     const sql = (s: string) => / (>=|→|WHEN) /.test(s);
     expect(named.filter((n) => !known.has(n) && !paths.has(n) && !OTHER.has(n) && !sql(n))).toEqual([]);
@@ -114,6 +146,9 @@ describe("the modelling rules (slice 69, AC-9)", () => {
       expect(AGENT_ANSWERS.get_modeling_guide.parse(JSON.parse(answer.text))).toMatchObject({ topic, guide: GUIDE_TEXT[topic] });
       expect((answer.value as { other_topics: { topic: string }[] }).other_topics.map((t) => t.topic)).toEqual(GUIDE_TOPICS.filter((t) => t !== topic));
     }
+    // slice 70: in the chat the core is the chat's, every other part the same
+    for (const topic of GUIDE_TOPICS)
+      expect(await runAgentTool("get_modeling_guide", { topic }, { ...reader, chat: true })).toMatchObject({ ok: true, value: { guide: topic === "core" ? CHAT_TEXT.core : GUIDE_TEXT[topic] } });
     expect(await runAgentTool("get_modeling_guide", { topic: "poetry" }, reader)).toMatchObject({ ok: false, error: { code: "invalid" } });
     expect(await runAgentTool("get_modeling_guide", { workspace_id: EXAMPLE_WS }, reader)).toMatchObject({ ok: false });
   });
