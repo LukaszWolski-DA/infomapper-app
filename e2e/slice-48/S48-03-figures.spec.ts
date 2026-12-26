@@ -7,6 +7,7 @@
 import seed from "../../src/data/example/example-db.json";
 import { exampleId } from "../../src/data/example/ids";
 import { HELP_TOPICS, topicCanvas } from "../../src/domain/help/topics";
+import { blobText } from "../base";
 import { signInAs } from "../slice-00/helpers";
 import { test, expect, type Page } from "./fixtures";
 import { exampleCanvasUrl, openExampleFromMenu } from "./helpers";
@@ -23,7 +24,7 @@ async function drawnFigure(page: Page) {
   await expect(figure(page)).toHaveAttribute("data-state", "drawn");
   const img = page.getByTestId("help-figure-image");
   await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  const svg = await img.evaluate(async (el) => (await fetch((el as HTMLImageElement).src)).text());
+  const svg = await blobText(page, await img.evaluate((el) => (el as HTMLImageElement).src));
   return { caption: await page.getByTestId("help-figure-caption").textContent(), svg };
 }
 
