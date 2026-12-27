@@ -529,3 +529,63 @@ Two findings of the agent are about our own demo data; they are in `docs/ideas.m
 > - Leave the column "Id" out of every table, and write no id in the text.
 > - Write the element of each row as a link instead. A row that adds something has none: there is nothing to link to yet.
 > - «Copy» and «Copy as Markdown» write the id behind every linked name, so the list can still be handed on.
+
+## 16. Step 4: links, marks, conversations and copying
+
+| What | Differs from the record, or was left open | Why |
+| --- | --- | --- |
+| Which main window answers | the one used last **that shows a canvas**; a home used later is passed over | a home has no canvas and no details panel, so nothing could be selected there |
+| A window that does not answer | is left out after 1.5 seconds, and the next one is asked | a window that crashed or was discarded by the browser says no goodbye |
+| Bringing the main window forward | only the window that opened the chat, and only when it is hidden | a visible one may lie beside or behind the chat; brought forward, it would cover the chat |
+| A concept and a project in an answer | their names, not links | they have neither a card nor a details panel |
+| A key between source tables | selects the table that holds the key | its line on the canvas does the same (D-62) |
+| A row that a collapsed card or a filter hides | opens in this browser only, for an editor too; «Show on canvas» in a panel still saves it | a click in the chat must never write |
+| Which lines are marked | those named, and those between two marked ends. A card named without any of its rows stands for all of them | a flow of tables and entities would otherwise be cards without lines |
+| Marked rows | a light fill and a bar at the row's edge, in the logical model's colour | the fading alone does not say which row of a card is meant |
+| The end of the marks | also ×, «Show all», Focus, the Changes view, a link in the chat, and Escape in the chat's window | the three uses of the fading exclude each other; after the button the keyboard is in the chat's window |
+| «{n} of {m}» | concepts, projects and source systems are not counted | no canvas can show them |
+| An answer's elements | those it links, each once; one named without a link is not marked | only links are checked |
+| The limit of the conversations | 50 per person and workspace, and 10 MB together; the oldest go, never the one just written | the record left it open |
+| The same conversation gone on with in two windows | becomes two | neither window's answers are lost |
+| A conversation deleted in another window | stays readable in this one, is not written again, and says so | «Delete» must hold |
+| A question without any answer | is not kept | there is nothing to go on from |
+| What is kept of the reading | the number of steps, not their words | the words can hold what was searched for |
+| Without a key | «Conversations» opens, a conversation can be read, copied and deleted; the question field needs a key | they are the person's |
+| Without agent access | the conversations cannot be reached; they stay in the browser | the window shows nothing of the workspace then |
+| «Copy» | an id the agent wrote as plain text and InfoMapper never gave becomes «(unchecked id)» | only checked ids are written |
+
+**New texts, for approval**
+
+| Where | Text |
+| --- | --- |
+| The canvas's bar of view states | «Marked by the agent»; its tooltip «Everything the agent's answer did not name is faded. Escape ends it.» |
+| No canvas | «InfoMapper shows no canvas now. Open one there, then try again.» |
+| The limit | «The newest 50 are kept, together up to 10 MB. Older ones are removed by themselves.» |
+| Deleted in another window | «This conversation is no longer kept in this browser. What you add to it ends with this window.» |
+| Copied, in place of an id that was not checked | «(unchecked id)» |
+
+The other texts are those accepted in slice 69's section 6.
+
+**The canvas's bench** (`S70-03-bench.spec.ts`, in every full run): “Performance test”, moved and zoomed for 4 seconds, three times each in turns, on GitHub's runner with the
+development server (run 52090604472). The medians:
+
+| | Nothing faded | The agent's marks | Focus |
+| --- | --- | --- | --- |
+| The page's work per frame | 10.7 ms | 11.3 ms | 11.2 ms |
+| of it style and layout | 0.73 ms | 0.70 ms | 0.71 ms |
+| Frames in 4 seconds | 244 | 244 | 244 |
+| Elements in the canvas | 4,973 | 5,030 (19 cards lit) | 4,994 (4 cards lit) |
+
+No commit of the canvas, the Overview or the fading while moving, in any of them. So the marks cost what Focus costs, about half a millisecond a frame against no fading, and no
+frame. It was not measured on the laptop, nor in the measurement build with a visible Chrome.
+
+**Model checks:** none changes, goes or is added: selecting, marking and copying change nothing a model can hold.
+
+**Step 4's checks**
+
+| Check | Result |
+| --- | --- |
+| Slice 70's specs and the earlier ones of what the marks touch (slices 04b1, 06a, 38, 47; S4P-12, S7B-14, S7B-15, S10A-09), run 52090604472 at `4929d07e` | 131 of 131 pass |
+| The full run 52092740800 at `1917cea2`, which contains `dev`'s head | 1,411 passed, 0 failed, 17 skipped, no expected failures; 18 min 32 s from start to end; the longest part 16 min 32 s (part 1) |
+| The parts' memory | highest 1,684 MB (part 28, which holds this slice) and 1,662 MB (part 12): none above 1,700 MB, so no part was cut |
+| CI and Schema on `1917cea2` | pass |
