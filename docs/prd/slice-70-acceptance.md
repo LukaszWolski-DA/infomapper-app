@@ -341,3 +341,39 @@ passed on the laptop and failed in CI. For new files, run `npm test` after `git 
   `recordToasts`). The spec is not on section 5's list, so it is reported and not changed.
 - **Heap:** part 27 reached 2,091 MB in the second run and was cut at `slice-66` on `chore/e2e-part-27-heap`
   ([pull request 204](https://github.com/LukaszWolski-DA/infomapper-app/pull/204), clean full run 52008086324: 1,364 passed). In the last run the highest part is 1,685 MB.
+
+## 13. Step 3: the conversation
+
+**Step 2 is accepted** by Łukasz, 27 December 2026, with every difference of section 12. Two small things came with it:
+
+- **S60-01** records the page's toasts instead of looking for one ([pull request 205](https://github.com/LukaszWolski-DA/infomapper-app/pull/205), test code only):
+  10 of 10 rounds passed (run 52076600973), merged into `dev` and `dev` into this branch.
+- **The chosen model** is remembered in this browser per person, apart from the key (`src/ui/chat-model.ts`), without «Remember on this device» too. Removing the key
+  and signing out leave it; a browser that keeps nothing falls back to the default.
+
+**The SDK's size** (minified and compressed, measured with esbuild): the whole of `@anthropic-ai/sdk` 1.25.0 is 104 KB; the part for messages, which the window loads, 44 KB; the
+Markdown reader with tables 18 KB. The bar was 150 KB.
+
+**What one question sends**, word for word: [slice-70-transcript.md](slice-70-transcript.md), made by `npx tsx scripts/chat-transcript.ts` from the app's own code.
+
+| What | Differs from the record, or was left open | Why |
+| --- | --- | --- |
+| The tools' answers | carry, beside the text, the id, kind and name of every element the text names; the window keeps them, the provider never gets them | an answer's link must be checked against what the tools gave, and shown with InfoMapper's name |
+| A link to an element | shows InfoMapper's name, not the agent's words | the agent's words could name something else than the link leads to |
+| Names over the channel | the main window sends the selected elements' names, not only their ids | the chat's window holds no model; the same browser, the same person |
+| A selected frame | stands for its cards; a note, a label and a bundle of lines are no selection | they are not elements the tools know |
+| The limit of new reading | measured as the growth of what each request reads since the question's first, plus an estimate (bytes / 3) of answers the provider has not counted yet | the conversation before the question, read again with each request, is no new reading |
+| At the limit | the agent is told once; when it asks for more, the next request forbids reading | otherwise a question could go round without end |
+| A provider that is overloaded or fails (5xx) | asked twice more by the app, after 1 and 3 seconds, only before an answer began; the SDK's own silent repeats are off | the SDK would wait as long as the provider says, with nothing shown |
+| Another model when one declines | not used | it would answer with a model the person did not choose |
+| An answer stopped or broken off | its text stays and is sent with the next question; without any text the question leaves what is sent, and stays in the window | the conversation the provider gets may only grow |
+| «Prepare a change list» | on the newest answer only | "this" means the newest answer |
+| The suggested questions | shown before the first question only, and sent at a click | below a conversation they take the room of the answer |
+| A changed key or model | the problem's box then offers «Try again» | the question can be asked again only then |
+| `e2e/base.ts` | fails any test in which a page other than the chat's reached the provider | the policy's promise, checked in every spec |
+
+**New small texts, for approval:** a step whose tool refused: «Asked for something the model does not have»; an answer that read nothing: «Answered without reading the model»;
+an organization locked while the window is open: «Your organization is locked» / «Open one of its workspaces in the main window and enter the organization's password, then try
+again. Your question is kept.» And «Try again» beside «Open the provider's console» and on «The agent was turned off in this workspace», which had no button.
+
+**Model checks:** none changes, goes or is added. **Help, the portfolio and CLAUDE.md** follow at the closing (step 5).

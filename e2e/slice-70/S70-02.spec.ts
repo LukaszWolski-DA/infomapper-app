@@ -4,6 +4,7 @@
 // stays. The copied text comes with step 4.
 
 import { readFile, writeFile } from "node:fs/promises";
+import { chooseOption, expectChosen } from "../choose";
 import { E2E_DB } from "../config";
 import { expect, test, type Page } from "./fixtures";
 import { stubProvider } from "./provider";
@@ -103,19 +104,19 @@ test("S70-02: the chosen model stays without «Remember on this device», after 
   const window = await openChat(page);
   const model = window.getByTestId("select-chat-model");
   await window.getByTestId("button-chat-connect").click();
-  await expect(model).toHaveValue("claude-sonnet-5-6");
-  await model.selectOption("claude-haiku-5-5");
+  await expectChosen(model, "claude-sonnet-5-6");
+  await chooseOption(model, "claude-haiku-5-5");
   await window.getByTestId("button-chat-key-cancel").click();
   await connect(window, { model: "claude-haiku-5-5" });
   await window.reload();
   await window.getByTestId("button-chat-connect").click();
-  await expect(model).toHaveValue("claude-haiku-5-5");
+  await expectChosen(model, "claude-haiku-5-5");
   await window.getByTestId("button-chat-key-cancel").click();
   await connect(window);
   await window.getByTestId("button-chat-settings").click();
   await window.getByTestId("button-chat-key-remove").click();
   await window.getByTestId("button-chat-connect").click();
-  await expect(model).toHaveValue("claude-haiku-5-5");
+  await expectChosen(model, "claude-haiku-5-5");
   await window.close();
   await page.goto(HOME);
   await signOutViaMenu(page);
@@ -123,13 +124,13 @@ test("S70-02: the chosen model stays without «Remember on this device», after 
   await signInAs(page, "Anna Nowak");
   const annas = await openChat(page);
   await annas.getByTestId("button-chat-connect").click();
-  await expect(annas.getByTestId("select-chat-model")).toHaveValue("claude-sonnet-5-6");
+  await expectChosen(annas.getByTestId("select-chat-model"), "claude-sonnet-5-6");
   await annas.close();
   await signOutViaMenu(page);
   await signInAs(page, "Łukasz");
   const again = await openChat(page);
   await again.getByTestId("button-chat-connect").click();
-  await expect(again.getByTestId("select-chat-model")).toHaveValue("claude-haiku-5-5");
+  await expectChosen(again.getByTestId("select-chat-model"), "claude-haiku-5-5");
 });
 
 test("S70-02: another person of this browser does not get the key", async ({ page, context }) => {

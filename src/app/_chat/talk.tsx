@@ -117,11 +117,11 @@ export function Talk({ conversation, view, draft, setDraft, subject, setSubject,
             data-testid="input-chat-question"
           />
           {running ? (
-            <Button onClick={() => conversation.stop()} data-testid="button-chat-stop">
+            <Button key="stop" onClick={() => conversation.stop()} data-testid="button-chat-stop">
               {T.ask.stop}
             </Button>
           ) : (
-            <Button variant="primary" disabled={!draft.trim()} onClick={() => ask(draft)} data-testid="button-chat-send">
+            <Button key="send" variant="primary" disabled={!draft.trim()} onClick={() => ask(draft)} data-testid="button-chat-send">
               {T.ask.send}
             </Button>
           )}
@@ -158,7 +158,7 @@ const TurnView = memo(
             {T.subject.about} {about.length > 160 ? `${about.slice(0, 160)}…` : about}
           </p>
         </div>
-        {(running || text || turn.steps.length > 0) && <Steps turn={turn} />}
+        {(running || state === "done" || turn.steps.length > 0) && <Steps turn={turn} />}
         {text && <Answer text={text} known={known} writing={running} />}
         {turn.limited && text && !running && (
           <p className="m-0 text-small text-im-ink-2" data-testid="text-chat-limited">

@@ -59,6 +59,15 @@ describe("a question and its answer", () => {
     expect(sent[2]!.messages).toHaveLength(5);
   });
 
+  it("lists the steps as the agent asked for them, whichever read ends first", async () => {
+    const { c, provider, last } = made(async ({ input }) => {
+      await new Promise((r) => setTimeout(r, input.query === "w0" ? 20 : 1));
+      return { ok: true, text: "{}" };
+    });
+    await c.ask("q", MODEL, provider(calls(3), calls(1), says("Yes.")));
+    expect(last().steps).toEqual(["w0", "w1", "w2", "w0"].map((w) => `Searched for “${w}”`));
+  });
+
   it("a refused tool goes back to the agent; a refused read ends the answer with its problem", async () => {
     const refused = made(() => ({ ok: false, message: "No such element." }));
     await refused.c.ask("q", MODEL, refused.provider(calls(1), says("Not there.")));

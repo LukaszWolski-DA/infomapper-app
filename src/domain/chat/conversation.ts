@@ -193,7 +193,13 @@ export class Conversation {
     const results: ToolResult[] = [];
     let next = 0;
     let refused = false;
-    const step = (words: string) => this.change(id, (t) => ({ steps: [...t.steps, words] }));
+    // in the agent's order, whichever read ends first
+    const before = this.view.turns.find((t) => t.id === id)?.steps ?? [];
+    const words: string[] = [];
+    const step = (i: number, says: string) => {
+      words[i] = says;
+      this.change(id, { steps: [...before, ...words.filter(() => true)] });
+    };
     const worker = async () => {
       for (let i = next++; i < calls.length; i = next++) {
         const call = calls[i]!;
@@ -201,7 +207,7 @@ export class Conversation {
           if (!refused) {
             refused = true;
             reading.refusals++;
-            if (reading.refusals === 1) step(CHAT_TEXTS.steps.limit);
+            if (reading.refusals === 1) step(i, CHAT_TEXTS.steps.limit);
             this.change(id, { limited: true });
           }
           results[i] = { id: call.id, text: LIMIT_ANSWER, refused: false };
@@ -213,7 +219,7 @@ export class Conversation {
         if (reply.ok) for (const [elementId, kind, name] of reply.elements ?? []) this.known.set(elementId.toLowerCase(), { id: elementId, kind, name });
         const text = reply.ok ? reply.text : reply.message;
         reading.answer(text);
-        step(reply.ok ? stepText(call, this.known) : CHAT_TEXTS.steps.nothing);
+        step(i, reply.ok ? stepText(call, this.known) : CHAT_TEXTS.steps.nothing);
         results[i] = { id: call.id, text, refused: !reply.ok };
       }
     };

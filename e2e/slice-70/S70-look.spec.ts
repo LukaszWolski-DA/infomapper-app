@@ -66,6 +66,8 @@ for (const theme of ["light", "dark"] as const)
     await window.setViewportSize({ width: 560, height: 860 });
     const shot = async (name: string) => {
       const path = info.outputPath(`${name}-${theme}.png`);
+      // the development server's own badge covers the field's corner
+      await window.evaluate(() => document.querySelector("nextjs-portal")?.remove());
       await window.screenshot({ path });
       await info.attach(`${name}-${theme}`, { path, contentType: "image/png" });
     };

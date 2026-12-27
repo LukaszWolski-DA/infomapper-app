@@ -2,6 +2,7 @@
 // the window's page sends it. The key is a made-up text, and nothing here reaches the provider.
 
 import { expect, type BrowserContext, type Page } from "../base";
+import { chooseOption } from "../choose";
 import { hydrated } from "../slice-09/helpers";
 import { RETAIL } from "../slice-01a/helpers";
 
@@ -34,7 +35,7 @@ export async function connect(window: Page, { remember = false, model }: { remem
   await window.getByTestId("button-chat-connect").click();
   await window.getByTestId("input-chat-key").fill(MADE_UP);
   if (remember) await window.getByTestId("check-chat-remember").check();
-  if (model) await window.getByTestId("select-chat-model").selectOption(model);
+  if (model) await chooseOption(window.getByTestId("select-chat-model"), model);
   await window.getByTestId("check-chat-consent").check();
   await window.getByTestId("button-chat-key-save").click();
   await expectState(window, "ready");
