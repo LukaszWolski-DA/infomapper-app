@@ -103,7 +103,12 @@ test("S70-05: someone else is signed in: nothing of the first person's is shown 
   await expect(chat(window)).toContainText("Someone else is signed in to InfoMapper now");
   await expect(chat(window)).not.toContainText("secret");
   expect(await chat(window).getAttribute("data-chat-person")).toBeNull();
-  await Promise.all([window.waitForEvent("close"), window.getByTestId("button-chat-close").click()]);
+  // the click closes the window it is in, sometimes before Playwright has told that it clicked
+  const closed = window.waitForEvent("close");
+  await window.getByTestId("button-chat-close").click().catch((e: Error) => {
+    if (!/has been closed/.test(e.message)) throw e;
+  });
+  await closed;
   // the button opens Anna's own window
   const annas = await openChat(page);
   await expect(chat(annas)).toHaveAttribute("data-chat-person", SEED_IDS.userAnna);
