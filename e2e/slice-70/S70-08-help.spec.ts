@@ -3,8 +3,9 @@
 
 import { expect, test } from "./fixtures";
 import { help, openInExample } from "../slice-50/helpers";
+import { hydratedButton } from "../slice-42/helpers";
 import { topicIn } from "../slice-57/helpers";
-import { EXAMPLE, expectState, HOME, openChat, openSettings, signInAs, turnOn } from "./helpers";
+import { chat, EXAMPLE, expectState, HOME, openChat, openSettings, signInAs, turnOn } from "./helpers";
 
 test("S70-08: the guide is in chapter K, and «Open in example» shows its place with the chat beside it", async ({ page }) => {
   await signInAs(page, "Łukasz");
@@ -19,7 +20,11 @@ test("S70-08: the guide is in chapter K, and «Open in example» shows its place
 
   const example = await openInExample(page, null);
   await expect(example.getByTestId("panel-attribute")).toBeVisible();
-  const window = await openChat(example);
+  // not `openChat`: a new window has no page to go back to, which that helper waits for
+  const ask = example.getByTestId("button-ask-agent");
+  await hydratedButton(ask);
+  const [window] = await Promise.all([example.waitForEvent("popup"), ask.click()]);
+  await expect(chat(window)).toBeVisible();
   expect(new URL(window.url()).pathname).toBe(`/w/${EXAMPLE.workspace}/ask`);
   await expectState(window, "no-key");
 });
@@ -41,7 +46,9 @@ test("S70-08: the ? in the chat's window and its dialog explain the topic and le
     await expect(popover).toContainText("The whole topic is in the help of InfoMapper's main window, under “People, roles and settings”.");
     await expect(popover.locator("a, button")).toHaveCount(0);
   };
-  await window.locator('[data-testid="button-help-term"][data-term="askAgent"]').click();
+  const term = window.locator('[data-testid="button-help-term"][data-term="askAgent"]');
+  await hydratedButton(term);
+  await term.click();
   await explains();
   await window.keyboard.press("Escape");
   await expect(popover).toHaveCount(0);
