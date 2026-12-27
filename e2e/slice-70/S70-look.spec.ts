@@ -156,6 +156,7 @@ ${at("order")} reaches it through ${at("key")}. ${at("product")} has nothing to 
     await expect(turn(window).getByTestId("text-chat-answer")).not.toContainText(id.email);
     await shot(window, "16-change-list");
     await window.setViewportSize({ width: 390, height: 700 });
+    await turn(window).evaluate((el) => el.scrollIntoView({ block: "start" }));
     await shot(window, "17-change-list-narrow");
     await window.setViewportSize({ width: 560, height: 860 });
     for (const question of ["Which attributes have no source?", "What identifies an order across the systems?"]) {
