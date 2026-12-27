@@ -4103,7 +4103,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "`Connect a provider`: enter the key, choose the model, confirm that you may share this model, `Connect`. With `Remember on this device` the key stays in this browser until you sign out or remove it; without it, until you close or reload the window.",
       "What the question is about stands above the field and follows what you do in InfoMapper: the selection, else the canvas, else the project. Choose `Whole model` for a question about everything, or `Stay with this` to go on selecting without changing it. You can always name something else in your question.",
       "Write the question and press Enter. `Stop` ends an answer; what has arrived stays.",
-      "Click an element's name in the answer: InfoMapper selects it, and brings it into view or opens its canvas. `Show on canvas` under the answer marks everything the answer links and fades the rest; Escape ends it. Both change only what you see.",
+      "With a canvas open in InfoMapper, click an element's name in the answer: its card or row is selected and brought into view, or, when it is not on that canvas, its details panel opens. `Show on canvas` under the answer marks what the answer links on that canvas and fades the rest; Escape ends it. Both change only what you see.",
       "`Prepare a change list` turns an answer into steps for you to carry out in InfoMapper. `Copy` takes the answer as Markdown, with the id behind every linked name, for example for a colleague or another tool.",
       "`Conversations` lists what this browser keeps about this workspace, to open again, go on with or delete. `New` starts an empty one, `Copy as Markdown` takes the whole conversation.",
     ],
