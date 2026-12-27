@@ -8,6 +8,7 @@ import type { ShellData } from "../_lib/shell";
 import { Breadcrumbs, type Trail } from "./breadcrumbs";
 import { SidePanelsGrid, SidePanelsProvider } from "./side-panels";
 import { HelpPage } from "./help-page";
+import { MainWindow } from "./main-window";
 import { TopBar } from "./top-bar";
 import { WindowSync } from "./window-sync";
 import { areTestHooksOn } from "@/data/local/measure-mode";
@@ -72,6 +73,15 @@ export async function AppShell({
     <>
       <HelpPage places={shell.helpPlaces} example={shell.example} />
       <WindowSync workspaceId={shell.workspace.id} follow={follow} testHooks={areTestHooksOn()} />
+      {/* slice 70: what this window shows, for the chat «Ask the agent» */}
+      {shell.agentRead && (
+        <MainWindow
+          personId={shell.user.id}
+          workspaceId={shell.workspace.id}
+          canvas={shell.page === "canvas" ? shell.canvas : null}
+          project={shell.page === "workspace" ? null : shell.project}
+        />
+      )}
     </>
   );
   if (!project) {
