@@ -384,6 +384,7 @@ again. Your question is kept.» And «Try again» beside «Open the provider's c
 | --- | --- |
 | Three rounds of slice 70's specs, run 52079277568 | 31, 31 and 30 of 32: S70-02 read the model's list as a native select (the test), and S70-04 showed a bug of the app, fixed: two reads at once were listed in the order they ended, not the order asked |
 | Three rounds of slices 60, 65, 70 and S69-06, S69-07, run 52080537389 at `a5dd152b` | 55, 55 and 54 of 55: in S70-05 the click on «Close» closed the window before Playwright had reported it, a race in the test, fixed |
-| CI on `a5dd152b` | check, migrations and smoke pass |
+| Ten rounds of S70-05 after that, run 52081806142 at `bc4af782` | all pass |
+| CI on `bc4af782` | check, migrations and smoke pass |
 
 The rules and the seven tools are sent on every request (about 8,000 and 8,400 characters), from the provider's cache after the first.
