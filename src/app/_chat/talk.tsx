@@ -218,7 +218,8 @@ const TurnView = memo(
               </Button>
             )}
             {text && <CopyButton text={() => answerMarkdown(text, known)} testId="button-chat-copy" />}
-            {last && state === "done" && ask && (
+            {/* not under the list itself: a kept conversation tells it by the question too */}
+            {last && state === "done" && ask && turn.question !== T.ask.changeListAsks && (
               <Button variant="quiet" size="sm" onClick={() => ask(T.ask.changeListAsks)} data-testid="button-chat-change-list">
                 {T.ask.changeList}
               </Button>

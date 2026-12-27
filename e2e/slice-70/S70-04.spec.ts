@@ -116,7 +116,12 @@ test("S70-04: the agent reads, then answers: steps in words, both marks, a table
   await expect(turn(window).getByTestId("text-chat-question")).toHaveText("Prepare a change list for this.");
   await expect(turn(window).getByTestId("text-chat-answer")).toHaveText("One change.");
   expect(provider.sent[2]!.messages).toHaveLength(5);
-  // only the newest answer offers it; «New» empties the window
+  // the list itself does not offer it, the next answer does, and only the newest one; «New» empties the window
+  await expect(turn(window).getByTestId("button-chat-copy")).toBeVisible();
+  await expect(window.getByTestId("button-chat-change-list")).toHaveCount(0);
+  await provider.answer({ blocks: [{ text: "Because it is stable." }] });
+  await ask(window, "Why?");
+  await expect(turn(window).getByTestId("text-chat-answer")).toHaveText("Because it is stable.");
   await expect(window.getByTestId("button-chat-change-list")).toHaveCount(1);
   await window.getByTestId("button-chat-new").click();
   await expect(window.getByTestId("turn-chat")).toHaveCount(0);
