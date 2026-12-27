@@ -769,4 +769,14 @@ and after signing out; the key goes at sign-out. The copied change list was chec
 
 No full run for it (Łukasz): slice 70's own specs, CI and Schema.
 
-**Still to come after the merge:** parts C and D of section 17, then the tag `slice-70` on the merge commit, on Łukasz's command.
+## 19. The merge, the check on `dev`, the acceptance and the tag
+
+- **The merge:** pull request 203 into `dev` on 27 December 2026, merge commit `416b2428`. Slice 70's specs passed before it (49 of 49, run 52117134327 at `2b3e7dc7`);
+  `dev`'s own CI and Schema and Vercel's deployment of the merge commit succeeded.
+- **Part C:** done by Łukasz, 27 December 2026: `INFOMAPPER_AGENT_READ` is on for the preview of the branch `dev`.
+- **Part D:** done by Łukasz, 27 December 2026, on his own model with Claude Sonnet 5.6. The chat, the links, «Show on canvas» and the policy work there. The answers were checked outside this
+  repository: their ids and facts are right. Three questions, one of them about the whole model, used about 1 million tokens; the cost is not read yet. Nothing of the model or the answers is
+  recorded here.
+- **Accepted** by Łukasz, 27 December 2026.
+- **The tag** `slice-70`, annotated, is on `416b2428`, the slice's own merge commit.
+- **Later:** what the trials showed is in `docs/ideas.md` («Left by slice 70»), what nobody has tried in `docs/known-limitations.md`. The portfolio's texts say «in build» until production.

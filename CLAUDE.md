@@ -271,8 +271,8 @@ Slice 65 (D-111, AD-52, AD-53) lets agents read a model over MCP, off unless the
 nothing of it shows and no new table is read): read-only tools (eight since slice 69) at `/mcp` with a person's access token, in that person's
 rights; the Settings box «Agent access (read)» per workspace (owners and admins; off always, on never in an archived one; the
 last five calls), «Access tokens…» in the person's menu (shown once with Claude Desktop's config, 30 or 90 days, revoked in
-the row), the example readable by every token; chapter K's guide «Connecting Claude Desktop (MCP)». One migration, **not run on
-`infomapper-dev` until Łukasz goes online** (AD-52, with the rollback).
+the row), the example readable by every token; chapter K's guide «Connecting Claude Desktop (MCP)». One migration, run on
+`infomapper-dev` on 25 December 2026 (AD-52, with the rollback).
 Slice 66 (D-112) is more model checks: seven new groups (keys loaded from the wrong table, types that do not fit, which left
 Model consistency, rules that cannot run, optional keys against their relationship, direct mappings that keep a rule with
 «Remove the rule», and InfoCube's fact keys without a mapping and dimensions without a business key), the checks' box in the
@@ -289,8 +289,9 @@ migration.
 Slice 70 (D-115, AD-55) is the chat «Ask the agent»: a window beside InfoMapper (`/w/{id}/ask`) where a person asks about the
 open model with their own key of an AI provider, today Anthropic; the browser asks the provider, InfoMapper's server only reads
 the model (`POST /w/{id}/agent-tool`) and never gets the key; answers link into the model and can be marked on the canvas (view
-only); the key (when remembered) and the conversations stay in the browser. Off with `INFOMAPPER_AGENT_READ`, as slice 65.
-Chapter K's guide «Asking the agent». One migration (`agent_call.access_token_id` may be null).
+only); the key (when remembered) and the conversations stay in the browser. Off without `INFOMAPPER_AGENT_READ`, as slice 65;
+on for `dev`'s preview since 27 December 2026. Chapter K's guide «Asking the agent». One migration (`agent_call.access_token_id` may be
+null), run on `infomapper-dev` on 27 December 2026.
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -1378,7 +1379,7 @@ that slice's branch, and the prompt names the branch.
 - **The import wizard** detects `spikes/canvas-react-flow` and offers a multi-service project: import standalone, root
   `./`, and ignore its services prompt (`vercel.json` has no `services` key).
 - **Variables:** Preview only, branch-scoped; the three connection values (`INFOMAPPER_DATABASE_URL`, `SUPABASE_URL`,
-  `SUPABASE_PUBLISHABLE_KEY`) as Secret, `INFOMAPPER_DATA` and `INFOMAPPER_TIMING` as plain. `SUPABASE_SECRET_KEY` as Sensitive, scoped to `dev` (slice 33, its own key
+  `SUPABASE_PUBLISHABLE_KEY`) as Secret, `INFOMAPPER_DATA`, `INFOMAPPER_TIMING` and, since 27 December 2026, `INFOMAPPER_AGENT_READ` as plain. `SUPABASE_SECRET_KEY` as Sensitive, scoped to `dev` (slice 33, its own key
   `vercel_dev_preview`; see "Security"). **Never in Vercel:** `INFOMAPPER_MIGRATION_URL`, `INFOMAPPER_DEMO_PASSWORD`, `INFOMAPPER_KB_EMAIL`,
   `INFOMAPPER_KB_PASSWORD` (slice 31: only in `.env.postgres.local`). The bypass secret
   (`VERCEL_AUTOMATION_BYPASS_SECRET`) lives only in `.env.postgres.local`.
