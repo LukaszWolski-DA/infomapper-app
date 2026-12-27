@@ -388,3 +388,115 @@ again. Your question is kept.» And «Try again» beside «Open the provider's c
 | CI on `bc4af782` | check, migrations and smoke pass |
 
 The rules and the seven tools are sent on every request (about 8,000 and 8,400 characters), from the provider's cache after the first.
+
+## 14. Step 3b: a canvas's elements, the repeated tokens, and a trial with a real key
+
+**Step 3 is accepted** by Łukasz, 27 December 2026, with every difference and the new texts of section 13, and with two corrections.
+
+**A canvas goes with its cards.** The subject block of a canvas has its id and name, up to 50 elements by kind, id and name, and the number of further ones; a project's has its id
+beside its name. The line «About …» is unchanged.
+
+| What | How |
+| --- | --- |
+| Which elements | the cards of the open canvas: entities, facts, dimensions, source tables, requirements; those in a collapsed frame too. No rows, notes, labels or frames. A concept has no card on a canvas |
+| Their order | entities, facts and dimensions together, then source tables, then requirements; within each by name, then id. Where a card stands changes nothing, so the same canvas gives the same block |
+| Above 50 | the first 50 in that order go by name, so on a large canvas the tables and requirements are the ones only counted |
+| Links | the elements become known, so an answer may link to them; the canvas's and the project's own ids do not |
+| «Stay with this» | holds the canvas with the cards it had when it was held |
+| Where | `canvasElements` in `src/app/_panels/agent-elements.ts`, `mainView` and `subjectBlock` in `src/domain/chat/subject.ts`; no new read on the server |
+
+chat.md's paragraph about the subject, which replaces the one quoted in section 1:
+
+> Each question begins with a block `<subject>`, written by InfoMapper, not by the person. It holds today's date, the workspace's name, and what the person has in front of them:
+>
+> - a selection: the selected elements;
+> - a canvas: its id and name, and the elements that have a card on it, without their attributes and columns;
+> - a project: its id and name only. Read what lies on it in the section `projects` of `get_model_export`;
+> - the whole model.
+>
+> A selection and a canvas come with up to 50 elements by kind, id and name; `more` is the number of further ones. No tool lists the elements of one canvas: when `more` is above 0 and the question is about all of them, say which part you answered for.
+
+Two sentences below it say «elements' ids» instead of «ids», and that a canvas and a project have no link. The [transcript](slice-70-transcript.md) has a second question, about a canvas, in part 4.
+
+**The repeated tokens** left the list of steps. «{total} tokens» is a button when some were repeated: its tooltip, and the line it opens beside it, say «{n} of these were repeated
+from earlier steps, at a lower price.» Without repeated tokens it is plain text.
+
+**Step 3b's checks** (no full run, as ordered)
+
+| Check | Result |
+| --- | --- |
+| Three rounds of slice 70's specs, run 52083629529 at `bf40a173` | 33 of 33 in each |
+| CI on `bf40a173` | check, migrations and smoke pass |
+
+### A trial with a real key, on the demo
+
+About 20 minutes, on the laptop. It uses the demo data only, never KB. The key is typed into the chat's window and nowhere else, and is **not** remembered.
+
+**Before you start:** a key from Anthropic's console that belongs to one workspace of your account, best with a spend limit on that workspace. Do not paste it into a chat, a file or a
+command. Use **Windows PowerShell from the Start menu**.
+
+**A. Start**
+
+1. Go to the project:
+   ```powershell
+   cd C:\Users\Lukas\Desktop\Lukasz\infomapper-app
+   ```
+2. Look at the branch:
+   ```powershell
+   git status -sb
+   ```
+   *You see* `## slice/70-agent-chat...origin/slice/70-agent-chat` in the first line.
+3. Start the demo with agents on, from fresh demo data (it replaces only `.data\demo-db.json`):
+   ```powershell
+   cmd /c "set INFOMAPPER_AGENT_READ=on&& npm run demo -- --reset"
+   ```
+   *You see* «Reset … to the demo data.», «Demo on http://127.0.0.1:3001», then «Ready». Leave this window open.
+4. In your browser open `http://127.0.0.1:3001` and click «Łukasz». If the start page with the apps comes, click «Open InfoMapper». *You see* the workspace «Retail Co – DWH»; choose it at the top
+   if another one is open.
+5. Open the tab `Settings`, find «Agent access (read)», tick «Allow agents to read this workspace», click `Turn on`. *You see* «Turned on by …».
+
+**B. Connect the key**
+
+6. Open the project «Customer 360» and its canvas «Customer & orders». Select nothing.
+7. Click `Ask the agent` in the top bar (on a narrow window only its speech-bubble icon shows). *You see* a window of its own, «Ask about your model». If the browser blocks it, allow pop-ups for this
+   address and click again.
+8. Click `Connect a provider`. Paste the key into «API key» (*you see* dots). **Leave «Remember on this device» unticked.** Leave the model «Claude Sonnet 5.6». Tick the consent, click
+   `Connect`. *You see* «What would you like to know?» and, above the field, «About This canvas: Customer & orders».
+
+**C. Six questions**
+
+After each one, open the steps above the answer, then mark the question, steps, answer and token count with the mouse, press Ctrl+C, and paste them into a text file for Claude.
+Note anything slow or odd. Answers differ in their words each time; what matters is below.
+
+9. **A canvas.** With nothing selected, click the suggested question «Check these together: are keys, relationships and mappings consistent?»
+   *You see* «Reading the model…», then an answer that names elements of this canvas without asking which ones you mean. A good answer finds that `Customer.last_order_id` is a copy of the
+   order's key on the wrong side, and that `web_users.email` (255 characters) does not fit `Customer.email` (120).
+10. **A selection.** Click the card `Customer` on the canvas. *You see* «About Customer» in the chat. Ask:
+    > Where does this come from, and what does it feed?
+
+    A good answer: from `customers` (CRM) and `web_users` (web shop); it feeds `Dim Customer`. It says that the second e-mail mapping, from `web_users`, is still a draft.
+11. **A judgement.** With `Customer` still selected, ask:
+    > Should a customer's e-mail address be the business key? Say what the model shows and what you assume.
+
+    A good answer keeps the labels «From the model» and «Assumption» apart, advises against the e-mail, and points to `customer_number`: its source column `cust_no` is a business
+    key in the source, but the attribute is not marked as one here. It sends no list of changes; at most it offers one.
+12. **Your language.** Ask in Polish:
+    > Co się zmieni, jeśli zmienię typ customer_id?
+
+    *You see* an answer in Polish, with the two labels still in English. A good answer names the copies `Customer Address.customer_id` and `Sales Order.customer_id`.
+13. **The change list.** Click `Prepare a change list` under the last answer. *You see* a list of steps to do in InfoMapper by hand. Nothing in the model changes.
+14. **The whole model, and «Stop».** Choose `Whole model` above the field and ask:
+    > Describe this model area by area.
+
+    When the answer has begun, click `Stop`. *You see* the part that had arrived, and «You stopped this answer.»
+15. **The token count.** Point at «… tokens» under an answer whose agent took several steps. *You see* «… of these were repeated from earlier steps, at a lower price.» Click it: the same sentence opens
+    beside it.
+
+**D. Finish**
+
+16. Reload the chat's window (F5). *You see* «Ask about your model» again: the key and the conversation are gone, so do this only after you have copied the answers.
+17. Close the chat's window. In PowerShell press Ctrl+C, and answer `Y` if it asks.
+18. In Anthropic's console look at the usage of that key's workspace and note what the questions cost. Delete the key there if you made it only for this.
+19. Give Claude the text file with the answers. It holds demo data only. Check that the key is not in it.
+
+If a problem box appears instead of an answer, copy its title and text too, and go on with its button.
