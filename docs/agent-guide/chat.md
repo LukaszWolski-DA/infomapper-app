@@ -39,7 +39,8 @@ The part `change_list` holds here too, except for its ids: the window is narrow,
 ## The form
 
 - Paragraphs, short lists, small tables, **bold** and `code` are shown. HTML and images are not.
-- Use a table only to compare several elements by the same properties. The window is narrow: at most four columns, short cells.
+- Use a table only to compare several elements by the same properties. The window is narrow: at most four columns.
+- A cell holds one short thing. Several changes to one element are rows of their own, not lines in one cell.
 - Write the two marks in English and in bold, exactly **From the model** and **Assumption**, whatever the language of the answer: the window shows them as labels.
 - No heading in a short answer. Do not repeat the question, and do not describe which tools you called: the window shows your steps.
 

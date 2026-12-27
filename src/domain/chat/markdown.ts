@@ -1,5 +1,5 @@
 // An answer of the chat «Ask the agent» as a tree the window draws (slice 70, D-T5, D-T6): Markdown read by a parser, then
-// only the kinds listed here. HTML stays text, an image becomes its description, nothing is loaded and no HTML is ever put
+// only the kinds listed here. HTML stays text but for a plain `<br>`, a line break (the only one a table's cell can have), an image becomes its description, nothing is loaded and no HTML is ever put
 // together from strings. A link `im:{id}` names an element only when a tool or a subject of this conversation gave the id, and
 // shows the name InfoMapper gave it, never the agent's words; an outside link shows its whole address. Pure.
 
@@ -36,6 +36,21 @@ export function plainText(of: readonly Inline[]): string {
   return of.map((i) => (i.t === "text" || i.t === "code" ? i.text : i.t === "strong" || i.t === "em" || i.t === "outside" ? plainText(i.of) : i.t === "element" ? i.element.name : i.t === "mark" ? CHAT_TEXTS.marks[i.mark] : " ")).join("");
 }
 
+/** A line break written as HTML: `<br>`, `<br/>` or `<br />`, any case, and nothing else in it. */
+const BR = /^<br(?: ?\/)?>$/i;
+/** The same on a line of its own, which the parser takes together with the lines right below it. */
+const BR_LINE = /^<br(?: ?\/)?>[ \t]*(?:\n|$)/i;
+
+/** A break ends the line: a line end written right beside it in the source is not a second one. */
+const oneLineEnd = (of: readonly Inline[]): Inline[] =>
+  of.flatMap((i, n) => {
+    if (i.t !== "text") return [i];
+    let { text } = i;
+    if (of[n - 1]?.t === "break") text = text.replace(/^[ \t]*\n/, "");
+    if (of[n + 1]?.t === "break") text = text.replace(/\n[ \t]*$/, "");
+    return text ? [{ t: "text", text }] : [];
+  });
+
 function outsideOf(url: string): { href: string; host: string } | null {
   try {
     const u = new URL(url);
@@ -48,12 +63,13 @@ function outsideOf(url: string): { href: string; host: string } | null {
 export function answerTree(markdown: string, known: KnownElements): Block[] {
   const tree = fromMarkdown(markdown, { extensions: [gfmTable()], mdastExtensions: [gfmTableFromMarkdown()] });
 
-  const inlines = (nodes: readonly PhrasingContent[]): Inline[] => nodes.flatMap(inline);
+  const inlines = (nodes: readonly PhrasingContent[]): Inline[] => oneLineEnd(nodes.flatMap(inline));
   function inline(n: PhrasingContent): Inline[] {
     switch (n.type) {
       case "text":
-      case "html":
         return [{ t: "text", text: n.value }];
+      case "html":
+        return [BR.test(n.value) ? { t: "break" } : { t: "text", text: n.value }];
       case "inlineCode":
         return [{ t: "code", text: n.value }];
       case "break":
@@ -91,8 +107,10 @@ export function answerTree(markdown: string, known: KnownElements): Block[] {
         return [{ t: "p", of: inlines(n.children) }];
       case "heading":
         return [{ t: "heading", of: inlines(n.children) }];
-      case "html":
-        return [{ t: "p", of: [{ t: "text", text: n.value }] }];
+      case "html": {
+        const br = BR_LINE.exec(n.value);
+        return br ? [{ t: "p", of: [{ t: "break" }] }, ...answerTree(n.value.slice(br[0].length), known)] : [{ t: "p", of: [{ t: "text", text: n.value }] }];
+      }
       case "code":
         return [{ t: "code", text: n.value }];
       case "blockquote":

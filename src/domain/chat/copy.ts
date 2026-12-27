@@ -35,7 +35,7 @@ export function answerMarkdown(text: string, known: KnownElements): string {
             return words && words !== i.href ? `[${escapeText(words)}](<${i.href}>)` : `<${i.href}>`;
           }
           case "break":
-            return inTable ? " " : "\\\n";
+            return inTable ? "<br>" : "\\\n";
         }
       })
       .join("");
@@ -44,7 +44,8 @@ export function answerMarkdown(text: string, known: KnownElements): string {
     switch (b.t) {
       case "p":
         // a paragraph that begins with a mark or an emphasis begins with a star of its own
-        return lines(inlines(b.of));
+        // a break at a paragraph's end is none in Markdown, only a stray backslash
+        return lines(inlines(b.of).replace(/(?:\\\n)+$/, ""));
       case "heading":
         return `### ${inlines(b.of).replace(/\\?\n/g, " ")}`;
       case "quote":
@@ -67,7 +68,7 @@ export function answerMarkdown(text: string, known: KnownElements): string {
           .join("\n");
     }
   };
-  const blocks = (of: readonly Block[]): string => of.map(block).join("\n\n");
+  const blocks = (of: readonly Block[]): string => of.map(block).filter(Boolean).join("\n\n");
   return blocks(answerTree(text, known));
 }
 

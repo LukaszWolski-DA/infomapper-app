@@ -157,13 +157,17 @@ test("S70-05: a browser that keeps nothing says so, and the conversation goes on
 test("S70-05: «Copy» and «Copy as Markdown» write each element's id behind its name", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const customer = await entityId("Customer");
-  await stubProvider(context, { blocks: [{ tool: "get_element", input: { element_id: customer } }] }, { blocks: [{ text: `| Element | Change |\n|---|---|\n| [x](im:${customer}) | a definition |` }] });
+  await stubProvider(context, { blocks: [{ tool: "get_element", input: { element_id: customer } }] }, { blocks: [{ text: `| Element | Change |\n|---|---|\n| [x](im:${customer}) | a definition<br>and <br onclick="alert(1)"> |` }] });
   const window = await talkBeside(page);
   await ask(window, "Prepare a list");
   await expectTurn(window, "done");
-  await expect(window.getByTestId("text-chat-answer")).not.toContainText(customer);
+  const answer = window.getByTestId("text-chat-answer");
+  await expect(answer).not.toContainText(customer);
+  // a plain <br> is a line break in the cell; one with anything in it stays text
+  await expect(answer.locator("td br")).toHaveCount(1);
+  await expect(answer.getByRole("cell").nth(1)).toHaveText('a definitionand <br onclick="alert(1)">');
   const copied = () => window.evaluate(async () => (await navigator.clipboard.readText()).replaceAll("\r\n", "\n"));
-  const table = `| Element | Change |\n| --- | --- |\n| Customer (id ${customer}) | a definition |`;
+  const table = `| Element | Change |\n| --- | --- |\n| Customer (id ${customer}) | a definition<br>and \\<br onclick="alert(1)"> |`;
   await window.getByTestId("button-chat-copy").click();
   await expect(window.getByTestId("button-chat-copy")).toHaveText("Copied");
   expect(await copied()).toBe(table);

@@ -23,6 +23,29 @@ describe("the kinds an answer may have", () => {
     expect(line("**Assumptions** here")[0]).toMatchObject({ t: "strong" });
   });
 
+  it("draws a plain <br> as a line break, in a table's cell too", () => {
+    for (const br of ["<br>", "<br/>", "<br />", "<BR>", "<Br />"]) {
+      expect(line(`a${br}b`), br).toEqual([{ t: "text", text: "a" }, { t: "break" }, { t: "text", text: "b" }]);
+      const table = answerTree(`| A |\n|---|\n| x${br}**y** |`, known)[0] as Extract<Block, { t: "table" }>;
+      expect(table.rows, br).toEqual([[[{ t: "text", text: "x" }, { t: "break" }, { t: "strong", of: [{ t: "text", text: "y" }] }]]]);
+    }
+    // a line end written beside it is no second break; on a line of its own it leaves the lines below it as they are
+    expect(line("a<br>\nb")).toEqual([{ t: "text", text: "a" }, { t: "break" }, { t: "text", text: "b" }]);
+    expect(answerTree(`<br>\nSee [x](im:${ID})`, known)).toEqual([
+      { t: "p", of: [{ t: "break" }] },
+      { t: "p", of: [{ t: "text", text: "See " }, { t: "element", element: known.get(ID) }] },
+    ]);
+  });
+
+  it("keeps a <br> with anything in it, a closing one, one in code and every other tag as text", () => {
+    for (const tag of ['<br onclick="alert(1)">', '<br class="x"/>', "</br>", "<b>", "<hr>", "<wbr>"]) {
+      expect(plainText(line(`a${tag}b`)), tag).toBe(`a${tag}b`);
+      expect(line(`a${tag}b`).every((i) => i.t === "text"), tag).toBe(true);
+    }
+    expect(answerTree('<br onclick="alert(1)">', known)).toEqual([{ t: "p", of: [{ t: "text", text: '<br onclick="alert(1)">' }] }]);
+    expect(line("`<br>`")).toEqual([{ t: "code", text: "<br>" }]);
+  });
+
   it("keeps HTML as text and an image as its words", () => {
     expect(line('a <img src="https://x.example/p" onerror="alert(1)"> b').every((i) => i.t === "text")).toBe(true);
     expect(answerTree("<script>alert(1)</script>", known)).toEqual([{ t: "p", of: [{ t: "text", text: "<script>alert(1)</script>" }] }]);

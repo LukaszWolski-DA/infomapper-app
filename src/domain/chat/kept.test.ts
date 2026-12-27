@@ -89,6 +89,15 @@ describe("what is copied", () => {
     expect(answerMarkdown(`[made up](im:${OTHER}), ${OTHER}, \`${OTHER}\` and ${ID}`, known)).toBe(`made up, (unchecked id), \`(unchecked id)\` and ${ID}`);
   });
 
+  it("writes a break as <br> in a table's cell and as a line break elsewhere, and other HTML as text", async () => {
+    const text = `One<br>two<BR />\nthree<br>\n\n| Element | Change |\n|---|---|\n| [x](im:${ID}) | a<br/>**b** |\n| c | <br onclick="x()"> |\n\n<br>\nend`;
+    const copied = `One\\\ntwo\\\nthree\n\n| Element | Change |\n| --- | --- |\n| Rental.unit_price (id ${ID}) | a<br>**b** |\n| c | \\<br onclick="x()"> |\n\nend`;
+    expect(answerMarkdown(text, known)).toBe(copied);
+    const c = conversation();
+    await c.ask("Why?", { about: "model" }, provider("| A |\n|---|\n| a<br>b |"));
+    expect(conversationMarkdown(c.current().turns, c.known)).toBe("## Why?\n\nAbout: Whole model\n\n| A |\n| --- |\n| a<br>b |\n");
+  });
+
   it("is the whole conversation with what each question was about", async () => {
     const c = conversation();
     await c.ask("What\nis it?", { about: "model" }, provider(LINK));
