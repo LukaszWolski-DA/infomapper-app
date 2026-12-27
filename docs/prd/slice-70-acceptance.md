@@ -747,3 +747,26 @@ Outside AI tools (Claude Desktop, VS Code) still do not reach this address: Verc
 7. In the browser's other tab do the same check of the console once on the main window: F12, `Console`, the same filter, then open a canvas and a document. *You see* no line.
 8. `Settings` → «Agent access (read)». *You see* under «Last reads» the tools and times, with «Chat in InfoMapper», and never a question.
 9. Give Claude the three answers, your judgement of each, and what the provider's console shows as the cost. Then say whether the slice is accepted; the tag comes after that.
+
+## 18. Łukasz's trial, the migration, the approvals, and one fix before the merge
+
+**Part A, the trial with a real key on the demo:** passed, 27 December 2026. Links select; «Show on canvas» marks and ends; the change list has links in the window and ids in the copy; conversations stay after a reload
+and after signing out; the key goes at sign-out. The copied change list was checked against the demo data: all seven ids are right.
+
+**Part B, the migration on `infomapper-dev`:** done by Łukasz, 27 December 2026: the first backup, the dry run, `20261226120000_agent_chat_calls.sql` applied, the schema check, the second backup; the counts are the same.
+
+**Approved as quoted**, 27 December 2026: D-115; AD-55 with D-T2 to D-T12; the notes under D-114, AD-48, AD-52, AD-53 and AD-54; the new texts of step 5.
+
+**One fault from the trial, fixed before the merge:** the agent writes `<br>` inside a table's cell, and the window showed it as text.
+
+| What | How |
+| --- | --- |
+| In the window | exactly `<br>`, `<br/>` and `<br />`, in any case, are a line break, in a cell and elsewhere. `<br onclick=…>`, `</br>` and every other tag stay text, as does `<br>` in code |
+| «Copy» and «Copy as Markdown» | a break is `<br>` in a table's cell, without a backslash; elsewhere Markdown's line break (a backslash at the line's end, as before), and nothing at a paragraph's end |
+| The agent's instructions (`chat.md`) | «A cell holds one short thing. Several changes to one element are rows of their own, not lines in one cell.» |
+| Where | `src/domain/chat/markdown.ts`, `src/domain/chat/copy.ts`; the note under AD-55 |
+| Tests | `markdown.test.ts`, `kept.test.ts` (both copies), `S70-05-history.spec.ts` (the window and both buttons) |
+
+No full run for it (Łukasz): slice 70's own specs, CI and Schema.
+
+**Still to come after the merge:** parts C and D of section 17, then the tag `slice-70` on the merge commit, on Łukasz's command.
