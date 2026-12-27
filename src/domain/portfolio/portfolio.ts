@@ -74,7 +74,7 @@ export interface Portfolio {
 }
 
 export const PORTFOLIO: Portfolio = {
-  asOf: "26 December 2026",
+  asOf: "27 December 2026",
   flow: [
     {
       key: "sources",
@@ -136,7 +136,7 @@ export const PORTFOLIO: Portfolio = {
   },
   next: [
     { status: "idea", title: "Re-import a changed file", text: "See what changed and decide." },
-    { status: "build", title: "Your own AI agent", text: "Any AI tool that supports MCP reads a model and explains it, by the same modelling rules for everyone. Proposing changes for review comes after." },
+    { status: "build", title: "Your own AI agent", text: "Ask about a model in InfoMapper itself, with a key of your own that InfoMapper never gets, or let any AI tool that supports MCP read it, by the same modelling rules for everyone. Proposing changes for review comes after." },
     { status: "idea", title: "Working together, live", text: "Who else is on the canvas, and other people's changes as they happen." },
     { status: "idea", title: "Installed at the client", text: "A container on the client's servers, with their own sign-in." },
   ],
@@ -193,6 +193,8 @@ export const PORTFOLIO: Portfolio = {
         "Import a logical model from YAML or JSON, written from a template made for your workspace, by you or an AI agent",
       ],
       next: [
+        // slice 70: built and off by default (`INFOMAPPER_AGENT_READ`); it moves to `today` when it is on online
+        { status: "build", text: "Ask the agent about the model you have open, in a window beside it, with an AI key of your own; its answers link into the model" },
         { status: "idea", text: "Attributes calculated across entities, for reports" },
         { status: "idea", text: "Foreign keys that take their original's name, definition and alias" },
         { status: "idea", text: "Physical model: technical attributes, conventions, a generator" },
@@ -260,7 +262,7 @@ export const PORTFOLIO: Portfolio = {
     },
   ],
   across: [
-    { status: "build", title: "Your own AI agent", text: "InfoLabs as an MCP server: any AI tool reads the model and explains it by the same modelling rules, which is in build, and later proposes changes for review. No keys kept by us." },
+    { status: "build", title: "Your own AI agent", text: "Ask the agent in InfoMapper itself, or let any AI tool read the model over MCP, by the same modelling rules: both are in build. Later it proposes changes for review. No keys kept by us." },
     { status: "idea", title: "Working together, live", text: "Who else is on the canvas, and other people's changes as they happen; a load test first." },
     { status: "idea", title: "Installed at the client", text: "A container with PostgreSQL and the client's sign-in." },
     { status: "idea", title: "A public demo environment", text: "Demo data only, for showing InfoLabs and for trying AI agents." },
