@@ -2,6 +2,7 @@
 // has not unlocked, or the workspace with what the person may do about its agent access.
 
 import type { Uuid } from "../ids";
+import type { ChatAgent } from "./provider";
 
 export type AskStart =
   | { readonly at: "signed-out" }
@@ -13,6 +14,8 @@ export type AskStart =
       readonly workspace: { readonly id: Uuid; readonly name: string };
       /** Agent access is on, or it is the help's example. */
       readonly on: boolean;
+      /** What every request to the provider begins with; null while agent access is off. */
+      readonly agent: ChatAgent | null;
       /** The person may turn it on, were the workspace not archived. */
       readonly manages: boolean;
       readonly archived: boolean;

@@ -58,7 +58,7 @@ async function call({ workspace = WS, tool = "get_model_overview", input, person
   const request = new Request(`https://${HOST}/w/${workspace}/agent-tool`, { method: "POST", headers: Object.fromEntries(Object.entries(all).filter(([, v]) => v)), body: body ?? JSON.stringify({ person, tool, ...(input ? { input } : {}) }) });
   const response = await POST(request, { params: Promise.resolve({ workspaceId: workspace }) });
   const text = await response.text();
-  return { status: response.status, body: (text ? JSON.parse(text) : null) as { ok?: boolean; text?: string; message?: string; denied?: string } | null };
+  return { status: response.status, body: (text ? JSON.parse(text) : null) as { ok?: boolean; text?: string; elements?: [string, string, string][]; message?: string; denied?: string } | null };
 }
 const on = async () => expect(await switchAgentRead(LUKASZ, WS, true)).toMatchObject({ ok: true });
 
@@ -133,8 +133,18 @@ describe("what it answers", () => {
     const reader = { store, workspaces: [(await store.workspaces.get(WS))!] };
     for (const [tool, input] of [["get_model_overview", {}], ["find_elements", { query: "customer", limit: 5 }], ["get_model_checks", { severity: "high" }]] as const) {
       const direct = await runAgentTool(tool, { ...input, workspace_id: WS }, reader);
-      expect(await call({ tool, input }), tool).toEqual({ status: 200, body: direct.ok ? { ok: true, text: direct.text } : { ok: false, message: direct.error.message } });
+      const answer = await call({ tool, input });
+      expect(answer, tool).toEqual({ status: 200, body: direct.ok ? { ok: true, text: direct.text, elements: expect.any(Array) } : { ok: false, message: direct.error.message } });
+      // beside the text: the elements its ids name, for the window's links
+      for (const [id, kind, name] of answer.body!.elements!) expect([answer.body!.text!.includes(id), kind.length > 0, name.length > 0]).toEqual([true, true, true]);
     }
+  });
+
+  it("names a row with its card and a requirement with its key", async () => {
+    await on();
+    const names = async (query: string) => (await call({ tool: "find_elements", input: { query } })).body!.elements!.map(([, kind, name]) => `${kind}: ${name}`);
+    expect(await names("email")).toEqual(expect.arrayContaining(["attribute: Customer.email", "source_column: customers.email_addr"]));
+    expect((await names("REQ-101")).some((n) => /^requirement: REQ-101 ./.test(n))).toBe(true);
   });
 
   it("has seven tools: no list of workspaces", async () => {

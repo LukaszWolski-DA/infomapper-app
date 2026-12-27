@@ -1,20 +1,27 @@
 "use client";
 
-// The window of «Ask the agent» (slice 70, step 2): who may ask and with which key; the conversation itself comes with step 3.
+// The window of «Ask the agent» (slice 70): who may ask and with which key, and the conversation's life. The conversation and the
+// question being written live above the key, so changing or removing it loses neither.
 //
 // This page alone may reach the AI provider (`src/domain/csp.ts`), and a document keeps the policy it was loaded with. So
 // nothing here leads to another page in the same document: no Next.js link, no router, no server action; a link opens a tab
 // of its own. `tests/chat-page.test.ts` reads the imports.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { accessTokensHref, workspaceHref } from "@/app/_lib/paths";
+import type { ChatAgent } from "@/domain/chat/provider";
 import type { AskStart } from "@/domain/chat/start";
+import { subjectOf } from "@/domain/chat/subject";
+import { CHAT_TEXTS } from "@/domain/chat/words";
 import { Button } from "@/ui/components/button";
 import { CHAT_PERSON_ATTRIBUTE } from "@/ui/chat-window";
 import { channelName, signalOf } from "@/ui/window-signal";
+import { anthropicProvider } from "./anthropic";
 import { useChatKey } from "./chat-key";
 import { KeyDialog } from "./key-dialog";
-import { CHAT_TEXTS } from "./texts";
+import type { NextStep } from "./problem-box";
+import { Talk } from "./talk";
+import { useConversation, useSubject } from "./use-conversation";
 
 const reload = () => window.location.reload();
 
@@ -39,51 +46,130 @@ export function ChatWindow({ start }: { start: AskStart }) {
 type Open = Extract<AskStart, { at: "open" }>;
 
 function OpenWindow({ start }: { start: Open }) {
-  const { state, signedOut, notKept, connect, remove } = useChatKey(start.person);
-  const [asking, setAsking] = useState(false);
-  if (signedOut) return <SignedOut />;
-  if (!start.on) return <Off start={start} />;
+  return start.on && start.agent ? <Asking start={start} agent={start.agent} /> : <Off start={start} />;
+}
+
+function Asking({ start, agent }: { start: Open; agent: ChatAgent }) {
+  const { person, workspace } = start;
+  const { state, signedOut, notKept, connect, remove, letGo } = useChatKey(person);
+  const { conversation, view } = useConversation(person, workspace, agent);
+  const [subject, setSubject] = useSubject(person, workspace.id);
+  const [draft, setDraft] = useState("");
+  const [setting, setSetting] = useState(false);
+  /** Someone else is signed in now: nothing of this person is shown any more. */
+  const [other, setOther] = useState(false);
   const connected = typeof state === "object" ? state : null;
+  /** The key and the model of the last question. */
+  const [asked, setAsked] = useState(connected);
+
+  // without its key an answer goes no further; signed out, nothing stays
+  useEffect(() => {
+    if (state === "none") conversation.stop();
+    if (signedOut) conversation.clear();
+  }, [conversation, state, signedOut]);
+  const isOther = other || view.turns.at(-1)?.problem?.kind === "other_person";
+
+  const answerWith = useCallback(
+    (how: "ask" | "again", question = "") => {
+      if (!connected) return;
+      setAsked(connected);
+      const provider = anthropicProvider(connected);
+      void (how === "again" ? conversation.again(provider) : conversation.ask(question, subjectOf(subject), provider)).then(() => {
+        if (conversation.current().turns.at(-1)?.problem?.kind !== "other_person") return;
+        setOther(true);
+        setDraft("");
+        letGo();
+        conversation.clear();
+      });
+    },
+    [connected, conversation, subject, letGo],
+  );
+
+  if (isOther)
+    return (
+      <Frame state="other-person">
+        <Message title={CHAT_TEXTS.otherPerson.title} text={[CHAT_TEXTS.otherPerson.text]}>
+          <Button variant="primary" onClick={() => window.close()} data-testid="button-chat-close">
+            {CHAT_TEXTS.otherPerson.close}
+          </Button>
+        </Message>
+      </Frame>
+    );
+  if (signedOut) return <SignedOut />;
+
+  /** A question that broke off goes back to the field, before what is written there already. */
+  const takeBack = () => {
+    const question = conversation.edit();
+    if (question) setDraft((now) => (now.trim() ? `${question}\n${now}` : question));
+  };
+  const step = (next: NextStep) => {
+    if (next === "again") return answerWith("again");
+    if (next === "settings") return setSetting(true);
+    if (next === "console") return;
+    takeBack();
+    if (next === "fresh") conversation.clear();
+  };
   return (
     <Frame
       state={connected ? "ready" : state === "reading" ? "reading" : "no-key"}
-      workspace={start.workspace.name}
-      person={start.person}
+      workspace={workspace.name}
+      person={person}
       tools={
         connected && (
-          <Button variant="quiet" size="sm" onClick={() => setAsking(true)} data-testid="button-chat-settings">
-            {CHAT_TEXTS.settings}
-          </Button>
+          <>
+            <Button variant="quiet" size="sm" disabled={!view.turns.length} onClick={() => step("fresh")} data-testid="button-chat-new">
+              {CHAT_TEXTS.ask.fresh}
+            </Button>
+            <Button variant="quiet" size="sm" onClick={() => setSetting(true)} data-testid="button-chat-settings">
+              {CHAT_TEXTS.settings}
+            </Button>
+          </>
         )
       }
     >
       {connected ? (
-        <Message title={CHAT_TEXTS.ready.title} text={[CHAT_TEXTS.ready.text, CHAT_TEXTS.ready.notYet]} note={notKept ? CHAT_TEXTS.noStorage : undefined} />
+        <Talk
+          conversation={conversation}
+          view={view}
+          draft={draft}
+          setDraft={setDraft}
+          subject={subject}
+          setSubject={setSubject}
+          send={(question) => {
+            // a suggested question leaves what is being written alone
+            if (question === draft) setDraft("");
+            answerWith("ask", question);
+          }}
+          step={step}
+          changed={asked !== connected}
+          note={notKept ? CHAT_TEXTS.noStorage : undefined}
+        />
       ) : (
         state === "none" && (
           <Message title={CHAT_TEXTS.noKey.title} text={[CHAT_TEXTS.noKey.lead, CHAT_TEXTS.noKey.own]} note={CHAT_TEXTS.noKey.tools}>
-            <Button variant="primary" onClick={() => setAsking(true)} data-testid="button-chat-connect">
+            <Button variant="primary" onClick={() => setSetting(true)} data-testid="button-chat-connect">
               {CHAT_TEXTS.noKey.connect}
             </Button>
             <Button asChild>
-              <a href={accessTokensHref(start.workspace.id)} target="_blank" rel="noopener" data-testid="button-chat-own-tool">
+              <a href={accessTokensHref(workspace.id)} target="_blank" rel="noopener" data-testid="button-chat-own-tool">
                 {CHAT_TEXTS.noKey.tool}
               </a>
             </Button>
           </Message>
         )
       )}
-      {asking && (
+      {setting && (
         <KeyDialog
-          workspaceId={start.workspace.id}
+          workspaceId={workspace.id}
+          person={person}
           now={connected}
-          onClose={() => setAsking(false)}
+          onClose={() => setSetting(false)}
           onConnect={(key) => {
-            setAsking(false);
+            setSetting(false);
             void connect(key);
           }}
           onRemove={() => {
-            setAsking(false);
+            setSetting(false);
             void remove();
           }}
         />
@@ -133,7 +219,7 @@ const TryAgain = () => (
 /** The window: its bar with the workspace and the buttons, and what it shows; `state` for the tests, `person` while they may ask. */
 function Frame({ state, workspace, person, tools, children }: { state: string; workspace?: string; person?: string; tools?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-im-surface text-body" data-testid="page-agent" data-state={state} {...(person ? { [CHAT_PERSON_ATTRIBUTE]: person } : {})}>
+    <div className="flex h-dvh flex-col bg-im-surface text-body" data-testid="page-agent" data-state={state} {...(person ? { [CHAT_PERSON_ATTRIBUTE]: person } : {})}>
       <header className="flex h-12 flex-none items-center gap-2 border-b border-im-line px-3">
         <h1 className="m-0 text-sm font-semibold">{CHAT_TEXTS.agent}</h1>
         {workspace && (
@@ -144,7 +230,7 @@ function Frame({ state, workspace, person, tools, children }: { state: string; w
         <span className="flex-1" />
         {tools}
       </header>
-      <main className="flex min-h-0 flex-1 flex-col">{children}</main>
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</main>
     </div>
   );
 }

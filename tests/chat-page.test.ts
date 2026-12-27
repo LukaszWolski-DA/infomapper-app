@@ -60,6 +60,12 @@ describe("the chat's page has no way to another page in its document (slice 70)"
     expect([...files.keys()].filter((f) => /^\s*(\/\/.*\n\s*)*["']use server["']/.test(readFileSync(f, "utf8")) || f.includes("_actions/"))).toEqual([]);
   });
 
+  it("reaches the provider from one file, and never through its server", () => {
+    const [sdk, app] = [/@anthropic-ai\/sdk/, /\bfetch\(/].map((p) => [...files.keys()].filter((f) => f.startsWith("src/app/_chat/") && p.test(readFileSync(f, "utf8"))));
+    expect(sdk).toEqual(["src/app/_chat/anthropic.ts"]);
+    expect(app).toEqual(["src/app/_chat/read-tool.ts"]);
+  });
+
   it("never lets a fetch, an address or the browser's other stores touch the key: only its own files know it", () => {
     const known = [...files.keys()].filter((f) => /ConnectedKey|StoredKey/.test(readFileSync(f, "utf8")));
     expect(known.sort()).toEqual(["src/app/_chat/chat-key.ts", "src/app/_chat/key-dialog.tsx", "src/ui/chat-store.ts"]);

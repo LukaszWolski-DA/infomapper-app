@@ -20,5 +20,8 @@ export type ToolRequest = z.input<typeof toolRequestSchema>;
 /** Why the server did not run the tool at all; the window says each in its own words. */
 export type ToolDenial = "foreign" | "signed_out" | "other_person" | "locked" | "missing" | "off" | "invalid" | "failed";
 
+/** An element the answer names: its id, kind and name as InfoMapper writes it. For the window only; the provider gets the text. */
+export type NamedElement = readonly [id: string, kind: string, name: string];
+
 /** The tool's answer as text for the model, its refusal with what to do instead, or why it was not run. */
-export type ToolReply = { readonly ok: true; readonly text: string } | { readonly ok: false; readonly message: string } | { readonly denied: ToolDenial };
+export type ToolReply = { readonly ok: true; readonly text: string; readonly elements?: readonly NamedElement[] } | { readonly ok: false; readonly message: string } | { readonly denied: ToolDenial };

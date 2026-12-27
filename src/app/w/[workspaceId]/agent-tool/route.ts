@@ -60,7 +60,7 @@ async function answer(request: Request, ctx: RouteContext<"/w/[workspaceId]/agen
     // logged first, so no answer leaves without its line; the rules are no read of a workspace, as over /mcp
     await store.agentAccess.logCall({ id: uuidv7(), access_token_id: null, user_id: session.user.id, tool, workspace_id: guide ? null : workspace.id, occurred_at: new Date().toISOString() });
     const made = await runAgentTool(tool, guide ? input : { ...input, workspace_id: workspace.id }, { store, workspaces: [workspace], chat: true, maxBytes: CHAT_MAX_BYTES });
-    return reply(200, made.ok ? { ok: true, text: made.text } : { ok: false, message: made.error.message });
+    return reply(200, made.ok ? { ok: true, text: made.text, elements: made.named } : { ok: false, message: made.error.message });
   } catch (e) {
     // what kind of error it was, never a row or what was asked
     console.error("The chat's call failed:", tool, e instanceof Error ? e.name : "unknown error");

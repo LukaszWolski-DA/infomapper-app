@@ -102,6 +102,21 @@ export const AGENT_TOOL_TEXTS: Readonly<Record<AgentToolName, { readonly title: 
   },
 };
 
+/** Slice 70: where the chat's tools differ from an outside tool's: the core of the rules it has already, and its smaller answers. */
+const CHAT_TOOL_TEXTS: Readonly<Partial<Record<AgentToolName, string>>> = {
+  get_model_export: AGENT_TOOL_TEXTS.get_model_export.description.replace("about 200 kilobytes", "about 60 kilobytes"),
+  get_modeling_guide: AGENT_TOOL_TEXTS.get_modeling_guide.description.replace("Read “core” before your first answer about a model; read another part when the question needs it:", "You have “core” already; read another part when the question needs it:"),
+};
+
+/** The chat's seven tools as an AI provider is told about them: their inputs as JSON Schema, without the workspace, which the window's page fills in. */
+export const chatTools = (inputs: AgentInputs) =>
+  CHAT_TOOL_NAMES.map((name) => {
+    const schema = z.toJSONSchema(inputs[name], { io: "input" });
+    const own = Object.fromEntries(Object.entries(schema.properties ?? {}).filter(([key]) => key !== "workspace_id"));
+    const needed = (schema.required ?? []).filter((r) => r !== "workspace_id");
+    return { name, description: CHAT_TOOL_TEXTS[name] ?? AGENT_TOOL_TEXTS[name].description, input: { type: schema.type, additionalProperties: schema.additionalProperties, properties: own, ...(needed.length ? { required: needed } : {}) } };
+  });
+
 // ---- answers ----
 
 const id = z.uuid();

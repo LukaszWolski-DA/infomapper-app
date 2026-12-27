@@ -8,14 +8,15 @@
 import type { DataStore } from "@/data/ports";
 import { AGENT_MAX_BYTES, refuse, sized, type AgentAnswer } from "@/domain/agent/answer";
 import { CHAT_TEXT } from "@/domain/agent/chat-text";
-import { agentModel, CORE_KINDS, refOf, type AgentElement, type AgentModel, type AgentModule, type ElementRef, type Fragment } from "@/domain/agent/elements";
+import { agentModel, CORE_KINDS, namedIn, refOf, standaloneName, type AgentElement, type AgentModel, type AgentModule, type ElementRef, type Fragment } from "@/domain/agent/elements";
 import { GUIDE_ABOUT, GUIDE_TOPICS, type GuideTopic } from "@/domain/agent/guide";
 import { GUIDE_TEXT } from "@/domain/agent/guide-text";
 import { filterFile, pickSections } from "@/domain/agent/narrow";
 import { elementView } from "@/domain/agent/neighbours";
 import { searchElements } from "@/domain/agent/search";
-import { AGENT_TOOL_NAMES, agentInputs, type AgentAnswerOf, type AgentInput, type AgentToolName } from "@/domain/agent/tools";
+import { AGENT_TOOL_NAMES, agentInputs, chatTools, type AgentAnswerOf, type AgentInput, type AgentToolName } from "@/domain/agent/tools";
 import { snapshotOfContent } from "@/domain/baseline/content";
+import type { ChatAgent } from "@/domain/chat/provider";
 import type { ExportState } from "@/domain/export/write";
 import type { Uuid } from "@/domain/ids";
 import { lineOf, modelChecks } from "@/domain/model/checks";
@@ -35,6 +36,9 @@ export const AGENT_INPUTS = agentInputs(
   AGENT_MODULES.map((m) => m.key),
 );
 
+/** Slice 70: what the chat's window sends with every request: the core of the modelling rules, what holds in the window, and its tools. */
+export const CHAT_AGENT: ChatAgent = { system: `${CHAT_TEXT.core}\n\n${CHAT_TEXT.window}`, tools: chatTools(AGENT_INPUTS) };
+
 /** What a state is read with: the export's module tables, and those the feeds and the checks read. */
 const AGENT_TABLES: readonly ModuleTable[] = [...new Set<ModuleTable>([...MODEL_EXPORT_TABLES, ...DOCUMENT_TABLES])];
 
@@ -42,7 +46,7 @@ const AGENT_TABLES: readonly ModuleTable[] = [...new Set<ModuleTable>([...MODEL_
 export interface AgentReader {
   readonly store: DataStore;
   readonly workspaces: readonly Workspace[];
-  /** The chat «Ask the agent» (slice 70): the core of the modelling rules is its own text. */
+  /** The chat «Ask the agent» (slice 70): the core of the modelling rules is its own text, and an answer says which elements it names. */
   readonly chat?: boolean;
   /** The most an answer may have, `AGENT_MAX_BYTES` without it. */
   readonly maxBytes?: number;
@@ -227,6 +231,9 @@ export async function runAgentTool(name: string, input: unknown, reader: AgentRe
   const read = await readState(reader.store, workspace, asked.state);
   if (!read) return refuse("not_found", asked.state === "live" ? "This workspace is no longer there." : "This workspace has no baseline with this id. get_model_overview lists its baselines.");
   const run = TOOLS[name] as (asked: Asked, input: unknown) => Made<StateTool> | Promise<Made<StateTool>>;
-  const made = await run({ reader, workspace, read, model: agentModel(read.file, AGENT_MODULES) }, parsed.data);
-  return "ok" in made ? made : sized(made.value, made.hint, max);
+  const model = agentModel(read.file, AGENT_MODULES);
+  const made = await run({ reader, workspace, read, model }, parsed.data);
+  if ("ok" in made) return made;
+  const answer = sized(made.value, made.hint, max);
+  return answer.ok && reader.chat ? { ...answer, named: namedIn(answer.text, model).map((e) => [e.id, e.kind, standaloneName(e, model)] as const) } : answer;
 }

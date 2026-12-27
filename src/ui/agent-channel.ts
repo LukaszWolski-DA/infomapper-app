@@ -1,35 +1,85 @@
-// What the windows of one person tell each other about the chat «Ask the agent» (slice 70): a `BroadcastChannel` per person,
-// since removing the key and signing out concern the chat windows of every workspace. A message never holds a key or
-// anything of a model; whatever else arrives is dropped.
+// What the windows of one person tell each other about the chat «Ask the agent» (slice 70, D-T10): a `BroadcastChannel` per
+// person, since removing the key and signing out concern the chat windows of every workspace. A main window tells what it shows
+// and has selected (names as InfoMapper writes them, at most 50); a chat window asks for it. A message about a model carries
+// its workspace. Nothing here ever holds a key; whatever else arrives is dropped (`agentMessageOf`).
+
+import { SUBJECT_MAX, type MainView, type Place, type SubjectElement } from "@/domain/chat/subject";
 
 export const agentChannelName = (personId: string): string => `infomapper-agent:${personId}`;
 
-const KINDS = ["key-stored", "key-removed", "signed-out"] as const;
 /** `key-stored`: a key is remembered on this device now, read it there; `key-removed`: forget it; `signed-out`: the same, and stop. */
-export type AgentMessage = { readonly t: (typeof KINDS)[number] };
+const PLAIN = ["key-stored", "key-removed", "signed-out"] as const;
 
-/** The message as it arrived, or null: one known kind and nothing else. */
+export type AgentMessage =
+  | { readonly t: (typeof PLAIN)[number] }
+  /** A chat window asks the main windows of its workspace what they show. */
+  | { readonly t: "ask"; readonly workspace: string }
+  /** A main window's view; `used`: when the person last used that window, so the newest one leads. */
+  | { readonly t: "view"; readonly workspace: string; readonly window: string; readonly used: number; readonly view: MainView }
+  /** A main window closed, or left the workspace. */
+  | { readonly t: "gone"; readonly workspace: string; readonly window: string };
+
+const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const NAME_MAX = 1000;
+type Raw = Record<string, unknown>;
+
+const shape = (v: unknown, keys: readonly string[]): v is Raw => !!v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === keys.length && keys.every((k) => k in v);
+const isId = (v: unknown): v is string => typeof v === "string" && ID.test(v);
+const isName = (v: unknown): v is string => typeof v === "string" && v.length <= NAME_MAX;
+const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+const isPlace = (v: unknown): v is Place | null => v === null || (shape(v, ["id", "name"]) && isId(v.id) && isName(v.name));
+const isElement = (v: unknown): v is SubjectElement => shape(v, ["kind", "id", "name"]) && typeof v.kind === "string" && /^[a-z_]{1,40}$/.test(v.kind) && isId(v.id) && isName(v.name);
+const isView = (v: unknown): v is MainView => shape(v, ["canvas", "project", "elements", "more"]) && isPlace(v.canvas) && isPlace(v.project) && Array.isArray(v.elements) && v.elements.length <= SUBJECT_MAX && v.elements.every(isElement) && isCount(v.more);
+
+/** The message as it arrived, or null: one known kind in its exact shape and nothing else. */
 export function agentMessageOf(data: unknown): AgentMessage | null {
-  if (!data || typeof data !== "object" || Array.isArray(data) || Object.keys(data).length !== 1) return null;
-  const t = KINDS.find((k) => k === (data as { t?: unknown }).t);
-  return t ? { t } : null;
+  if (!data || typeof data !== "object") return null;
+  const t = (data as Raw).t;
+  const plain = PLAIN.find((k) => k === t);
+  if (plain) return shape(data, ["t"]) ? { t: plain } : null;
+  if (t === "ask") return shape(data, ["t", "workspace"]) && isId(data.workspace) ? (data as AgentMessage) : null;
+  if (t === "gone") return shape(data, ["t", "workspace", "window"]) && isId(data.workspace) && isId(data.window) ? (data as AgentMessage) : null;
+  if (t === "view") return shape(data, ["t", "workspace", "window", "used", "view"]) && isId(data.workspace) && isId(data.window) && isCount(data.used) && isView(data.view) ? (data as AgentMessage) : null;
+  return null;
 }
 
-/** Tells the person's other windows; a browser without channels has none to tell. */
-export function tellAgentWindows(personId: string, message: AgentMessage): void {
-  if (typeof BroadcastChannel === "undefined") return;
+/** An open end of the channel; a browser without channels has nobody to tell and hears nothing. */
+export function agentChannel(personId: string, heard?: (message: AgentMessage) => void): { tell: (message: AgentMessage) => void; close: () => void } {
+  if (typeof BroadcastChannel === "undefined") return { tell: () => undefined, close: () => undefined };
   const channel = new BroadcastChannel(agentChannelName(personId));
-  channel.postMessage(message);
+  if (heard)
+    channel.onmessage = (e: MessageEvent<unknown>) => {
+      const message = agentMessageOf(e.data);
+      if (message) heard(message);
+    };
+  return { tell: (message) => channel.postMessage(message), close: () => channel.close() };
+}
+
+/** Tells the person's other windows once. */
+export function tellAgentWindows(personId: string, message: AgentMessage): void {
+  const channel = agentChannel(personId);
+  channel.tell(message);
   channel.close();
 }
 
 /** Listens until the answer is called. */
-export function onAgentMessage(personId: string, heard: (message: AgentMessage) => void): () => void {
-  if (typeof BroadcastChannel === "undefined") return () => undefined;
-  const channel = new BroadcastChannel(agentChannelName(personId));
-  channel.onmessage = (e: MessageEvent<unknown>) => {
-    const message = agentMessageOf(e.data);
-    if (message) heard(message);
-  };
-  return () => channel.close();
+export const onAgentMessage = (personId: string, heard: (message: AgentMessage) => void): (() => void) => agentChannel(personId, heard).close;
+
+/** The main windows of one workspace as a chat window knows them: the one used last leads (D-T10). */
+export class MainWindows {
+  private readonly open = new Map<string, { used: number; view: MainView }>();
+  private last: MainView | null = null;
+
+  constructor(private readonly workspace: string) {}
+
+  /** The view that leads after a message, or null when nothing changes for this workspace. */
+  hear(message: AgentMessage): MainView | null {
+    if ((message.t !== "view" && message.t !== "gone") || message.workspace !== this.workspace) return null;
+    if (message.t === "view") this.open.set(message.window, message);
+    else this.open.delete(message.window);
+    const leads = [...this.open.values()].sort((a, b) => b.used - a.used)[0];
+    // no window left: the project last known
+    this.last = leads ? leads.view : { canvas: null, project: this.last?.project ?? null, elements: [], more: 0 };
+    return this.last;
+  }
 }

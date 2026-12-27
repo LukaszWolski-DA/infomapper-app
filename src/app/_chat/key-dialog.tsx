@@ -14,19 +14,20 @@ import { Field } from "@/ui/components/field";
 import { Input } from "@/ui/components/input";
 import { Segmented } from "@/ui/components/segmented";
 import { Select } from "@/ui/components/select";
+import { rememberedModel } from "@/ui/chat-model";
 import { cn } from "@/ui/lib/utils";
 import type { ConnectedKey } from "./chat-key";
-import { CHAT_TEXTS } from "./texts";
+import { CHAT_TEXTS } from "@/domain/chat/words";
 
 const T = CHAT_TEXTS.key;
 const LINK = "inline-flex min-h-target items-center text-im-logical underline-offset-2 outline-none hover:underline focus-visible:underline";
 /** Beside a text of several lines, the box stays at its first. */
 const LONG = "items-start [&>input]:mt-1 [&>input]:flex-none";
 
-export function KeyDialog({ workspaceId, now, onConnect, onRemove, onClose }: { workspaceId: string; now: ConnectedKey | null; onConnect: (key: ConnectedKey) => void; onRemove: () => void; onClose: () => void }) {
+export function KeyDialog({ workspaceId, person, now, onConnect, onRemove, onClose }: { workspaceId: string; person: string; now: ConnectedKey | null; onConnect: (key: ConnectedKey) => void; onRemove: () => void; onClose: () => void }) {
   const [key, setKey] = useState(now?.key ?? "");
   const [remembered, setRemembered] = useState(now?.remembered ?? false);
-  const [model, setModel] = useState(chatModel(now?.model).id);
+  const [model, setModel] = useState(chatModel(now?.model ?? rememberedModel(person)).id);
   const [consent, setConsent] = useState(now !== null);
   const [empty, setEmpty] = useState(false);
   const typed = key.trim();

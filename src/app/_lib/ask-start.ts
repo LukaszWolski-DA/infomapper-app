@@ -3,6 +3,7 @@ import "server-only";
 
 import { cache } from "react";
 import { STORE_SCHEMA } from "@/compose";
+import { CHAT_AGENT } from "@/compose/agent-read";
 import { getDataStore, isExampleWorkspace } from "@/data";
 import { isAgentReadOn } from "@/data/agent-read";
 import type { AskStart } from "@/domain/chat/start";
@@ -21,11 +22,13 @@ export const askStart = cache(async (workspaceId: string): Promise<AskStart | nu
   if ("locked" in access) return { at: "locked", organization: (await store.organizations.get(access.locked.organization_id))?.name ?? "" };
   const { workspace } = access;
   const example = isExampleWorkspace(workspace.id);
+  const on = example || (await store.agentAccess.switchOf(workspace.id)) !== null;
   return {
     at: "open",
     person: session.user.id,
     workspace: { id: workspace.id, name: workspace.name },
-    on: example || (await store.agentAccess.switchOf(workspace.id)) !== null,
+    on,
+    agent: on ? CHAT_AGENT : null,
     manages: can(access, "workspace.stop_agent_read"),
     archived: isArchived(workspace),
   };
