@@ -1,12 +1,13 @@
 // S70-02 (AC-3), as far as it needs no provider: the person's key is in this window's memory, and on the device only when they
-// asked for it. It is in no request, no address and no other store; closing or reloading forgets it, unless remembered; it goes
-// when removed and at every «Sign out»; another person of the same browser never gets it. What a question sends, and the
-// copied text, come with steps 3 and 4.
+// asked for it. It is in no request to InfoMapper, no address and no other store; closing or reloading forgets it, unless remembered; it goes
+// when removed and at every «Sign out»; another person of the same browser never gets it. The chosen model is no secret and
+// stays. The copied text comes with step 4.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { E2E_DB } from "../config";
 import { expect, test, type Page } from "./fixtures";
-import { chat, connect, EXAMPLE, expectState, HOME, keptKeys, MADE_UP, openChat, openSettings, SEED_IDS, signInAs, signOutViaMenu, turnOn, watchForKey } from "./helpers";
+import { stubProvider } from "./provider";
+import { ask, chat, connect, EXAMPLE, expectState, HOME, keptKeys, MADE_UP, openChat, openSettings, SEED_IDS, signInAs, signOutViaMenu, turnOn, watchForKey } from "./helpers";
 
 async function ready(page: Page) {
   await signInAs(page, "Łukasz");
@@ -49,7 +50,7 @@ test("S70-02: not remembered, the key is forgotten with the page; it is in no re
   const window = await openChat(page);
   await connect(window);
   await expect(chat(window)).toContainText("What would you like to know?");
-  await expect(chat(window)).toContainText("Asking comes with the next step");
+  await expect(window.getByTestId("list-chat-ideas").getByRole("button")).toHaveCount(3);
   expect(await keptKeys(window)).toEqual([]);
   const elsewhere = await window.evaluate(() => JSON.stringify([location.href, history.state, { ...localStorage }, { ...sessionStorage }, document.cookie, document.documentElement.outerHTML]));
   expect(elsewhere).not.toContain(MADE_UP);
@@ -83,6 +84,52 @@ test("S70-02: remembered, the key is there again in every workspace; removed, it
   await window.reload();
   await expectState(window, "no-key");
   expect(sent).toEqual([]);
+});
+
+test("S70-02: a question takes the key to the provider alone", async ({ page, context }) => {
+  const sent = watchForKey(context);
+  const provider = await stubProvider(context, { blocks: [{ tool: "get_model_overview", input: {} }] }, { blocks: [{ text: "A model." }] });
+  await ready(page);
+  const window = await openChat(page);
+  await connect(window);
+  await ask(window, "What is this?");
+  await expect(window.getByTestId("text-chat-answer")).toHaveText("A model.");
+  expect(sent).toEqual(["POST /v1/messages", "POST /v1/messages"]);
+  expect(JSON.stringify(provider.sent)).not.toContain(MADE_UP);
+});
+
+test("S70-02: the chosen model stays without «Remember on this device», after removing the key and signing out; per person", async ({ page }) => {
+  await ready(page);
+  const window = await openChat(page);
+  const model = window.getByTestId("select-chat-model");
+  await window.getByTestId("button-chat-connect").click();
+  await expect(model).toHaveValue("claude-sonnet-5-6");
+  await model.selectOption("claude-haiku-5-5");
+  await window.getByTestId("button-chat-key-cancel").click();
+  await connect(window, { model: "claude-haiku-5-5" });
+  await window.reload();
+  await window.getByTestId("button-chat-connect").click();
+  await expect(model).toHaveValue("claude-haiku-5-5");
+  await window.getByTestId("button-chat-key-cancel").click();
+  await connect(window);
+  await window.getByTestId("button-chat-settings").click();
+  await window.getByTestId("button-chat-key-remove").click();
+  await window.getByTestId("button-chat-connect").click();
+  await expect(model).toHaveValue("claude-haiku-5-5");
+  await window.close();
+  await page.goto(HOME);
+  await signOutViaMenu(page);
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await signInAs(page, "Anna Nowak");
+  const annas = await openChat(page);
+  await annas.getByTestId("button-chat-connect").click();
+  await expect(annas.getByTestId("select-chat-model")).toHaveValue("claude-sonnet-5-6");
+  await annas.close();
+  await signOutViaMenu(page);
+  await signInAs(page, "Łukasz");
+  const again = await openChat(page);
+  await again.getByTestId("button-chat-connect").click();
+  await expect(again.getByTestId("select-chat-model")).toHaveValue("claude-haiku-5-5");
 });
 
 test("S70-02: another person of this browser does not get the key", async ({ page, context }) => {

@@ -6,7 +6,10 @@ import { hydrated } from "../slice-09/helpers";
 import { RETAIL } from "../slice-01a/helpers";
 
 export { RETAIL };
+import { signInAs } from "../slice-00/helpers";
+import { openSettings, turnOn } from "../slice-65/helpers";
 export { SEED_IDS, signInAs, signOutViaMenu } from "../slice-00/helpers";
+export { canvasUrl, loadModel } from "../slice-01a/helpers";
 export { EXAMPLE } from "../slice-48/helpers";
 export { check, openSettings, turnOn } from "../slice-65/helpers";
 
@@ -27,13 +30,33 @@ export async function openChat(page: Page): Promise<Page> {
 }
 
 /** Connects the made-up key in an open chat window. */
-export async function connect(window: Page, { remember = false }: { remember?: boolean } = {}) {
+export async function connect(window: Page, { remember = false, model }: { remember?: boolean; model?: string } = {}) {
   await window.getByTestId("button-chat-connect").click();
   await window.getByTestId("input-chat-key").fill(MADE_UP);
   if (remember) await window.getByTestId("check-chat-remember").check();
+  if (model) await window.getByTestId("select-chat-model").selectOption(model);
   await window.getByTestId("check-chat-consent").check();
   await window.getByTestId("button-chat-key-save").click();
   await expectState(window, "ready");
+}
+
+/** Writes a question and sends it with Enter. */
+export async function ask(window: Page, question: string) {
+  await window.getByTestId("input-chat-question").fill(question);
+  await window.getByTestId("input-chat-question").press("Enter");
+}
+/** The newest question with its answer. */
+export const turn = (window: Page) => window.getByTestId("turn-chat").last();
+export const expectTurn = (window: Page, state: string) => expect(turn(window)).toHaveAttribute("data-state", state);
+/** Signs in, turns agent access on, opens `url` and the chat beside it, with the made-up key. */
+export async function talkBeside(page: Page, url: string = HOME): Promise<Page> {
+  await signInAs(page, "Łukasz");
+  await openSettings(page);
+  await turnOn(page);
+  await page.goto(url);
+  const window = await openChat(page);
+  await connect(window);
+  return window;
 }
 
 /** The keys this browser keeps for InfoMapper, whoever's: read past the app, without making its database. */

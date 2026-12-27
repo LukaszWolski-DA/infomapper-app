@@ -1,9 +1,9 @@
 // S70-04 (AC-5), the tool route in a browser: a page of the app reads one workspace with the person's own session, and
-// nobody else's page or person does. Every check in its order is `tests/agent-tool-route.test.ts`; what an answer shows comes
-// with step 3.
+// nobody else's page or person does. Every check in its order is `tests/agent-tool-route.test.ts`. And an answer as the window draws it.
 
 import { expect, test } from "./fixtures";
-import { askUrl, openChat, openSettings, RETAIL, SEED_IDS, signInAs, toolCall, turnOn } from "./helpers";
+import { holdNext, stubProvider } from "./provider";
+import { ask, askUrl, canvasUrl, expectTurn, loadModel, openChat, openSettings, RETAIL, SEED_IDS, signInAs, talkBeside, toolCall, turn, turnOn } from "./helpers";
 
 const overview = { person: SEED_IDS.userLukasz, tool: "get_model_overview" };
 
@@ -44,4 +44,71 @@ test("S70-04: the Settings box says that the chat read, not what", async ({ page
   await expect(reads).toContainText("Chat in InfoMapper");
   await expect(reads).toContainText("find_elements");
   await expect(page.getByTestId("box-agent-access")).not.toContainText("a-secret-question");
+});
+
+const answerWith = (customer: string) => `**From the model:** [the client](im:${customer}) has a key. **Assumption:** it is stable.
+
+| Name | Type |
+|---|---|
+| customer_id | integer |
+
+- [nothing like it](im:01a1d000-0000-7000-8000-00000000dead)
+- see [the manual](https://manual.example/page?a=1)
+
+<img src="https://elsewhere.example/p.png" onerror="alert(1)">`;
+
+test("S70-04: the agent reads, then answers: steps in words, both marks, a table, an element's own name, an outside link asked first", async ({ page, context }) => {
+  const customer = (await loadModel()).entities.find((e) => e.name === "Customer")!.id;
+  const provider = await stubProvider(
+    context,
+    { blocks: [{ thinking: true }, { tool: "find_elements", input: { query: "customer" } }, { tool: "get_lineage", input: { element_id: customer } }], input: 900, output: 100 },
+    { blocks: [{ text: answerWith(customer) }], input: 200, cached: 900, output: 100 },
+  );
+  const window = await talkBeside(page, canvasUrl());
+  const release = await holdNext(window);
+  await ask(window, "What identifies it?");
+  await expect(window.getByTestId("button-chat-steps")).toContainText("Reading the model…");
+  await expect(window.getByTestId("button-chat-stop")).toBeVisible();
+  await expect(window.getByTestId("input-chat-question")).toHaveValue("");
+  release();
+  await expectTurn(window, "done");
+  const answer = window.getByTestId("text-chat-answer");
+  await expect(answer.getByTestId("chip-chat-mark")).toHaveText(["From the model", "Assumption"]);
+  await expect(answer.getByTestId("text-chat-element")).toHaveText(["Customer"]);
+  await expect(answer.getByRole("columnheader")).toHaveText(["Name", "Type"]);
+  await expect(answer.getByRole("listitem").first()).toHaveText("nothing like it");
+  await expect(answer).toContainText('<img src="https://elsewhere.example/p.png" onerror="alert(1)">');
+  await expect(answer.locator("img")).toHaveCount(0);
+
+  await window.getByTestId("button-chat-steps").click();
+  await expect(window.getByTestId("button-chat-steps")).toContainText("Read the model in 2 steps");
+  await expect(window.getByTestId("list-chat-steps").getByRole("listitem")).toHaveText(["Searched for “customer”", "Read the lineage of Customer", "Rules used: InfoMapper", "900 of them were repeated from earlier steps, at a lower price."]);
+  await expect(window.getByTestId("text-chat-tokens")).toHaveText("2,200 tokens");
+
+  // an outside link: its whole address, and nothing opens before the person says so
+  const link = answer.getByTestId("link-chat-outside");
+  await expect(link).toHaveText("https://manual.example/page?a=1");
+  await link.click();
+  await expect(window.getByTestId("dialog-chat-outside")).toContainText("This opens manual.example, outside InfoMapper.");
+  await window.getByRole("button", { name: "Cancel" }).click();
+  await expect(window.getByTestId("dialog-chat-outside")).toHaveCount(0);
+
+  // what was sent: the tools' answers as the server gave them, without the list for the window's links
+  expect(provider.sent).toHaveLength(2);
+  const { tools, messages } = provider.sent[1]!;
+  expect(tools.map((t) => t.name)).not.toContain("list_workspaces");
+  expect(messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+  const [found] = messages[2]!.content as { content: string }[];
+  expect(JSON.parse(found!.content)).toMatchObject({ workspace: { id: RETAIL }, elements: expect.any(Array) });
+
+  // the next step of the work is one more question
+  await provider.answer({ blocks: [{ text: "One change." }] });
+  await turn(window).getByTestId("button-chat-change-list").click();
+  await expect(turn(window).getByTestId("text-chat-question")).toHaveText("Prepare a change list for this.");
+  await expect(turn(window).getByTestId("text-chat-answer")).toHaveText("One change.");
+  expect(provider.sent[2]!.messages).toHaveLength(5);
+  // only the newest answer offers it; «New» empties the window
+  await expect(window.getByTestId("button-chat-change-list")).toHaveCount(1);
+  await window.getByTestId("button-chat-new").click();
+  await expect(window.getByTestId("turn-chat")).toHaveCount(0);
 });
