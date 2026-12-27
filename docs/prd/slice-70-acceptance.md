@@ -634,7 +634,8 @@ Enter, and compare with what you should see. If you see something else, stop and
    *You see* «Demo on http://127.0.0.1:3001», then «Ready». Leave this window open.
 4. In Chrome open `http://127.0.0.1:3001` and click «Łukasz». If the page «InfoLabs apps» comes, click `Open InfoMapper`. *You see* the workspace «Retail Co – DWH»; choose it at the top if another is open.
 5. Open the tab `Settings`, tick «Allow agents to read this workspace», click `Turn on`. *You see* «Turned on by …».
-6. Open the project «Customer 360» and its canvas «Customer & orders». Select nothing. Click `Ask the agent` in the top bar. *You see* a window of its own, «Ask about your model».
+6. Open the project «Customer 360» and its canvas «Customer & orders». Select nothing. Click `Ask the agent` in the top bar (on a narrower window only its
+   speech-bubble icon, left of the «?»). *You see* a window of its own, «Ask about your model».
 7. Click `Connect a provider`. Paste your key, tick «Remember on this device» (this time yes, so that step 15 shows its removal), leave «Claude Sonnet 5.6», tick the consent, click `Connect`. *You see* «What would you
    like to know?».
 8. **A question about a canvas.** Click «Check these together: are keys, relationships and mappings consistent?». *You see* «Reading the model…», then an answer about this canvas in which the elements' names are links.
@@ -711,7 +712,8 @@ Every workspace starts with agent access off.
 1. Open `https://vercel.com`, project `infomapper-app-dev`, `Settings` → `Environment Variables`.
 2. Add a variable: Key `INFOMAPPER_AGENT_READ`, Value `on`; only the environment **Preview**, and as its branch **`dev`**. Save. *You see* it in the list with «Preview» and «dev».
 3. A variable reaches only a new deployment. `Deployments` → the newest one of the branch `dev` → its menu `⋯` → `Redeploy` → confirm. *You see* a new deployment that becomes «Ready» after some minutes.
-4. Open `https://infomapper-app-dev-git-dev-lukaszs-projects-9ffbc132.vercel.app` and sign in. *You see* `Ask the agent` in the top bar.
+4. Open `https://infomapper-app-dev-git-dev-lukaszs-projects-9ffbc132.vercel.app` and sign in. *You see* `Ask the agent` (or its
+   speech-bubble icon) in the top bar of a workspace.
 
 Outside AI tools (Claude Desktop, VS Code) still do not reach this address: Vercel's protection answers first (slice 69, D-S2).
 
