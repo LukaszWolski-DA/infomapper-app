@@ -4,6 +4,7 @@
 // again for the same canvas that window comes forward without loading again, or goes back to the canvas; a blocked
 // popup says so.
 
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
   BLOCKED,
@@ -24,10 +25,16 @@ import {
   viewportTransform,
   WHOLE,
 } from "./helpers";
+import { recordToasts, toasts } from "../slice-09/helpers";
 
 const CO = "Customer & orders";
 
+// A toast shows for 2.2 s, and the new window's canvas may take longer to load: the toasts the page showed are recorded,
+// not looked for after the wait.
+const expectToastShown = (page: Page, text: string) => expect.poll(() => toasts(page)).toContain(text);
+
 test("S60-01: an editor opens the canvas in its own named window at its view; again it comes forward, unloaded; elsewhere it comes back", async ({ page }) => {
+  await recordToasts(page);
   await signInAs(page, "Łukasz");
   await openCanvas(page, canvasUrl(), WHOLE);
   const menu = await openCanvasMenu(page, CO);
@@ -37,7 +44,7 @@ test("S60-01: an editor opens the canvas in its own named window at its view; ag
   expect(await menuItems(menu)).toContain("Rename");
 
   const popup = await openWindowFromTab(page, CO, menu);
-  await expectToast(page, OPENED(CO));
+  await expectToastShown(page, OPENED(CO));
   expect(new URL(popup.url()).pathname).toBe(canvasUrl());
   expect(await popup.evaluate(() => window.name)).toBe(`infomapper-canvas-${SEED_IDS.canvasCustomerOrders}`);
   // the canvas's remembered view: where this window shows it
@@ -76,6 +83,7 @@ test("S60-01: a blocked popup says so, and nothing opens", async ({ page }) => {
 
 for (const [who, role] of [["Piotr Wiśniewski", "reviewer"], ["Kasia Zielińska", "reader"]] as const) {
   test(`S60-01: a ${role}'s tab menu is «Open in a new window» and «Hide from my canvas tabs», and it opens the window`, async ({ page }) => {
+    await recordToasts(page);
     await signInAs(page, who);
     await openCanvas(page, canvasUrl(), WHOLE);
     const menu = await openCanvasMenu(page, CO);
@@ -83,7 +91,7 @@ for (const [who, role] of [["Piotr Wiśniewski", "reviewer"], ["Kasia Zielińska
     expect(await menuItems(menu)).toEqual(["Open in a new window", "Hide from my canvas tabs"]);
     await expect(menu.getByRole("separator")).toHaveCount(1);
     const popup = await openWindowFromTab(page, CO, menu);
-    await expectToast(page, OPENED(CO));
+    await expectToastShown(page, OPENED(CO));
     expect(new URL(popup.url()).pathname).toBe(canvasUrl());
   });
 }
