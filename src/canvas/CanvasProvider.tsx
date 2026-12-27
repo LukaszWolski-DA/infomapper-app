@@ -108,6 +108,7 @@ export function CanvasProvider({ children, userId = "" }: { children: ReactNode;
       centerOn: (cardId) => handle.current?.centerOn(cardId),
       showPlace: (sel, view) => handle.current?.showPlace(sel, view) ?? null,
       show: (target, options) => handle.current?.show(target, options) ?? false,
+      showLit: (lit) => handle.current?.showLit(lit),
       leaveForJump: () => handle.current?.leaveForJump(),
       freeSpot: () => handle.current?.freeSpot() ?? { x: 40, y: 40 },
       besideSpot: (anchorCardId, height, side, gap) => handle.current?.besideSpot(anchorCardId, height, side, gap) ?? null,

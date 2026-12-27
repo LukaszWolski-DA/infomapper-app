@@ -3,6 +3,7 @@
 import { createContext, type PointerEvent as ReactPointerEvent } from "react";
 import type { Uuid } from "@/domain/ids";
 import type { NameDimension } from "@/domain/model/aliases";
+import type { Lit } from "@/domain/model/lit";
 import type { NameMode } from "@/domain/types";
 import type { TraceTarget } from "@/domain/model/requirements";
 import type { ArrangeMode } from "./arrange";
@@ -120,9 +121,12 @@ export interface CanvasHandle {
    * Shows an object on this canvas (slice 47, D-98): selects it, opens a collapsed card or a row filter that hides its
    * row (D-72: one undo step for editors, in the browser only for readers and reviewers), brings it into view by the
    * zoom rule (S47-03) and flashes a row or a card. `jump`: a history place with the view it leaves (A5); an arrival is
-   * none. False when nothing of it is on this canvas (nothing changes).
+   * none. `unsaved`: the row opens in the browser only, for editors too (the chat «Ask the agent» changes nothing, slice 70).
+   * False when nothing of it is on this canvas (nothing changes).
    */
-  show: (target: ShowTarget, options?: { jump?: boolean }) => boolean;
+  show: (target: ShowTarget, options?: { jump?: boolean; unsaved?: boolean }) => boolean;
+  /** Brings a lit set's cards into view unless they all are (slice 70, the agent's marks): the view only. */
+  showLit: (lit: Lit) => void;
   /** Before a jump opens another canvas (slice 47): the history entry left keeps the view it had. */
   leaveForJump: () => void;
   /** A free spot near the middle of the view for a new entity (D-46). */
@@ -549,6 +553,7 @@ export const CanvasUiCtx = createContext<CanvasUiApi>({
   centerOn: noop,
   showPlace: () => null,
   show: () => false,
+  showLit: noop,
   leaveForJump: noop,
   freeSpot: () => ({ x: 0, y: 0 }),
   besideSpot: () => null,

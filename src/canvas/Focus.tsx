@@ -17,6 +17,9 @@ import type { CanvasLines, Selection } from "./line-data";
 import { useValue } from "./value-store";
 import { toolButtonVariants } from "@/ui/components/tool-button";
 
+/** The fading now is the Changes view's or the agent's marks'. */
+const isAnothers = () => /^lit:(changes|marks):/.test(fadeKey(currentFade()));
+
 export const FOCUS_HINT = "Focus fades everything not connected to what you select.";
 
 /**
@@ -91,14 +94,14 @@ export const FocusDriver = memo(function FocusDriver({ target, canvasId }: { tar
   // nothing (`requestFade`)
   useEffect(() => {
     if (on) requestFade(target ? { focus: target } : null);
-    // the Changes view may own the request by now (slice 7b: they exclude each other): clear only Focus's own
-    else if (was.current && !fadeKey(currentFade()).startsWith("lit:changes:")) requestFade(null);
+    // the Changes view or the agent's marks may own the request by now (slices 7b, 70: they exclude each other)
+    else if (was.current && !isAnothers()) requestFade(null);
     was.current = on;
   }, [on, target]);
   useEffect(
     () => () => {
       focusOn.set(false);
-      if (!fadeKey(currentFade()).startsWith("lit:changes:")) requestFade(null);
+      if (!isAnothers()) requestFade(null);
     },
     [canvasId],
   );

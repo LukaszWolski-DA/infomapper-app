@@ -1,7 +1,7 @@
 // What the windows of one person tell each other about the chat «Ask the agent» (slice 70, D-T10): a `BroadcastChannel` per
 // person, since removing the key and signing out concern the chat windows of every workspace. A main window tells what it shows
-// and has selected, and the cards of its canvas (names as InfoMapper writes them, at most 50 of each); a chat window asks for it. A message about a model carries
-// its workspace. Nothing here ever holds a key; whatever else arrives is dropped (`agentMessageOf`).
+// and has selected, and the cards of its canvas (names as InfoMapper writes them, at most 50 of each); a chat window asks for it, and asks one of them to
+// select an element or to mark several; that one answers. A message about a model carries its workspace. Nothing here ever holds a key; whatever else arrives is dropped (`agentMessageOf`).
 
 import { NO_VIEW, SUBJECT_MAX, type MainView, type Named, type Place, type SubjectElement } from "@/domain/chat/subject";
 
@@ -17,7 +17,23 @@ export type AgentMessage =
   /** A main window's view; `used`: when the person last used that window, so the newest one leads. */
   | { readonly t: "view"; readonly workspace: string; readonly window: string; readonly used: number; readonly view: MainView }
   /** A main window closed, or left the workspace. */
-  | { readonly t: "gone"; readonly workspace: string; readonly window: string };
+  | { readonly t: "gone"; readonly workspace: string; readonly window: string }
+  /** A chat window: select this element, or fade everything but these (view state only). */
+  | { readonly t: "select"; readonly workspace: string; readonly window: string; readonly element: SubjectElement }
+  | { readonly t: "mark"; readonly workspace: string; readonly window: string; readonly elements: readonly SubjectElement[] }
+  /** To every main window of the workspace. */
+  | { readonly t: "unmark"; readonly workspace: string }
+  /** The main window's answers. `here`: how many of the elements are on its canvas; with none, nothing is marked. */
+  | { readonly t: "selected"; readonly workspace: string; readonly window: string; readonly found: Found }
+  | { readonly t: "marked"; readonly workspace: string; readonly window: string; readonly here: number; readonly of: number }
+  /** The marks ended there. */
+  | { readonly t: "unmarked"; readonly workspace: string; readonly window: string };
+
+/** Shown on the canvas or in the details panel; no longer in the model; or the window has no canvas to show it on. */
+const FOUND = ["shown", "gone", "no_canvas"] as const;
+export type Found = (typeof FOUND)[number];
+/** At most this many elements of one answer are marked. */
+export const MARKS_MAX = 500;
 
 const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const NAME_MAX = 1000;
@@ -40,8 +56,15 @@ export function agentMessageOf(data: unknown): AgentMessage | null {
   const plain = PLAIN.find((k) => k === t);
   if (plain) return shape(data, ["t"]) ? { t: plain } : null;
   if (t === "ask") return shape(data, ["t", "workspace"]) && isId(data.workspace) ? (data as AgentMessage) : null;
-  if (t === "gone") return shape(data, ["t", "workspace", "window"]) && isId(data.workspace) && isId(data.window) ? (data as AgentMessage) : null;
-  if (t === "view") return shape(data, ["t", "workspace", "window", "used", "view"]) && isId(data.workspace) && isId(data.window) && isCount(data.used) && isView(data.view) ? (data as AgentMessage) : null;
+  if (t === "unmark") return shape(data, ["t", "workspace"]) && isId(data.workspace) ? (data as AgentMessage) : null;
+  const of = (...more: string[]) => (shape(data, ["t", "workspace", "window", ...more]) && isId(data.workspace) && isId(data.window) ? data : null);
+  const good = (raw: Raw | null, check: (raw: Raw) => boolean = () => true) => (raw && check(raw) ? (raw as AgentMessage) : null);
+  if (t === "gone" || t === "unmarked") return good(of());
+  if (t === "select") return good(of("element"), (m) => isElement(m.element));
+  if (t === "mark") return good(of("elements"), (m) => Array.isArray(m.elements) && m.elements.length <= MARKS_MAX && m.elements.every(isElement));
+  if (t === "selected") return good(of("found"), (m) => FOUND.some((f) => f === m.found));
+  if (t === "marked") return good(of("here", "of"), (m) => isCount(m.here) && isCount(m.of));
+  if (t === "view") return good(of("used", "view"), (m) => isCount(m.used) && isView(m.view));
   return null;
 }
 
@@ -79,9 +102,39 @@ export class MainWindows {
     if ((message.t !== "view" && message.t !== "gone") || message.workspace !== this.workspace) return null;
     if (message.t === "view") this.open.set(message.window, message);
     else this.open.delete(message.window);
-    const leads = [...this.open.values()].sort((a, b) => b.used - a.used)[0];
+    const leads = this.byUse()[0]?.[1];
     // no window left: the project last known
     this.last = leads ? leads.view : { ...NO_VIEW, project: this.last?.project ?? null };
     return this.last;
+  }
+
+  private byUse() {
+    return [...this.open].sort(([, a], [, b]) => b.used - a.used);
+  }
+  /** The window that shows an element: the one used last among those with a canvas; else why there is none. */
+  forCanvas(): { readonly window: string } | "none" | "no_canvas" {
+    const window = this.byUse().find(([, { view }]) => view.canvas)?.[0];
+    return window ? { window } : this.open.size ? "no_canvas" : "none";
+  }
+  /** A window that no longer answers (its browser tab ended without a word). */
+  drop(window: string): void {
+    this.open.delete(window);
+  }
+}
+
+/** Where a main window leaves its id, for the chat window it opened. */
+const WINDOW_ID = "__imMainWindow";
+export const nameMainWindow = (id: string): void => void ((window as unknown as Record<string, unknown>)[WINDOW_ID] = id);
+
+/**
+ * Brings the main window forward when it is hidden (another tab in front, or minimized) and it is the one that opened this
+ * chat; one in sight stays where it is, since coming forward it could cover the chat. The browser may refuse.
+ */
+export function bringForward(id: string, opener: unknown = window.opener): void {
+  try {
+    const w = opener as (Window & Record<string, unknown>) | null;
+    if (w && !w.closed && w[WINDOW_ID] === id && w.document.visibilityState === "hidden") w.focus();
+  } catch {
+    // another site's page by now
   }
 }

@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { chatModel, CHAT_MODELS, DEFAULT_CHAT_MODEL, looksLikeKey } from "@/domain/chat/models";
 import { NO_VIEW } from "@/domain/chat/subject";
-import { agentChannelName, agentMessageOf, MainWindows, type AgentMessage } from "@/ui/agent-channel";
+import { agentChannelName, agentMessageOf, bringForward, MainWindows, type AgentMessage } from "@/ui/agent-channel";
 import { rememberedModel, rememberModel } from "@/ui/chat-model";
 import { CHAT_WINDOW_FEATURES, CHAT_WINDOW_TEXTS, chatTitle, openChatWindow } from "@/ui/chat-window";
 
@@ -91,6 +91,30 @@ describe("what a person's windows tell each other", () => {
     expect(windows.hear({ t: "signed-out" })).toBeNull();
     expect(windows.hear({ t: "gone", workspace: ws, window: w2 })?.canvas?.name).toBe("One");
     expect(windows.hear({ t: "gone", workspace: ws, window: w1 })).toEqual({ ...NO_VIEW, project: { id, name: "Bikes" } });
+  });
+
+  it("asks a window to select or mark, and hears what came of it, each in its exact shape", () => {
+    const at = { workspace: ws, window: w1 };
+    for (const m of [{ t: "select", ...at, element }, { t: "mark", ...at, elements: [element] }, { t: "unmark", workspace: ws }, { t: "selected", ...at, found: "gone" }, { t: "marked", ...at, here: 1, of: 2 }, { t: "unmarked", ...at }]) expect(agentMessageOf(m)).toEqual(m);
+    for (const wrong of [{ t: "select", ...at }, { t: "select", ...at, element: { ...element, href: "x" } }, { t: "mark", ...at, elements: Array(501).fill(element) }, { t: "unmark", ...at }, { t: "selected", ...at, found: "perhaps" }, { t: "marked", ...at, here: -1, of: 2 }, { t: "unmarked", workspace: ws }]) expect(agentMessageOf(wrong), JSON.stringify(wrong).slice(0, 200)).toBeNull();
+  });
+
+  it("the canvas used last shows an element, not a home used after it", () => {
+    const windows = new MainWindows(ws);
+    expect(windows.forCanvas()).toBe("none");
+    windows.hear(view(w1, 10));
+    windows.hear(view(w2, 20, { canvas: null }));
+    expect(windows.forCanvas()).toEqual({ window: w1 });
+    windows.drop(w1);
+    expect(windows.forCanvas()).toBe("no_canvas");
+  });
+
+  it("only a hidden window comes forward, and only the one that opened the chat", () => {
+    const opener = (visibilityState: string, id = w1) => ({ closed: false, __imMainWindow: id, document: { visibilityState }, focus: vi.fn() });
+    const [hidden, seen, another] = [opener("hidden"), opener("visible"), opener("hidden", w2)];
+    for (const o of [hidden, seen, another]) bringForward(w1, o);
+    bringForward(w1, null);
+    expect([hidden, seen, another].map((o) => o.focus.mock.calls.length)).toEqual([1, 0, 0]);
   });
 
   it("is one known word and nothing else", () => {

@@ -1,11 +1,13 @@
 // What the chat «Ask the agent» is told of a canvas (slice 70, Q5): the selected elements, and the cards on it, as kinds, ids
 // and names as the agent's tools have them. A frame stands for its cards; a note, a label and a bundle are no elements of the
-// model. Pure.
+// model. And the way back (step 4): what a link of an answer selects, and what «Show on canvas» lights. Pure.
 
 import type { CanvasUiApi } from "@/canvas/context";
 import type { Selection } from "@/canvas/line-data";
-import { moduleEntityKind, moduleObject } from "@/compose/agent-subject";
+import type { ShowTarget } from "@/canvas/context";
+import { MODULE_OBJECT_KINDS, moduleEntityKind, moduleObject, moduleObjects } from "@/compose/agent-subject";
 import type { SubjectElement } from "@/domain/chat/subject";
+import type { Lit } from "@/domain/model/lit";
 import { compareText } from "@/domain/export/order";
 import type { Uuid } from "@/domain/ids";
 import type { ModuleView } from "@/ui/modules";
@@ -103,4 +105,118 @@ export function selectedElements(sel: Selection, { ix, rx }: Indexes, cards: rea
     default:
       return [];
   }
+}
+
+/** What a link selects: on the canvas (`show`), or in the details panel (`panel`). Null: the model no longer has it. */
+export function linkTarget({ kind, id }: SubjectElement, { ix, rx }: Indexes, modules: ModuleView): { show?: ShowTarget; panel: Selection } | null {
+  const { model } = ix;
+  switch (kind) {
+    case "source_table":
+      return ix.table.has(id) ? { show: { t: "table", id }, panel: { t: "element", kind: "source_table", id } } : null;
+    case "attribute":
+      return ix.attribute.has(id) ? { show: { t: "attribute", id }, panel: { t: "element", kind: "attribute", id } } : null;
+    case "source_column":
+      return ix.column.has(id) ? { show: { t: "column", id }, panel: { t: "element", kind: "source_column", id } } : null;
+    case "mapping":
+      return ix.mapping.has(id) ? { show: { t: "map", id }, panel: { t: "map", id } } : null;
+    case "relationship":
+      return model.relationships.some((r) => r.id === id) ? { show: { t: "rel", id }, panel: { t: "rel", id } } : null;
+    case "requirement":
+      return rx.byId.has(id) ? { show: { t: "req", id }, panel: { t: "req", id } } : null;
+    case "source_system":
+      return model.sourceSystems.some((s) => s.id === id) ? { panel: { t: "element", kind: "source_system", id } } : null;
+    case "source_relationship": {
+      // it is selected through the table that holds the key, as its line on the canvas is (D-62)
+      const table = model.sourceRelationships.find((r) => r.id === id)?.source_table_id;
+      return table && ix.table.has(table) ? { show: { t: "table", id: table }, panel: { t: "element", kind: "source_table", id: table } } : null;
+    }
+  }
+  const object = MODULE_OBJECT_KINDS[kind];
+  if (object) return moduleObject(modules, object, id) ? { show: { t: "ext", kind: object, id }, panel: { t: "ext", kind: object, id } } : null;
+  // an entity, under its own kind or a module's (a fact, a dimension)
+  return ix.entity.has(id) ? { show: { t: "entity", id }, panel: { t: "element", kind: "entity", id } } : null;
+}
+
+/**
+ * What «Show on canvas» lights: the elements named, the cards that hold them, and the lines between them; a line named
+ * itself too. `here`: how many of the elements this canvas shows. A card named without any of its rows stands for all of
+ * them, so its lines to the others light; one named with rows only for those.
+ */
+export function marksOf(elements: readonly SubjectElement[], { ix, rx }: Indexes, cards: readonly AgentCard[], placed: (requirementId: Uuid) => boolean, modules: ModuleView): { lit: Lit; here: number } {
+  const { model } = ix;
+  const onCanvas = new Set(cards.map((c) => c.targetId));
+  const entities = new Set<Uuid>(), tables = new Set<Uuid>(), requirements = new Set<Uuid>();
+  const rows: Lit["rows"] = new Map();
+  const mappings = new Set<Uuid>(), relationships = new Set<Uuid>(), lines = new Set<Uuid>();
+  /** Cards named themselves, and cards a row of which is. */
+  const whole = new Set<Uuid>(), byRow = new Set<Uuid>();
+  const objects = moduleObjects(modules);
+  const entityOf = (attributeId: Uuid) => ix.attribute.get(attributeId)?.entity_id;
+  const tableOf = (columnId: Uuid) => ix.column.get(columnId)?.source_table_id;
+  const columnsOf = (mappingId: Uuid) => (ix.inputsOf.get(mappingId) ?? []).filter((i) => i.deleted_at === null).map((i) => i.source_column_id);
+  const isHere = (id: Uuid | undefined) => !!id && onCanvas.has(id);
+
+  const add = ({ kind, id }: SubjectElement): boolean => {
+    switch (kind) {
+      case "attribute":
+      case "source_column": {
+        const card = kind === "attribute" ? entityOf(id) : tableOf(id);
+        if (!card) return false;
+        (kind === "attribute" ? entities : tables).add(card);
+        byRow.add(card);
+        rows.set(id, "marked");
+        return isHere(card);
+      }
+      case "source_table":
+        whole.add(id);
+        tables.add(id);
+        return isHere(id);
+      case "requirement":
+        requirements.add(id);
+        return rx.byId.has(id) && placed(id);
+      case "relationship": {
+        const r = model.relationships.find((x) => x.id === id);
+        if (!r) return false;
+        relationships.add(id);
+        entities.add(r.from_entity_id).add(r.to_entity_id);
+        return isHere(r.from_entity_id) && isHere(r.to_entity_id);
+      }
+      case "source_relationship": {
+        const r = model.sourceRelationships.find((x) => x.id === id);
+        if (!r) return false;
+        tables.add(r.source_table_id).add(r.to_source_table_id);
+        return isHere(r.source_table_id) && isHere(r.to_source_table_id);
+      }
+      case "mapping": {
+        const target = entityOf(ix.mapping.get(id)?.attribute_id ?? "");
+        if (!target) return false;
+        const from = columnsOf(id).flatMap((c) => tableOf(c) ?? []);
+        mappings.add(id);
+        entities.add(target);
+        for (const t of from) tables.add(t);
+        return isHere(target) && from.some(isHere);
+      }
+      case "dimensional_mapping": {
+        const object = objects.get(id);
+        const target = object && entityOf(object.target);
+        if (!target) return false;
+        const from = object.inputs.flatMap((a) => entityOf(a) ?? []);
+        lines.add(id);
+        for (const e of [target, ...from]) entities.add(e);
+        return isHere(target) && from.some(isHere);
+      }
+      default:
+        whole.add(id);
+        entities.add(id);
+        return ix.entity.has(id) && isHere(id);
+    }
+  };
+  const here = elements.filter(add).length;
+
+  const stands = (rowId: Uuid, card: Uuid | undefined) => rows.has(rowId) || (!!card && whole.has(card) && !byRow.has(card));
+  const attribute = (id: Uuid) => stands(id, entityOf(id));
+  for (const m of model.mappings) if (attribute(m.attribute_id) && columnsOf(m.id).some((c) => stands(c, tableOf(c)))) mappings.add(m.id);
+  for (const r of model.relationships) if (whole.has(r.from_entity_id) && whole.has(r.to_entity_id)) relationships.add(r.id);
+  for (const [id, { target, inputs }] of objects) if (attribute(target) && inputs.some(attribute)) lines.add(id);
+  return { lit: { entities, tables, rows, mappings, relationships, requirements, lines }, here };
 }

@@ -25,12 +25,13 @@ import type { WorkspaceModel } from "../types";
 import { derivationIndex } from "./derivations";
 import type { AttributeFeeds, RequirementScope } from "./requirements";
 
-export type LitRowColour = "covered" | "gap";
+/** `marked`: named by an answer of the chat «Ask the agent» (slice 70). */
+export type LitRowColour = "covered" | "gap" | "marked";
 
 export interface Lit {
   entities: Set<Uuid>;
   tables: Set<Uuid>;
-  /** Rows (attributes and columns) coloured by the lens. */
+  /** Rows (attributes and columns) with a colour. */
   rows: Map<Uuid, LitRowColour>;
   mappings: Set<Uuid>;
   relationships: Set<Uuid>;
