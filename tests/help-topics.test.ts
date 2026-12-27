@@ -16,16 +16,16 @@ import { helpMarkError, helpPlain } from "@/domain/help/inline";
 const byId = Object.fromEntries(HELP_TOPICS.map((t) => [t.id, t]));
 
 describe("the help's topics", () => {
-  it("are 99, with unique ids: 19 guides, 56 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2; slice 56: chapter F's 9; slice 57: chapter H's 7; slice 58: chapter J's 7; slice 59: chapter K's 4; slice 60: chapter F's guide; slice 61: chapter A's guide; slice 64: chapter F's guide)", () => {
-    expect(HELP_TOPICS).toHaveLength(99);
-    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(99);
+  it("are 100, with unique ids: 19 guides, 56 terms, 6 modules; the page opens on Organizations and workspaces (slice 50: chapter B's 8; slice 51: chapter C's 11; slice 52: chapter D's 5; slice 53: chapter G's 11; slice 55: chapter E's 6 and I's 2; slice 56: chapter F's 9; slice 57: chapter H's 7; slice 58: chapter J's 7; slice 59: chapter K's 4; slice 60: chapter F's guide; slice 61: chapter A's guide; slice 64: chapter F's guide)", () => {
+    expect(HELP_TOPICS).toHaveLength(100);
+    expect(new Set(HELP_TOPICS.map((t) => t.id)).size).toBe(100);
     const count = (k: string) => HELP_TOPICS.filter((t) => t.kind === k).length;
-    expect([count("guide"), count("term"), count("module")]).toEqual([37, 56, 6]);
+    expect([count("guide"), count("term"), count("module")]).toEqual([38, 56, 6]);
     // slice 61 (D-S9): chapter A's guide «Export the model», after «Show on canvas and model checks»
     expect(HELP_TOPICS.filter((t) => t.chapter === "A").map((t) => t.id)).toEqual(["a_orgs", "a_projects", "a_panels", "a_nav", "a_show", "a_unfinished", "a_export", "a_help"]); // slice 66: the guide «Not finished yet»
     // slice 59 (Help 5b, D-K1, D-K2, D-T1): chapter K's four guides on the example's workspace home, its tabs or its
     // overview; chapter L its module topic only
-    expect(HELP_TOPICS.filter((t) => t.chapter === "K").map((t) => t.id)).toEqual(["k_roles", "k_archive", "k_settings", "k_theme", "k_mcp"]); // slice 65: the guide «Connecting your own AI tool (MCP)» last
+    expect(HELP_TOPICS.filter((t) => t.chapter === "K").map((t) => t.id)).toEqual(["k_roles", "k_archive", "k_settings", "k_theme", "k_agent", "k_mcp"]); // slice 70: the guide «Asking the agent»; slice 65: the guide «Connecting your own AI tool (MCP)» last
     for (const t of HELP_TOPICS.filter((x) => x.chapter === "K")) expect(t.kind, t.id).toBe("guide");
     expect(HELP_TOPICS.filter((t) => t.chapter === "L").map((t) => t.id)).toEqual(["m_dv2"]);
     // slice 58 (Help 5a, D-J1, D-T4): chapter J, the module first, its seven guides in the chapter's order
@@ -217,7 +217,7 @@ describe("Open in example", () => {
   // fix/help-1-content, step 4 (Q3, FH-02): every topic its own place, of five kinds
   it("gives every topic a place of its own, with the words under the button", () => {
     const places = helpPlaces();
-    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(99);
+    expect(Object.keys(places).filter((k) => k !== EXAMPLE_OVERVIEW_PLACE)).toHaveLength(100);
     // slice 55 (the PRD, D-R3; Łukasz, 12 December 2026): Creating a baseline opens the Baselines tab, as the module
     // Baselines has since Help 1: the one place two topics share, as a guide whose reader cannot create a baseline in the
     // read-only example has nothing else to open
@@ -234,7 +234,7 @@ describe("Open in example", () => {
     const SHARED: Record<string, string> = { i_create: "m_baselines", h_documents: "m_infodoc", j_entry: "m_infocatalog", k_archive: "a_orgs", f_window: "k_theme", a_export: "a_orgs", c_naming: "c_conventions", k_mcp: "k_settings" };
     for (const [t, other] of Object.entries(SHARED)) expect(places[t]!.href, t).toBe(places[other]!.href);
     const hrefs = HELP_TOPICS.filter((t) => !SHARED[t.id]).map((t) => places[t.id]!.href);
-    expect(new Set(hrefs).size, "no two topics share a place").toBe(91);
+    expect(new Set(hrefs).size, "no two topics share a place").toBe(92);
     expect(Object.fromEntries(HELP_TOPICS.map((t) => [t.id, places[t.id]!.where]))).toEqual(PLACE_WORDS);
     expect(places[EXAMPLE_OVERVIEW_PLACE]).toEqual({ href: expect.stringContaining(exampleId("canvas:overview")), where: "on its overview" });
   });
@@ -451,6 +451,7 @@ const PLACE_WORDS: Record<string, string> = {
   k_archive: "on its workspace home",
   k_settings: "on its Settings tab",
   k_theme: "on its overview",
+  k_agent: "on the canvas Overview: logical model, with Rental.price selected",
   k_mcp: "on its Settings tab",
   m_dv2: "on the canvas Topic: Direct copy, with the table CUSTOMER selected",
   // slice 56 (Help 4b): chapter F

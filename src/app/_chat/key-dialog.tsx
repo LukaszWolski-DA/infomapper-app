@@ -15,6 +15,7 @@ import { Input } from "@/ui/components/input";
 import { Segmented } from "@/ui/components/segmented";
 import { Select } from "@/ui/components/select";
 import { rememberedModel } from "@/ui/chat-model";
+import { HelpTerm } from "@/ui/help-term";
 import { cn } from "@/ui/lib/utils";
 import type { ConnectedKey } from "./chat-key";
 import { CHAT_TEXTS } from "@/domain/chat/words";
@@ -39,7 +40,10 @@ export function KeyDialog({ workspaceId, person, now, onConnect, onRemove, onClo
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[94vh] grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto border-im-line bg-im-surface text-[13px] text-im-ink sm:max-w-[520px]" data-testid="dialog-chat-key" aria-describedby={undefined}>
-        <DialogTitle className="text-title">{T.title}</DialogTitle>
+        <div className="flex items-center gap-0.5 pr-8">
+          <DialogTitle className="text-title">{T.title}</DialogTitle>
+          <HelpTerm term="providerKey" label={T.title} inPlace />
+        </div>
         <Field label={T.provider}>
           {({ labelId }) => (
             <Segmented

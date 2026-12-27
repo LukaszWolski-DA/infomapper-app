@@ -24,7 +24,7 @@ test("S65 smoke: without the variable nothing of the agents' access shows", asyn
   await page.keyboard.press("Escape");
   await page.getByTestId("button-help").click();
   await expect(page.locator('[data-testid="help-topic"][data-topic="k_settings"]')).toBeVisible();
-  await expect(page.locator('[data-testid="help-topic"][data-topic="k_mcp"]')).toHaveCount(0);
+  for (const id of ["k_agent", "k_mcp"]) await expect(page.locator(`[data-testid="help-topic"][data-topic="${id}"]`)).toHaveCount(0);
 
   const chat = `/w/${await workspaceId("Retail Co – DWH")}`;
   expect((await page.request.post(`${chat}/agent-tool`, { data: {} })).status()).toBe(404);

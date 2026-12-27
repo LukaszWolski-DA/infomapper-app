@@ -9,6 +9,7 @@
 import { Popover } from "radix-ui";
 import { useEffect, useState } from "react";
 import { termTopics, type HelpTermKey } from "@/domain/help/terms";
+import { HELP_CHAPTERS } from "@/domain/help/topics";
 import { MENU_CONTENT } from "@/ui/components/menu";
 import { iconButtonVariants } from "@/ui/components/icon-button";
 import { openHelp } from "@/ui/help-store";
@@ -19,6 +20,7 @@ export const HELP_TERM_TEXTS = {
   title: (titles: readonly string[]) => `What is ${titles.join(" / ")}? Example and help page`,
   label: (titles: readonly string[]) => `Help: ${titles.join(", ")}`,
   infocube: "InfoCube",
+  elsewhere: (chapter: string) => `The whole topic is in the help of InfoMapper's main window, under “${chapter}”.`,
 } as const;
 
 const question = (large?: boolean) => (
@@ -30,9 +32,10 @@ const question = (large?: boolean) => (
 
 /**
  * The "?" for the label `label` registered under `term`; nothing while the label does not read as registered. `large`
- * (slice 49, AC-7: the Baselines tab's): a 16 px icon in the same 24 px target.
+ * (slice 49, AC-7: the Baselines tab's): a 16 px icon in the same 24 px target. `inPlace` (slice 70, the chat's window,
+ * which has no help page and which nothing may lead out of): the pop-over says where the topic is instead of opening it.
  */
-export function HelpTerm({ term, label, className, large }: { term: HelpTermKey; label: string; className?: string; large?: boolean }) {
+export function HelpTerm({ term, label, className, large, inPlace }: { term: HelpTermKey; label: string; className?: string; large?: boolean; inPlace?: boolean }) {
   const topics = termTopics(term, label);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -54,7 +57,7 @@ export function HelpTerm({ term, label, className, large }: { term: HelpTermKey;
       <Popover.Trigger
         type="button"
         aria-label={HELP_TERM_TEXTS.label(titles)}
-        title={HELP_TERM_TEXTS.title(titles)}
+        title={inPlace ? HELP_TERM_TEXTS.label(titles) : HELP_TERM_TEXTS.title(titles)}
         data-testid="button-help-term"
         data-term={term}
         className={cn(iconButtonVariants({ size: "xs" }), "-my-1 align-middle text-im-ink-3 enabled:hover:bg-im-logical-soft enabled:hover:text-im-logical data-[state=open]:bg-im-logical-soft data-[state=open]:text-im-logical", className)}
@@ -77,17 +80,21 @@ export function HelpTerm({ term, label, className, large }: { term: HelpTermKey;
               <b className="font-semibold">{t.title}</b>
               {t.cube && <span className="ml-1.5 rounded-sm bg-im-map-soft px-1.5 text-[12px] font-semibold text-im-map">{HELP_TERM_TEXTS.infocube}</span>}
               <p className="mb-1.5 mt-1 leading-[1.45] text-im-ink-2">{t.short}</p>
-              <button
-                type="button"
-                className="inline-flex min-h-target items-center text-im-logical underline-offset-2 outline-none hover:underline focus-visible:underline"
-                data-testid="button-help-term-see"
-                onClick={() => {
-                  setOpen(false);
-                  openHelp(t.id);
-                }}
-              >
-                {HELP_TERM_TEXTS.see}
-              </button>
+              {inPlace ? (
+                <p className="m-0 leading-[1.45] text-im-ink-3">{HELP_TERM_TEXTS.elsewhere(HELP_CHAPTERS[t.chapter])}</p>
+              ) : (
+                <button
+                  type="button"
+                  className="inline-flex min-h-target items-center text-im-logical underline-offset-2 outline-none hover:underline focus-visible:underline"
+                  data-testid="button-help-term-see"
+                  onClick={() => {
+                    setOpen(false);
+                    openHelp(t.id);
+                  }}
+                >
+                  {HELP_TERM_TEXTS.see}
+                </button>
+              )}
             </div>
           ))}
         </Popover.Content>

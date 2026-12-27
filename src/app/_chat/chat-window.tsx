@@ -16,6 +16,7 @@ import { subjectOf } from "@/domain/chat/subject";
 import { CHAT_TEXTS } from "@/domain/chat/words";
 import { Button } from "@/ui/components/button";
 import { CHAT_PERSON_ATTRIBUTE } from "@/ui/chat-window";
+import { HelpTerm } from "@/ui/help-term";
 import { channelName, signalOf } from "@/ui/window-signal";
 import { anthropicProvider } from "./anthropic";
 import { useChatKey } from "./chat-key";
@@ -261,7 +262,10 @@ function Frame({ state, workspace, person, tools, children }: { state: string; w
   return (
     <div className="flex h-dvh flex-col bg-im-surface text-body" data-testid="page-agent" data-state={state} {...(person ? { [CHAT_PERSON_ATTRIBUTE]: person } : {})}>
       <header className="flex min-h-12 flex-none flex-wrap items-center gap-x-2 border-b border-im-line px-3 py-2">
-        <h1 className="m-0 text-sm font-semibold">{CHAT_TEXTS.agent}</h1>
+        <div className="-mr-1 flex items-center gap-0.5">
+          <h1 className="m-0 text-sm font-semibold">{CHAT_TEXTS.agent}</h1>
+          <HelpTerm term="askAgent" label={CHAT_TEXTS.agent} inPlace />
+        </div>
         {workspace && (
           <span className="min-w-0 flex-1 basis-16 truncate text-small text-im-ink-3" title={workspace} data-testid="text-chat-workspace">
             {workspace}
