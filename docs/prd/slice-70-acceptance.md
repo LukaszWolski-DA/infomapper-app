@@ -607,7 +607,16 @@ frame. It was not measured on the laptop, nor in the measurement build with a vi
 
 **The agent guide:** rebuilt, unchanged. The rules did not change in this step.
 
-**Step 5's checks** are added below when the full run has ended.
+**Step 5's checks**
+
+| Check | Result |
+| --- | --- |
+| The full run 52100666865 at `6468ee91`, which contains `dev`'s head | 1,413 passed, 0 failed, 17 skipped, no expected failures; 20 min 37 s from start to end; the longest part 15 min 48 s (part 1). Only documents changed after it |
+| The full run before it, 52098546049 at `c2a092b5` | 1,411 passed, 2 failed: the new `S70-08` waited for a sign a new window never gives, and `S48-01` did not know the chat's two «?». Both were the tests' own; corrected, they passed 3 of 3 rounds (run 52100044254) |
+| The parts' memory | highest 1,683 MB (part 28, which holds this slice). It had 1,708 MB in the run before: above 1,700 MB once and not in two runs in a row, so no part was cut |
+| `ui:check` alone: the chat's window, its «?», its dialog, chapter K's help, the agent access box; 1,280 to 1,920 px light and dark, some at 390 px | no finding |
+| Typecheck, lint, unit tests on the laptop | pass; 3,713 tests, 34 skipped (they need Postgres or a measurement) |
+| CI and Schema on `6468ee91` | pass |
 
 ### Łukasz's steps
 
