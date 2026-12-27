@@ -1761,3 +1761,14 @@ the DWH or the reporting tool).
 - **Both approved rules for `customer_key` look up Dim Customer by `customer_id`,** which Dim Customer does not have. The demo's
   rules or its dimension need the attribute the lookup reads.
 - **REQ-104 divides the discount by 100 and `Fact Sales.net_amount` does not.** The requirement and the rule should say the same.
+
+## Left by slice 70 (the chat «Ask the agent», 27 December 2026)
+
+- **Another AI provider** in the chat, OpenAI first («Coming later» stands in the dialog): a second file behind the same interface. To check then: whether its API may
+  be called from a browser with a person's own key.
+- **Rules at levels:** organization, workspace and project beside InfoMapper's general ones, for the chat and outside tools alike; which level wins, who
+  edits each, and how an answer says which rule it followed (the same idea stands under slice 69).
+- **Recording decisions:** why the model is as it is (this key and not that one, this source and not the other), written where the agent reads
+  it, so it neither asks again nor advises against a decision already taken.
+- **Claude Desktop against the preview:** outside tools do not reach `dev`, because Vercel's protection answers first. To look at again with production, or if Vercel
+  offers a way in for one path or one tool that does not open the whole deployment.

@@ -286,6 +286,11 @@ Slice 69 (D-114, AD-54) opens agents' reading to any AI tool: «Any tool» first
 Code and VS Code as ready examples; the eighth tool `get_modeling_guide` gives everyone the same modelling rules
 (`docs/agent-guide/`); every page has a Content Security Policy. Chapter K's guide is «Connecting your own AI tool (MCP)». No
 migration.
+Slice 70 (D-115, AD-55) is the chat «Ask the agent»: a window beside InfoMapper (`/w/{id}/ask`) where a person asks about the
+open model with their own key of an AI provider, today Anthropic; the browser asks the provider, InfoMapper's server only reads
+the model (`POST /w/{id}/agent-tool`) and never gets the key; answers link into the model and can be marked on the canvas (view
+only); the key (when remembered) and the conversations stay in the browser. Off with `INFOMAPPER_AGENT_READ`, as slice 65.
+Chapter K's guide «Asking the agent». One migration (`agent_call.access_token_id` may be null).
 
 The product owner is Łukasz. He accepts every slice. He reads Polish and English; code, comments, commit messages
 and docs in the repository are in English.
@@ -978,9 +983,29 @@ list up to date in each sub-slice):
   `src/app/_components/access-tokens.tsx` (its answers inside the dialog, D-107) and
   `src/app/w/[workspaceId]/_components/agent-access-box.tsx`; Claude Desktop's config `src/domain/agent/connect.ts`. The core
   action `workspace.stop_agent_read` is allowed in an archived workspace. **Never log, show or store a token**, nor print one in
-  a test's failure. `helpPlaces` (`src/data/index.ts`) leaves `AGENT_HELP_TOPIC` out while the variable is off, and the help lists
+  a test's failure. `helpPlaces` (`src/data/index.ts`) leaves `AGENT_HELP_TOPICS` out while the variable is off, and the help lists
   only topics with a place: **a later topic a server may not offer** goes the same way. The e2e server has the variable on;
   the smoke set covers a server without it (`S65-smoke-agents-off`).
+- **The chat «Ask the agent»** (slice 70, D-115, AD-55): the window is `src/app/_chat/` (`chat-window.tsx`, `talk.tsx`, …), its page
+  `src/app/w/[workspaceId]/ask/`, its rules `src/domain/chat/` (`conversation.ts` the loop and its limits, `subject.ts`, `markdown.ts`,
+  `problems.ts`, `kept.ts`, `copy.ts`; every text in `words.ts`), its tool route `src/app/w/[workspaceId]/agent-tool/route.ts`.
+  - **Only this page may reach the provider** (`src/domain/csp.ts`, `src/proxy.ts`), and a document keeps the policy it was loaded with.
+    So nothing the window loads takes anything of Next.js, a server action or a router (`tests/chat-page.test.ts`), and **a later
+    link in it** opens a tab of its own (`target="_blank" rel="noopener"`). Its "?" has `inPlace`: the pop-over without "See example →".
+  - **The key** is known to `chat-key.ts`, `key-dialog.tsx` and `src/ui/chat-store.ts` only, and used by `anthropic.ts`. Never log,
+    show, send or store it anywhere else. Every «Sign out» goes through `signOutHere` (`src/app/_components/sign-out.ts`): **a later
+    sign-out button** too.
+  - **What the provider is sent only grows** (D-T3): never change the system text, the tools or an earlier message of a running
+    conversation. `npx tsx scripts/chat-transcript.ts` writes what one question sends (`docs/prd/slice-70-transcript.md`).
+  - **Between the windows:** `src/ui/agent-channel.ts`, one channel per person; every message has an exact shape. The main window's side
+    is `src/app/_components/main-window.tsx` and `src/app/_panels/agent-selection.tsx` (rules `agent-elements.ts`); **a later selectable
+    kind** gets its case there. The marks are `src/canvas/marks-view.ts` and `Marks.tsx`, the third use of the fading beside Focus and the
+    Changes view: each clears only its own request, and turning one on ends the others. A click in the chat never writes.
+  - **The chat's own instructions** are `docs/agent-guide/chat.md` (no topic of `get_modeling_guide`), built by `npm run guide:build`.
+  - **Tests never reach the provider:** `e2e/slice-70/provider.ts` answers its address; `e2e/base.ts` fails a test in which another page
+    asks it. Nobody but Łukasz calls Anthropic, and no key, real or once valid, goes into code, tests, logs, docs or a prompt.
+  - **Another provider** is a second file behind `ChatProvider` (`src/domain/chat/provider.ts`), its address in `PROVIDER_ORIGINS`, its
+    models in `models.ts`.
 - **A new module** adds its folder, its name to `modules` in `eslint.config.mjs`, its tables to the registry's three
   records (and their baseline flags, slice 35) and a migration, and its pieces to `src/compose/`; InfoMapper's code does not change.
   A module without tables has nothing in the registry, no baseline flags and no cascades (InfoCatalog until slice 42).
@@ -1384,6 +1409,7 @@ npx tsx scripts/bench-model-import.ts   # slice 62: the logical model's import (
 npx tsx scripts/bench-model-export.ts   # slice 61: the model export from a snapshot to its text on the demo, the example and Performance test (bar 500 ms on Performance test)
 MEASURE=1 PG_BASE_URL=<dev's preview> npx playwright test --config playwright.pg.config.ts e2e/slice-29/S61-measure.spec.ts   # slice 61: the demo's export on Postgres, live and its baseline, YAML and JSON (bar 2 s), the demo account only
 npm run guide:build      # slice 69: write the agents' modelling rules (docs/agent-guide/*.md) into src/domain/agent/guide-text.ts (commit both together)
+npx tsx scripts/chat-transcript.ts   # slice 70: rewrite docs/prd/slice-70-transcript.md, what one question of the chat sends (no provider, no key)
 npm run example:build    # slice 48: rebuild the help's example seed src/data/example/example-db.json (commit it with the seed's change; npx tsx scripts/example-gaps.ts prints its gaps)
 npm run dev              # local app on http://localhost:3000; sign in at /sign-in by picking a test user
 npm run dev:pg           # slice 29, environment 2: the dev server on infomapper-dev (.env.postgres.local), Supabase Auth
