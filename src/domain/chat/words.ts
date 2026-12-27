@@ -3,6 +3,7 @@
 export const CHAT_TEXTS = {
   agent: "Agent",
   settings: "Settings",
+  copyAll: "Copy as Markdown",
   tryAgain: "Try again",
   off: {
     title: "The agent is off in this workspace",
@@ -49,7 +50,8 @@ export const CHAT_TEXTS = {
   },
   steps: {
     reading: "Reading the model",
-    count: (n: number) => (n === 0 ? "Answered without reading the model" : `Read the model in ${n} ${n === 1 ? "step" : "steps"}`),
+    /** `earlier`: an answer before it in this conversation read the model. */
+    count: (n: number, earlier: boolean) => (n === 0 ? (earlier ? "Used what was read earlier in this conversation" : "Answered without reading the model") : `Read the model in ${n} ${n === 1 ? "step" : "steps"}`),
     rules: (part: string) => `Read the rules: ${part}`,
     rulesUsed: "Rules used: InfoMapper",
     overview: "Looked at the model as a whole",

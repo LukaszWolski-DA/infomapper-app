@@ -48,7 +48,7 @@ The script ran outside a browser: in one, the last lines name it and `user-agent
 
 ### The system text
 
-8677 characters as JSON, in one block with `cache_control: {"type":"ephemeral"}`. It is the same for every question,
+9127 characters as JSON, in one block with `cache_control: {"type":"ephemeral"}`. It is the same for every question,
 person and workspace.
 
 ````markdown
@@ -144,6 +144,14 @@ Write an element as a link when you name it for the first time in a paragraph, a
 - InfoMapper shows the element's own name on the link, whatever you write in the brackets.
 - When you describe a flow, link every element on it: «Show on canvas» under your answer marks the elements you linked.
 - Put no link in code, and link to no other address unless the person asks for one.
+
+## A list of changes
+
+The part `change_list` holds here too, except for its ids: the window is narrow, and a link carries the id already.
+
+- Leave the column "Id" out of every table, and write no id in the text.
+- Write the element of each row as a link instead. A row that adds something has none: there is nothing to link to yet.
+- «Copy» and «Copy as Markdown» write the id behind every linked name, so the list can still be handed on.
 
 ## The form
 

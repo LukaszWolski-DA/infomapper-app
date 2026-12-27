@@ -6,6 +6,7 @@ import { Conversation, LIMIT_ANSWER, LIMITS, LONG_CONVERSATION } from "./convers
 import { ProblemError, type AskRequest, type ChatProvider, type ProviderAnswer, type ProviderEvent, type ToolCall } from "./provider";
 import type { Subject } from "./subject";
 import type { ToolReply } from "./tool-call";
+import { CHAT_TEXTS } from "./words";
 
 type Heard = (e: ProviderEvent) => void;
 type Reply = (request: AskRequest, heard: Heard) => ProviderAnswer | Promise<ProviderAnswer>;
@@ -83,6 +84,21 @@ describe("a question and its answer", () => {
     await gone.c.ask("q", MODEL, gone.provider(calls(2)));
     expect(gone.last()).toMatchObject({ state: "broken", problem: { kind: "signed_out" }, question: "q" });
     expect(gone.c.current().running).toBe(false);
+  });
+
+  it("knows whether an earlier answer read the model: not a refused read, not one taken back", async () => {
+    const { c, provider, last } = made(({ input }) => (input.query === "w0" ? { ok: true, text: "{}" } : { ok: false, message: "No." }));
+    await c.ask("one", MODEL, provider(says("Hello.")));
+    await c.ask("two", MODEL, provider(calls(1), fails("overloaded")));
+    expect(last()).toMatchObject({ earlier: false, state: "broken" });
+    await c.again(provider(calls(1), says("Read.")));
+    expect(last().earlier).toBe(false);
+    await c.ask("three", MODEL, provider(says("From before.")));
+    expect(last()).toMatchObject({ earlier: true, steps: [] });
+    c.clear();
+    await c.ask("four", MODEL, provider(says("New.")));
+    expect(last().earlier).toBe(false);
+    expect([CHAT_TEXTS.steps.count(0, false), CHAT_TEXTS.steps.count(0, true), CHAT_TEXTS.steps.count(1, true)]).toEqual(["Answered without reading the model", "Used what was read earlier in this conversation", "Read the model in 1 step"]);
   });
 
   it("asks nothing empty, and one question at a time", async () => {

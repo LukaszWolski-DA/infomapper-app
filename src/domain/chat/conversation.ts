@@ -32,6 +32,8 @@ export interface Turn {
   readonly steps: readonly string[];
   readonly usage: Usage;
   readonly state: TurnState;
+  /** What an earlier answer read of the model was still in front of the agent when this question was asked. */
+  readonly earlier: boolean;
   /** The question's reading limit was reached. */
   readonly limited: boolean;
   /** With `broken`: why. */
@@ -50,6 +52,9 @@ export interface ConversationParts {
   readonly runTool: (call: ToolCall, signal: AbortSignal) => Promise<ToolReply>;
   readonly now?: () => Date;
 }
+
+/** A message with something a tool read: neither a refusal nor the notice of the limit. */
+const readsModel = (m: ChatMessage): boolean => m.by === "tools" && m.results.some((r) => !r.refused && r.text !== LIMIT_ANSWER);
 
 const EMPTY: ConversationView = { turns: [], running: false, long: false };
 
@@ -83,7 +88,7 @@ export class Conversation {
   /** Asks; nothing while an answer is on its way. */
   ask(question: string, subject: Subject, provider: ChatProvider): Promise<void> {
     if (this.view.running || !question.trim()) return Promise.resolve();
-    const turn: Turn = { id: this.nextId++, question: question.trim(), subject, text: "", steps: [], usage: NO_USAGE, state: "running", limited: false, problem: null };
+    const turn: Turn = { id: this.nextId++, question: question.trim(), subject, text: "", steps: [], usage: NO_USAGE, state: "running", earlier: this.messages.some(readsModel), limited: false, problem: null };
     this.begins.set(turn.id, this.messages.length);
     this.show({ turns: [...this.view.turns, turn], running: true });
     return this.run(turn, provider);

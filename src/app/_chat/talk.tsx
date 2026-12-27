@@ -214,7 +214,7 @@ function Tokens({ total, repeated }: { total: number; repeated: number }) {
 }
 
 /** What the agent read, in words: while it reads, the newest step; then folded. */
-function Steps({ turn: { state, steps } }: { turn: Turn }) {
+function Steps({ turn: { state, steps, earlier } }: { turn: Turn }) {
   const [open, setOpen] = useState(false);
   const running = state === "running";
   const reads = steps.filter((s) => s !== T.steps.limit).length;
@@ -224,7 +224,7 @@ function Steps({ turn: { state, steps } }: { turn: Turn }) {
         <span aria-hidden className={cn("inline-block w-3 flex-none transition-transform", open && "rotate-90")}>
           ›
         </span>
-        <span className="min-w-0 truncate">{running ? `${T.steps.reading}…${steps.length ? ` ${steps.at(-1)}` : ""}` : T.steps.count(reads)}</span>
+        <span className="min-w-0 truncate">{running ? `${T.steps.reading}…${steps.length ? ` ${steps.at(-1)}` : ""}` : T.steps.count(reads, earlier)}</span>
       </button>
       {open && (
         <ul className="m-0 grid list-disc gap-0.5 py-1 pl-9 text-im-ink-2 [overflow-wrap:anywhere]" data-testid="list-chat-steps">

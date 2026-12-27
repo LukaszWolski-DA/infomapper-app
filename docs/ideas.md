@@ -1755,3 +1755,9 @@ the DWH or the reporting tool).
 - **A workspace's own rules for agents, at levels:** general (InfoMapper's), organization, workspace, person; which level
   wins, who edits each, and how an agent says which rule it followed. Today the workspace's «Metadata conventions» are the
   one place.
+
+## Found by the agent in the demo data (slice 70's trial with a real key, 27 December 2026)
+
+- **Both approved rules for `customer_key` look up Dim Customer by `customer_id`,** which Dim Customer does not have. The demo's
+  rules or its dimension need the attribute the lookup reads.
+- **REQ-104 divides the discount by 100 and `Fact Sales.net_amount` does not.** The requirement and the rule should say the same.

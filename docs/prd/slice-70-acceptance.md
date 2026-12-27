@@ -500,3 +500,32 @@ Note anything slow or odd. Answers differ in their words each time; what matters
 19. Give Claude the text file with the answers. It holds demo data only. Check that the key is not in it.
 
 If a problem box appears instead of an answer, copy its title and text too, and go on with its button.
+
+## 15. The trial's result, and two small changes from it
+
+**Step 3b is accepted** by Łukasz, 27 December 2026, and the trial of section 14 is passed, on the demo data with Claude Sonnet 5.6.
+
+| What | Result |
+| --- | --- |
+| The connection | worked at the first try, with a key of one workspace |
+| «Stop» | works |
+| The waiting time | acceptable |
+| Five answers, checked by Claude against the demo data | the facts and the ids are right, facts stand apart from assumptions, the language follows the question |
+| Tokens per answer, three of the five | 84,381, 50,786 and 159,669 |
+| The cost | not read yet |
+
+Two findings of the agent are about our own demo data; they are in `docs/ideas.md`, not in the code.
+
+**Two changes**
+
+1. An answer that read nothing itself says «Used what was read earlier in this conversation» when an earlier answer did read the model; «Answered without reading the model» stays when
+   nothing was read before. What counts is what the provider is still sent: a refused read and a question that was taken back count as nothing.
+2. In a change list the agent writes each element as a link and leaves the column "Id" out. `change_list.md` is unchanged for outside tools. The new part of `chat.md`:
+
+> ## A list of changes
+>
+> The part `change_list` holds here too, except for its ids: the window is narrow, and a link carries the id already.
+>
+> - Leave the column "Id" out of every table, and write no id in the text.
+> - Write the element of each row as a link instead. A row that adds something has none: there is nothing to link to yet.
+> - «Copy» and «Copy as Markdown» write the id behind every linked name, so the list can still be handed on.
