@@ -59,6 +59,13 @@ describe("a question and its answer", () => {
     expect(sent[2]!.messages).toHaveLength(5);
   });
 
+  it("knows the elements a canvas brought, so an answer may link to them", async () => {
+    const { c, provider } = made();
+    await c.ask("q", { about: "canvas", id: "c", name: "Rentals", elements: [{ kind: "entity", id: "E-1", name: "Rental" }], more: 0 }, provider(says("Yes.")));
+    expect(c.known.get("e-1")?.name).toBe("Rental");
+    expect(c.known.has("c")).toBe(false);
+  });
+
   it("lists the steps as the agent asked for them, whichever read ends first", async () => {
     const { c, provider, last } = made(async ({ input }) => {
       await new Promise((r) => setTimeout(r, input.query === "w0" ? 20 : 1));

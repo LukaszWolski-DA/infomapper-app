@@ -9,7 +9,7 @@
 import { deniedProblem } from "./problems";
 import { addUsage, NO_USAGE, ProblemError, type ChatAgent, type ChatMessage, type ChatProvider, type Problem, type ProviderAnswer, type ToolCall, type ToolResult, type Usage } from "./provider";
 import { stepText } from "./steps";
-import { localDay, subjectBlock, type Subject, type SubjectElement } from "./subject";
+import { elementsOf, localDay, subjectBlock, type Subject, type SubjectElement } from "./subject";
 import type { ToolReply } from "./tool-call";
 import { CHAT_TEXTS } from "./words";
 
@@ -131,7 +131,7 @@ export class Conversation {
     const mine = () => this.abort === abort;
     const before = this.messages;
     const work: ChatMessage[] = [...before, { by: "person", texts: [subjectBlock(subject, this.parts.workspace, localDay(this.parts.now?.() ?? new Date())), turn.question] }];
-    if (subject.about === "selection") for (const e of subject.elements) this.known.set(e.id.toLowerCase(), e);
+    for (const e of elementsOf(subject)) this.known.set(e.id.toLowerCase(), e);
 
     const reading = new Reading();
     let counted = NO_USAGE; // of the requests that ended

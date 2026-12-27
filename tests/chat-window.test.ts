@@ -58,7 +58,7 @@ describe("the chat's window", () => {
 describe("what a person's windows tell each other", () => {
   const [ws, w1, w2, id] = [1, 2, 3, 4].map((n) => `01a1d000-0000-7000-8000-00000000000${n}`) as [string, string, string, string];
   const element = { kind: "entity", id, name: "Rental" };
-  const view = (window: string, used: number, change = {}): AgentMessage => ({ t: "view", workspace: ws, window, used, view: { canvas: { id, name: "Rentals" }, project: { id, name: "Bikes" }, elements: [element], more: 0, ...change } });
+  const view = (window: string, used: number, change = {}): AgentMessage => ({ t: "view", workspace: ws, window, used, view: { canvas: { id, name: "Rentals" }, project: { id, name: "Bikes" }, elements: [element], more: 0, cards: { elements: [element], more: 2 }, ...change } });
 
   it("is a view in its exact shape, a question for it, or a farewell", () => {
     for (const m of [view(w1, 5), view(w1, 0, { canvas: null, project: null, elements: [] }), { t: "ask", workspace: ws }, { t: "gone", workspace: ws, window: w1 }]) expect(agentMessageOf(m)).toEqual(m);
@@ -72,6 +72,9 @@ describe("what a person's windows tell each other", () => {
       { ...v, view: { ...v.view, elements: [{ ...element, definition: "x" }] } },
       { ...v, view: { ...v.view, elements: [{ ...element, kind: "<b>" }] } },
       { ...v, view: { ...v.view, elements: Array(51).fill(element) } },
+      { ...v, view: { ...v.view, cards: { elements: Array(51).fill(element), more: 0 } } },
+      { ...v, view: { ...v.view, cards: { elements: [{ ...element, x: 5 }], more: 0 } } },
+      { ...v, view: { ...v.view, cards: { elements: [] } } },
       { t: "ask" },
       { t: "gone", workspace: ws },
     ])

@@ -61,11 +61,11 @@ export const CHAT_TEXTS = {
     element: "an element",
     nothing: "Asked for something the model does not have",
     limit: "Not read: the limit of this question was reached",
-    repeated: (n: string) => `${n} of them were repeated from earlier steps, at a lower price.`,
   },
   marks: { model: "From the model", assumption: "Assumption" },
   answer: {
     tokens: (n: string) => `${n} tokens`,
+    repeated: (n: string) => `${n} of these were repeated from earlier steps, at a lower price.`,
     stopped: "You stopped this answer.",
     tooLong: "The answer was too long and ends here. Ask for the rest, or for one part.",
     broken: "The answer broke off here.",

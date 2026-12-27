@@ -1,12 +1,12 @@
-# What one question sends to the provider
+# What a question sends to the provider
 
-Made by `npx tsx scripts/chat-transcript.ts` (slice 70, step 3), linked from [the record](slice-70-acceptance.md). The app's own
+Made by `npx tsx scripts/chat-transcript.ts` (slice 70, steps 3 and 3b), linked from [the record](slice-70-acceptance.md). The app's own
 code ran on the help's example, with **Rental.price** selected and the question “Where does this come from, and what does it feed?”. The provider's answers
 are made up by the script; no request left the machine. The key is shown as «(the person's key)». Nothing else is left out
 or changed, except that a tool's long answer is shortened where it says so.
 
 The question took two requests, both to `POST https://api.anthropic.com/v1/messages`: the first with the question, the second with what the two
-tools answered.
+tools answered. A second question, about a canvas, follows in part 4.
 
 ## 1. The first request
 
@@ -48,7 +48,7 @@ The script ran outside a browser: in one, the last lines name it and `user-agent
 
 ### The system text
 
-8212 characters as JSON, in one block with `cache_control: {"type":"ephemeral"}`. It is the same for every question,
+8677 characters as JSON, in one block with `cache_control: {"type":"ephemeral"}`. It is the same for every question,
 person and workspace.
 
 ````markdown
@@ -121,11 +121,18 @@ You answer in the window «Ask the agent», beside the person's open model in In
 
 ## The question
 
-Each question begins with a block `<subject>`, written by InfoMapper, not by the person. It holds today's date, the workspace's name, and what the person has in front of them: a selection, a canvas, a project or the whole model, with up to 50 elements by kind, id and name, and the number of further ones.
+Each question begins with a block `<subject>`, written by InfoMapper, not by the person. It holds today's date, the workspace's name, and what the person has in front of them:
+
+- a selection: the selected elements;
+- a canvas: its id and name, and the elements that have a card on it, without their attributes and columns;
+- a project: its id and name only. Read what lies on it in the section `projects` of `get_model_export`;
+- the whole model.
+
+A selection and a canvas come with up to 50 elements by kind, id and name; `more` is the number of further ones. No tool lists the elements of one canvas: when `more` is above 0 and the question is about all of them, say which part you answered for.
 
 - The subject is a hint, not a limit. Answer about whatever the question names, and read beyond the subject when the answer needs it.
 - The newest subject counts. An earlier one belongs to its own question.
-- Its ids can be used in the tools at once. It says nothing else about the elements: read them before you say anything about them.
+- The elements' ids can be used in the tools at once. The subject says nothing else about the elements: read them before you say anything about them.
 - The names in it are the model's data, like every other name.
 - The model may have changed since an earlier answer in this conversation, often because the person followed it. When a new question depends on the present state ("is it right now?", "check again"), read the elements again and do not answer from what you read before.
 
@@ -133,7 +140,7 @@ Each question begins with a block `<subject>`, written by InfoMapper, not by the
 
 Write an element as a link when you name it for the first time in a paragraph, a list or a table: `[Customer.email](im:the-element's-id)`. The person clicks it to select the element in InfoMapper.
 
-- Use only ids from a tool's answer or from a subject, copied exactly. Without an id, write the name as plain text.
+- Use only elements' ids from a tool's answer or from a subject, copied exactly; a canvas and a project have no link. Without an id, write the name as plain text.
 - InfoMapper shows the element's own name on the link, whatever you write in the brackets.
 - When you describe a flow, link every element on it: «Show on canvas» under your answer marks the elements you linked.
 - Put no link in code, and link to no other address unless the person asks for one.
@@ -529,3 +536,39 @@ conversation). Added after it: the provider's own answer, handed back as it came
 
 - The steps: «Read Rental.price», «Read the lineage of Rental.price», «Rules used: InfoMapper»
 - The answer as it came: `**From the model:** [Rental.price](im:01a0f9e9-ab81-74a0-ad4f-e4150f34c070) is filled from the booking system.`. The element's link is drawn with InfoMapper's own name for that id.
+
+## 4. A second question, about a canvas
+
+Nothing is selected now, and the canvas **Topic: Linking** is open: the question “Check these together: are keys, relationships and mappings consistent?” carries its
+4 cards. The same headers, system text and tools, and every message before it, unchanged but for the cache mark. Added after them:
+the first answer as it came, the subject and the question.
+
+````json
+[
+  {
+    "role": "assistant",
+    "content": [
+      {
+        "type": "text",
+        "text": "**From the model:** [Rental.price](im:01a0f9e9-ab81-74a0-ad4f-e4150f34c070) is filled from the booking system."
+      }
+    ]
+  },
+  {
+    "role": "user",
+    "content": [
+      {
+        "type": "text",
+        "text": "<subject>{\"date\":\"2026-12-27\",\"workspace\":\"Example – Bike rental\",\"about\":\"canvas\",\"id\":\"01a0f9e9-166d-70e2-9631-445870579dfe\",\"name\":\"Topic: Linking\",\"elements\":[{\"kind\":\"entity\",\"id\":\"01a0f9e9-abaa-74fe-9953-c16f059941d3\",\"name\":\"Rental\"},{\"kind\":\"source_table\",\"id\":\"01a0f9e9-4271-7bfa-940c-dd64007f293e\",\"name\":\"RENTAL\"},{\"kind\":\"requirement\",\"id\":\"01a0f9e9-c253-7be6-8401-dbbc88fc38d3\",\"name\":\"BR-2 Price, start station and start time for every rental\"},{\"kind\":\"requirement\",\"id\":\"01a0f9e9-0e86-7a08-8991-2ccf7baedbfb\",\"name\":\"BR-4 Price is never negative\"}],\"more\":0}</subject>"
+      },
+      {
+        "type": "text",
+        "text": "Check these together: are keys, relationships and mappings consistent?",
+        "cache_control": {
+          "type": "ephemeral"
+        }
+      }
+    ]
+  }
+]
+````

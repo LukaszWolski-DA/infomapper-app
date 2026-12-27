@@ -1,11 +1,11 @@
 "use client";
 
 // A main window's part of the chat «Ask the agent» (slice 70, D-T10): it tells the person's chat windows which canvas and
-// project it shows and what is selected on it, when that changes, when the person uses it, and when a chat window asks. In
+// project it shows, its cards and what is selected on it, when that changes, when the person uses it, and when a chat window asks. In
 // `AppShell`, only where this server lets agents read. It draws nothing and asks the server for nothing.
 
 import { useEffect, useRef } from "react";
-import { selectedView, type Place } from "@/domain/chat/subject";
+import { mainView, type Place } from "@/domain/chat/subject";
 import { uuidv7 } from "@/domain/ids";
 import { agentChannel } from "@/ui/agent-channel";
 import { agentSelection } from "@/ui/agent-selection";
@@ -24,7 +24,8 @@ export function MainWindow({ personId, workspaceId, canvas, project }: { personI
     const place = (id?: string, name?: string): Place | null => (id === undefined ? null : { id, name: name ?? "" });
     let told = "";
     const tell = (again = false) => {
-      const view = { canvas: place(canvasId, canvasName), project: place(projectId, projectName), ...selectedView(agentSelection.now()) };
+      const { selected, cards } = agentSelection.now();
+      const view = mainView(place(canvasId, canvasName), place(projectId, projectName), selected, cards);
       const text = JSON.stringify(view);
       if (text === told && !again) return;
       told = text;

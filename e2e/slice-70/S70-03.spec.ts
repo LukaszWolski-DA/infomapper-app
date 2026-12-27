@@ -4,7 +4,9 @@
 
 import { selectOnCanvas } from "./canvas";
 import { expect, test, type Page } from "./fixtures";
-import { ask, canvasUrl, expectTurn, HOME, SEED_IDS, talkBeside, turn } from "./helpers";
+import { loadItems } from "../slice-01a/helpers";
+import { AROUND, collapsedFrame } from "../slice-02c/helpers";
+import { ask, canvasUrl, expectTurn, HOME, loadModel, SEED_IDS, talkBeside, turn } from "./helpers";
 import { stubProvider } from "./provider";
 
 const line = (window: Page) => window.getByTestId("text-chat-subject");
@@ -72,4 +74,30 @@ test("S70-03: the main window used last leads; the project home and the workspac
   // a chat window loaded alone knows of nothing
   await window.reload();
   await expect(window.getByTestId("button-chat-connect")).toBeVisible();
+});
+
+test("S70-03: with nothing selected the canvas goes with its cards, those in a collapsed frame too; a project with its id", async ({ page, context }) => {
+  await collapsedFrame(AROUND.all, { name: "Everything" });
+  const provider = await stubProvider(context, { blocks: [{ text: "One." }] }, { blocks: [{ text: "Two." }] });
+  const window = await talkBeside(page, canvasUrl());
+  await expect(line(window)).toHaveText(`About This canvas: Customer & orders · ${FREE}`);
+  await ask(window, "Are these consistent?");
+  await expectTurn(window, "done");
+  const [model, items] = [await loadModel(), await loadItems()];
+  const sent = subjectOf(provider.sent[0]!) as { elements: { kind: string; id: string; name: string }[] };
+  expect(sent).toMatchObject({ about: "canvas", id: SEED_IDS.canvasCustomerOrders, name: "Customer & orders", more: 0 });
+  // every card and nothing else: entities by name, then tables, then requirements
+  const names = (rows: readonly { id: string; name: string }[], ids: (string | null)[]) => rows.filter((r) => ids.includes(r.id)).map((r) => r.name).sort();
+  const of = (kind: string) => sent.elements.filter((e) => e.kind === kind).map((e) => e.name);
+  expect(of("entity")).toEqual(names(model.entities, items.map((i) => i.entity_id)));
+  expect(of("source_table")).toEqual(names(model.sourceTables, items.map((i) => i.source_table_id)));
+  expect(of("entity").length).toBeGreaterThan(1);
+  expect(of("requirement")).toEqual([expect.stringMatching(/^REQ-104 /)]);
+  expect(sent.elements).toHaveLength(items.length + 1);
+
+  await page.goto(`${HOME}/p/${SEED_IDS.projCustomer360}`);
+  await expect(line(window)).toContainText("This project: Customer 360");
+  await ask(window, "And here?");
+  await expect(turn(window).getByTestId("text-chat-answer")).toHaveText("Two.");
+  expect(subjectOf(provider.sent[1]!)).toEqual({ date: expect.any(String), workspace: "Retail Co – DWH", about: "project", id: SEED_IDS.projCustomer360, name: "Customer 360" });
 });

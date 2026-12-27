@@ -81,6 +81,7 @@ for (const theme of ["light", "dark"] as const)
     release();
     await expectTurn(window, "done");
     await window.getByTestId("button-chat-steps").click();
+    await window.getByTestId("text-chat-tokens").click();
     await shot("8-answer");
     await window.getByTestId("seg-chat-subject").locator('[data-value="model"]').click();
     await expect(window.getByTestId("text-chat-subject")).toContainText("Whole model");

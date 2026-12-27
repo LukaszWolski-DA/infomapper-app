@@ -121,7 +121,7 @@ describe("the modelling rules (slice 69, AC-9)", () => {
 
     // what is none of these: a requirement's key pattern, SQL's word, the unknown member's defaults, a text not to write
     // (slice 70) the chat's subject block, its form of a link, and the word for the mark-up itself
-    const OTHER = new Set(["REQ-{n}", "CASE", "-1", "Unknown", "null", "<subject>", "[Customer.email](im:the-element's-id)", "code"]);
+    const OTHER = new Set(["REQ-{n}", "CASE", "-1", "Unknown", "null", "<subject>", "more", "[Customer.email](im:the-element's-id)", "code"]);
     const named = [...new Set([...all.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]!.replace(/^"(.*)"$/, "$1")))];
     const sql = (s: string) => / (>=|→|WHEN) /.test(s);
     expect(named.filter((n) => !known.has(n) && !paths.has(n) && !OTHER.has(n) && !sql(n))).toEqual([]);

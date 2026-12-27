@@ -178,9 +178,7 @@ const TurnView = memo(
                 {T.ask.changeList}
               </Button>
             )}
-            <span className="ml-auto" data-testid="text-chat-tokens">
-              {T.answer.tokens(count(tokens))}
-            </span>
+            <Tokens total={tokens} repeated={usage.repeated} />
           </div>
         )}
       </section>
@@ -190,8 +188,33 @@ const TurnView = memo(
   (a, b) => a.turn === b.turn && a.last === b.last && a.changed === b.changed && !b.last,
 );
 
-/** What the agent read, in words: while it reads, the newest step; then folded, with the tokens a request repeated. */
-function Steps({ turn: { state, steps, usage } }: { turn: Turn }) {
+/** The answer's tokens; those a request only repeated are in its tooltip and, for the keyboard and a screen reader, opened beside it. */
+function Tokens({ total, repeated }: { total: number; repeated: number }) {
+  const [open, setOpen] = useState(false);
+  const text = T.answer.tokens(count(total));
+  if (!repeated)
+    return (
+      <span className="ml-auto" data-testid="text-chat-tokens">
+        {text}
+      </span>
+    );
+  const says = T.answer.repeated(count(repeated));
+  return (
+    <>
+      <Button variant="quiet" size="sm" className="ml-auto font-normal text-im-ink-3" title={says} aria-expanded={open} onClick={() => setOpen(!open)} data-testid="text-chat-tokens">
+        {text}
+      </Button>
+      {open && (
+        <span className="basis-full text-right" data-testid="text-chat-repeated">
+          {says}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** What the agent read, in words: while it reads, the newest step; then folded. */
+function Steps({ turn: { state, steps } }: { turn: Turn }) {
   const [open, setOpen] = useState(false);
   const running = state === "running";
   const reads = steps.filter((s) => s !== T.steps.limit).length;
@@ -209,7 +232,6 @@ function Steps({ turn: { state, steps, usage } }: { turn: Turn }) {
             <li key={i}>{s}</li>
           ))}
           <li>{T.steps.rulesUsed}</li>
-          {usage.repeated > 0 && <li>{T.steps.repeated(count(usage.repeated))}</li>}
         </ul>
       )}
     </div>

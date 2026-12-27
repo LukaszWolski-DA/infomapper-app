@@ -1,9 +1,9 @@
 // What the windows of one person tell each other about the chat «Ask the agent» (slice 70, D-T10): a `BroadcastChannel` per
 // person, since removing the key and signing out concern the chat windows of every workspace. A main window tells what it shows
-// and has selected (names as InfoMapper writes them, at most 50); a chat window asks for it. A message about a model carries
+// and has selected, and the cards of its canvas (names as InfoMapper writes them, at most 50 of each); a chat window asks for it. A message about a model carries
 // its workspace. Nothing here ever holds a key; whatever else arrives is dropped (`agentMessageOf`).
 
-import { SUBJECT_MAX, type MainView, type Place, type SubjectElement } from "@/domain/chat/subject";
+import { NO_VIEW, SUBJECT_MAX, type MainView, type Named, type Place, type SubjectElement } from "@/domain/chat/subject";
 
 export const agentChannelName = (personId: string): string => `infomapper-agent:${personId}`;
 
@@ -29,7 +29,9 @@ const isName = (v: unknown): v is string => typeof v === "string" && v.length <=
 const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
 const isPlace = (v: unknown): v is Place | null => v === null || (shape(v, ["id", "name"]) && isId(v.id) && isName(v.name));
 const isElement = (v: unknown): v is SubjectElement => shape(v, ["kind", "id", "name"]) && typeof v.kind === "string" && /^[a-z_]{1,40}$/.test(v.kind) && isId(v.id) && isName(v.name);
-const isView = (v: unknown): v is MainView => shape(v, ["canvas", "project", "elements", "more"]) && isPlace(v.canvas) && isPlace(v.project) && Array.isArray(v.elements) && v.elements.length <= SUBJECT_MAX && v.elements.every(isElement) && isCount(v.more);
+const isNamed = ({ elements, more }: Raw): boolean => Array.isArray(elements) && elements.length <= SUBJECT_MAX && elements.every(isElement) && isCount(more);
+const isCards = (v: unknown): v is Named => shape(v, ["elements", "more"]) && isNamed(v);
+const isView = (v: unknown): v is MainView => shape(v, ["canvas", "project", "elements", "more", "cards"]) && isPlace(v.canvas) && isPlace(v.project) && isNamed(v) && isCards(v.cards);
 
 /** The message as it arrived, or null: one known kind in its exact shape and nothing else. */
 export function agentMessageOf(data: unknown): AgentMessage | null {
@@ -79,7 +81,7 @@ export class MainWindows {
     else this.open.delete(message.window);
     const leads = [...this.open.values()].sort((a, b) => b.used - a.used)[0];
     // no window left: the project last known
-    this.last = leads ? leads.view : { canvas: null, project: this.last?.project ?? null, elements: [], more: 0 };
+    this.last = leads ? leads.view : { ...NO_VIEW, project: this.last?.project ?? null };
     return this.last;
   }
 }

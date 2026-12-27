@@ -14,28 +14,40 @@ export interface Place {
   readonly id: string;
   readonly name: string;
 }
-/** What a main window shows now. `more`: the selected elements beyond `SUBJECT_MAX`. */
-export interface MainView {
-  readonly canvas: Place | null;
-  readonly project: Place | null;
+/** Elements that go with a question. `more`: the number of those beyond `SUBJECT_MAX`. */
+export interface Named {
   readonly elements: readonly SubjectElement[];
   readonly more: number;
 }
+/** What a main window shows now: the selected elements, and the cards of its canvas. */
+export interface MainView extends Named {
+  readonly canvas: Place | null;
+  readonly project: Place | null;
+  readonly cards: Named;
+}
 /** Nothing in front of the person but the workspace: its home, Documentation, Baselines, or no window at all. */
-export const NO_VIEW: MainView = { canvas: null, project: null, elements: [], more: 0 };
+export const NO_VIEW: MainView = { canvas: null, project: null, elements: [], more: 0, cards: { elements: [], more: 0 } };
 
-/** The elements of a selection, each once, the first `SUBJECT_MAX` by name, the others counted. */
-export function selectedView(elements: readonly SubjectElement[]): Pick<MainView, "elements" | "more"> {
+/** The elements in the order given, each once: the first `SUBJECT_MAX` named, the others counted. */
+export function namedElements(elements: readonly SubjectElement[]): Named {
   const once = [...new Map(elements.map((e) => [e.id, e])).values()];
   return { elements: once.slice(0, SUBJECT_MAX).map((e) => ({ ...e, name: e.name.slice(0, NAME_MAX) })), more: Math.max(0, once.length - SUBJECT_MAX) };
 }
+
+export const mainView = (canvas: Place | null, project: Place | null, selected: readonly SubjectElement[], cards: readonly SubjectElement[]): MainView => ({
+  canvas,
+  project,
+  ...namedElements(selected),
+  cards: namedElements(canvas ? cards : []),
+});
 
 export type SubjectScope = "selection" | "canvas" | "project" | "model";
 export const SUBJECT_SCOPES: readonly SubjectScope[] = ["selection", "canvas", "project", "model"];
 
 export type Subject =
-  | { readonly about: "selection"; readonly elements: readonly SubjectElement[]; readonly more: number }
-  | { readonly about: "canvas" | "project"; readonly name: string }
+  | ({ readonly about: "selection" } & Named)
+  | ({ readonly about: "canvas" } & Place & Named)
+  | ({ readonly about: "project" } & Place)
   | { readonly about: "model" };
 
 /** What the window's subject line holds: the main window's view, the part chosen by hand, and a subject that stays. */
@@ -55,8 +67,12 @@ export function subjectOf(state: SubjectState): Subject {
   if (state.pinned) return state.pinned;
   const scope = scopeOf(state);
   if (scope === "selection") return { about: scope, elements: state.view.elements, more: state.view.more };
-  return scope === "model" ? { about: scope } : { about: scope, name: state.view[scope]!.name };
+  if (scope === "canvas") return { about: scope, ...state.view.canvas!, ...state.view.cards };
+  return scope === "project" ? { about: scope, ...state.view.project! } : { about: scope };
 }
+
+/** The elements a subject names, which an answer may link to. */
+export const elementsOf = (subject: Subject): readonly SubjectElement[] => ("elements" in subject ? subject.elements : []);
 
 const idsOf = (view: MainView) => view.elements.map((e) => e.id).join();
 /** The main window shows something else: a new selection is what the person means now, whatever they chose before. */
@@ -76,7 +92,9 @@ export function subjectText(subject: Subject): string {
 
 /** The block before a question. `<` in a name is escaped, so no name can close it. */
 export function subjectBlock(subject: Subject, workspace: string, date: string): string {
-  const body = { date, workspace, ...(subject.about === "selection" ? { about: subject.about, elements: subject.elements.map(({ kind, id, name }) => ({ kind, id, name })), more: subject.more } : subject) };
+  const place = subject.about === "canvas" || subject.about === "project" ? { id: subject.id, name: subject.name } : {};
+  const named = "elements" in subject ? { elements: subject.elements.map(({ kind, id, name }) => ({ kind, id, name })), more: subject.more } : {};
+  const body = { date, workspace, about: subject.about, ...place, ...named };
   return `<subject>${JSON.stringify(body).replaceAll("<", "\\u003c")}</subject>`;
 }
 

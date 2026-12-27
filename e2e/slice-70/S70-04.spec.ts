@@ -82,8 +82,17 @@ test("S70-04: the agent reads, then answers: steps in words, both marks, a table
 
   await window.getByTestId("button-chat-steps").click();
   await expect(window.getByTestId("button-chat-steps")).toContainText("Read the model in 2 steps");
-  await expect(window.getByTestId("list-chat-steps").getByRole("listitem")).toHaveText(["Searched for “customer”", "Read the lineage of Customer", "Rules used: InfoMapper", "900 of them were repeated from earlier steps, at a lower price."]);
-  await expect(window.getByTestId("text-chat-tokens")).toHaveText("2,200 tokens");
+  await expect(window.getByTestId("list-chat-steps").getByRole("listitem")).toHaveText(["Searched for “customer”", "Read the lineage of Customer", "Rules used: InfoMapper"]);
+  // the count says in its tooltip, and opened from the keyboard beside it, how much of it was only repeated
+  const tokens = window.getByTestId("text-chat-tokens");
+  const REPEATED = "900 of these were repeated from earlier steps, at a lower price.";
+  await expect(tokens).toHaveText("2,200 tokens");
+  await expect(tokens).toHaveAttribute("title", REPEATED);
+  await expect(tokens).toHaveAttribute("aria-expanded", "false");
+  await tokens.press("Enter");
+  await expect(window.getByTestId("text-chat-repeated")).toHaveText(REPEATED);
+  await tokens.press("Enter");
+  await expect(window.getByTestId("text-chat-repeated")).toHaveCount(0);
 
   // an outside link: its whole address, and nothing opens before the person says so
   const link = answer.getByTestId("link-chat-outside");
