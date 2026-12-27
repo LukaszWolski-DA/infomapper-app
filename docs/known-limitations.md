@@ -2560,9 +2560,11 @@ rewriting Next.js's HTML in the app is no small change. Look again when Next.js 
 
 - **No test covers the real provider.** Every test answers in its place. So nothing proves the quality of an answer, what a question costs, or
   that the provider's refusals still look as documented.
-- **Tried with the real provider so far:** six questions on the demo data with Claude Sonnet 5.6, by Łukasz on 27 December 2026, before the links,
-  the marks and the kept conversations were built (`docs/prd/slice-70-acceptance.md`, sections 14 and 15). They cost 0.38 dollars together. Claude
-  Haiku 5.5 and Claude Opus 5.6 have not been tried.
+- **Tried with the real provider so far,** by Łukasz on 27 December 2026, always with Claude Sonnet 5.6 (`docs/prd/slice-70-acceptance.md`, sections 14, 15, 18
+  and 19): six questions on the demo data, which cost 0.38 dollars together; the finished chat on the demo data, with links, marks, copies and kept
+  conversations; and three questions about his own model on `dev`'s preview. Claude Haiku 5.5 and Claude Opus 5.6 have not been tried.
+- **A question about a whole large model reads much.** Three questions about Łukasz's own model, one of them about all of it, used about 1 million tokens;
+  the cost was not read yet. The limit per question (D-T7) counts new reading only.
 - **Four of the provider's refusals are recognised by the beginning of its message** (`src/domain/chat/problems.ts`), since status and type do not tell
   them apart: browsers not allowed, the person's own spend limit, a key for a whole organization, a model that needs data retention. When
   the provider changes such a beginning, the person sees its own words, or for the first «The provider does not accept this key». None of the four
@@ -2570,8 +2572,8 @@ rewriting Next.js's HTML in the app is no small change. Look again when Next.js 
 - **Bringing the main window forward** after a click in the chat works only for the window that opened the chat, and only when it is hidden (another tab in front, or
   minimised); the browser may refuse. The element is selected there either way. A visible window that lies behind the chat is left where it is.
   Tests see one browser's behaviour without a real desktop.
-- **Not covered by a test either:** the chat's window in Firefox and Safari; the Vercel preview, where a long conversation needs Supabase's session
-  refreshed; several main windows on several screens.
+- **Not covered by a test either:** the chat's window in Firefox and Safari; the Vercel preview (Łukasz used the chat there on 27 December 2026: the
+  chat, the links, «Show on canvas» and the policy work), where a long conversation needs Supabase's session refreshed; several main windows on several screens.
 - **A remembered key stays when a session only runs out.** «Sign out» deletes it; an expired session cannot. It then stays on the device until the same person
   signs in there and signs out or removes it. Signing out in one browser does nothing in another.
 - **A remembered key can be read by whoever uses the browser profile.** The browser gives no better place for it; hence the advice of a key with an

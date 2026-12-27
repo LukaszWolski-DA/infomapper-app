@@ -775,8 +775,8 @@ copied file) is moved into the folder on read; no format step (the table is opti
 ### The agents' read access (slice 65, D-111, AD-52, AD-53)
 
 Four tables of `20261223120000_agent_read.sql`, read and written only while `INFOMAPPER_AGENT_READ=on`; outside undo, never in a
-baseline, an export, a copy (`pg:kb`) or a backup; Row Level Security on, no policy. The migration is run on `infomapper-dev`
-only when Łukasz goes online (AD-52, with the way back). The local data file's format stays 20: a file without them has none.
+baseline, an export, a copy (`pg:kb`) or a backup; Row Level Security on, no policy. The migration was run on `infomapper-dev`
+on 25 December 2026, and slice 70's, `20261226120000_agent_chat_calls.sql`, on 27 December 2026 (AD-52, with the way back). The local data file's format stays 20: a file without them has none.
 
 **`agent_read_workspace`**: a live row says that agents may read the workspace. Turning it off soft-deletes the row.
 

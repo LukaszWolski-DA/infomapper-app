@@ -1772,3 +1772,11 @@ the DWH or the reporting tool).
   it, so it neither asks again nor advises against a decision already taken.
 - **Claude Desktop against the preview:** outside tools do not reach `dev`, because Vercel's protection answers first. To look at again with production, or if Vercel
   offers a way in for one path or one tool that does not open the whole deployment.
+- **Fewer tokens per question on a large model:** measure first what a question about the whole model reads and what is sent again with every step, then decide
+  what to shorten (about 1 million tokens for three questions on a large model, 27 December 2026).
+- **The token count under an answer frightens more than the cost justifies:** show the repeated part, which is cheaper, in the line itself and not only behind a
+  click (it would change D-S4 of slice 69).
+- **Findings of the agent that the app's checks do not see could become checks** (D-75, D-112):
+  - a rule that looks up a dimension by an attribute the dimension does not have;
+  - a mapping that can give an empty value for a key;
+  - a foreign key that copies another foreign key instead of the key itself.
