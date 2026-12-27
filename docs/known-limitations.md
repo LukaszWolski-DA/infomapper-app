@@ -2563,8 +2563,8 @@ rewriting Next.js's HTML in the app is no small change. Look again when Next.js 
 - **Tried with the real provider so far,** by Łukasz on 27 December 2026, always with Claude Sonnet 5.6 (`docs/prd/slice-70-acceptance.md`, sections 14, 15, 18
   and 19): six questions on the demo data, which cost 0.38 dollars together; the finished chat on the demo data, with links, marks, copies and kept
   conversations; and three questions about his own model on `dev`'s preview. Claude Haiku 5.5 and Claude Opus 5.6 have not been tried.
-- **A question about a whole large model reads much.** Three questions about Łukasz's own model, one of them about all of it, used about 1 million tokens,
-  repeated ones included; the cost was not read yet. The limit per question (D-T7) counts new reading only.
+- **A question about a whole large model reads much.** Three questions about Łukasz's own model, one of them about all of it, used about 1 million tokens;
+  the cost was not read yet. The limit per question (D-T7) counts new reading only.
 - **Four of the provider's refusals are recognised by the beginning of its message** (`src/domain/chat/problems.ts`), since status and type do not tell
   them apart: browsers not allowed, the person's own spend limit, a key for a whole organization, a model that needs data retention. When
   the provider changes such a beginning, the person sees its own words, or for the first «The provider does not accept this key». None of the four
