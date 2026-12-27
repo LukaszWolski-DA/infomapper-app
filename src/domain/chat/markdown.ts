@@ -112,5 +112,31 @@ export function answerTree(markdown: string, known: KnownElements): Block[] {
   return blocks(tree.children);
 }
 
+/** Kinds that no window can select: they have neither a card nor a panel. A link to one shows its name. */
+const NOWHERE = ["concept", "project"];
+/** Kinds that no canvas shows. */
+const NO_CARD = [...NOWHERE, "source_system"];
+export const isLink = ({ kind }: SubjectElement): boolean => !NOWHERE.includes(kind);
+export const hasCard = ({ kind }: SubjectElement): boolean => !NO_CARD.includes(kind);
+
+/** The elements an answer links, each once, in its order. */
+export function linkedElements(tree: readonly Block[]): SubjectElement[] {
+  const found = new Map<string, SubjectElement>();
+  const inlines = (of: readonly Inline[]): void =>
+    of.forEach((i) => {
+      if (i.t === "element") found.set(i.element.id, i.element);
+      else if ("of" in i) inlines(i.of);
+    });
+  const blocks = (of: readonly Block[]): void =>
+    of.forEach((b) => {
+      if (b.t === "p" || b.t === "heading") inlines(b.of);
+      else if (b.t === "quote") blocks(b.of);
+      else if (b.t === "list") b.items.forEach(blocks);
+      else if (b.t === "table") [b.head, ...b.rows].forEach((row) => row.forEach(inlines));
+    });
+  blocks(tree);
+  return [...found.values()];
+}
+
 /** An answer still on its way: a link not yet closed at its end shows its words, never half an address. */
 export const whileWriting = (markdown: string): string => markdown.replace(/\[([^\][\n]*)(?:\](?:\([^()\n]*)?)?$/, "$1");

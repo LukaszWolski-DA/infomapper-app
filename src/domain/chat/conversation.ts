@@ -6,6 +6,8 @@
 // So system text and tools are fixed, the date and the subject go into the newest message, and an answer that did not end
 // well is left out from its own question on, or kept as the text the person saw.
 
+import type { KeptTalk } from "./kept";
+import { answerTree, linkedElements } from "./markdown";
 import { deniedProblem } from "./problems";
 import { addUsage, NO_USAGE, ProblemError, type ChatAgent, type ChatMessage, type ChatProvider, type Problem, type ProviderAnswer, type ToolCall, type ToolResult, type Usage } from "./provider";
 import { stepText } from "./steps";
@@ -29,7 +31,11 @@ export interface Turn {
   readonly question: string;
   readonly subject: Subject;
   readonly text: string;
+  /** The person's calendar day it was asked on. */
+  readonly day: string;
   readonly steps: readonly string[];
+  /** The steps that read; all that is kept of the steps of an old conversation. */
+  readonly reads: number;
   readonly usage: Usage;
   readonly state: TurnState;
   /** What an earlier answer read of the model was still in front of the agent when this question was asked. */
@@ -44,6 +50,8 @@ export interface ConversationView {
   readonly running: boolean;
   /** The conversation has become long. */
   readonly long: boolean;
+  /** Opened from those kept: the day of its last answer, and the last question it had then. */
+  readonly opened: { readonly day: string; readonly after: number } | null;
 }
 
 export interface ConversationParts {
@@ -56,7 +64,7 @@ export interface ConversationParts {
 /** A message with something a tool read: neither a refusal nor the notice of the limit. */
 const readsModel = (m: ChatMessage): boolean => m.by === "tools" && m.results.some((r) => !r.refused && r.text !== LIMIT_ANSWER);
 
-const EMPTY: ConversationView = { turns: [], running: false, long: false };
+const EMPTY: ConversationView = { turns: [], running: false, long: false, opened: null };
 
 export class Conversation {
   private view = EMPTY;
@@ -88,7 +96,7 @@ export class Conversation {
   /** Asks; nothing while an answer is on its way. */
   ask(question: string, subject: Subject, provider: ChatProvider): Promise<void> {
     if (this.view.running || !question.trim()) return Promise.resolve();
-    const turn: Turn = { id: this.nextId++, question: question.trim(), subject, text: "", steps: [], usage: NO_USAGE, state: "running", earlier: this.messages.some(readsModel), limited: false, problem: null };
+    const turn: Turn = { id: this.nextId++, question: question.trim(), subject, day: localDay(this.parts.now?.() ?? new Date()), text: "", steps: [], reads: 0, usage: NO_USAGE, state: "running", earlier: this.messages.some(readsModel), limited: false, problem: null };
     this.begins.set(turn.id, this.messages.length);
     this.show({ turns: [...this.view.turns, turn], running: true });
     return this.run(turn, provider);
@@ -128,6 +136,28 @@ export class Conversation {
     this.show(EMPTY);
   }
 
+  /** What the browser keeps of it: the questions something was answered to; null with none. */
+  kept(): KeptTalk | null {
+    const turns = this.view.turns.flatMap(({ question, subject, day, text, state, reads, usage, earlier, limited }) => (state !== "running" && text.trim() ? [{ question, subject, day, text, state, reads, usage, earlier, limited }] : []));
+    if (!turns.length) return null;
+    const elements = new Map(turns.flatMap((t) => linkedElements(answerTree(t.text, this.known))).map((e) => [e.id, e]));
+    return { turns, elements: [...elements.values()] };
+  }
+
+  /** Goes on with a kept one in place of this. The provider is sent its questions and answers, and nothing that was read. */
+  open({ turns, elements }: KeptTalk): void {
+    this.clear();
+    for (const e of [...turns.flatMap((t) => elementsOf(t.subject)), ...elements]) this.known.set(e.id.toLowerCase(), e);
+    const shown = turns.map((t): Turn => {
+      const id = this.nextId++;
+      this.begins.set(id, this.messages.length);
+      this.messages.push({ by: "person", texts: [subjectBlock(t.subject, this.parts.workspace, t.day), t.question] }, { by: "agent", text: t.text });
+      return { ...t, id, steps: [], problem: null };
+    });
+    const last = shown.at(-1);
+    this.show({ turns: shown, opened: last ? { day: last.day, after: last.id } : null });
+  }
+
   private async run(turn: Turn, provider: ChatProvider): Promise<void> {
     const { id, subject } = turn;
     const abort = new AbortController();
@@ -135,7 +165,7 @@ export class Conversation {
     /** «New» or another person ended it: nothing of it is written any more. */
     const mine = () => this.abort === abort;
     const before = this.messages;
-    const work: ChatMessage[] = [...before, { by: "person", texts: [subjectBlock(subject, this.parts.workspace, localDay(this.parts.now?.() ?? new Date())), turn.question] }];
+    const work: ChatMessage[] = [...before, { by: "person", texts: [subjectBlock(subject, this.parts.workspace, turn.day), turn.question] }];
     for (const e of elementsOf(subject)) this.known.set(e.id.toLowerCase(), e);
 
     const reading = new Reading();
@@ -203,7 +233,8 @@ export class Conversation {
     const words: string[] = [];
     const step = (i: number, says: string) => {
       words[i] = says;
-      this.change(id, { steps: [...before, ...words.filter(() => true)] });
+      const steps = [...before, ...words.filter(() => true)];
+      this.change(id, { steps, reads: steps.filter((s) => s !== CHAT_TEXTS.steps.limit).length });
     };
     const worker = async () => {
       for (let i = next++; i < calls.length; i = next++) {

@@ -1,11 +1,12 @@
 "use client";
 
-// An answer drawn from its tree (slice 70, D-T5): React elements of the kinds `answerTree` knows, nothing else. An outside
-// link shows its whole address and opens only after the person has read where it leads.
+// An answer drawn from its tree (slice 70, D-T5): React elements of the kinds `answerTree` knows, nothing else. An element's
+// link selects it in the main window (Q6); an outside link shows its whole address and opens only after the person has read where it leads.
 
 import { Fragment, memo, useMemo, useState } from "react";
-import { answerTree, plainText, whileWriting, type Block, type Inline } from "@/domain/chat/markdown";
+import { answerTree, isLink, plainText, whileWriting, type Block, type Inline } from "@/domain/chat/markdown";
 import type { KnownElements } from "@/domain/chat/steps";
+import type { SubjectElement } from "@/domain/chat/subject";
 import { CHAT_TEXTS } from "@/domain/chat/words";
 import { Button } from "@/ui/components/button";
 import { chipVariants } from "@/ui/components/chip";
@@ -15,12 +16,12 @@ type Outside = { readonly href: string; readonly host: string };
 const LINK = "text-im-logical underline underline-offset-2 outline-none [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-im-logical";
 
 /** `known` grows while the agent reads: `writing` is false once the answer has ended. */
-export const Answer = memo(function Answer({ text, known, writing }: { text: string; known: KnownElements; writing: boolean }) {
+export const Answer = memo(function Answer({ text, known, writing, onElement }: { text: string; known: KnownElements; writing: boolean; onElement: (element: SubjectElement) => void }) {
   const tree = useMemo(() => answerTree(writing ? whileWriting(text) : text, known), [text, known, writing]);
   const [leaving, setLeaving] = useState<Outside | null>(null);
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2 leading-[1.55] [overflow-wrap:anywhere]" data-testid="text-chat-answer">
-      <Blocks of={tree} leave={setLeaving} />
+      <Blocks of={tree} go={{ out: setLeaving, to: onElement }} />
       {leaving && (
         <Dialog open onOpenChange={(open) => !open && setLeaving(null)}>
           <DialogContent className="border-im-line bg-im-surface text-[13px] text-im-ink sm:max-w-[420px]" data-testid="dialog-chat-outside" aria-describedby={undefined}>
@@ -41,30 +42,34 @@ export const Answer = memo(function Answer({ text, known, writing }: { text: str
   );
 });
 
-type Leave = (to: Outside) => void;
-
-function Blocks({ of, leave }: { of: readonly Block[]; leave: Leave }) {
-  return of.map((b, i) => <BlockOf key={i} b={b} leave={leave} />);
+/** Where a link goes: outside InfoMapper, or to an element. */
+interface Go {
+  readonly out: (to: Outside) => void;
+  readonly to: (element: SubjectElement) => void;
 }
 
-function BlockOf({ b, leave }: { b: Block; leave: Leave }) {
+function Blocks({ of, go }: { of: readonly Block[]; go: Go }) {
+  return of.map((b, i) => <BlockOf key={i} b={b} go={go} />);
+}
+
+function BlockOf({ b, go }: { b: Block; go: Go }) {
   switch (b.t) {
     case "p":
       return (
         <p className="m-0">
-          <Inlines of={b.of} leave={leave} />
+          <Inlines of={b.of} go={go} />
         </p>
       );
     case "heading":
       return (
         <h3 className="m-0 text-body font-semibold">
-          <Inlines of={b.of} leave={leave} />
+          <Inlines of={b.of} go={go} />
         </h3>
       );
     case "list": {
       const items = b.items.map((item, i) => (
         <li key={i} className="[&>*+*]:mt-1">
-          <Blocks of={item} leave={leave} />
+          <Blocks of={item} go={go} />
         </li>
       ));
       return b.start === null ? (
@@ -78,7 +83,7 @@ function BlockOf({ b, leave }: { b: Block; leave: Leave }) {
     case "quote":
       return (
         <blockquote className="m-0 grid gap-2 border-l-2 border-im-line pl-3 text-im-ink-2">
-          <Blocks of={b.of} leave={leave} />
+          <Blocks of={b.of} go={go} />
         </blockquote>
       );
     case "code":
@@ -91,7 +96,7 @@ function BlockOf({ b, leave }: { b: Block; leave: Leave }) {
               <tr>
                 {b.head.map((cell, i) => (
                   <th key={i} scope="col" className="border-b border-im-line px-2 py-1.5 text-left font-semibold text-im-ink-2">
-                    <Inlines of={cell} leave={leave} />
+                    <Inlines of={cell} go={go} />
                   </th>
                 ))}
               </tr>
@@ -101,7 +106,7 @@ function BlockOf({ b, leave }: { b: Block; leave: Leave }) {
                 <tr key={i}>
                   {row.map((cell, j) => (
                     <td key={j} className="border-b border-im-line px-2 py-1.5 align-top">
-                      <Inlines of={cell} leave={leave} />
+                      <Inlines of={cell} go={go} />
                     </td>
                   ))}
                 </tr>
@@ -115,11 +120,11 @@ function BlockOf({ b, leave }: { b: Block; leave: Leave }) {
   }
 }
 
-function Inlines({ of, leave }: { of: readonly Inline[]; leave: Leave }) {
-  return of.map((i, n) => <Fragment key={n}>{inline(i, leave)}</Fragment>);
+function Inlines({ of, go }: { of: readonly Inline[]; go: Go }) {
+  return of.map((i, n) => <Fragment key={n}>{inline(i, go)}</Fragment>);
 }
 
-function inline(i: Inline, leave: Leave) {
+function inline(i: Inline, go: Go) {
   switch (i.t) {
     case "text":
       return i.text;
@@ -128,13 +133,13 @@ function inline(i: Inline, leave: Leave) {
     case "strong":
       return (
         <strong className="font-semibold">
-          <Inlines of={i.of} leave={leave} />
+          <Inlines of={i.of} go={go} />
         </strong>
       );
     case "em":
       return (
         <em>
-          <Inlines of={i.of} leave={leave} />
+          <Inlines of={i.of} go={go} />
         </em>
       );
     case "mark":
@@ -144,8 +149,12 @@ function inline(i: Inline, leave: Leave) {
         </span>
       );
     case "element":
-      // step 4 makes it a link; the id is one InfoMapper gave
-      return (
+      // under the name InfoMapper gave it; a concept and a project have nothing to open
+      return isLink(i.element) ? (
+        <button type="button" className={`${LINK} text-left font-medium`} onClick={() => go.to(i.element)} data-testid="text-chat-element" data-kind={i.element.kind} data-id={i.element.id}>
+          {i.element.name}
+        </button>
+      ) : (
         <span className="font-medium" data-testid="text-chat-element" data-kind={i.element.kind} data-id={i.element.id}>
           {i.element.name}
         </span>
@@ -161,7 +170,7 @@ function inline(i: Inline, leave: Leave) {
             rel="noopener noreferrer"
             onClick={(e) => {
               e.preventDefault();
-              leave(i);
+              go.out(i);
             }}
             onAuxClick={(e) => e.preventDefault()}
             data-testid="link-chat-outside"

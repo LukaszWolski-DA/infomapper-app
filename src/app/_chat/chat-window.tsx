@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { accessTokensHref, workspaceHref } from "@/app/_lib/paths";
 import type { ChatAgent } from "@/domain/chat/provider";
+import { conversationMarkdown } from "@/domain/chat/copy";
 import type { AskStart } from "@/domain/chat/start";
 import { subjectOf } from "@/domain/chat/subject";
 import { CHAT_TEXTS } from "@/domain/chat/words";
@@ -18,6 +19,8 @@ import { CHAT_PERSON_ATTRIBUTE } from "@/ui/chat-window";
 import { channelName, signalOf } from "@/ui/window-signal";
 import { anthropicProvider } from "./anthropic";
 import { useChatKey } from "./chat-key";
+import { Conversations } from "./conversations";
+import { CopyButton } from "./copy-button";
 import { KeyDialog } from "./key-dialog";
 import type { NextStep } from "./problem-box";
 import { Talk } from "./talk";
@@ -52,10 +55,11 @@ function OpenWindow({ start }: { start: Open }) {
 function Asking({ start, agent }: { start: Open; agent: ChatAgent }) {
   const { person, workspace } = start;
   const { state, signedOut, notKept, connect, remove, letGo } = useChatKey(person);
-  const { conversation, view } = useConversation(person, workspace, agent);
-  const [subject, setSubject] = useSubject(person, workspace.id);
+  const { conversation, keeper, view, notKept: talkNotKept } = useConversation(person, workspace, agent);
+  const { subject, setSubject, link } = useSubject(person, workspace.id);
   const [draft, setDraft] = useState("");
   const [setting, setSetting] = useState(false);
+  const [history, setHistory] = useState(false);
   /** Someone else is signed in now: nothing of this person is shown any more. */
   const [other, setOther] = useState(false);
   const connected = typeof state === "object" ? state : null;
@@ -67,6 +71,12 @@ function Asking({ start, agent }: { start: Open; agent: ChatAgent }) {
     if (state === "none") conversation.stop();
     if (signedOut) conversation.clear();
   }, [conversation, state, signedOut]);
+  // Escape ends the marks from here too; an open dialog keeps it for itself
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && link.unmark();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [link]);
   const isOther = other || view.turns.at(-1)?.problem?.kind === "other_person";
 
   const answerWith = useCallback(
@@ -107,29 +117,46 @@ function Asking({ start, agent }: { start: Open; agent: ChatAgent }) {
     if (next === "settings") return setSetting(true);
     if (next === "console") return;
     takeBack();
-    if (next === "fresh") conversation.clear();
+    if (next === "fresh") {
+      link.unmark();
+      keeper.fresh();
+    }
   };
+  const none = !view.turns.length;
   return (
     <Frame
       state={connected ? "ready" : state === "reading" ? "reading" : "no-key"}
       workspace={workspace.name}
       person={person}
       tools={
-        connected && (
+        state !== "reading" && (
           <>
-            <Button variant="quiet" size="sm" disabled={!view.turns.length} onClick={() => step("fresh")} data-testid="button-chat-new">
-              {CHAT_TEXTS.ask.fresh}
+            <Button variant="quiet" size="sm" onClick={() => setHistory(true)} data-testid="button-chat-conversations">
+              {CHAT_TEXTS.history.title}
             </Button>
-            <Button variant="quiet" size="sm" onClick={() => setSetting(true)} data-testid="button-chat-settings">
-              {CHAT_TEXTS.settings}
-            </Button>
+            {(connected || !none) && (
+              <>
+                <CopyButton label={CHAT_TEXTS.copyAll} disabled={!view.turns.some((t) => t.state !== "running")} text={() => conversationMarkdown(conversation.current().turns, conversation.known)} testId="button-chat-copy-all" />
+                <Button variant="quiet" size="sm" disabled={none} onClick={() => step("fresh")} data-testid="button-chat-new">
+                  {CHAT_TEXTS.ask.fresh}
+                </Button>
+              </>
+            )}
+            {connected && (
+              <Button variant="quiet" size="sm" onClick={() => setSetting(true)} data-testid="button-chat-settings">
+                {CHAT_TEXTS.settings}
+              </Button>
+            )}
           </>
         )
       }
     >
-      {connected ? (
+      {connected || (state === "none" && !none) ? (
         <Talk
           conversation={conversation}
+          link={link}
+          workspaceId={workspace.id}
+          connect={connected ? undefined : () => setSetting(true)}
           view={view}
           draft={draft}
           setDraft={setDraft}
@@ -142,7 +169,7 @@ function Asking({ start, agent }: { start: Open; agent: ChatAgent }) {
           }}
           step={step}
           changed={asked !== connected}
-          note={notKept ? CHAT_TEXTS.noStorage : undefined}
+          note={talkNotKept === "gone" ? CHAT_TEXTS.history.gone : talkNotKept ? CHAT_TEXTS.history.noStorage : notKept ? CHAT_TEXTS.noStorage : undefined}
         />
       ) : (
         state === "none" && (
@@ -157,6 +184,19 @@ function Asking({ start, agent }: { start: Open; agent: ChatAgent }) {
             </Button>
           </Message>
         )
+      )}
+      {history && (
+        <Conversations
+          keeper={keeper}
+          person={person}
+          workspace={workspace}
+          onOpen={(kept) => {
+            setHistory(false);
+            link.unmark();
+            keeper.open(kept);
+          }}
+          onClose={() => setHistory(false)}
+        />
       )}
       {setting && (
         <KeyDialog
@@ -220,15 +260,15 @@ const TryAgain = () => (
 function Frame({ state, workspace, person, tools, children }: { state: string; workspace?: string; person?: string; tools?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex h-dvh flex-col bg-im-surface text-body" data-testid="page-agent" data-state={state} {...(person ? { [CHAT_PERSON_ATTRIBUTE]: person } : {})}>
-      <header className="flex h-12 flex-none items-center gap-2 border-b border-im-line px-3">
+      <header className="flex min-h-12 flex-none flex-wrap items-center gap-x-2 border-b border-im-line px-3 py-2">
         <h1 className="m-0 text-sm font-semibold">{CHAT_TEXTS.agent}</h1>
         {workspace && (
-          <span className="min-w-0 truncate text-small text-im-ink-3" title={workspace} data-testid="text-chat-workspace">
+          <span className="min-w-0 flex-1 basis-16 truncate text-small text-im-ink-3" title={workspace} data-testid="text-chat-workspace">
             {workspace}
           </span>
         )}
-        <span className="flex-1" />
-        {tools}
+        {!workspace && <span className="flex-1" />}
+        <div className="-mr-2 flex flex-wrap items-center">{tools}</div>
       </header>
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</main>
     </div>
