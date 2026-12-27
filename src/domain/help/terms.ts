@@ -74,7 +74,10 @@ export const HELP_TERMS = {
   unfinished: { label: "Not finished yet", topics: ["a_unfinished"], where: ["src/app/w/[workspaceId]/p/[projectId]/_components/project-unfinished.tsx"] },
   // slice 65: the person's «Access tokens» dialog and the Settings box «Agent access (read)», drawn only where agents may read
   accessTokens: { label: "Access tokens", topics: ["k_mcp"], where: ["src/app/_components/access-tokens.tsx"] },
-  agentAccess: { label: "Agent access (read)", topics: ["k_mcp"], where: ["src/app/w/[workspaceId]/_components/agent-access-box.tsx"] },
+  agentAccess: { label: "Agent access (read)", topics: ["k_mcp", "k_agent"], where: ["src/app/w/[workspaceId]/_components/agent-access-box.tsx"] },
+  // slice 70: the chat's window and its dialog «Provider and key»; drawn there in the window itself (`HelpTerm`'s `inPlace`)
+  askAgent: { label: "Agent", topics: ["k_agent"], where: ["src/app/_chat/chat-window.tsx"] },
+  providerKey: { label: "Provider and key", topics: ["k_agent"], where: ["src/app/_chat/key-dialog.tsx"] },
 } as const satisfies Readonly<Record<string, HelpTerm>>;
 
 /**

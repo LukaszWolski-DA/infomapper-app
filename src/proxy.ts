@@ -18,6 +18,8 @@
 // - every page carries the Content Security Policy (slice 69, D-T1; `src/domain/csp.ts`) with a new nonce: on the answer
 //   for the browser and on the request for Next.js, which puts the nonce on its scripts. A resource (a drawing, an
 //   export's file) and the agents' endpoint are no pages and carry none.
+// - the chat «Ask the agent» (slice 70) has two paths of its own: its page, the only one whose policy lets the browser reach
+//   the AI provider, and its tool calls, which answer 401 without a session but, unlike a resource, refresh Supabase's.
 
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
@@ -27,6 +29,7 @@ import { isLocalHost, isMeasurementBuild } from "@/data/local/measure-mode";
 import { isPostgresMode } from "@/data/mode";
 import { EXAMPLE_WORKSPACE_ID } from "@/data/example/workspace-id";
 import { contentSecurityPolicy } from "@/domain/csp";
+import type { ToolReply } from "@/domain/chat/tool-call";
 import {
   idsFromPath,
   LAST_PROJECTS_COOKIE,
@@ -66,11 +69,31 @@ const MODEL_EXPORT_PATH = /^\/w\/[^/]+\/model-export$/;
  */
 const MODEL_IMPORT_PATH = /^\/w\/[^/]+\/model-import$/;
 
+/**
+ * Slice 70: the chat's page (`/w/{workspaceId}/ask`). Without a session it comes too, and says so itself without reading
+ * anything: a sign-in there would go on into the app in a document that may reach the provider.
+ */
+const CHAT_PATH = /^\/w\/[^/]+\/ask$/;
+
+/** Slice 70: the chat's tool calls (`POST /w/{workspaceId}/agent-tool`): 401 without a session, the session refreshed. */
+const CHAT_TOOL_PATH = /^\/w\/[^/]+\/agent-tool$/;
+
+/** What a path is: a page, the chat's page, a resource a page fetches, or a tool call of the chat. */
+type Kind = "page" | "chat" | "resource" | "tool";
+function kindOf(request: NextRequest): Kind {
+  const { pathname } = request.nextUrl;
+  if (CHAT_PATH.test(pathname)) return "chat";
+  if (CHAT_TOOL_PATH.test(pathname)) return "tool";
+  const resource = [THUMBNAIL_PATH, EXPORT_PATH, HELP_FIGURE_PATH, MODEL_EXPORT_PATH].some((p) => p.test(pathname)) || (MODEL_IMPORT_PATH.test(pathname) && request.method === "GET");
+  return resource ? "resource" : "page";
+}
+
 const POLICY = "content-security-policy";
 
 /** A new policy for one request. */
-const newPolicy = (request: NextRequest): string =>
+const newPolicy = (request: NextRequest, kind: Kind): string =>
   contentSecurityPolicy({
+    ...(kind === "chat" ? { provider: "anthropic" } : {}),
     nonce: Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64"),
     ...(process.env.NODE_ENV === "development" ? { development: { host: request.headers.get("host") } } : {}),
   });
@@ -88,25 +111,31 @@ export async function proxy(request: NextRequest) {
   if (isMeasurementBuild() && !isLocalHost(request.headers.get("host"))) return new NextResponse("Not found", { status: 404 });
   const { pathname } = request.nextUrl;
   if (pathname === AGENT_PATH) return NextResponse.next();
-  // a resource the page fetches: 401 without a session, never the sign-in page; no preference cookies
-  const thumbnail = THUMBNAIL_PATH.test(pathname) || EXPORT_PATH.test(pathname) || HELP_FIGURE_PATH.test(pathname) || MODEL_EXPORT_PATH.test(pathname) || (MODEL_IMPORT_PATH.test(pathname) && request.method === "GET");
-  const policy = thumbnail ? null : newPolicy(request);
-  const response = await answer(request, thumbnail, policy);
+  const kind = kindOf(request);
+  const policy = kind === "page" || kind === "chat" ? newPolicy(request, kind) : null;
+  const response = await answer(request, kind, policy);
   if (policy) response.headers.set(POLICY, policy);
   return response;
 }
 
-async function answer(request: NextRequest, thumbnail: boolean, policy: string | null): Promise<NextResponse> {
-  const { pathname } = request.nextUrl;
-  if (pathname === "/sign-in" || LINK_PATH.test(pathname)) return pass(request, policy);
-  if (isPostgresMode()) return postgresProxy(request, thumbnail, policy);
-  if (!request.cookies.has(DEV_SESSION_COOKIE)) return thumbnail ? new NextResponse(null, { status: 401 }) : NextResponse.redirect(new URL("/sign-in", request.url));
-  return withPreferences(request, pass(request, policy), thumbnail);
+/** What a request without a session gets: a page the sign-in, the chat's page itself, anything else 401, a tool call with the route's own reason. */
+function withoutSession(request: NextRequest, kind: Kind, policy: string | null): NextResponse {
+  if (kind === "chat") return pass(request, policy);
+  if (kind === "tool") return NextResponse.json({ denied: "signed_out" } satisfies ToolReply, { status: 401, headers: { "Cache-Control": "private, no-store" } });
+  return kind === "page" ? NextResponse.redirect(new URL("/sign-in", request.url)) : new NextResponse(null, { status: 401 });
 }
 
-/** On Postgres: Supabase's session, refreshed and checked here; the thumbnail's path untouched (F9). */
-async function postgresProxy(request: NextRequest, thumbnail: boolean, policy: string | null): Promise<NextResponse> {
-  if (thumbnail) {
+async function answer(request: NextRequest, kind: Kind, policy: string | null): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  if (pathname === "/sign-in" || LINK_PATH.test(pathname)) return pass(request, policy);
+  if (isPostgresMode()) return postgresProxy(request, kind, policy);
+  if (!request.cookies.has(DEV_SESSION_COOKIE)) return withoutSession(request, kind, policy);
+  return withPreferences(request, pass(request, policy), kind);
+}
+
+/** On Postgres: Supabase's session, refreshed and checked here; a resource's path untouched (F9). */
+async function postgresProxy(request: NextRequest, kind: Kind, policy: string | null): Promise<NextResponse> {
+  if (kind === "resource") {
     return request.cookies.getAll().some((c) => isSupabaseAuthCookie(c.name)) ? pass(request, null) : new NextResponse(null, { status: 401 });
   }
   const { url, publishableKey } = supabaseConfig();
@@ -124,17 +153,17 @@ async function postgresProxy(request: NextRequest, thumbnail: boolean, policy: s
   });
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) {
-    const redirect = NextResponse.redirect(new URL("/sign-in", request.url));
-    // the cookies Supabase cleared or replaced go with the redirect
-    for (const c of response.cookies.getAll()) redirect.cookies.set(c);
-    return redirect;
+    const refused = withoutSession(request, kind, policy);
+    // the cookies Supabase cleared or replaced go with the answer
+    for (const c of response.cookies.getAll()) refused.cookies.set(c);
+    return refused;
   }
-  return withPreferences(request, response, false);
+  return withPreferences(request, response, kind);
 }
 
-/** The preference cookies (AD-07), on page loads only and only when they change. */
-function withPreferences(request: NextRequest, response: NextResponse, thumbnail: boolean): NextResponse {
-  if (thumbnail || request.method !== "GET" || request.headers.has("next-action")) return response;
+/** The preference cookies (AD-07), on page loads only and only when they change; the chat's window is no place to return to. */
+function withPreferences(request: NextRequest, response: NextResponse, kind: Kind): NextResponse {
+  if (kind !== "page" || request.method !== "GET" || request.headers.has("next-action")) return response;
   const { workspaceId, projectId } = idsFromPath(request.nextUrl.pathname);
   // slice 48 (step 2c): the help's example is never the person's last workspace or project; its window leaves them alone
   if (workspaceId === EXAMPLE_WORKSPACE_ID) return response;

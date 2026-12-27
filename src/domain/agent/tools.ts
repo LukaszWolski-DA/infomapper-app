@@ -10,6 +10,8 @@ import { CORE_SECTIONS } from "./narrow";
 
 export const AGENT_TOOL_NAMES = ["list_workspaces", "get_model_overview", "find_elements", "get_element", "get_lineage", "get_model_export", "get_model_checks", "get_modeling_guide"] as const;
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
+/** Slice 70: the chat's tools. Its window belongs to one workspace, which the server fills in: no list, and no tool asks for one. */
+export const CHAT_TOOL_NAMES = AGENT_TOOL_NAMES.filter((n) => n !== "list_workspaces");
 
 export const FIND_LIMIT = 50;
 export const FIND_MAX = 200;
@@ -99,6 +101,21 @@ export const AGENT_TOOL_TEXTS: Readonly<Record<AgentToolName, { readonly title: 
       "How to model well and how to record it in InfoMapper, in parts. Read “core” before your first answer about a model; read another part when the question needs it: “metamodel” (what InfoMapper can hold), “conventions” (names, types, keys), “data_vault”, “review” (checking a model), “change_list” (only when the person wants one).",
   },
 };
+
+/** Slice 70: where the chat's tools differ from an outside tool's: the core of the rules it has already, and its smaller answers. */
+const CHAT_TOOL_TEXTS: Readonly<Partial<Record<AgentToolName, string>>> = {
+  get_model_export: AGENT_TOOL_TEXTS.get_model_export.description.replace("about 200 kilobytes", "about 60 kilobytes"),
+  get_modeling_guide: AGENT_TOOL_TEXTS.get_modeling_guide.description.replace("Read “core” before your first answer about a model; read another part when the question needs it:", "You have “core” already; read another part when the question needs it:"),
+};
+
+/** The chat's seven tools as an AI provider is told about them: their inputs as JSON Schema, without the workspace, which the window's page fills in. */
+export const chatTools = (inputs: AgentInputs) =>
+  CHAT_TOOL_NAMES.map((name) => {
+    const schema = z.toJSONSchema(inputs[name], { io: "input" });
+    const own = Object.fromEntries(Object.entries(schema.properties ?? {}).filter(([key]) => key !== "workspace_id"));
+    const needed = (schema.required ?? []).filter((r) => r !== "workspace_id");
+    return { name, description: CHAT_TOOL_TEXTS[name] ?? AGENT_TOOL_TEXTS[name].description, input: { type: schema.type, additionalProperties: schema.additionalProperties, properties: own, ...(needed.length ? { required: needed } : {}) } };
+  });
 
 // ---- answers ----
 

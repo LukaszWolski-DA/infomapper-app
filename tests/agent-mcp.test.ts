@@ -308,10 +308,10 @@ describe("what the two screens show (step 3b)", () => {
     expect(await agentBoxView(await accessOf(EXAMPLE_IDS.workspace, SEED_IDS.userLukasz), [])).toMatchObject({ example: true, on: null, reads: null });
   });
 
-  it("offers the help topic only while agents may read", () => {
-    expect(helpPlaces()).toHaveProperty("k_mcp");
+  it("offers the two help topics only while agents may read", () => {
+    for (const id of ["k_agent", "k_mcp"]) expect(helpPlaces()).toHaveProperty(id);
     vi.stubEnv(AGENT_READ_ENV, "");
-    expect(helpPlaces()).not.toHaveProperty("k_mcp");
+    for (const id of ["k_agent", "k_mcp"]) expect(helpPlaces()).not.toHaveProperty(id);
     expect(Object.keys(helpPlaces())).toHaveLength(99); // the other 98 topics and the example's overview
   });
 });

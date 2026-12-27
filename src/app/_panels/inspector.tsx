@@ -13,6 +13,7 @@ import type { Selection } from "@/canvas/line-data";
 import type { Uuid } from "@/domain/ids";
 import { buildRequirementIndex, type RequirementIndex } from "@/domain/model/requirement-index";
 import type { Label, LabelLink, Requirement, RequirementLink, SourceChange, WorkspaceModel } from "@/domain/types";
+import { AgentSelection } from "./agent-selection";
 import { AttributePanel } from "./attribute-panel";
 import { BundlePanel } from "./bundle-panel";
 import { EntityPanel } from "./entity-panel";
@@ -291,6 +292,8 @@ export function Inspector({ model, cards, tree, ...rest }: InspectorProps) {
       </PanelDensity>
       </PanelBackCtx.Provider>
       {host.elements}
+      {/* slice 70: what is selected, for the chat «Ask the agent» */}
+      <AgentSelection cards={cards} />
     </Ctx.Provider>
   );
 }

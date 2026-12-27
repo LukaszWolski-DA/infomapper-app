@@ -5,6 +5,9 @@
 // A violation is what the browser writes to the console, which Playwright gives from a page's first moment on, also for a
 // popup and with JavaScript off. `tests/e2e-base-guard.test.ts` fails a spec that takes its `test` from Playwright.
 //
+// Since slice 70 it also fails a test when a page other than the chat's reached the AI provider: the policy should have
+// stopped it. (A request the policy blocks never finishes.)
+//
 // Everything else of Playwright is handed on, so a file outside the fixtures imports from here only.
 
 import { test as playwright, type Browser, type BrowserContext, type ConsoleMessage, type Page } from "@playwright/test";
@@ -52,6 +55,14 @@ async function watch(context: BrowserContext): Promise<void> {
       at = new URL(m.page()?.url() ?? "").pathname;
     } catch {}
     list.push(`${at}: ${m.text().slice(0, 600)}`);
+  });
+  context.on("requestfinished", (r) => {
+    if (new URL(r.url()).host !== "api.anthropic.com") return;
+    let at = "?";
+    try {
+      at = new URL(r.frame().url()).pathname;
+    } catch {}
+    if (!/^\/w\/[^/]+\/ask$/.test(at)) list.push(`${at}: reached the AI provider, which only the chat's page may`);
   });
   await context.addInitScript(keepBlobs);
 }

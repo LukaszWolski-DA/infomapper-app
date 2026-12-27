@@ -4,7 +4,8 @@
 // reads the texts the label can show, as far as the source says them:
 // - a string or a template (a template's text before its first placeholder, open at its end);
 // - a conditional's two branches, an expression in parentheses;
-// - a constant of the file or of another file under `src/` (`UNKNOWN_TEXTS.flag`, `CATALOG_TILE.name`);
+// - a constant of the file or of another file under `src/`, or a part of one (`UNKNOWN_TEXTS.flag`, `CATALOG_TILE.name`,
+//   `T.title` where `T` is `CHAT_TEXTS.key`);
 // - a call of a function of the file or imported (`roleLabel(…)`: every text it can return);
 // - a name given by a `.map` over an array of tuples (the workspace home's tabs: each tuple's text at that place).
 // A `HelpTerm` stands beside the label it explains, so its label must also be shown next to it: the same literal as text
@@ -85,6 +86,20 @@ function unwrap(e: ts.Expression): ts.Expression {
   return e;
 }
 
+/** What `a.b` or `a.b.c` stands for in a constant object, also through a constant that names a part of one (slice 70: the chat's words). */
+function propertyOf(file: string, e: ts.PropertyAccessExpression, depth = 0): { file: string; node: ts.Expression } | undefined {
+  if (depth > 5) return undefined;
+  let of: { file: string; node: ts.Node } | undefined = { file, node: unwrap(e.expression) };
+  for (let i = 0; of && i < 5 && !ts.isObjectLiteralExpression(of.node); i++) {
+    const n: ts.Node = of.node;
+    const next: { file: string; node: ts.Node } | undefined = ts.isIdentifier(n) ? declarationOf(of.file, n.text) : ts.isPropertyAccessExpression(n) ? propertyOf(of.file, n, depth + 1) : undefined;
+    of = next && ts.isExpression(next.node) ? { file: next.file, node: unwrap(next.node) } : next;
+  }
+  if (!of || !ts.isObjectLiteralExpression(of.node)) return undefined;
+  for (const p of of.node.properties) if (ts.isPropertyAssignment(p) && p.name.getText() === e.name.text) return { file: of.file, node: p.initializer };
+  return undefined;
+}
+
 /** The texts an expression can show, as far as the source says them. */
 export function textsOf(file: string, expr: ts.Node, depth = 0): LabelText[] {
   if (depth > 8) return [];
@@ -107,13 +122,9 @@ export function textsOf(file: string, expr: ts.Node, depth = 0): LabelText[] {
     const d = declarationOf(file, e.expression.text);
     return d ? textsOf(d.file, d.node, depth + 1) : [];
   }
-  if (ts.isPropertyAccessExpression(e) && ts.isIdentifier(e.expression)) {
-    const d = declarationOf(file, e.expression.text);
-    const obj = d && ts.isExpression(d.node) ? unwrap(d.node) : undefined;
-    if (d && obj && ts.isObjectLiteralExpression(obj)) {
-      for (const p of obj.properties) if (ts.isPropertyAssignment(p) && p.name.getText() === e.name.text) return textsOf(d.file, p.initializer, depth + 1);
-    }
-    return [];
+  if (ts.isPropertyAccessExpression(e)) {
+    const p = propertyOf(file, e);
+    return p ? textsOf(p.file, p.node, depth + 1) : [];
   }
   if (ts.isIdentifier(e)) {
     const tuple = tupleTexts(file, e);

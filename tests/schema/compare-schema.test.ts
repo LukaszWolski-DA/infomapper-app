@@ -134,6 +134,8 @@ describe("domainTables (the domain's row types, per table of the local adapter)"
     ]);
     // who, tool, workspace, time: no column could hold a question or an answer
     expect(own[1]!.columns.map((c) => c.name)).toEqual(["id", "access_token_id", "user_id", "tool", "workspace_id", "occurred_at"]);
+    // slice 70: a call of the chat has no token
+    expect(own[1]!.columns.filter((c) => c.nullable).map((c) => c.name)).toEqual(["access_token_id", "workspace_id"]);
     expect(tables.map((t) => t.table)).not.toContain("undo_step");
     expect(tables.map((t) => t.table)).not.toContain("agent_call");
   }, 60_000);

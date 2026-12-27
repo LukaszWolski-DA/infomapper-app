@@ -2555,3 +2555,28 @@ source, not proven: a part of the experiment that took the nonce off single kind
 **No simple cure.** The app's own files need no nonce (`'self'` allows them); only Next.js's inline scripts do. But Next.js puts the nonce on both and
 its documentation has no switch for it, nor did a search of its issues find this delay. A nonce that stays the same would weaken the policy, and
 rewriting Next.js's HTML in the app is no small change. Look again when Next.js offers it, or when it can do without inline scripts.
+
+## The chat «Ask the agent» (slice 70, D-115, AD-55)
+
+- **No test covers the real provider.** Every test answers in its place. So nothing proves the quality of an answer, what a question costs, or
+  that the provider's refusals still look as documented.
+- **Tried with the real provider so far:** six questions on the demo data with Claude Sonnet 5.6, by Łukasz on 27 December 2026, before the links,
+  the marks and the kept conversations were built (`docs/prd/slice-70-acceptance.md`, sections 14 and 15). They cost 0.38 dollars together. Claude
+  Haiku 5.5 and Claude Opus 5.6 have not been tried.
+- **Four of the provider's refusals are recognised by the beginning of its message** (`src/domain/chat/problems.ts`), since status and type do not tell
+  them apart: browsers not allowed, the person's own spend limit, a key for a whole organization, a model that needs data retention. When
+  the provider changes such a beginning, the person sees its own words, or for the first «The provider does not accept this key». None of the four
+  was met in reality.
+- **Bringing the main window forward** after a click in the chat works only for the window that opened the chat, and only when it is hidden (another tab in front, or
+  minimised); the browser may refuse. The element is selected there either way. A visible window that lies behind the chat is left where it is.
+  Tests see one browser's behaviour without a real desktop.
+- **Not covered by a test either:** the chat's window in Firefox and Safari; the Vercel preview, where a long conversation needs Supabase's session
+  refreshed; several main windows on several screens.
+- **A remembered key stays when a session only runs out.** «Sign out» deletes it; an expired session cannot. It then stays on the device until the same person
+  signs in there and signs out or removes it. Signing out in one browser does nothing in another.
+- **A remembered key can be read by whoever uses the browser profile.** The browser gives no better place for it; hence the advice of a key with an
+  end date and a spend limit.
+- **A script that got into the chat's page could still reach the provider,** with a key of its own, since that address must stay open there. The policy keeps other
+  scripts out; no other page has the address.
+- **On a database without the slice's migration** the chat opens but cannot read: its line in the call log is refused, so it says «InfoMapper could not read the model». The
+  migration runs before the variable is turned on (AD-52).

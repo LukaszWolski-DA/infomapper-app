@@ -4,6 +4,9 @@
 // constraint, index and Row Level Security flag; `schema:check`'s comparison with the domain without the slice's four
 // tables must be clean; no other table loses a row. (The code before the slice is not run here: "the domain before the
 // slice" is today's without the four tables, the only ones it added.)
+//
+// Slice 70's migration lets a logged call be without a token. Its rollback runs first, takes only the chat's lines, and
+// brings the column's rule back; slice 65's then runs as it did.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -19,6 +22,7 @@ import { contractRows, ownDatabase, preparePostgres, spreadAll } from "./shared"
 
 const CONTRACT_DB = process.env.INFOMAPPER_CONTRACT_DB;
 const NAME = "20261223120000_agent_read";
+const CHAT = "20261226120000_agent_chat_calls";
 const NEW_TABLES = ["access_token", "access_token_workspace", "agent_call", "agent_read_workspace"];
 const MIGRATIONS = path.resolve(__dirname, "../../supabase/migrations");
 
@@ -26,6 +30,7 @@ describe("the rollback script (slice 65)", () => {
   it("is outside the migrations folder, belongs to a migration and is run by its full name only", () => {
     for (const f of fs.readdirSync(ROLLBACKS)) expect(fs.existsSync(path.join(MIGRATIONS, f)), f).toBe(true);
     expect(fs.readdirSync(MIGRATIONS).filter((f) => /rollback/i.test(f))).toEqual([]);
+    expect(rollbackFile([CHAT])).toEqual({ file: path.join(ROLLBACKS, `${CHAT}.sql`) });
     expect(rollbackFile([NAME])).toEqual({ file: path.join(ROLLBACKS, `${NAME}.sql`) });
     for (const args of [[], ["agent_read"], [NAME, NAME], [`../migrations/${NAME}`]]) expect(rollbackFile(args)).toHaveProperty("refusal");
   });
@@ -61,6 +66,7 @@ describe.skipIf(!CONTRACT_DB)("after the rollback on Postgres (slice 65)", () =>
     return Object.fromEntries(await tables.reduce(async (all, t) => [...(await all), [t, Number((await back.query(`select count(*) as n from "${t}"`)).rows[0].n)] as const], Promise.resolve([] as (readonly [string, number])[])));
   };
   let before: Record<string, number>;
+  let afterChat: { nullable: string; calls: string[]; versions: string[] };
 
   beforeAll(async () => {
     const connect = async (suffix: string, migrations?: (f: string) => boolean) => {
@@ -71,7 +77,7 @@ describe.skipIf(!CONTRACT_DB)("after the rollback on Postgres (slice 65)", () =>
       clients.push(client);
       return client;
     };
-    never = await connect("agent_never", (f) => f !== `${NAME}.sql`);
+    never = await connect("agent_never", (f) => ![`${NAME}.sql`, `${CHAT}.sql`].includes(f));
     back = await connect("agent_back");
     const [ws, user, at] = [SEED_IDS.wsRetailDwh, SEED_IDS.userLukasz, "2026-12-23T10:00:00.000Z"];
     const id = (n: number) => `01a1f000-0000-7000-8000-00000000000${n}`;
@@ -79,16 +85,27 @@ describe.skipIf(!CONTRACT_DB)("after the rollback on Postgres (slice 65)", () =>
     await back.query("insert into access_token (id, user_id, name, token_hash, created_at, expires_at) values ($1, $2, 'T', $3, $4, '2027-01-22T10:00:00.000Z')", [id(2), user, "ab".repeat(32), at]);
     await back.query("insert into access_token_workspace (access_token_id, workspace_id, created_at) values ($1, $2, $3)", [id(2), ws, at]);
     await back.query("insert into agent_call (id, access_token_id, user_id, tool, workspace_id, occurred_at) values ($1, $2, $3, 'list_workspaces', null, $4)", [id(3), id(2), user, at]);
+    await back.query("insert into agent_call (id, access_token_id, user_id, tool, workspace_id, occurred_at) values ($1, null, $2, 'get_element', $3, $4)", [id(4), user, ws, at]);
     // the list pg:migrate keeps, as on infomapper-dev
     await back.query("create schema if not exists supabase_migrations");
     await back.query("create table if not exists supabase_migrations.schema_migrations (version text not null primary key, statements text[], name text)");
-    await back.query("insert into supabase_migrations.schema_migrations (version, name) values ('20261218120000', 'canvas_tab_hidden'), ('20261223120000', 'agent_read') on conflict do nothing");
+    await back.query("insert into supabase_migrations.schema_migrations (version, name) values ('20261218120000', 'canvas_tab_hidden'), ('20261223120000', 'agent_read'), ('20261226120000', 'agent_chat_calls') on conflict do nothing");
     before = await counts();
     expect(await schemaOf(back)).not.toEqual(await schemaOf(never));
+    await runRollback(back, path.join(ROLLBACKS, `${CHAT}.sql`));
+    afterChat = {
+      nullable: (await back.query("select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'agent_call' and column_name = 'access_token_id'")).rows[0].is_nullable,
+      calls: (await back.query("select id from agent_call")).rows.map((r) => r.id),
+      versions: (await back.query("select version from supabase_migrations.schema_migrations order by 1")).rows.map((r) => r.version),
+    };
     await runRollback(back, path.join(ROLLBACKS, `${NAME}.sql`));
   }, 120_000);
   afterAll(async () => {
     for (const c of clients) await c.end();
+  });
+
+  it("slice 70's takes the chat's lines, and only them, and the column needs a token again", () => {
+    expect(afterChat).toEqual({ nullable: "NO", calls: ["01a1f000-0000-7000-8000-000000000003"], versions: ["20261218120000", "20261223120000"] });
   });
 
   it("has the schema of a database that never had the migration", async () => {
@@ -115,5 +132,7 @@ describe.skipIf(!CONTRACT_DB)("after the rollback on Postgres (slice 65)", () =>
     expect(await schemaOf(back)).toEqual(await schemaOf(never));
     await back.query(fs.readFileSync(path.join(MIGRATIONS, `${NAME}.sql`), "utf8"));
     expect((await back.query("select count(*)::int as n from access_token")).rows[0].n).toBe(0);
+    await back.query(fs.readFileSync(path.join(MIGRATIONS, `${CHAT}.sql`), "utf8"));
+    await back.query("insert into agent_call (id, user_id, tool, occurred_at) values ('01a1f000-0000-7000-8000-000000000005', $1, 'get_element', now())", [SEED_IDS.userLukasz]);
   });
 });

@@ -24,16 +24,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/ui/components/dropdown-menu";
-import { signOut } from "../_actions/session";
 import { createProjectAction, createWorkspaceAction } from "../_actions/workspace";
 import { useAction } from "./use-action";
 import { ThemeChoice } from "./theme-choice";
 import { AccessTokensDialog, TOKEN_TEXTS } from "./access-tokens";
+import { AskAgentButton } from "./ask-agent-button";
 import { ChangePasswordDialog } from "./change-password";
+import { signOutHere } from "./sign-out";
 import type { ActionResult } from "../_lib/run-command";
 import type { ShellData } from "../_lib/shell";
 import type { Trail } from "./breadcrumbs";
-import { projectHref, START_PAGE_HREF, workspaceHref } from "../_lib/paths";
+import { OPEN_PARAM, OPEN_TOKENS, projectHref, START_PAGE_HREF, workspaceHref } from "../_lib/paths";
 import { ROLE_CAN, ROLE_LABEL } from "../_lib/roles";
 import { NewOrganizationDialog } from "./new-organization-dialog";
 import { OrganizationSettingsDialog } from "./organization-settings";
@@ -74,7 +75,7 @@ export function TopBar({
   return (
     <header
       data-testid="bar-top"
-      className="flex h-12 min-w-0 flex-none items-center gap-2.5 overflow-hidden border-b border-im-line bg-im-surface px-2.5 max-[1001px]:gap-1.5 max-[1001px]:px-1.5"
+      className="flex h-12 min-w-0 flex-none items-center gap-2.5 overflow-hidden border-b border-im-line bg-im-surface px-2.5 max-[1301px]:gap-1.5 max-[1001px]:px-1.5"
     >
       {panelToggles && <PanelToggle side="left" />}
       {/* slice 30: hidden up to 1,600 px, as the prototype, to make room for the save pair */}
@@ -120,13 +121,18 @@ export function TopBar({
           item 5), so a long organization name keeps 180 px at 1,280 px beside "All apps"; then the switchers' names
           shorten, so nothing is cut off from 800 to 2,560 px. The tools' large shrink weight takes the room from the label
           before the switchers (slice 38 had it the other way round) */}
+      {/* slice 70: with a context on, the tools stop at their least width (Undo, Redo and the label's 40 px), and the
+          switchers give the rest: with «Ask the agent» there was no room left for both at 800 px. At 1,280 px the bar's
+          smaller gaps (up to 1,300 px, before up to 1,000) leave a long organization name its 180 px */}
       {/* the phone (slice 38, S38-06): up to 600 px the bar keeps the toggles, the path and the account */}
-      {tools && <div data-testid="bar-tools" className="flex min-w-0 shrink-[1000] items-center gap-2 max-[1001px]:gap-1 max-[601px]:hidden">{tools}</div>}
+      {tools && <div data-testid="bar-tools" className="flex min-w-0 shrink-[1000] items-center gap-2 has-[[aria-pressed=true]]:min-w-[134px] max-[1001px]:has-[[aria-pressed=true]]:min-w-[122px] max-[1001px]:gap-1 max-[601px]:hidden">{tools}</div>}
       {savePair && (
         <span className="contents max-[601px]:hidden">
           <SavePair server={shell.server} />
         </span>
       )}
+      {/* slice 70 (D-S6): the chat about this workspace's model, only while this server lets agents read */}
+      {shell.agentRead && <AskAgentButton workspaceId={shell.workspace.id} personId={shell.user.id} />}
       <HelpButton />
       {panelToggles && <PanelToggle side="right" />}
       <UserIndicator shell={shell} />
@@ -474,6 +480,17 @@ function UserIndicator({ shell }: { shell: ShellData }) {
   // slice 65: «Access tokens…», the same way
   const [tokens, setTokens] = useState(false);
   const closeTokens = useCallback(() => setTokens(false), []);
+  // slice 70: `?open=access-tokens` opens them once (the chat's «Use your own AI tool»), as `?settings=organization` its dialog
+  useEffect(() => {
+    if (new URL(window.location.href).searchParams.get(OPEN_PARAM) !== OPEN_TOKENS) return;
+    const t = window.setTimeout(() => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete(OPEN_PARAM);
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      if (agentRead) setTokens(true);
+    });
+    return () => window.clearTimeout(t);
+  }, [agentRead]);
   const title = `${user.name}: ${workspace.archived ? "this workspace is archived (read-only)" : `${ROLE_LABEL[role]} in ${workspace.name}`}${guest ? `, guest from ${guestFrom}` : ""}`;
 
   return (
@@ -541,7 +558,7 @@ function UserIndicator({ shell }: { shell: ShellData }) {
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild className={itemClass}>
-          <button type="button" data-testid="button-sign-out" className="w-full" onClick={() => void signOut()}>
+          <button type="button" data-testid="button-sign-out" className="w-full" onClick={() => void signOutHere(user.id)}>
             Sign out
           </button>
         </DropdownMenuItem>

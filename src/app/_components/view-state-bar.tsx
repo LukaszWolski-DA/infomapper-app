@@ -15,6 +15,7 @@ import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } 
 import { CanvasUiCtx, type CanvasMode } from "@/canvas/context";
 import { changesOn } from "@/canvas/changes-view";
 import { focusOn } from "@/canvas/fade";
+import { MARKS_CHIP, marksOn, unmark } from "@/canvas/marks-view";
 import { useCanvasLook } from "@/canvas/look";
 import { isHidden, type HiddenRelationshipKey } from "@/domain/model/canvas-look";
 import { useValue } from "@/canvas/value-store";
@@ -58,11 +59,14 @@ export function useViewChips(editable: boolean): ViewChip[] {
   const look = useCanvasLook();
   const focus = useValue(focusOn);
   const changes = useValue(changesOn);
+  const marks = useValue(marksOn);
   const counts = useValue(viewCounts);
   const chips: ViewChip[] = [];
   if (focus) chips.push({ id: "focus", text: "Focus", title: "Everything not connected to the selection is faded", off: () => focusOn.set(false) });
   // the Changes view (slice 7b, D-39): it and Focus exclude each other, so at most one of the two chips shows
   if (changes) chips.push({ id: "changes", text: `Changes: ${changes.chip}`, title: "Everything source changes do not touch is faded", off: () => changesOn.set(null) });
+  // the marks of the chat «Ask the agent» (slice 70): the third that fades, never beside the other two
+  if (marks) chips.push({ id: "marks", ...MARKS_CHIP, off: unmark });
   const layer = look?.look.layer ?? "all";
   if (layer !== "all")
     chips.push({
@@ -117,6 +121,7 @@ function useShowAll(): () => void {
   return useCallback(() => {
     focusOn.set(false);
     changesOn.set(null);
+    unmark();
     // the layer and the hidden kinds in one change of the look (slice 16)
     if (look) {
       const patch = { ...(look.look.layer !== "all" ? { layer: "all" as const } : {}), ...Object.fromEntries(HIDDEN_KINDS.filter((k) => isHidden(look.look, k.key)).map((k) => [k.key, false])) };

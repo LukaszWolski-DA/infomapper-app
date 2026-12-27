@@ -322,6 +322,9 @@ body.im-rq-linking, body.im-rq-linking * { cursor: crosshair !important }
 .im-canvas .lit-rows .covered { fill: var(--im-req); fill-opacity: .06 }
 .im-canvas .lit-rows .gap { fill: var(--im-warn); fill-opacity: .04 }
 .im-canvas .lit-rows .covered, .im-canvas .lit-rows .gap { @variant dark { fill-opacity: .16 } }
+/* named by an answer of the chat «Ask the agent» (slice 70) */
+.im-canvas .lit-rows .marked { fill: var(--im-logical); fill-opacity: .06; @variant dark { fill-opacity: .16 } }
+.im-canvas .lit-rows .bar.marked { fill: var(--im-logical); fill-opacity: 1 }
 .im-canvas .lit-rows .bar.covered, .im-canvas .lit-rows .dot.covered { fill: var(--im-req); fill-opacity: 1 }
 .im-canvas .lit-rows .bar.gap, .im-canvas .lit-rows .dot.gap { fill: var(--im-warn); fill-opacity: 1 }
 

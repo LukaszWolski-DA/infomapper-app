@@ -29,8 +29,26 @@ describe("the policy in the proxy", () => {
     expect(answer.headers.get(POLICY)).toContain("frame-ancestors 'none'");
   });
 
+  it("lets only the chat's page reach the provider (slice 70)", async () => {
+    const reach = async (path: string) => /connect-src ([^;]*);/.exec((await ask(path)).headers.get(POLICY)!)![1];
+    expect(await reach("/w/a/ask")).toBe("'self' https://api.anthropic.com");
+    for (const path of ["/", "/sign-in", "/w/a", "/w/a/p/b", "/w/a/p/b/c/ask", "/w/a/ask/b", "/w/ask", "/ask", "/w/a/d/ask", "/catalog/window"]) expect(await reach(path), path).toBe("'self'");
+  });
+
+  it("gives the chat's page without a session too, and refuses its tool calls with 401, never the sign-in page", async () => {
+    const bare = (path: string, method = "GET") => proxy(new NextRequest(`http://localhost:3000${path}`, { method }));
+    const page = await bare("/w/a/ask");
+    expect([page.status, page.headers.get("location"), page.headers.get("x-middleware-next")]).toEqual([200, null, "1"]);
+    const call = await bare("/w/a/agent-tool", "POST");
+    expect([call.status, call.headers.get("location"), call.headers.get(POLICY), await call.json()]).toEqual([401, null, null, { denied: "signed_out" }]);
+    // the chat's window is never the last page of a workspace
+    const ws = "/w/01a1d000-0000-7000-8000-000000000001";
+    expect((await ask(`${ws}/ask`)).headers.get("set-cookie")).toBeNull();
+    expect((await ask(ws)).headers.get("set-cookie")).not.toBeNull();
+  });
+
   it("is on no resource and not on the agents' endpoint", async () => {
-    for (const path of ["/w/a/thumbnail/b", "/catalog/export", "/help/figure/t_x", "/w/a/model-export", "/mcp"]) {
+    for (const path of ["/w/a/thumbnail/b", "/catalog/export", "/help/figure/t_x", "/w/a/model-export", "/w/a/agent-tool", "/mcp"]) {
       const answer = await ask(path, path === "/mcp" ? {} : { [POLICY]: "script-src 'nonce-mine'" });
       expect([answer.headers.get(POLICY), answer.headers.get(forNext)], path).toEqual([null, null]);
     }

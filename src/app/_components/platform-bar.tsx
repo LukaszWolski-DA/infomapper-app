@@ -9,14 +9,15 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@/ui/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/ui/components/dropdown-menu";
 import { MENU_CONTENT, MENU_ITEM, MENU_LABEL, MENU_SEPARATOR } from "@/ui/components/menu";
-import { signOut } from "../_actions/session";
 import { ChangePasswordDialog } from "./change-password";
+import { signOutHere } from "./sign-out";
 import { ThemeChoice } from "./theme-choice";
 import { AllApps } from "./top-bar";
 import { chipVariants } from "@/ui/components/chip";
 import { EXAMPLE_WINDOW_TEXTS } from "@/ui/example-window";
 
 export interface PlatformUser {
+  id: string;
   name: string;
   email: string;
   /** Online (Postgres): the account's password is the person's own. */
@@ -80,7 +81,7 @@ function AccountMenu({ user }: { user: PlatformUser }) {
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild className={cn(MENU_ITEM, "justify-between gap-4")}>
-          <button type="button" data-testid="button-sign-out" className="w-full" onClick={() => void signOut()}>
+          <button type="button" data-testid="button-sign-out" className="w-full" onClick={() => void signOutHere(user.id)}>
             Sign out
           </button>
         </DropdownMenuItem>

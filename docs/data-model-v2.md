@@ -809,7 +809,8 @@ only when Łukasz goes online (AD-52, with the way back). The local data file's 
 | Column | Type | Null | Notes |
 | --- | --- | --- | --- |
 | `id` | uuid | no | |
-| `access_token_id`, `user_id` | uuid | no | → `access_token`, `app_user` |
+| `access_token_id` | uuid | yes | → `access_token`; null for a read of the chat «Ask the agent», which has no token (slice 70) |
+| `user_id` | uuid | no | → `app_user` |
 | `tool` | text | no | the tool's name, 1 to 60 characters (CHECK) |
 | `workspace_id` | uuid | yes | null when the call named none the token reads; no foreign key: the help's example has no row |
 | `occurred_at` | timestamptz | no | |

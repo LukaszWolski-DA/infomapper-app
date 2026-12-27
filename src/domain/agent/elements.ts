@@ -139,6 +139,17 @@ export interface ElementRef {
 }
 export const refOf = ({ kind, id, name, path }: AgentElement): ElementRef => ({ kind, id, name, path });
 
+const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi;
+/** The elements a text names by their ids, each once (slice 70: what the chat's links may lead to). */
+export const namedIn = (text: string, { byId }: AgentModel): AgentElement[] => [...new Set(text.match(UUID))].flatMap((id) => byId.get(id) ?? []);
+
+/** An element's name where it stands alone, as in a link or a step of the chat: a row with its card, a requirement with its key. */
+export function standaloneName(e: AgentElement, { byId }: AgentModel): string {
+  if (e.shape === "attribute") return e.path;
+  if (e.shape === "source_column") return `${byId.get(e.ownerId!)?.name ?? "?"}.${e.name}`;
+  return e.shape === "requirement" ? `${e.alias} ${e.name}` : e.name;
+}
+
 /** The ids an element stands for: an entity with its attributes, a table with its columns, anything else itself. */
 export function withRows(e: AgentElement): Set<Uuid> {
   const rows = e.shape === "entity" ? listOf(e.data.attributes) : e.shape === "source_table" ? listOf(e.data.columns) : [];

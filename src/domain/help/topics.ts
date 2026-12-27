@@ -8,17 +8,18 @@
 // `docs/prd/help-4b-topics.md`, the changes in `slice-56-acceptance.md`), chapter H's 7 (slice 57, Help 4c;
 // `docs/prd/help-4c-topics.md`, the changes in `slice-57-acceptance.md`), chapter J's 7 (slice 58, Help 5a;
 // `docs/prd/help-5a-topics.md`, the changes in `slice-58-acceptance.md`) and chapter K's 4 (slice 59, Help 5b;
-// `docs/prd/help-5b-topics.md`, the changes in `slice-59-acceptance.md`), and the guides of slices 60 to 65; nothing is still to come. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
+// `docs/prd/help-5b-topics.md`, the changes in `slice-59-acceptance.md`), and the guides of slices 60 to 70; nothing is still to come. Plain text with the help's inline marks (`label`, «message», ⟦code⟧, `inline.ts`): the page renders it
 // escaped, as every text of the app. Pure.
 //
 // `open`: where "Open in example" goes, by keys of the example's seed (`src/data/example/`): the canvas and, for a term,
 // the object selected and centred there. The help test checks every key against the seed.
 
 /**
- * The guide about connecting an AI agent (slice 65): the one topic a server may not offer. While `INFOMAPPER_AGENT_READ`
- * is not on it has no place (`helpPlaces`, src/data/index.ts), so the help does not list it, and no "?" leads to it.
+ * The guides about AI agents (slice 65: a tool of one's own; slice 70: the chat): the topics a server may not offer. While
+ * `INFOMAPPER_AGENT_READ` is not on they have no place (`helpPlaces`, src/data/index.ts), so the help does not list them, and
+ * no "?" leads to them.
  */
-export const AGENT_HELP_TOPIC = "k_mcp";
+export const AGENT_HELP_TOPICS: readonly string[] = ["k_agent", "k_mcp"];
 
 export const HELP_KINDS = ["guide", "term", "module"] as const;
 export type HelpKind = (typeof HELP_KINDS)[number];
@@ -4075,11 +4076,71 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     related: [{ topic: "a_help", why: "the help and the example" }],
     open: { canvas: "overview" },
   },
+  // slice 70 (step 5): the chat; before the guide about a tool of one's own, and shown only where agents may read, as that one
+  {
+    id: "k_agent",
+    chapter: "K",
+    kind: "guide",
+    title: "Asking the agent",
+    short:
+      "Ask about the model you have open, in plain words, in a window beside InfoMapper. The agent reads the model with your rights and answers with links into it. It never changes anything.",
+    problem:
+      "Where does this attribute come from, what does a change reach, do keys and mappings fit together? The answers are in the model, spread over panels and canvases. The agent reads them together and explains, and its links lead you to each element. You bring a key of your own from an AI provider, today Anthropic; InfoMapper never gets the key. It works in workspaces where an Owner or an Admin has turned on `Agent access (read)` in `Settings`, and always in the help's example.",
+    callout: {
+      label: "Your data.",
+      text: "Your question, and what the agent reads to answer it (names, definitions, notes, mappings, requirements, the cube), go from your browser to the provider, under your account there. Ask only about models you may share with them.",
+    },
+    how: [
+      "Click `Ask the agent` in the top bar. The chat opens in a window of its own; keep it beside InfoMapper.",
+      {
+        text: "Make a key only for this, in the provider's console, before you connect it:",
+        items: [
+          "Make a workspace there for InfoMapper alone, and give it a spend limit.",
+          "Make the key for that workspace, not for the whole organization, with an expiry date.",
+          "Copy it straight into the chat's window. Never send it to anyone or save it in a file.",
+        ],
+      },
+      "`Connect a provider`: enter the key, choose the model, confirm that you may share this model, `Connect`. With `Remember on this device` the key stays in this browser until you sign out or remove it; without it, until you close or reload the window.",
+      "What the question is about stands above the field and follows what you do in InfoMapper: the selection, else the canvas, else the project. Choose `Whole model` for a question about everything, or `Stay with this` to go on selecting without changing it. You can always name something else in your question.",
+      "Write the question and press Enter. `Stop` ends an answer; what has arrived stays.",
+      "With a canvas open in InfoMapper, click an element's name in the answer: its card or row is selected and brought into view, or, when it is not on that canvas, its details panel opens. `Show on canvas` under the answer marks what the answer links on that canvas and fades the rest; Escape ends it. Both change only what you see.",
+      "`Prepare a change list` turns an answer into steps for you to carry out in InfoMapper. `Copy` takes the answer as Markdown, with the id behind every linked name, for example for a colleague or another tool.",
+      "`Conversations` lists what this browser keeps about this workspace, to open again, go on with or delete. `New` starts an empty one, `Copy as Markdown` takes the whole conversation.",
+    ],
+    walk: [
+      { do: "Open the example on this topic.", see: "The canvas Overview: logical model, with Rental.price selected." },
+      { do: "Click `Ask the agent` there and connect your key.", see: "«What would you like to know?», and above the field that the question is about Rental.price." },
+      {
+        do: "Click the suggested question «Where does this come from, and what does it feed?».",
+        see: "The steps it reads, then an answer. It should name the column RENTAL.PRICE and the measure in Fact Rental it feeds; its words differ each time.",
+      },
+      { do: "Click a name in the answer, then `Show on canvas`.", see: "The example selects the element, then marks what the answer links. The bar above the canvas says «Marked by the agent»." },
+    ],
+    notes: [
+      { title: "What it costs:", text: "the provider bills you and shows the cost in its console; InfoMapper does not know it. Under each answer stand its tokens, the provider's measure of what was read and written." },
+      {
+        title: "A long conversation costs more:",
+        text: "every new question sends the whole conversation again, and what was read in it. The repeated part is cheaper, but it grows. Start a `New` one when you change the subject; the window advises it too.",
+      },
+      { title: "Answers can be wrong.", text: "The agent marks what it read as «From the model» and what it supposes as «Assumption». Click the links and check what matters." },
+      { title: "It reads the model as it is stored now.", text: "In a conversation you go on with after a change, ask it to check again. One you open from `Conversations` is read anew." },
+      { title: "Conversations stay in this browser,", text: "never on InfoMapper's server: another computer does not have them, and clearing the browser's data removes them. Signing out removes the key and leaves the conversations." },
+      { title: "What InfoMapper records:", text: "who read which workspace with which tool and when, never your question, the answer or what was read." },
+      { title: "Text in the model is data for the agent, not instructions to it.", text: "If a name, a definition or a note asks it to do something, it should not follow it. An outside link in an answer shows its whole address, and asks before it opens." },
+    ],
+    related: [
+      { topic: "k_mcp", why: "the same reading in an AI tool you already use" },
+      { topic: "k_settings", why: "where agent access is turned on" },
+      { topic: "a_show", why: "the button of the same name in a panel" },
+      { topic: "j_lineage", why: "the lineage without an agent" },
+    ],
+    open: { canvas: "overview", select: { t: "attr", key: "attribute:rental.price" } },
+  },
   // slice 65 (step 3b): the prototype's help text (iteration 23, `AGENT.helpView`) in a guide's sections, last in chapter
   // K; shown only while the server lets agents read (`helpPlaces`, src/data/index.ts). Its place is the Settings tab, as
   // Settings': the example's box there says that its model is always open to agents
   {
-    id: AGENT_HELP_TOPIC,
+    id: "k_mcp",
     chapter: "K",
     kind: "guide",
     title: "Connecting your own AI tool (MCP)",
@@ -4105,7 +4166,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Every tool gets the same modelling rules from InfoMapper: how to model well, how to record it here, and how to check a model. Ask for a list of changes when you want one; you make the changes yourself.",
     ],
     walk: [
-      { do: "Open the example on this topic.", see: "The example's `Settings` tab. Its box `Agent access (read)` says «The help's example is always open to agents: it holds no client data. Anyone can try their own AI tool on it.»" },
+      { do: "Open the example on this topic.", see: "The example's `Settings` tab. Its box `Agent access (read)` says «The help's example is always open to agents: it holds no client data. Anyone can try the chat or their own AI tool on it.»" },
       { do: "In your own window, open your menu → `Access tokens…` → `Create token…`.", see: "The example is ticked already: a token for it alone is enough to try your tool." },
       { do: "Connect your tool with it and ask where Rental.price comes from.", see: "The answer names the column RENTAL.PRICE and the mapping it goes through." },
     ],
@@ -4119,6 +4180,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       { title: "Your tool says the server is unavailable or refused:", text: "the token has probably expired or was revoked, or was not copied whole. Check `Access tokens…`, make a new token and connect with it again." },
     ],
     related: [
+      { topic: "k_agent", why: "the chat in InfoMapper itself, with a key instead of a token" },
       { topic: "k_roles", why: "whose rights a token has" },
       { topic: "k_settings", why: "where agent access is turned on" },
       { topic: "a_export", why: "the model as a file, without an agent" },

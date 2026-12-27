@@ -81,6 +81,9 @@ import { useFrames, type CardPatch, type FrameWrites, type ReqMover } from "./us
 import HoverOverlay from "./HoverOverlay";
 import { CoverageLayer } from "./CoverageLayer";
 import { ChangesBar, ChangesDriver } from "./Changes";
+import { MarksDriver } from "./Marks";
+import { marksOn, unmark } from "./marks-view";
+import type { Lit } from "@/domain/model/lit";
 import type { ChangesImport } from "./changes-import";
 import { FocusDriver, focusTargetOf } from "./Focus";
 import FadeLayer from "./FadeLayer";
@@ -762,6 +765,7 @@ export function ModelCanvas({
       else if (k === "v" && ui.mode?.kind === "hand") ui.setMode(null);
       else if (k === "escape") {
         if (ui.mode) ui.setMode(null);
+        else if (marksOn.get()) unmark();
         else select(null);
       }
     };
@@ -2241,13 +2245,13 @@ export function ModelCanvas({
    * null when the card has no such row.
    */
   const openRow = useCallback(
-    (cardId: string, rowId: string): CardData | null => {
+    (cardId: string, rowId: string, unsaved = false): CardData | null => {
       const card = (rf.getNode(cardId) as CardNodeT | undefined)?.data.card;
       if (!card?.rows.some((r) => r.id === rowId)) return null;
       const filtered = !visibleRows({ ...card, collapsed: false }).some((r) => r.id === rowId);
       const patch: CardPatch = { ...(card.collapsed ? { collapsed: false } : {}), ...(filtered ? { rowFilter: "all" as const } : {}) };
       if (!Object.keys(patch).length) return card;
-      if (editable) {
+      if (editable && !unsaved) {
         const undo: CardPatch = { ...(card.collapsed ? { collapsed: true } : {}), ...(filtered ? { rowFilter: card.rowFilter } : {}) };
         change(cardId, patch, undo, { ...(patch as CardChangeFields), showRow: true });
       } else patchCard(cardId, patch);
@@ -2258,7 +2262,7 @@ export function ModelCanvas({
 
   /** Shows an object on this canvas (slice 47, D-98): see `CanvasHandle.show`. */
   const show = useCallback(
-    (target: ShowTarget, options?: { jump?: boolean }): boolean => {
+    (target: ShowTarget, options?: { jump?: boolean; unsaved?: boolean }): boolean => {
       const model = fadeData?.model;
       if (!model) return false;
       const cards = cardNodesOf(rf);
@@ -2294,7 +2298,7 @@ export function ModelCanvas({
             box = flashBox = block;
             break;
           }
-          const card = openRow(n.id, target.id) ?? n.data.card;
+          const card = openRow(n.id, target.id, options?.unsaved) ?? n.data.card;
           const end = rowEnd({ x: n.position.x, y: n.position.y, card }, target.id);
           if (end.hidden) {
             box = flashBox = boxOf(n);
@@ -2361,6 +2365,25 @@ export function ModelCanvas({
     },
     [fadeData, rf, frameRectsNow, openRow, reqNodeOf, requirementIndex, storeApi, select, setView, flashRowNow, ui],
   );
+  /** The agent's marks brought into view (slice 70): see `CanvasHandle.showLit`. */
+  const showLit = useCallback(
+    (lit: Lit) => {
+      const blocks = frameRectsNow();
+      const boxes = cardNodesOf(rf)
+        .filter(({ data: { card: c } }) => (c.kind === "ent" ? lit.entities : lit.tables).has(c.targetId))
+        .map((n): Rect => blocks.find(({ f }) => f.collapsed && f.id === n.data.card.frameId)?.r ?? { x: n.position.x, y: n.position.y, w: cardWidth(n.data.card), h: cardHeight(n.data.card) });
+      for (const id of lit.requirements ?? []) {
+        const n = reqNodeOf(id);
+        if (n) boxes.push({ x: n.position.x, y: n.position.y, w: REQ_CARD.width, h: requirementCardHeight(n.data.card.nameLines) });
+      }
+      const box = unionRect(boxes);
+      const v = placeRect();
+      if (!box || (box.x >= v.x && box.y >= v.y && box.x + box.w <= v.x + v.w && box.y + box.h <= v.y + v.h)) return;
+      const { width, height } = storeApi.getState();
+      setView(showViewport(box, { width, height }, intendedView(storeApi).zoom));
+    },
+    [rf, frameRectsNow, reqNodeOf, placeRect, storeApi, setView],
+  );
   const leaveForJump = useCallback(() => {
     jumpRecorder.current?.leave(intendedView(storeApi));
   }, [storeApi]);
@@ -2383,6 +2406,7 @@ export function ModelCanvas({
       centerOn,
       showPlace,
       show,
+      showLit,
       leaveForJump,
       freeSpot: () => freeSpot(placeRect(), occupied()),
       besideSpot: (anchorCardId, height, side, gap) => {
@@ -2491,7 +2515,7 @@ export function ModelCanvas({
       },
     });
     return () => registerCanvas(null);
-  }, [registerCanvas, frameRectsNow, fit, shiftView, showPlace, show, leaveForJump, openRow, place, remove, placeRequirementCard, removeRequirementCard, reqNodeOf, placeRequirementCardsBeside, showRequirementCard, addToCanvas, centerOn, viewRect, placeRect, occupied, placeAt, change, rf, fitWidth, placeBeside, contextHere, addContext, settled, withCard, selectAll, group.arrangeSelection, group.fitSelectionWidths, group.removeSelection, group.placeSourcesOfSelection, frameState.createFrameAt, frameState.frameView, frameState.updateFrame, frameState.deleteFrame, frameState.fitFrame, frameState.zoomToFrame, storeApi, frameState.selectFrameCards, frameState.setCollapsed, frameState.setAllCollapsed, frameState.resetView, setNames, frameState.framesView, frameState.cardFrame, frameState.frameAt, frameState.frameRefs, frameState.putInNewFrame, arrangeIntoFrames, noteState.noteView, noteState.newNote, noteState.edit, noteState.update, noteState.pin, noteState.unpin, noteState.remove, noteState.drafts, notesNow, nameOf, select, centerOnRect, live, toast, flashRowNow]);
+  }, [registerCanvas, frameRectsNow, fit, shiftView, showPlace, show, showLit, leaveForJump, openRow, place, remove, placeRequirementCard, removeRequirementCard, reqNodeOf, placeRequirementCardsBeside, showRequirementCard, addToCanvas, centerOn, viewRect, placeRect, occupied, placeAt, change, rf, fitWidth, placeBeside, contextHere, addContext, settled, withCard, selectAll, group.arrangeSelection, group.fitSelectionWidths, group.removeSelection, group.placeSourcesOfSelection, frameState.createFrameAt, frameState.frameView, frameState.updateFrame, frameState.deleteFrame, frameState.fitFrame, frameState.zoomToFrame, storeApi, frameState.selectFrameCards, frameState.setCollapsed, frameState.setAllCollapsed, frameState.resetView, setNames, frameState.framesView, frameState.cardFrame, frameState.frameAt, frameState.frameRefs, frameState.putInNewFrame, arrangeIntoFrames, noteState.noteView, noteState.newNote, noteState.edit, noteState.update, noteState.pin, noteState.unpin, noteState.remove, noteState.drafts, notesNow, nameOf, select, centerOnRect, live, toast, flashRowNow]);
 
   // ---- an item dropped from the left panel: the top middle of its card goes where the mouse is ----
   // ---- a requirement dragged from the left panel (slice 4b-2, items 17–19): the target under the pointer in a store
@@ -2854,6 +2878,8 @@ export function ModelCanvas({
         }}
         onPointerOver={onHoverOver}
         onPointerLeave={() => hoverStore.set(null)}
+        // a click ends the agent's marks (slice 70); moving the canvas with the Hand tool or Space does not
+        onClickCapture={() => ui.mode?.kind !== "hand" && !spaceDown.current && unmark()}
         onContextMenu={modes.onContextMenu}
       >
         {grid !== "none" && <div className="im-grid" ref={gridRef} aria-hidden data-testid="canvas-grid" />}
@@ -2969,6 +2995,7 @@ export function ModelCanvas({
           </OverlayLayer>
           <FocusDriver target={focusTarget} canvasId={canvasId} />
           <ChangesDriver data={fadeData} canvasId={canvasId} />
+          <MarksDriver canvasId={canvasId} />
           <DraftLines store={draftStore} />
           {modes.relateFrom && modes.cursor && <RelateLine fromCardId={modes.relateFrom} cursor={modes.cursor} />}
         </ReactFlow>

@@ -28,7 +28,8 @@ import { setAgentRead } from "@/domain/commands/agent-access";
 import { contractClock, contractRows, ownDatabase, preparePostgres, readEverything, spreadAll } from "./shared";
 
 const CONTRACT_DB = process.env.INFOMAPPER_CONTRACT_DB;
-const MIGRATION = "20261223120000_agent_read.sql";
+// slice 70's migration changes one of slice 65's tables, so it is left out with it
+const MIGRATIONS = ["20261223120000_agent_read.sql", "20261226120000_agent_chat_calls.sql"];
 const NEW_TABLES = ["agent_read_workspace", "access_token", "access_token_workspace", "agent_call"];
 const WS = SEED_IDS.wsRetailDwh;
 
@@ -46,7 +47,7 @@ describe.skipIf(!CONTRACT_DB)("a database without slice 65's migration, the vari
     local = createLocalDataStore(path.join(dir, "db.json"), STORE_SCHEMA);
     url = await ownDatabase(CONTRACT_DB!, "before_agent");
     // the loader itself (`pg:seed`) works without the tables
-    await preparePostgres(url, db, (f) => f !== MIGRATION);
+    await preparePostgres(url, db, (f) => !MIGRATIONS.includes(f));
     process.env.INFOMAPPER_DATABASE_URL = url;
     store = createPostgresDataStore(STORE_SCHEMA);
   }, 120_000);

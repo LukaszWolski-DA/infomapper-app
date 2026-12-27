@@ -105,8 +105,11 @@ describe("the help's label registry", () => {
       // slice 65: the tokens dialog and the Settings box, led by chapter K's guide
       "Access tokens",
       "Agent access (read)",
+      // slice 70: the chat's window and its dialog, led by the chapter's guide about the chat
+      "Agent",
+      "Provider and key",
     ]);
-    const GUIDE_LED: readonly string[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness", "personRole", "workspaceLanguage", "modelExport", "modelImport", "namingRules", "addContext", "unfinished", "accessTokens", "agentAccess"];
+    const GUIDE_LED: readonly string[] = ["modelState", "mappingsIncluded", "docLanguage", "lineage", "responsibility", "completeness", "personRole", "workspaceLanguage", "modelExport", "modelImport", "namingRules", "addContext", "unfinished", "accessTokens", "agentAccess", "askAgent", "providerKey"];
     for (const k of TERM_KEYS) {
       expect(HELP_TERMS[k].topics.length, k).toBeGreaterThan(0);
       expect(HELP_TOPICS.find((t) => t.id === HELP_TERMS[k].topics[0])?.kind, k).toBe(GUIDE_LED.includes(k) ? "guide" : "term");

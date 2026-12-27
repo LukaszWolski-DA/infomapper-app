@@ -379,6 +379,7 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
   const canvas = `${w}/p/${ids.project}/c/${ids.canvas}`;
   const star = `${w}/p/${ids.starProject}/c/${ids.star}`;
   const NODE = ".react-flow__node";
+  const CHAT_NO_KEY = '[data-testid="page-agent"][data-state="no-key"]';
   return [
     { id: "workspace-home", path: w, ready: '[data-testid="page-workspace-home"]' },
     ...wsTabs.map((tab) => ({ id: `workspace-${tab}`, path: `${w}?tab=${tab}`, ready: '[data-testid="page-workspace-home"]' })),
@@ -677,6 +678,50 @@ function screens(ids: Ids, wsTabs: readonly string[], leftTabs: readonly string[
         await hydratedClick(page, '[data-testid="button-help"]');
         await page.locator('[data-testid="help-topic"][data-topic="k_mcp"]').click();
         await page.locator('[data-testid="help-page"][data-topic="k_mcp"]').waitFor();
+      },
+    },
+    // slice 70: the guide «Asking the agent», and the chat's window without a key, with its dialog, its "?" and a made-up
+    // key connected (nothing asks the provider before a question is sent)
+    {
+      id: "help-k-agent",
+      path: w,
+      ready: '[data-testid="page-workspace-home"]',
+      minWidth: 762,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help"]');
+        await page.locator('[data-testid="help-topic"][data-topic="k_agent"]').click();
+        await page.locator('[data-testid="help-page"][data-topic="k_agent"]').waitFor();
+      },
+    },
+    { id: "chat-no-key", path: `${w}/ask`, ready: CHAT_NO_KEY },
+    {
+      id: "chat-help-term",
+      path: `${w}/ask`,
+      ready: CHAT_NO_KEY,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-help-term"][data-term="askAgent"]');
+        await page.getByTestId("popover-help-term").waitFor();
+      },
+    },
+    {
+      id: "chat-key-dialog",
+      path: `${w}/ask`,
+      ready: CHAT_NO_KEY,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-chat-connect"]');
+        await page.getByTestId("dialog-chat-key").waitFor();
+      },
+    },
+    {
+      id: "chat-ready",
+      path: `${w}/ask`,
+      ready: CHAT_NO_KEY,
+      then: async (page: Page) => {
+        await hydratedClick(page, '[data-testid="button-chat-connect"]');
+        await page.getByTestId("input-chat-key").fill("a-made-up-text-for-the-check");
+        await page.getByTestId("check-chat-consent").check();
+        await page.getByTestId("button-chat-key-save").click();
+        await page.locator('[data-testid="page-agent"][data-state="ready"]').waitFor();
       },
     },
     {

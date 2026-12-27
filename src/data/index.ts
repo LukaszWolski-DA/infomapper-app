@@ -3,7 +3,7 @@
 // slice B. The two never mix: each mode builds only its own store. Since slice 48 the help's example, read only and
 // never stored, stands in front of either (`withExample`).
 
-import { AGENT_HELP_TOPIC } from "@/domain/help/topics";
+import { AGENT_HELP_TOPICS } from "@/domain/help/topics";
 import { isAgentReadOn } from "./agent-read";
 import { helpPlaces as allHelpPlaces, type HelpPlace } from "./example/places";
 import { withExample } from "./example/router";
@@ -22,12 +22,12 @@ export { exampleCatalogReadable, isExampleOrganization, isExampleWorkspace } fro
 export type { HelpPlace } from "./example/places";
 
 /**
- * The help topics this server offers, each with its place in the example: the topic about connecting an agent only where
- * agents may read (slice 65, A12). The help lists a topic only while it has a place here.
+ * The help topics this server offers, each with its place in the example: the topics about agents only where agents
+ * may read (slice 65, A12; slice 70). The help lists a topic only while it has a place here.
  */
 export function helpPlaces(): Readonly<Record<string, HelpPlace>> {
   const all = allHelpPlaces();
-  return isAgentReadOn() ? all : Object.fromEntries(Object.entries(all).filter(([id]) => id !== AGENT_HELP_TOPIC));
+  return isAgentReadOn() ? all : Object.fromEntries(Object.entries(all).filter(([id]) => !AGENT_HELP_TOPICS.includes(id)));
 }
 
 /**
