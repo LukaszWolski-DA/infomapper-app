@@ -21,19 +21,19 @@ import { BOX, BOX_TITLE } from "./settings-form";
 
 export const AGENT_TEXTS = {
   title: "Agent access (read)",
-  lead: "Lets AI agents read this workspace's model, with the rights of the person who asks: people's own AI tools, through an access token. Agents only read: they never change the model.",
-  example: "The help's example is always open to agents: it holds no client data. Anyone can try their own AI tool on it.",
+  lead: "Lets AI agents read this workspace's model, with the rights of the person who asks: the chat “Ask the agent”, and people's own AI tools through an access token. Agents only read: they never change the model.",
+  example: "The help's example is always open to agents: it holds no client data. Anyone can try the chat or their own AI tool on it.",
   allow: "Allow agents to read this workspace",
   notYou: "Only an Owner or an Admin changes this.",
   archivedOn: "The workspace is archived: agent access can still be turned off, not on.",
   archivedOff: "The workspace is archived: agent access cannot be turned on.",
-  onNow: (workspace: string) => `Agent access is on in ${workspace}. People can now add it to their access tokens.`,
-  offNow: (workspace: string) => `Agent access is off in ${workspace}: no token reaches it now. Tokens that list it work there again if it is turned back on.`,
+  onNow: (workspace: string) => `Agent access is on in ${workspace}. People can now ask the agent here, and add the workspace to their access tokens.`,
+  offNow: (workspace: string) => `Agent access is off in ${workspace}: neither the chat nor any token reaches it now.`,
   provider: (client: string | null) =>
     `What agents read (names, definitions, notes, mappings, requirements, the cube) is sent to their AI provider, for example Anthropic. Keep it on only while ${client ?? "the client"} allows it.`,
   turnedOn: (by: string, day: string) => `Turned on by ${by} on ${day}.`,
-  reach: (n: number) => (n ? `${n} active ${n === 1 ? "token" : "tokens"} can read it.` : "No token reads it yet."),
-  off: (n: number) => `Off: no token reaches this workspace${n ? ` (${n} ${n === 1 ? "token lists" : "tokens list"} it and ${n === 1 ? "starts" : "start"} working when it is turned on)` : ""}.`,
+  reach: (n: number) => `${n ? `${n} active ${n === 1 ? "token" : "tokens"} can read it.` : "No token reads it yet."} Members can also use the chat.`,
+  off: (n: number) => `Off: neither the chat nor any token reaches this workspace.${n ? ` ${n} ${n === 1 ? "token lists" : "tokens list"} it and ${n === 1 ? "starts" : "start"} working when it is turned on.` : ""}`,
   help: "Connecting your own AI tool",
   // slice 70: under the person's name, a call of the chat
   chat: "Chat in InfoMapper",
@@ -171,8 +171,8 @@ function TurnOnDialog({ name, client, onCancel, onTurnOn }: { name: string; clie
         <DialogTitle className="pr-8 text-base font-semibold">Turn on agent access?</DialogTitle>
         <DialogDescription asChild>
           <p className="mt-3 text-[13px] text-im-ink">
-            Members of <b>{name}</b> can then let an AI tool of their own read its model with an access token: names, definitions, notes, mappings, requirements and the cube. Agents
-            never change it.
+            Members of <b>{name}</b> can then ask the agent about its model in InfoMapper, or let an AI tool of their own read it with an access token: names, definitions, notes, mappings,
+            requirements and the cube. Agents never change it.
           </p>
         </DialogDescription>
         <p className="mt-2.5">

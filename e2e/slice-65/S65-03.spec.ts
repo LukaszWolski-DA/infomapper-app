@@ -43,7 +43,7 @@ test("S65-03: the switch, the count and the last reads", async ({ page }) => {
   // off: the token stops at once and stays in the list, marked
   await check(page).click();
   await expect(box(page)).toHaveAttribute("data-on", "false");
-  await expect(page.getByTestId("text-agent-off")).toHaveText("Off: no token reaches this workspace (1 token lists it and starts working when it is turned on).");
+  await expect(page.getByTestId("text-agent-off")).toHaveText("Off: neither the chat nor any token reaches this workspace. 1 token lists it and starts working when it is turned on.");
   expect((await callTool(page, token, "list_workspaces")).text).not.toContain(DWH);
   await openTokens(page);
   await expect(tokenRow(page, "Laptop").getByTestId("chip-token-workspace")).toHaveText([`${DWH} · off`, EXAMPLE_NAME]);

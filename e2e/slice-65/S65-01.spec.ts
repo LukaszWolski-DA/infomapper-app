@@ -16,13 +16,13 @@ test("S65-01: an Owner turns it on after a question and off at once", async ({ p
   const order = await page.getByTestId("form-workspace-settings").locator('[data-testid="box-process"], [data-testid="box-agent-access"], [data-testid="box-model-conventions"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
   expect(order).toEqual(["box-process", "box-agent-access", "box-model-conventions"]);
   await expect(check(page)).not.toBeChecked();
-  await expect(page.getByTestId("text-agent-off")).toHaveText("Off: no token reaches this workspace.");
+  await expect(page.getByTestId("text-agent-off")).toHaveText("Off: neither the chat nor any token reaches this workspace.");
 
   // the question, and Cancel changes nothing
   await check(page).click();
   const ask = page.getByTestId("dialog-turn-on-agents");
   await expect(ask).toContainText("Turn on agent access?");
-  await expect(ask).toContainText(`Members of ${DWH} can then let an AI tool of their own read its model with an access token: names, definitions, notes, mappings, requirements and the cube. Agents never change it.`);
+  await expect(ask).toContainText(`Members of ${DWH} can then ask the agent about its model in InfoMapper, or let an AI tool of their own read it with an access token: names, definitions, notes, mappings, requirements and the cube. Agents never change it.`);
   await expect(ask).toContainText("What an agent reads is sent to its AI provider, for example Anthropic for Claude Desktop.");
   await page.getByTestId("button-cancel-turn-on").click();
   await expect(ask).toHaveCount(0);
@@ -32,7 +32,7 @@ test("S65-01: an Owner turns it on after a question and off at once", async ({ p
   await turnOn(page);
   await expect(check(page)).toBeChecked();
   await expect(page.getByTestId("text-agent-provider")).toContainText("is sent to their AI provider, for example Anthropic. Keep it on only while");
-  await expect(page.getByTestId("text-agent-on")).toContainText(/Turned on by Łukasz on \d{1,2} \w{3} \d{4}\. No token reads it yet\./);
+  await expect(page.getByTestId("text-agent-on")).toContainText(/Turned on by Łukasz on \d{1,2} \w{3} \d{4}\. No token reads it yet\. Members can also use the chat\./);
   await expect(box(page)).toContainText("No agent has read it yet. The log will show who, which tool and when; never what was asked or read.");
 
   // off: no question
@@ -41,8 +41,8 @@ test("S65-01: an Owner turns it on after a question and off at once", async ({ p
   await expect(page.getByTestId("dialog-turn-on-agents")).toHaveCount(0);
   await expect(check(page)).not.toBeChecked();
   await expect.poll(() => toasts(page)).toEqual([
-    `Agent access is on in ${DWH}. People can now add it to their access tokens.`,
-    `Agent access is off in ${DWH}: no token reaches it now. Tokens that list it work there again if it is turned back on.`,
+    `Agent access is on in ${DWH}. People can now ask the agent here, and add the workspace to their access tokens.`,
+    `Agent access is off in ${DWH}: neither the chat nor any token reaches it now.`,
   ]);
 });
 
@@ -79,6 +79,6 @@ test("S65-01: a Modeler reads the box, without the last reads; the example has a
   await expect(page.getByTestId("table-agent-reads")).toHaveCount(0);
 
   await page.goto(SETTINGS.replace(/^\/w\/[^?]+/, `/w/${EXAMPLE.workspace}`));
-  await expect(box(page)).toContainText("The help's example is always open to agents: it holds no client data. Anyone can try their own AI tool on it.");
+  await expect(box(page)).toContainText("The help's example is always open to agents: it holds no client data. Anyone can try the chat or their own AI tool on it.");
   await expect(check(page)).toHaveCount(0);
 });
