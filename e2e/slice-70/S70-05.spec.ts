@@ -1,4 +1,4 @@
-// S70-05 (AC-7, AC-8), as far as it belongs to step 3: «Stop», an answer that breaks off, and the problems with their next
+// S70-05 (AC-7; AC-8 is `S70-05-history.spec.ts`): «Stop», an answer that breaks off, and the problems with their next
 // step; the question is never lost. Every refusal's kind is `src/domain/chat/problems.test.ts`, the limits
 // `conversation.test.ts`.
 

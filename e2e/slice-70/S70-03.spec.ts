@@ -1,6 +1,6 @@
 // S70-03 (AC-4), the subject: the chat's window knows what the main window shows and has selected, says so before the
 // question is sent, and sends exactly that. «Stay with this» holds it; the main window used last leads. (An element of an
-// answer that selects comes with step 4.)
+// answer that selects, and the marks: `S70-03-canvas.spec.ts`.)
 
 import { selectOnCanvas } from "./canvas";
 import { expect, test, type Page } from "./fixtures";

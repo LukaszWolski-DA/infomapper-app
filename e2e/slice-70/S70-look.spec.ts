@@ -1,9 +1,11 @@
 // Slice 70's pictures for Łukasz, made in every full run on the demo: the chat's first screen, the key's dialog, agent access
 // turned off, and the top bar at 1,280 px with «Ask the agent»; light and dark, the first screen also narrow; and the
-// conversation beside a canvas, its answers the stub's (`provider.ts`), the key a made-up text.
+// conversation beside a canvas, its answers the stub's (`provider.ts`), the key a made-up text; from step 4 an answer with
+// links, a flow marked on the canvas beside the chat, a change list without ids and the conversations kept.
 
 import { expect, test, type Page } from "./fixtures";
 import { selectOnCanvas } from "./canvas";
+import { attributeId, columnId, entityId } from "../slice-47/helpers";
 import { ask, canvasUrl, expectState, expectTurn, HOME, loadModel, openChat, openSettings, signInAs, talkBeside, turn, turnOn } from "./helpers";
 import { holdNext, stubProvider, streamInPage } from "./provider";
 
@@ -100,4 +102,70 @@ for (const theme of ["light", "dark"] as const)
     }
     await window.setViewportSize({ width: 390, height: 700 });
     await shot("13-narrow");
+  });
+
+for (const theme of ["light", "dark"] as const)
+  test(`S70: pictures of links, marks, a change list and the conversations, ${theme}`, async ({ page, context, baseURL }, info) => {
+    await context.addCookies([{ name: "im-theme", value: theme, url: baseURL! }]);
+    const id = {
+      customer: await entityId("Customer"),
+      email: await attributeId("Customer", "email"),
+      key: await attributeId("Customer", "customer_id"),
+      crm: await columnId("customers", "email_addr"),
+      web: await columnId("web_users", "email"),
+      order: await entityId("Sales Order"),
+      product: await entityId("Product"),
+    };
+    const reads = (...ids: string[]) => ({ blocks: ids.map((element_id) => ({ tool: "get_element", input: { element_id } })), input: 9400, output: 180 });
+    const at = (key: keyof typeof id) => `[x](im:${id[key]})`;
+    const flow = `**From the model:** ${at("email")} of ${at("customer")} has two sources:
+
+- ${at("crm")} from the CRM, approved
+- ${at("web")} from the web shop, in review
+
+${at("order")} reaches it through ${at("key")}. ${at("product")} has nothing to do with it.
+
+**Assumption:** the CRM's address wins when the two differ. No rule says so.`;
+    const list = `**A list of changes.** Nothing is changed in InfoMapper.
+
+| Change | Element | What to do |
+|---|---|---|
+| update | ${at("email")} | Definition: “The address the customer is written to.” |
+| update | ${at("customer")} | Grain: “One row per customer.” |
+| add | customer_since | Date, may be empty; from customers.created_at |`;
+    const provider = await stubProvider(context, reads(id.email, id.customer, id.crm, id.web, id.order, id.key, id.product), { blocks: [{ text: flow }], input: 3100, cached: 9400, output: 320 }, { blocks: [{ text: list }], input: 900, cached: 12500, output: 260 });
+    const window = await talkBeside(page, canvasUrl());
+    const shot = async (of: Page, name: string) => {
+      const path = info.outputPath(`${name}-${theme}.png`);
+      await of.evaluate(() => document.querySelector("nextjs-portal")?.remove());
+      await of.screenshot({ path });
+      await info.attach(`${name}-${theme}`, { path, contentType: "image/png" });
+    };
+    await window.setViewportSize({ width: 560, height: 860 });
+    await page.setViewportSize({ width: 1280, height: 770 });
+    await ask(window, "Where does the customer's e-mail come from?");
+    await expectTurn(window, "done");
+    await window.getByTestId("button-chat-show").click();
+    await expect(window.getByTestId("text-chat-said")).toContainText("are on this canvas");
+    await expect(page.getByTestId("chip-marks")).toBeVisible();
+    await page.waitForTimeout(600);
+    await shot(window, "14-answer-with-links");
+    await shot(page, "15-marked-flow");
+    await ask(window, "Prepare a change list");
+    await expect(turn(window).getByTestId("text-chat-answer")).toContainText("A list of changes");
+    await expect(turn(window).getByTestId("text-chat-answer")).not.toContainText(id.email);
+    await shot(window, "16-change-list");
+    await window.setViewportSize({ width: 390, height: 700 });
+    await shot(window, "17-change-list-narrow");
+    await window.setViewportSize({ width: 560, height: 860 });
+    for (const question of ["Which attributes have no source?", "What identifies an order across the systems?"]) {
+      await window.getByTestId("button-chat-new").click();
+      await provider.answer({ blocks: [{ text: "None." }], input: 800, output: 40 });
+      await ask(window, question);
+      await expectTurn(window, "done");
+    }
+    await window.getByTestId("button-chat-conversations").click();
+    await expect(window.getByTestId("button-chat-conversation")).toHaveCount(3);
+    await window.getByTestId("panel-chat-conversations").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    await shot(window, "18-conversations");
   });
